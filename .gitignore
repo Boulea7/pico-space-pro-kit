@@ -4,6 +4,8 @@ dist/
 build/
 .gradle/
 node_modules/
+__pycache__/
+*.pyc
 *.bin
 *-arm64
 *.apk
