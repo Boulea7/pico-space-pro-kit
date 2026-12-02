@@ -154,46 +154,58 @@ func extractJPEG(from data: Data) -> Data? {
 
 func captureLoop(cfg: Config, broker: FrameBroker) {
     while true {
-        let t0 = CFAbsoluteTimeGetCurrent()
-        let proc = Process()
-        proc.executableURL = cfg.adbPath.contains("/")
-            ? URL(fileURLWithPath: cfg.adbPath)
-            : URL(fileURLWithPath: "/usr/bin/env")
-        var args: [String] = []
-        if !cfg.adbPath.contains("/") {
-            args.append(cfg.adbPath)
+        var sleepSec: Double = 0.0
+        autoreleasepool {
+            let t0 = CFAbsoluteTimeGetCurrent()
+            let proc = Process()
+            proc.executableURL = cfg.adbPath.contains("/")
+                ? URL(fileURLWithPath: cfg.adbPath)
+                : URL(fileURLWithPath: "/usr/bin/env")
+            var args: [String] = []
+            if !cfg.adbPath.contains("/") {
+                args.append(cfg.adbPath)
+            }
+            if !cfg.serial.isEmpty {
+                args.append(contentsOf: ["-s", cfg.serial])
+            }
+            args.append(contentsOf: ["exec-out", "screencap", "--spatial", "--size", cfg.size, "-j"])
+            proc.arguments = args
+
+            let outPipe = Pipe()
+            let errPipe = Pipe()
+            proc.standardOutput = outPipe
+            proc.standardError = errPipe
+            defer {
+                try? outPipe.fileHandleForReading.close()
+                try? outPipe.fileHandleForWriting.close()
+                try? errPipe.fileHandleForReading.close()
+                try? errPipe.fileHandleForWriting.close()
+            }
+
+            do {
+                try proc.run()
+            } catch {
+                broker.setError("adb launch: \(error)")
+                sleepSec = 1.0
+                return
+            }
+
+            let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
+            let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+            proc.waitUntilExit()
+            let ms = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
+
+            if let jpg = extractJPEG(from: outData), jpg.count > 1000 {
+                broker.publish(jpeg: jpg, ms: ms)
+            } else {
+                let errText = String(data: errData.prefix(120), encoding: .utf8)?
+                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                broker.setError("no jpeg len=\(outData.count) rc=\(proc.terminationStatus) err=\(errText)")
+                sleepSec = proc.terminationStatus != 0 ? 1.0 : 0.2
+            }
         }
-        if !cfg.serial.isEmpty {
-            args.append(contentsOf: ["-s", cfg.serial])
-        }
-        args.append(contentsOf: ["exec-out", "screencap", "--spatial", "--size", cfg.size, "-j"])
-        proc.arguments = args
-
-        let outPipe = Pipe()
-        let errPipe = Pipe()
-        proc.standardOutput = outPipe
-        proc.standardError = errPipe
-
-        do {
-            try proc.run()
-        } catch {
-            broker.setError("adb launch: \(error)")
-            Thread.sleep(forTimeInterval: 0.25)
-            continue
-        }
-
-        let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-        let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-        proc.waitUntilExit()
-        let ms = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
-
-        if let jpg = extractJPEG(from: outData), jpg.count > 1000 {
-            broker.publish(jpeg: jpg, ms: ms)
-        } else {
-            let errText = String(data: errData.prefix(120), encoding: .utf8)?
-                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            broker.setError("no jpeg len=\(outData.count) rc=\(proc.terminationStatus) err=\(errText)")
-            Thread.sleep(forTimeInterval: 0.2)
+        if sleepSec > 0 {
+            Thread.sleep(forTimeInterval: sleepSec)
         }
     }
 }
