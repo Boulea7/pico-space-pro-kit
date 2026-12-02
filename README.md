@@ -33,6 +33,7 @@ It solves the common gap on locked consumer `user` builds (where built-in `VmTer
 - [`docs/APP_FUNCTIONS_CATALOG.md`](docs/APP_FUNCTIONS_CATALOG.md) — Full sanitized on-device inventory of all **294** PICO OS 6 App Functions across **14** system packages with `pico-cli` automation safety tiers
 - [`docs/TOOLCHAIN_AND_WORKFLOWS.md`](docs/TOOLCHAIN_AND_WORKFLOWS.md) — `PDC 1.5.1`, `@picoxr/pico-cli@1.0.0`, rootless `spacepro-sshd` / `tailcat`, Tailscale vs FlClash VPN coexistence, `scrcpy --no-audio` rules, and bootloader state
 - [`docs/ECOSYSTEM_AND_REVIEWS.md`](docs/ECOSYSTEM_AND_REVIEWS.md) — Launch specs comparison, creator & XR media coverage index (with strict evidence boundaries), and official GitHub repo directory
+- [`docs/IDEAS.md`](docs/IDEAS.md) — Geek workflow ideas & platform boundary notes (including PICO-online Apple device auto-unlock feasibility)
 
 ## Prerequisites
 
