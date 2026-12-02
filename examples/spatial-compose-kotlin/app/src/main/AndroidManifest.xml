@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Optional runtime-granted perception permissions on PICO OS 6 / Space Pro (protectionLevel=dangerous): -->
+    <!-- <uses-permission android:name="com.picovr.permission.SPATIAL_DATA" /> -->
+    <!-- <uses-permission android:name="com.picovr.permission.HAND_TRACKING" /> -->
+    <!-- <uses-permission android:name="com.picovr.permission.EYE_TRACKING" /> -->
+    <!-- <uses-permission android:name="com.pico.xrpermission.ETFR" /> -->
+
+    <application
+        android:name=".platform.SpatialApplication"
+        android:allowBackup="false"
+        android:label="@string/app_name">
+
+        <activity
+            android:name=".platform.LaunchActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <meta-data
+                android:name="pico.spatial.windowcontainer.id"
+                android:value="MainPlanarWindow" />
+            <!-- 1 = Form.Planar, 2 = Form.Volumetric -->
+            <meta-data
+                android:name="pico.spatial.windowcontainer.style"
+                android:value="1" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.defaultsize"
+                android:value="1080x640" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.defaultsize.unit"
+                android:value="dp" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.worldscaletype"
+                android:value="1" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.materialbackground"
+                android:value="1" />
+        </activity>
+    </application>
+</manifest>

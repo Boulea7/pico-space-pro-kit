@@ -13,18 +13,24 @@ It solves the common gap on locked consumer `user` builds (where built-in `VmTer
 | [`scripts/bootstrap-tailcat.sh`](scripts/bootstrap-tailcat.sh) | Host -> Device | Cross-compile [`github.com/tailscale/tailcat`](https://github.com/tailscale/tailcat) (`linux/arm64`) for rootless WireGuard P2P SSH + SFTP with `HOME`/`XDG_CONFIG_HOME` fixed for read-only Android `/` |
 | [`scripts/install-tailscale-apk.sh`](scripts/install-tailscale-apk.sh) | Host -> Device | Fetch the latest stable universal `com.tailscale.ipn` Android APK from `pkgs.tailscale.com` and sideload via `adb install -r` |
 | [`scripts/install-flclash-apk.sh`](scripts/install-flclash-apk.sh) | Host -> Device | Fetch and sideload the `arm64-v8a` `FlClash` Android APK (`com.follow.clash`) via `adb install -r` |
-| [`scripts/spacepro-probe.sh`](scripts/spacepro-probe.sh) | Host -> Device | Read-only hardware, kernel, spatial display mode, Android Virtualization Framework, and `/proc/net/tcp` listener inspector |
+| [`scripts/spacepro-probe.sh`](scripts/spacepro-probe.sh) | Host -> Device | Read-only hardware, kernel, spatial display/HDR mode, audio `STREAM_MUSIC`, AVF, and TCP listener inspector |
 | [`scripts/spacepro-openxr-probe.sh`](scripts/spacepro-openxr-probe.sh) | Host -> Device | Inspect `/vendor/etc/openxr/1/active_runtime.json`, XR package versions, and runtime extensions from `XRRuntime.apk` |
 | [`scripts/spacepro-root-helper.sh`](scripts/spacepro-root-helper.sh) | Host -> Device | Read-only bootloader lock (`flash.locked`), verified boot, SELinux, and A/B `init_boot` / `boot` / `vbmeta` partition checker |
+| [`scripts/zero-leak-audit.sh`](scripts/zero-leak-audit.sh) | Local Repo | Pre-commit zero-leak scanner for device serials, private/Tailscale IPs, tokens, and SSH keys |
 | [`scripts/serve-webxr-demo.sh`](scripts/serve-webxr-demo.sh) | Host -> Device | Serve the local WebXR + WebSpatial starter locally and optionally launch it on PICO Browser via `adb` |
 | [`tools/spatial-cast/spatial_cast.swift`](tools/spatial-cast/spatial_cast.swift) | macOS Host | Direct HTTP MJPEG/JPEG server over `adb exec-out screencap --spatial` with auto-reconnect HTML viewer for OBS Browser Source |
 | [`examples/webxr-webspatial/`](examples/webxr-webspatial/) | Web / Spatial | Starter WebSpatial PWA manifest + WebXR `immersive-ar` / `immersive-vr` capability probe & Three.js demo |
-| [`examples/openxr-native/`](examples/openxr-native/) | C++ NDK | Minimal native OpenXR `xrEnumerateInstanceExtensionProperties` & passthrough/hand/depth checker |
+| [`examples/webspatial-react/`](examples/webspatial-react/) | Web / React 2.0 | Minimal Vite + React 18 + TypeScript starter using `@webspatial/react-sdk@2.0.0` (`<SpatialBoot>`, `enable-xr`, `<Reality>`) |
+| [`examples/spatial-compose-kotlin/`](examples/spatial-compose-kotlin/) | Android / Kotlin | Minimal Spatial Compose starter (`com.pico.spatial:bom:6.3.4`, `DefaultWindowContainer` + `Form.Volumetric` + Compose exclusions) |
+| [`examples/unity-spatial/`](examples/unity-spatial/) | Unity / C# | Minimal UPM manifest + `SpatialAdapterPlayerActivity` AndroidManifest + capability & SecureMR LiteRT C# stubs (`6.3.2` / `6.3.0`) |
+| [`examples/spatialml-litert/`](examples/spatialml-litert/) | SpatialML / LiteRT | Host LiteRT `.tflite` / SecureMR pipeline JSON verifier + Kotlin `SharedMemory` & `readbackContentSuspend` snippet |
+| [`examples/openxr-native/`](examples/openxr-native/) | C++ NDK | Minimal native OpenXR `CMakeLists.txt` + `xrEnumerateInstanceExtensionProperties` & Space Pro capability checker |
 
 ## Documentation Index
 
-- [`docs/SPATIAL_DEV_ROUTES.md`](docs/SPATIAL_DEV_ROUTES.md) — Unity C# (`6.3.2` + Spatial Adapter), Spatial Compose Kotlin (`6.3.4`), WebSpatial + React + DOM (`@webspatial/react-sdk@2.0.0`), and Chromium M138 WebXR / Native OpenXR developer comparison & quickstarts
-- [`docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md`](docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md) — On-device OpenXR runtime breakdown, built-in ADB diagnostic binaries (`SensorTest`, `pxrseethroughservicetest`, `gtestSwan`, etc.), OS 6 services, and App Functions architecture
+- [`docs/SPATIAL_DEV_ROUTES.md`](docs/SPATIAL_DEV_ROUTES.md) — Unity C# (`6.3.2` + Spatial Adapter `6.3.0`), Spatial Compose Kotlin (`6.3.4`), WebSpatial + React + DOM (`@webspatial/react-sdk@2.0.0`), and Chromium M138 WebXR / Native OpenXR developer comparison & quickstarts
+- [`docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md`](docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md) — Real-device verified display/HDR modes, 12+1 camera & dToF topology, OpenXR `170` runtime extensions & permission matrix, built-in ADB diagnostic binaries (`SensorTest`, `ipdclient_test`, `gtestSwan`, `fte_collect`, etc.), and Android 16 AVF / `Gunyah` boundaries
+- [`docs/APP_FUNCTIONS_CATALOG.md`](docs/APP_FUNCTIONS_CATALOG.md) — Full sanitized on-device inventory of all **294** PICO OS 6 App Functions across **14** system packages with `pico-cli` automation safety tiers
 - [`docs/TOOLCHAIN_AND_WORKFLOWS.md`](docs/TOOLCHAIN_AND_WORKFLOWS.md) — `PDC 1.5.1`, `@picoxr/pico-cli@1.0.0`, rootless `spacepro-sshd` / `tailcat`, Tailscale vs FlClash VPN coexistence, `scrcpy --no-audio` rules, and bootloader state
 - [`docs/ECOSYSTEM_AND_REVIEWS.md`](docs/ECOSYSTEM_AND_REVIEWS.md) — Launch specs comparison, creator & XR media coverage index (with strict evidence boundaries), and official GitHub repo directory
 
@@ -117,13 +123,15 @@ make probe              Print device hardware, spatial displays, AVF, and TCP po
 make openxr-probe       Inspect active OpenXR manifest, XR packages, and extensions
 make root-check         Inspect bootloader lock, verified boot, SELinux, and A/B slots
 make serve-webxr        Serve starter WebXR/WebSpatial demo and open on headset
-make test               Run go vet, shell syntax checks, and swiftc typecheck
+make test               Run go vet, shell syntax checks, swiftc typecheck, and python checks
+make audit              Run zero-leak security audit before committing
 make clean              Remove build artifacts
 ```
 
 ## Security Notes
 
 - `authorized_keys`, host keys (`ssh_host_*`), binaries (`bin/`), and logs are excluded via [`.gitignore`](.gitignore) and are never committed.
+- Run `make audit` (`scripts/zero-leak-audit.sh`) before every commit to catch serial numbers, private/Tailscale IPs, keys, or tokens.
 - Never run untrusted listeners on open public Wi-Fi; keep `authorized_keys` restricted to your own hardware keys and prefer `adb forward` (`127.0.0.1`) or WireGuard (`tailcat` / Tailscale) outside trusted LANs.
 
 ## License

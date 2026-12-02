@@ -8,7 +8,7 @@
 | **Unity 3D / XR** | C# | `com.bytedance.pico.xr` `6.3.2` + `com.bytedance.pico.spatialadapter` `6.3.0` | Shared Space (`PICO Spatial`) + Full Space (`PICO XR` / `OpenXR`) | 3D/MR 游戏、数字孪生、XRI/XR Hands/AR Foundation、Play-to-PICO 热串流 |
 | **Spatial Compose** | Kotlin / Jetpack Compose | `com.pico.spatial:bom:6.3.4` | Shared Space (`planar`/`volumetric`) + Full Space (`stage`) | 原生空间应用首选，Cloud Crystal 设计系统，内置 SensePack / TrackingPack |
 | **WebSpatial + React + DOM** | JS / TS + CSS + React | `@webspatial/react-sdk@2.0.0` + `@webspatial/core-sdk@2.0.0` | Shared Space（多空间窗口 + 3D `<Model>`/`<Reality>`） | **极低开发门槛**，零原生打包，Manifest 直跑内置 Chromium M138 Web App Runtime |
-| **WebXR & Native OpenXR** | JS WebGL/WebGPU / C++ NDK | Chrome M138 WebXR / `libopenxr_forwardloader.so` (171 runtime extensions) | Full Space 沉浸渲染 | 标准跨平台 WebXR Demo、底层 C++/Vulkan 传感与 VST/DToF 实验 |
+| **WebXR & Native OpenXR** | JS WebGL/WebGPU / C++ NDK | Chrome M138 WebXR / `libopenxr_forwardloader.so` (170 runtime extensions) | Full Space 沉浸渲染 | 标准跨平台 WebXR Demo、底层 C++/Vulkan 传感与 VST/DToF 实验 |
 
 ---
 
@@ -34,13 +34,15 @@
 | **环境感知 / AR Foundation** | VST+特效、Anchor/Shared Anchor、Scene Capture、Mesh、Plane、Depth | `Passthrough Layer Feature`、Anchor、Mesh | 原生 PICO MR API 不可用；仅 **Full Space** 下支持 **AR Foundation 6.0** (`Session`/`Camera`/`Anchor`/`Mesh`) |
 | **实时调试** | Live Preview (Windows)、RenderDoc | XR Profiling Toolkit、RenderDoc | **Play-to-PICO** 双向热同步（`SpatialAdapterServer.apk`，支持 ADB 有线或无线） |
 
+- **Unity 示例工程参考**：参见 [`examples/unity-spatial/`](../examples/unity-spatial/)（含 UPM `manifest.json`、`SpatialAdapterPlayerActivity` Manifest 与 C# 能力/LiteRT 探针）。
+
 ### SpatialML / LiteRT 端侧推理（C#）
-- **首选模型格式**：**`.tflite`（LiteRT）**（由系统调度高通 NPU/QNN 运行时 JIT 编译，已弃用旧版离线 QNN context binary 转换流程）。
+- **首选模型格式**：**`.tflite`（LiteRT）**（由系统调度高通 NPU/QNN 运行时 JIT 编译；SDK `6.3.2` 已明确弃用离线 QNN context binary 流程）。
 - **核心模式**：
-  - `ModelOperatorConfiguration` 传入 `TextAsset` 格式 `.tflite`，指定 `SecureMRModelType.LiteRtModel` 与 `SecureMRModelTarget`（NPU / GPU / CPU）；
+  - `ModelOperatorConfiguration` 传入 `TextAsset.bytes`，指定 `SecureMRModelType.LiteRtModel` 与 `LiteRtModelConfiguration(SecureMRModelTarget.Npu, ...)`（所属命名空间为 `ByteDance.PICO.SecureMR`）；
   - **Secure Mode**：相机帧与张量全程不出沙箱；
-  - **Readback Mode**：通过 `Tensor.ReadbackBufferAsync<T>()` / `ReadbackIntoAsync<T>()` / `ReadbackTextureAsync()` 回读推理结果张量；
-  - 可用 `pico-cli spatialml pipeline install <picoxr/repo>` 从 Pipeline Zoo 拉取预置管线并在 Unity 导入。
+  - **Readback Mode**：通过 `ByteDance.PICO.SecureMR.Readback`（`RequestBuffer`/`RequestTexture`）或 Kotlin `readbackContentSuspend()` 回读推理结果张量；
+  - 可用 `pico-cli spatialml pipeline install <picoxr/repo>` 从 Pipeline Zoo 拉取预置管线；本地校验脚本见 [`examples/spatialml-litert/`](../examples/spatialml-litert/)。
 
 ---
 
@@ -49,7 +51,8 @@
 针对 PICO OS 6 从零构建原生 2D/3D 混合与空间应用的主力 Kotlin/Compose 技术栈，当前 BOM 版本为 **`6.3.4`**。
 
 ### Gradle 仓库与核心模块
-- **Maven 仓库**：`https://artifact.bytedance.com/repository/Volcengine`（`compileSdk = 35`、`targetSdk = 35`、`minSdk = 26`，Kotlin `2.0.0+`，AGP `8.8.0+`；BOM：`com.pico.spatial:bom:6.3.4`）。
+- **Maven 仓库**：`https://artifact.bytedance.com/repository/Volcengine`（`compileSdk = 35`、`targetSdk = 35`；`pico-cli` 6.3.4 新建模板使用 `agp = "8.13.2"`、`kotlin = "2.1.20"`、`minSdk = 35`，兼容参考示例 `WelcomeSpace` 使用 `minSdk = 26`；BOM：`com.pico.spatial:bom:6.3.4`）。
+- **Compose 冲突排除（必填）**：`app/build.gradle.kts` 的 `configurations.all` 需排除上游 `androidx.compose.ui:{ui,ui-graphics,ui-text}` 与 `androidx.compose.foundation:foundation`，避免与 Spatial UI 冲突（完整示例见 [`examples/spatial-compose-kotlin/`](../examples/spatial-compose-kotlin/)）。
 - **模块划分**：
   - **Foundation / Core**：`com.pico.spatial.foundation:foundation`、`com.pico.spatial.core:core`（ECS：`Entity`、`TransformComponent`、`ModelComponent`、`CollisionComponent`、`SceneCaptureComponent`、`DynamicShadowComponent`、glTF/USD/FBX/3DGS 支持）
   - **Spatial UI（Cloud Crystal 设计语言）**：`com.pico.spatial.ui:foundation`、`platform`、`design`（提供 `PicoTheme`、`TitleBar`、`SideNavigation`、`TabBar`、`Subwindow`、`AttachmentPanel`、`SpatialView`、`SpatialModelView` 及 `Modifier.backgroundMaterial(...)`）
@@ -81,13 +84,13 @@ PICO OS 6 内置三套均基于 **Chromium for Android M138** 的内核（**Web 
 npm install @webspatial/react-sdk@2.0.0 @webspatial/core-sdk@2.0.0
 # 或脚手架初始化：npx @webspatial/starter create my-spatial-app
 ```
-1. `tsconfig.json` 设置 `"jsx": "react-jsx"` 与 `"jsxImportSource": "@webspatial/react-sdk"`；
-2. 入口使用 `<SpatialBoot onReady={...}>` 包裹，通过 `useSpatialReady()` 或 `WebSpatialRuntime.supports(...)` 判断运行态（普通浏览器自动优雅降级为 2D 页面）；
+1. `tsconfig.json` 设置 `"jsx": "react-jsx"` 与 `"jsxImportSource": "@webspatial/react-sdk"`（`@webspatial/react-sdk@2.0.0` 已采用懒加载入口与运行时检测，不再强制依赖 `@webspatial/vite-plugin`）；
+2. 入口使用 `<SpatialBoot onError={...}>` 包裹，通过 `useSpatialReady()` 判断运行态（普通浏览器自动优雅降级为 2D 页面）；
 3. **JSX + 空间 CSS 扩展**：
    - 给 DOM 元素加 `enable-xr`（内部位移动画需加 `enable-xr-monitor`；Three.js 等外部 Canvas 通过 `onSpatialContentReady={(ctx) => ...}` 绑定）；
-   - CSS 属性：`--xr-back`（单位 `px`，Z 轴抬升）、`--xr-background-material: translucent | transparent | none`（窗口玻璃背板或 2D 卡片材质）、`--xr-depth`（控制 `<Model>`/`<Reality>` 深度）；
+   - CSS 属性：`--xr-back`（无单位数值或 `px`，Z 轴抬升）、`--xr-background-material: thin | translucent | transparent | none`、`--xr-depth`（控制 `<Model>`/`<Reality>` 深度）；
    - 多空间窗口：`initScene("panel", cfg => ...)` 配合 `window.open(url, "panel")`；
-   - 3D 容器组件：**`<Model enable-xr>`**（支持 `.glb` / `.usdz`）与声明式 ECS **`<Reality>`**（`<World>`、`<Entity>`、`<Box>`、`<ModelEntity>`、`<AttachmentEntity>`）。
+   - 3D 容器组件：**`<Model enable-xr>`**（支持 `.glb` / `.usdz`）与声明式 ECS **`<Reality>`**（`<UnlitMaterial>`、`<SceneGraph>`、`<Entity>`、`<BoxEntity>` 等；完整可编译 Vite 2.0 示例见 [`examples/webspatial-react/`](../examples/webspatial-react/)）。
 
 ### WebApp Manifest 与真机直拉（无需原生打包）
 在 `<head>` 引入 `<link rel="manifest" href="/manifest.webmanifest" />`（键名必须使用 `snake_case`）：

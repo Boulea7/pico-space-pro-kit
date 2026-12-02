@@ -38,8 +38,9 @@ pico-cli doctor --format json
   pico-cli emulator start --avd Pico_6_3 --format json -y
   pico-cli emulator input status
   ```
-- **真机 App Function 控制与屏幕抓取**：
+- **真机 App Function 控制与屏幕抓取**（全量 294 项函数安全分类见 [`APP_FUNCTIONS_CATALOG.md`](APP_FUNCTIONS_CATALOG.md)）：
   ```bash
+  pico-cli app-function list --format json
   pico-cli app-function system timeout off --device <serial>   # 或 system status / view recenter
   pico-cli capture screenshot --spatial --size 1920x1080 --out shot.png
   pico-cli url launch --manifest-url http://localhost:8765/manifest.json
@@ -54,7 +55,7 @@ pico-cli doctor --format json
 
 ## 3. 无 Root 网络接入：SSH (`spacepro-sshd`)、`tailcat` 与 Android VPN
 
-PICO Space Pro 量产版 Android 16 消费者系统未开启内置 Linux 终端（`VmTerminalApp` 禁用）且不带 `sshd`。本仓库利用可执行分区 `/data/local/tmp` 运行纯静态 Go `linux/arm64` 工具：
+PICO Space Pro 量产版 Android 16 消费者系统虽预装了 `com.android.virtualization.terminal`（v16）与 Gunyah AVF 支持，但出厂明确禁用了 `VmTerminalApp` 且不带 `sshd`；实测经 `adb shell` 拉起受保护的 Microdroid pVM 会触发设备看门狗复位重启（详见 [`BUILTIN_TOOLS_AND_ARCHITECTURE.md`](BUILTIN_TOOLS_AND_ARCHITECTURE.md#4-android-16-avf--gunyah-虚拟化边界与无-root-linux-方案实测)）。因此稳定玩法是利用可执行分区 `/data/local/tmp` 运行纯静态 Go `linux/arm64` 工具：
 
 ### 3.1 `spacepro-sshd`（Ed25519 SSH / port `:2222`）
 ```bash

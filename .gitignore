@@ -1,6 +1,9 @@
 # Binaries & build artifacts
 bin/
 dist/
+build/
+.gradle/
+node_modules/
 *.bin
 *-arm64
 *.apk

@@ -1,0 +1,15 @@
+{
+  "name": "SpacePro WebSpatial Starter",
+  "short_name": "SpaceReact",
+  "start_url": "/",
+  "display": "standalone",
+  "xr_main_scene": {
+    "type": "window",
+    "default_size": {
+      "width": 1000,
+      "height": 680
+    },
+    "world_scaling": "dynamic",
+    "world_alignment": "gravityAligned"
+  }
+}

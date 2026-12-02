@@ -49,6 +49,10 @@ test:
 	go vet ./...
 	@for s in scripts/*.sh; do bash -n "$$s"; done
 	swiftc -typecheck tools/spatial-cast/spatial_cast.swift
+	python3 -m py_compile examples/spatialml-litert/inspect_litert_pipeline.py
+
+audit:
+	@./scripts/zero-leak-audit.sh
 
 clean:
 	rm -rf $(BIN_DIR) dist

@@ -1,0 +1,26 @@
+{
+  "name": "spacepro_vst_crop_litert_demo",
+  "schema_version": 2,
+  "tensors": {
+    "vst_rgb": { "dtype": "uint8", "shape": [1024, 1024, 3], "is_placeholder": true },
+    "affine_mat": { "dtype": "float32", "shape": [2, 3] },
+    "crop_rgb": { "dtype": "uint8", "shape": [224, 224, 3] },
+    "crop_gray": { "dtype": "uint8", "shape": [224, 224, 1] },
+    "input_f32": { "dtype": "float32", "shape": [1, 224, 224, 1] },
+    "logits_out": { "dtype": "float32", "shape": [1, 10], "is_global": true }
+  },
+  "operators": [
+    { "type": "VST_IMAGE", "outputs": ["vst_rgb"] },
+    { "type": "APPLY_AFFINE", "inputs": ["affine_mat", "vst_rgb"], "outputs": ["crop_rgb"] },
+    { "type": "CONVERT_COLOR", "conversion": "RGB2GRAY", "inputs": ["crop_rgb"], "outputs": ["crop_gray"] },
+    { "type": "ARITHMETIC_COMPOSE", "expr": "{0} / 255.0", "inputs": ["crop_gray"], "outputs": ["input_f32"] },
+    {
+      "type": "MODEL_INFERENCE",
+      "model_type": "LiteRtModel",
+      "target": "NPU",
+      "model_asset": "model/sample_quantized.tflite",
+      "inputs": ["input_f32"],
+      "outputs": ["logits_out"]
+    }
+  ]
+}
