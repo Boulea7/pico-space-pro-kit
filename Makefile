@@ -1,17 +1,33 @@
-.PHONY: all build-sshd build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr test audit clean
+.PHONY: all build build-spacepro build-sshd build-all build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit clean
 
 BIN_DIR := bin
+VERSION ?= 0.2.0
+LDFLAGS := -s -w -X main.version=$(VERSION)
 
-all: build-sshd
+all: build
+
+build: build-spacepro build-sshd
+
+build-spacepro:
+	@mkdir -p $(BIN_DIR)
+	go build -trimpath -ldflags="$(LDFLAGS)" -o $(BIN_DIR)/spacepro ./cmd/spacepro
+	@file $(BIN_DIR)/spacepro
 
 build-sshd:
 	@mkdir -p $(BIN_DIR)
 	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o $(BIN_DIR)/spacepro-sshd-arm64 ./cmd/spacepro-sshd
 	@file $(BIN_DIR)/spacepro-sshd-arm64
 
+build-all: build-sshd
+	@mkdir -p $(BIN_DIR)
+	GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)" -o $(BIN_DIR)/spacepro-darwin-arm64 ./cmd/spacepro
+	GOOS=linux  GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)" -o $(BIN_DIR)/spacepro-linux-arm64 ./cmd/spacepro
+	GOOS=linux  GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)" -o $(BIN_DIR)/spacepro-linux-amd64 ./cmd/spacepro
+	@file $(BIN_DIR)/spacepro-darwin-arm64 $(BIN_DIR)/spacepro-linux-arm64 $(BIN_DIR)/spacepro-linux-amd64 $(BIN_DIR)/spacepro-sshd-arm64
+
 build-tailcat:
 	@mkdir -p $(BIN_DIR)
-	@tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	@tmp=$$(mktemp -d); trap 'rm -r "$$tmp" 2>/dev/null || true' EXIT; \
 		git clone --depth 1 https://github.com/tailscale/tailcat.git "$$tmp/tailcat" && \
 		cd "$$tmp/tailcat" && \
 		GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$(CURDIR)/$(BIN_DIR)/tailcat-linux-arm64" ./cmd/tailcat
@@ -51,14 +67,21 @@ root-check:
 serve-webxr:
 	./scripts/serve-webxr-demo.sh --launch
 
+lint-spatial:
+	node tools/spatial-lint/cli.mjs --strict examples/
+
 test:
 	go vet ./...
-	@for s in scripts/*.sh; do bash -n "$$s"; done
-	swiftc -typecheck tools/spatial-cast/spatial_cast.swift
+	go test -v -race ./...
+	npm --prefix tools/spatial-lint test
+	$(MAKE) lint-spatial
+	@set -e; for s in scripts/*.sh; do bash -n "$$s"; done
+	@if [ "$$(uname -s)" = "Darwin" ] && command -v swiftc >/dev/null 2>&1; then swiftc -typecheck tools/spatial-cast/spatial_cast.swift; fi
 	python3 -B -m py_compile examples/spatialml-litert/inspect_litert_pipeline.py
 
 audit:
 	@./scripts/zero-leak-audit.sh
 
 clean:
-	rm -rf $(BIN_DIR) dist
+	rm -f $(BIN_DIR)/spacepro $(BIN_DIR)/spacepro-* $(BIN_DIR)/tailcat-linux-arm64 $(BIN_DIR)/spatial-cast
+	@rmdir $(BIN_DIR) 2>/dev/null || true

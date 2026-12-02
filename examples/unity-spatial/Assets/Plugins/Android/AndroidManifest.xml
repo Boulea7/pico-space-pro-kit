@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.unity3d.player">
 
+    <uses-feature
+        android:name="android.hardware.vr.headtracking"
+        android:required="false"
+        android:version="1" />
+
     <!-- Optional PICO OS 6 runtime permissions (grant at runtime in Full Space): -->
     <!-- <uses-permission android:name="com.picovr.permission.SPATIAL_DATA" /> -->
     <!-- <uses-permission android:name="com.picovr.permission.HAND_TRACKING" /> -->

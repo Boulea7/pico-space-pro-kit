@@ -19,6 +19,13 @@ android {
         androidResources { noCompress += listOf(".bundle", ".glb", ".ktx", ".usdz") }
     }
 
+    // Keep native arm64-v8a .so libraries uncompressed and 16 KB ELF page-aligned (Android 16 & Vibe Lab).
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

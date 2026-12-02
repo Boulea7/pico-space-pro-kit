@@ -3,13 +3,27 @@
   "short_name": "SpaceReact",
   "start_url": "/",
   "display": "standalone",
+  "icons": [
+    {
+      "src": "/icon-spatial.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
   "xr_main_scene": {
     "type": "window",
     "default_size": {
-      "width": 1000,
-      "height": 680
+      "width": 1080,
+      "height": 700
+    },
+    "resizability": {
+      "min_width": 760,
+      "max_width": 1600,
+      "min_height": 520,
+      "max_height": 1080
     },
     "world_scaling": "dynamic",
-    "world_alignment": "gravityAligned"
+    "world_alignment": "gravityAligned",
+    "baseplate_visibility": "hidden"
   }
 }

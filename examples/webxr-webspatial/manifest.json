@@ -4,9 +4,13 @@
   "start_url": "/",
   "display": "standalone",
   "xr_main_scene": {
+    "type": "window",
     "default_size": {
       "width": 1000,
       "height": 720
-    }
+    },
+    "world_scaling": "dynamic",
+    "world_alignment": "gravityAligned",
+    "baseplate_visibility": "hidden"
   }
 }

@@ -1,0 +1,559 @@
+package mac
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"github.com/Boulea7/pico-space-pro-kit/internal/adb"
+	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
+)
+
+// AssertionController manages a macOS `caffeinate -diu -t <hold>` sleep assertion
+// so wear-state keepawake can immediately release the lock the instant the headset is doffed.
+type AssertionController interface {
+	Hold(ctx context.Context, holdSeconds int) error
+	Release() error
+	Active() bool
+}
+
+type osCaffeinateController struct {
+	mu  sync.Mutex
+	cmd *exec.Cmd
+}
+
+func (c *osCaffeinateController) Hold(ctx context.Context, holdSeconds int) error {
+	_ = c.Release()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	cmd := exec.CommandContext(ctx, "caffeinate", "-diu", "-t", strconv.Itoa(holdSeconds))
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	c.cmd = cmd
+	go func(started *exec.Cmd) {
+		_ = started.Wait()
+		c.mu.Lock()
+		if c.cmd == started {
+			c.cmd = nil
+		}
+		c.mu.Unlock()
+	}(cmd)
+	return nil
+}
+
+func (c *osCaffeinateController) Release() error {
+	c.mu.Lock()
+	cmd := c.cmd
+	c.cmd = nil
+	c.mu.Unlock()
+	if cmd == nil || cmd.Process == nil {
+		return nil
+	}
+	_ = cmd.Process.Kill()
+	return nil
+}
+
+func (c *osCaffeinateController) Active() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.cmd != nil
+}
+
+// Hooks allows deterministic offline testing of macOS audits and keepawake loops.
+type Hooks struct {
+	GOOS             string
+	HomeDir          func() string
+	ReadFile         func(path string) ([]byte, error)
+	PathExists       func(path string) bool
+	NewAssertionCtrl func() AssertionController
+	Sleep            func(ctx context.Context, d time.Duration) error
+	Now              func() time.Time
+}
+
+var defaultHooks = Hooks{}
+
+func (h Hooks) goos() string {
+	if h.GOOS != "" {
+		return h.GOOS
+	}
+	return runtime.GOOS
+}
+
+func (h Hooks) homeDir() string {
+	if h.HomeDir != nil {
+		return h.HomeDir()
+	}
+	d, _ := os.UserHomeDir()
+	return d
+}
+
+func (h Hooks) readFile(path string) ([]byte, error) {
+	if h.ReadFile != nil {
+		return h.ReadFile(path)
+	}
+	return os.ReadFile(path)
+}
+
+func (h Hooks) pathExists(path string) bool {
+	if h.PathExists != nil {
+		return h.PathExists(path)
+	}
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func (h Hooks) newAssertionCtrl() AssertionController {
+	if h.NewAssertionCtrl != nil {
+		return h.NewAssertionCtrl()
+	}
+	return &osCaffeinateController{}
+}
+
+func (h Hooks) sleep(ctx context.Context, d time.Duration) error {
+	if h.Sleep != nil {
+		return h.Sleep(ctx, d)
+	}
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
+}
+
+func (h Hooks) now() time.Time {
+	if h.Now != nil {
+		return h.Now()
+	}
+	return time.Now()
+}
+
+// RegisterMacCommands registers `spacepro mac` and its subcommands on root.
+func RegisterMacCommands(root *cobra.Command, app *cli.App) {
+	RegisterMacCommandsWithHooks(root, app, defaultHooks)
+}
+
+// RegisterMacCommandsWithHooks registers mac commands with injectable test hooks.
+func RegisterMacCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Hooks) {
+	macCmd := cli.NewGroupCommand(
+		"mac",
+		"macOS Apple Watch / 1Password / PAM read-only unlock audit and wear-state caffeinate keepawake",
+		"",
+	)
+
+	macCmd.AddCommand(
+		newWatchCheckCmd(app, hooks),
+		newKeepAwakeCmd(app, hooks),
+	)
+
+	root.AddCommand(macCmd)
+}
+
+// AuditItem describes one read-only macOS audit check.
+type AuditItem struct {
+	Name        string `json:"name"`
+	Status      string `json:"status"` // ok | warn | info
+	Summary     string `json:"summary"`
+	Remediation string `json:"remediation,omitempty"`
+}
+
+// WatchCheckReport is returned by `spacepro mac watch-check`.
+type WatchCheckReport struct {
+	Platform             string      `json:"platform"`
+	MacOSVersion         string      `json:"macos_version,omitempty"`
+	ReadOnly             bool        `json:"read_only"`
+	AppleWatchAutoUnlock string      `json:"apple_watch_auto_unlock"` // enabled | check_system_settings | unavailable
+	OnePasswordApp       bool        `json:"onepassword_app_installed"`
+	OnePasswordCLI       string      `json:"onepassword_cli_version,omitempty"`
+	OnePasswordSSHAgent  bool        `json:"onepassword_ssh_agent_socket"`
+	SudoLocalConfigured  bool        `json:"sudo_local_configured"`
+	SudoLocalModules     []string    `json:"sudo_local_modules,omitempty"`
+	IPhoneMirroringReady bool        `json:"iphone_mirroring_ready"`
+	SecureEnclaveNote    string      `json:"secure_enclave_boundary_note"`
+	Checks               []AuditItem `json:"checks"`
+}
+
+const secureEnclaveBoundaryNote = "Strict security boundary: Apple Secure Enclave biometrics (Face ID, Keychain, banking/payment sheets, and iPhone Mirroring unlock) are never bypassed or automated. Use only Apple/1Password-sanctioned Apple Watch Auto Unlock, 1Password Watch/CLI biometric sessions, and update-safe /etc/pam.d/sudo_local."
+
+func newWatchCheckCmd(app *cli.App, hooks Hooks) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "watch-check",
+		Short: "Strictly read-only audit of Apple Watch Auto Unlock, 1Password Watch/CLI, /etc/pam.d/sudo_local, and iPhone Mirroring Secure Enclave boundaries",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx := cmd.Context()
+			report := WatchCheckReport{
+				Platform:             hooks.goos(),
+				ReadOnly:             true,
+				AppleWatchAutoUnlock: "check_system_settings",
+				SecureEnclaveNote:    secureEnclaveBoundaryNote,
+			}
+
+			if hooks.goos() != "darwin" {
+				report.AppleWatchAutoUnlock = "unavailable"
+				report.Checks = append(report.Checks, AuditItem{
+					Name:    "platform",
+					Status:  "info",
+					Summary: fmt.Sprintf("Running on %s; Apple Watch / PAM sudo_local / iPhone Mirroring checks target macOS (darwin).", hooks.goos()),
+				})
+				return writeWatchCheck(cmd, app, report)
+			}
+
+			// 1. macOS version (for iPhone Mirroring >= 15.0 & sudo_local support >= 14.0).
+			var majorVer int
+			if res, err := app.Runner.Run(ctx, "sw_vers", "-productVersion"); err == nil {
+				report.MacOSVersion = strings.TrimSpace(res.Stdout)
+				parts := strings.Split(report.MacOSVersion, ".")
+				if len(parts) > 0 {
+					majorVer, _ = strconv.Atoi(parts[0])
+				}
+			}
+
+			// 2. Apple Watch Auto Unlock (strictly read-only defaults/Bluetooth probe).
+			btState := "unknown"
+			if res, err := app.Runner.Run(ctx, "defaults", "read", "/Library/Preferences/com.apple.Bluetooth", "ControllerPowerState"); err == nil {
+				switch strings.TrimSpace(res.Stdout) {
+				case "1":
+					btState = "on"
+				case "0":
+					btState = "off"
+				}
+			}
+			watchHint := ""
+			if res, err := app.Runner.Run(ctx, "defaults", "read", "com.apple.sharingd", "AutoUnlockEnabled"); err == nil {
+				watchHint = strings.TrimSpace(res.Stdout)
+			}
+			if watchHint == "1" {
+				report.AppleWatchAutoUnlock = "enabled"
+				report.Checks = append(report.Checks, AuditItem{
+					Name:    "apple_watch_auto_unlock",
+					Status:  "ok",
+					Summary: fmt.Sprintf("Apple Watch Auto Unlock preference detected as enabled (Bluetooth=%s).", btState),
+				})
+			} else if btState == "off" {
+				report.Checks = append(report.Checks, AuditItem{
+					Name:        "apple_watch_auto_unlock",
+					Status:      "warn",
+					Summary:     "Bluetooth ControllerPowerState is 0 (off); Apple Watch Auto Unlock requires Bluetooth + Wi-Fi enabled.",
+					Remediation: "Enable Bluetooth and verify System Settings -> Touch ID & Password -> 'Use Apple Watch to unlock your applications and your Mac' is ON.",
+				})
+			} else {
+				report.Checks = append(report.Checks, AuditItem{
+					Name:        "apple_watch_auto_unlock",
+					Status:      "info",
+					Summary:     fmt.Sprintf("Apple Watch Auto Unlock state is System Settings protected (Bluetooth=%s, strictly read-only audit).", btState),
+					Remediation: "Verify System Settings -> Touch ID & Password -> 'Use Apple Watch to unlock your applications and your Mac' is ON.",
+				})
+			}
+
+			// 3. 1Password Watch / CLI (`op`) & SSH Agent integration (read-only, zero vault access).
+			home := hooks.homeDir()
+			report.OnePasswordApp = hooks.pathExists("/Applications/1Password.app")
+			if _, err := app.Runner.LookPath("op"); err == nil {
+				if res, rerr := app.Runner.Run(ctx, "op", "--version"); rerr == nil {
+					report.OnePasswordCLI = strings.TrimSpace(res.Stdout)
+				}
+			}
+			opSock := filepath.Join(home, "Library", "Group Containers", "2BUA8C4S2C.com.1password", "t", "agent.sock")
+			report.OnePasswordSSHAgent = hooks.pathExists(opSock)
+
+			switch {
+			case report.OnePasswordApp && report.OnePasswordCLI != "":
+				report.Checks = append(report.Checks, AuditItem{
+					Name:    "onepassword_watch_cli",
+					Status:  "ok",
+					Summary: fmt.Sprintf("1Password.app installed, op CLI %s available, SSH Agent socket=%v (use Watch unlock + 10m/12h biometric CLI session).", report.OnePasswordCLI, report.OnePasswordSSHAgent),
+				})
+			case report.OnePasswordApp:
+				report.Checks = append(report.Checks, AuditItem{
+					Name:        "onepassword_watch_cli",
+					Status:      "warn",
+					Summary:     "1Password.app installed, but `op` CLI not found in PATH.",
+					Remediation: "Install 1Password CLI (`brew install 1password-cli`) and enable 'Unlock using Apple Watch' + 'Integrate with 1Password CLI' in 1Password Settings.",
+				})
+			default:
+				report.Checks = append(report.Checks, AuditItem{
+					Name:        "onepassword_watch_cli",
+					Status:      "info",
+					Summary:     "1Password.app not found under /Applications; skipped Watch/CLI check.",
+					Remediation: "Install 1Password for Mac and enable Apple Watch unlock + CLI biometric integration if you use 1Password while wearing Space Pro.",
+				})
+			}
+
+			// 4. Update-safe `/etc/pam.d/sudo_local` audit (strictly read-only).
+			pamBytes, pamErr := hooks.readFile("/etc/pam.d/sudo_local")
+			if pamErr == nil {
+				modules := parseSudoLocalModules(string(pamBytes))
+				report.SudoLocalModules = modules
+				if len(modules) > 0 {
+					report.SudoLocalConfigured = true
+					report.Checks = append(report.Checks, AuditItem{
+						Name:    "pam_sudo_local",
+						Status:  "ok",
+						Summary: fmt.Sprintf("Update-safe /etc/pam.d/sudo_local active with: %s.", strings.Join(modules, ", ")),
+					})
+				} else {
+					report.Checks = append(report.Checks, AuditItem{
+						Name:        "pam_sudo_local",
+						Status:      "warn",
+						Summary:     "/etc/pam.d/sudo_local exists but no pam_tid.so or pam_watchid.so auth line is uncommented.",
+						Remediation: "Uncomment `auth sufficient pam_tid.so` in /etc/pam.d/sudo_local (copied from /etc/pam.d/sudo_local.template) for Touch ID / Watch sudo approval.",
+					})
+				}
+			} else {
+				hasTemplate := hooks.pathExists("/etc/pam.d/sudo_local.template")
+				remediation := "Create update-safe /etc/pam.d/sudo_local from /etc/pam.d/sudo_local.template and uncomment `auth sufficient pam_tid.so` (never edit /etc/pam.d/sudo directly)."
+				if !hasTemplate {
+					remediation = "Add `auth sufficient pam_tid.so` to /etc/pam.d/sudo_local (macOS Sonoma+ update-safe PAM include)."
+				}
+				report.Checks = append(report.Checks, AuditItem{
+					Name:        "pam_sudo_local",
+					Status:      "warn",
+					Summary:     "/etc/pam.d/sudo_local not present (sudo requires password typing while wearing Space Pro).",
+					Remediation: remediation,
+				})
+			}
+
+			// 5. iPhone Mirroring & Secure Enclave boundaries.
+			hasMirrorApp := hooks.pathExists("/System/Applications/iPhone Mirroring.app")
+			report.IPhoneMirroringReady = hasMirrorApp && (majorVer == 0 || majorVer >= 15)
+			if report.IPhoneMirroringReady {
+				report.Checks = append(report.Checks, AuditItem{
+					Name:    "iphone_mirroring_and_secure_enclave",
+					Status:  "ok",
+					Summary: fmt.Sprintf("iPhone Mirroring.app available (macOS %s). Secure Enclave Face ID / payment / keychain prompts remain strictly hardware-gated (never bypassed).", report.MacOSVersion),
+				})
+			} else {
+				report.Checks = append(report.Checks, AuditItem{
+					Name:        "iphone_mirroring_and_secure_enclave",
+					Status:      "info",
+					Summary:     fmt.Sprintf("iPhone Mirroring not ready (macOS %q, app=%v). Secure Enclave boundaries remain strictly enforced.", report.MacOSVersion, hasMirrorApp),
+					Remediation: "macOS 15+ (Sequoia or newer) with iPhone Mirroring.app enables viewing iPhone inside your Mac virtual display while preserving Secure Enclave boundaries.",
+				})
+			}
+
+			return writeWatchCheck(cmd, app, report)
+		},
+	}
+
+	cli.AnnotateReadOnly(cmd)
+	return cmd
+}
+
+func parseSudoLocalModules(content string) []string {
+	var modules []string
+	seen := map[string]bool{}
+	for _, raw := range strings.Split(content, "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		fields := strings.Fields(line)
+		if len(fields) < 3 || fields[0] != "auth" {
+			continue
+		}
+		mod := fields[2]
+		if strings.Contains(mod, "pam_tid") || strings.Contains(mod, "pam_watchid") {
+			if !seen[mod] {
+				seen[mod] = true
+				modules = append(modules, mod)
+			}
+		}
+	}
+	return modules
+}
+
+func writeWatchCheck(cmd *cobra.Command, app *cli.App, report WatchCheckReport) error {
+	return app.WriteResult(cmd, nil, report, func(w io.Writer, color bool) {
+		cli.PrintHeader(w, "macOS Watch / 1Password / PAM Audit (Strictly Read-Only)", color)
+		if report.MacOSVersion != "" {
+			cli.PrintKV(w, "macOS Version", report.MacOSVersion)
+		}
+		cli.PrintKV(w, "Mode", "read-only (zero system mutations)")
+		fmt.Fprintln(w)
+		rows := make([][]string, 0, len(report.Checks))
+		for _, c := range report.Checks {
+			rows = append(rows, []string{cli.Badge(c.Status, color), c.Name, c.Summary})
+		}
+		cli.PrintTable(w, []string{"STATUS", "CHECK", "SUMMARY"}, rows)
+		for _, c := range report.Checks {
+			if c.Remediation != "" && c.Status != "ok" {
+				cli.PrintHint(w, c.Name+": "+c.Remediation, color)
+			}
+		}
+		fmt.Fprintln(w)
+		cli.PrintHint(w, report.SecureEnclaveNote, color)
+	})
+}
+
+// KeepAwakeEvent is emitted per poll tick in `spacepro mac keepawake`.
+type KeepAwakeEvent struct {
+	Timestamp         string `json:"timestamp"`
+	Tick              int    `json:"tick"`
+	FollowWear        bool   `json:"follow_wear"`
+	State             string `json:"state"` // worn | doffed | offline | static
+	ProximityPositive bool   `json:"proximity_positive"`
+	HoldingLock       bool   `json:"holding_lock"`
+	Action            string `json:"action"` // hold | release | noop
+	HoldSeconds       int    `json:"hold_seconds"`
+	DryRun            bool   `json:"dry_run"`
+	RawProximity      string `json:"raw_proximity,omitempty"`
+}
+
+func newKeepAwakeCmd(app *cli.App, hooks Hooks) *cobra.Command {
+	var (
+		followWear bool
+		interval   time.Duration
+		hold       time.Duration
+		once       bool
+		maxTicks   int
+	)
+
+	cmd := &cobra.Command{
+		Use:   "keepawake",
+		Short: "Hold macOS caffeinate -diu synced with Space Pro wear state (mProximityPositive), releasing immediately when doffed",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if interval < time.Second && maxTicks == 0 && !once {
+				return cli.ValidationError("INVALID_INTERVAL", "Poll --interval must be >= 1s.")
+			}
+			holdSec := int(hold.Seconds())
+			if holdSec < 5 {
+				return cli.ValidationError("INVALID_HOLD", "Caffeinate --hold must be >= 5s (default 45s).")
+			}
+			if hooks.goos() != "darwin" && !app.Options.DryRun {
+				return cli.OfflineError("MACOS_ONLY", "`spacepro mac keepawake` uses macOS `caffeinate` and is supported on darwin only.").
+					WithRemediation("Use --dry-run on non-macOS hosts to preview wear-state transitions.")
+			}
+			if !app.Options.DryRun {
+				if _, err := app.Runner.LookPath("caffeinate"); err != nil {
+					return cli.OfflineError("CAFFEINATE_NOT_FOUND", "`caffeinate` binary was not found in PATH.").
+						WithRemediation("Run on macOS where /usr/bin/caffeinate is available.")
+				}
+			}
+
+			ctx := cmd.Context()
+			ctrl := hooks.newAssertionCtrl()
+			// Always guarantee immediate lock release on exit/cancel/signal.
+			defer func() {
+				_ = ctrl.Release()
+			}()
+
+			client := adb.NewClient(app.Runner, app.DeviceSerial())
+			if once {
+				maxTicks = 1
+			}
+
+			var events []KeepAwakeEvent
+			tick := 0
+			for {
+				tick++
+				ev := KeepAwakeEvent{
+					Timestamp:   hooks.now().UTC().Format(time.RFC3339),
+					Tick:        tick,
+					FollowWear:  followWear,
+					HoldSeconds: holdSec,
+					DryRun:      app.Options.DryRun,
+				}
+
+				if !followWear {
+					ev.State = "static"
+					ev.Action = "hold"
+					if !app.Options.DryRun {
+						if err := ctrl.Hold(ctx, holdSec); err != nil {
+							return cli.RuntimeError("CAFFEINATE_FAILED", fmt.Sprintf("Failed to launch caffeinate: %v", err), err)
+						}
+						ev.HoldingLock = ctrl.Active()
+					}
+				} else {
+					worn, raw, err := client.ProximityPositive(ctx)
+					ev.RawProximity = raw
+					switch {
+					case err != nil:
+						ev.State = "offline"
+						if ctrl.Active() {
+							_ = ctrl.Release()
+							ev.Action = "release"
+						} else {
+							ev.Action = "noop"
+						}
+						ev.HoldingLock = false
+					case worn:
+						ev.State = "worn"
+						ev.ProximityPositive = true
+						ev.Action = "hold"
+						if !app.Options.DryRun {
+							if herr := ctrl.Hold(ctx, holdSec); herr != nil {
+								return cli.RuntimeError("CAFFEINATE_FAILED", fmt.Sprintf("Failed to renew caffeinate: %v", herr), herr)
+							}
+							ev.HoldingLock = ctrl.Active()
+						}
+					default:
+						ev.State = "doffed"
+						ev.ProximityPositive = false
+						if ctrl.Active() {
+							_ = ctrl.Release()
+							ev.Action = "release"
+						} else {
+							ev.Action = "noop"
+						}
+						ev.HoldingLock = false
+					}
+				}
+
+				events = append(events, ev)
+
+				switch app.Format() {
+				case "ndjson":
+					if err := app.WriteNDJSON(ev); err != nil {
+						return err
+					}
+				case "human":
+					fmt.Fprintf(app.Out, "[%s] tick=%d state=%s proximity=%v action=%s holding=%v (caffeinate -diu -t %d)\n",
+						ev.Timestamp, ev.Tick, ev.State, ev.ProximityPositive, ev.Action, ev.HoldingLock, ev.HoldSeconds)
+				}
+
+				if maxTicks > 0 && tick >= maxTicks {
+					break
+				}
+				if err := hooks.sleep(ctx, interval); err != nil {
+					break
+				}
+			}
+
+			// Immediately release before writing final JSON summary.
+			_ = ctrl.Release()
+
+			if app.Format() == "json" {
+				return app.WriteResult(cmd, nil, map[string]any{
+					"follow_wear":   followWear,
+					"interval_sec":  int(interval.Seconds()),
+					"hold_seconds":  holdSec,
+					"released_exit": !ctrl.Active(),
+					"events":        events,
+				}, nil)
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().BoolVar(&followWear, "follow-wear", true, "Poll headset mProximityPositive and hold caffeinate ONLY while worn (immediately release when doffed)")
+	cmd.Flags().DurationVar(&interval, "interval", 20*time.Second, "Wear-state polling interval (default 20s)")
+	cmd.Flags().DurationVar(&hold, "hold", 45*time.Second, "Per-refresh caffeinate -diu -t duration (default 45s)")
+	cmd.Flags().BoolVar(&once, "once", false, "Run a single wear-state check tick and exit cleanly")
+	cmd.Flags().IntVar(&maxTicks, "max-ticks", 0, "Stop cleanly after N poll ticks (0 = run until interrupted)")
+	cli.AnnotateMutating(cmd, false)
+	cli.AnnotateNoMCP(cmd)
+	return cmd
+}

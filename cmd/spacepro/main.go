@@ -1,0 +1,61 @@
+// Command spacepro is the PICO Space Pro (PICO OS 6 / Android 16) Super-CLI:
+// One Static Go Binary with Three Ergonomic Interfaces:
+// Human TTY, --json/--ndjson Envelopes, and Skill + Thin stdio MCP.
+package main
+
+import (
+	"context"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/spf13/cobra"
+
+	"github.com/Boulea7/pico-space-pro-kit/internal/captions"
+	"github.com/Boulea7/pico-space-pro-kit/internal/cast"
+	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
+	"github.com/Boulea7/pico-space-pro-kit/internal/gaming"
+	"github.com/Boulea7/pico-space-pro-kit/internal/mac"
+	"github.com/Boulea7/pico-space-pro-kit/internal/mcp"
+	"github.com/Boulea7/pico-space-pro-kit/internal/schema"
+	"github.com/Boulea7/pico-space-pro-kit/internal/system"
+	"github.com/Boulea7/pico-space-pro-kit/internal/wireless"
+	"github.com/Boulea7/pico-space-pro-kit/internal/xr"
+)
+
+// version can be overridden at link time via -ldflags "-X main.version=v0.x.y".
+var version = "0.2.0"
+
+func buildRoot(app *cli.App) *cobra.Command {
+	root := cli.NewRootCommand(app)
+
+	// Core diagnostics & platform commands (cli-core)
+	system.RegisterDoctorCommand(root, app)
+	wireless.RegisterWirelessCommands(root, app)
+	xr.RegisterXRCommands(root, app)
+	system.RegisterSystemCommands(root, app)
+
+	// Domain workflow modules (cli-modules)
+	cast.RegisterCastCommands(root, app)
+	gaming.RegisterGamingCommands(root, app)
+	mac.RegisterMacCommands(root, app)
+	captions.RegisterCaptionsCommands(root, app)
+
+	// Agent ergonomics: self-describing schema, SKILL.md export, and thin stdio MCP
+	schema.RegisterSchemaCommands(root, app)
+	mcp.RegisterMCPCommands(root, app, buildRoot)
+
+	return root
+}
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	app := cli.NewApp()
+	app.Version = version
+	root := buildRoot(app)
+	root.SetContext(ctx)
+
+	os.Exit(cli.Execute(root, app))
+}
