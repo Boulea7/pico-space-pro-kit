@@ -1,4 +1,4 @@
-.PHONY: all build-sshd build-tailcat build-cast bootstrap-ssh bootstrap-tailcat install-tailscale install-flclash probe openxr-probe root-check serve-webxr test audit clean
+.PHONY: all build-sshd build-tailcat build-cast bootstrap-ssh bootstrap-tailcat install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr test audit clean
 
 BIN_DIR := bin
 
@@ -32,6 +32,9 @@ install-tailscale:
 
 install-flclash:
 	./scripts/install-flclash-apk.sh
+
+gaming-check:
+	./scripts/install-gaming-apks.sh --list
 
 probe:
 	./scripts/spacepro-probe.sh

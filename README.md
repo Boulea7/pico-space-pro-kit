@@ -13,6 +13,7 @@ It solves the common gap on locked consumer `user` builds (where built-in `VmTer
 | [`scripts/bootstrap-tailcat.sh`](scripts/bootstrap-tailcat.sh) | Host -> Device | Cross-compile [`github.com/tailscale/tailcat`](https://github.com/tailscale/tailcat) (`linux/arm64`) for rootless WireGuard P2P SSH + SFTP with `HOME`/`XDG_CONFIG_HOME` fixed for read-only Android `/` |
 | [`scripts/install-tailscale-apk.sh`](scripts/install-tailscale-apk.sh) | Host -> Device | Fetch the latest stable universal `com.tailscale.ipn` Android APK from `pkgs.tailscale.com` and sideload via `adb install -r` |
 | [`scripts/install-flclash-apk.sh`](scripts/install-flclash-apk.sh) | Host -> Device | Fetch and sideload the `arm64-v8a` `FlClash` Android APK (`com.follow.clash`) via `adb install -r` |
+| [`scripts/install-gaming-apks.sh`](scripts/install-gaming-apks.sh) | Host -> Device | Inspect PlayStation/Xbox/Switch HID & UVC support and optionally sideload `Moonlight`, `Chiaki` (`PS Remote`), or `ALVR` |
 | [`scripts/spacepro-probe.sh`](scripts/spacepro-probe.sh) | Host -> Device | Read-only hardware, kernel, spatial display/HDR mode, audio `STREAM_MUSIC`, AVF, and TCP listener inspector |
 | [`scripts/spacepro-openxr-probe.sh`](scripts/spacepro-openxr-probe.sh) | Host -> Device | Inspect `/vendor/etc/openxr/1/active_runtime.json`, XR package versions, and runtime extensions from `XRRuntime.apk` |
 | [`scripts/spacepro-root-helper.sh`](scripts/spacepro-root-helper.sh) | Host -> Device | Read-only bootloader lock (`flash.locked`), verified boot, SELinux, and A/B `init_boot` / `boot` / `vbmeta` partition checker |
@@ -33,6 +34,7 @@ It solves the common gap on locked consumer `user` builds (where built-in `VmTer
 - [`docs/APP_FUNCTIONS_CATALOG.md`](docs/APP_FUNCTIONS_CATALOG.md) — Full sanitized on-device inventory of all **294** PICO OS 6 App Functions across **14** system packages with `pico-cli` automation safety tiers
 - [`docs/TOOLCHAIN_AND_WORKFLOWS.md`](docs/TOOLCHAIN_AND_WORKFLOWS.md) — `PDC 1.5.1`, `@picoxr/pico-cli@1.0.0`, rootless `spacepro-sshd` / `tailcat`, Tailscale vs FlClash VPN coexistence, `scrcpy --no-audio` rules, and bootloader state
 - [`docs/ECOSYSTEM_AND_REVIEWS.md`](docs/ECOSYSTEM_AND_REVIEWS.md) — Launch specs comparison, creator & XR media coverage index (with strict evidence boundaries), and official GitHub repo directory
+- [`docs/PLAYSTATION_AND_BEYOND_VISION.md`](docs/PLAYSTATION_AND_BEYOND_VISION.md) — PlayStation Remote (`Chiaki`/`PXPlay`), DualSense HID kernel map, USB-C UVC HDMI capture, and Space Pro capabilities beyond Apple Vision Pro
 - [`docs/IDEAS.md`](docs/IDEAS.md) — Geek workflow ideas & platform boundary notes (including PICO-online Apple device auto-unlock feasibility)
 
 ## Prerequisites
@@ -120,6 +122,7 @@ make bootstrap-ssh      Build, push, start, and verify spacepro-sshd over ADB
 make bootstrap-tailcat  Build, push, and start WireGuard P2P tailcat SSH+SFTP
 make install-tailscale  Download and sideload official Tailscale universal APK
 make install-flclash    Download and sideload FlClash Android APK (arm64-v8a)
+make gaming-check       Inspect PlayStation/Xbox/Switch HID, keylayouts, and open-source gaming APKs
 make probe              Print device hardware, spatial displays, AVF, and TCP ports
 make openxr-probe       Inspect active OpenXR manifest, XR packages, and extensions
 make root-check         Inspect bootloader lock, verified boot, SELinux, and A/B slots
