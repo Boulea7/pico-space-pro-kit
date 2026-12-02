@@ -11,6 +11,7 @@ It solves the common gap on locked consumer `user` builds (where built-in `VmTer
 | [`cmd/spacepro-sshd`](cmd/spacepro-sshd/main.go) | Device (`linux/arm64`) | Rootless Ed25519 SSH server (`PTY`, `exec`, `direct-tcpip` port forwarding) running as ADB `shell` (`UID 2000`) |
 | [`scripts/bootstrap-ssh.sh`](scripts/bootstrap-ssh.sh) | Host -> Device | Cross-compile static `spacepro-sshd`, push host `~/.ssh/*.pub` into `authorized_keys`, launch on `:2222`, and verify SSH over `adb forward` |
 | [`scripts/bootstrap-tailcat.sh`](scripts/bootstrap-tailcat.sh) | Host -> Device | Cross-compile [`github.com/tailscale/tailcat`](https://github.com/tailscale/tailcat) (`linux/arm64`) for rootless WireGuard P2P SSH + SFTP with `HOME`/`XDG_CONFIG_HOME` fixed for read-only Android `/` |
+| [`scripts/bootstrap-wireless-kit.sh`](scripts/bootstrap-wireless-kit.sh) | Host -> Device | One-shot wireless Wi-Fi bootstrap: detect `wlan0`, enable TCP ADB (`:5555`), launch SSH/tailcat, connect `pico-cli`, and optionally push sanitized FlClash YAML |
 | [`scripts/install-tailscale-apk.sh`](scripts/install-tailscale-apk.sh) | Host -> Device | Fetch the latest stable universal `com.tailscale.ipn` Android APK from `pkgs.tailscale.com` and sideload via `adb install -r` |
 | [`scripts/install-flclash-apk.sh`](scripts/install-flclash-apk.sh) | Host -> Device | Fetch and sideload the `arm64-v8a` `FlClash` Android APK (`com.follow.clash`) via `adb install -r` |
 | [`scripts/install-gaming-apks.sh`](scripts/install-gaming-apks.sh) | Host -> Device | Inspect PlayStation/Xbox/Switch HID & UVC support and optionally sideload `Moonlight`, `Chiaki` (`PS Remote`), or `ALVR` |
@@ -32,8 +33,9 @@ It solves the common gap on locked consumer `user` builds (where built-in `VmTer
 - [`docs/SPATIAL_DEV_ROUTES.md`](docs/SPATIAL_DEV_ROUTES.md) — Unity C# (`6.3.2` + Spatial Adapter `6.3.0`), Spatial Compose Kotlin (`6.3.4`), WebSpatial + React + DOM (`@webspatial/react-sdk@2.0.0`), and Chromium M138 WebXR / Native OpenXR developer comparison & quickstarts
 - [`docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md`](docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md) — Real-device verified display/HDR modes, 12+1 camera & dToF topology, OpenXR `170` runtime extensions & permission matrix, built-in ADB diagnostic binaries (`SensorTest`, `ipdclient_test`, `gtestSwan`, `fte_collect`, etc.), and Android 16 AVF / `Gunyah` boundaries
 - [`docs/APP_FUNCTIONS_CATALOG.md`](docs/APP_FUNCTIONS_CATALOG.md) — Full sanitized on-device inventory of all **294** PICO OS 6 App Functions across **14** system packages with `pico-cli` automation safety tiers
-- [`docs/TOOLCHAIN_AND_WORKFLOWS.md`](docs/TOOLCHAIN_AND_WORKFLOWS.md) — `PDC 1.5.1`, `@picoxr/pico-cli@1.0.0`, rootless `spacepro-sshd` / `tailcat`, Tailscale vs FlClash VPN coexistence, `scrcpy --no-audio` rules, and bootloader state
-- [`docs/ECOSYSTEM_AND_REVIEWS.md`](docs/ECOSYSTEM_AND_REVIEWS.md) — Launch specs comparison, creator & XR media coverage index (with strict evidence boundaries), and official GitHub repo directory
+- [`docs/TOOLCHAIN_AND_WORKFLOWS.md`](docs/TOOLCHAIN_AND_WORKFLOWS.md) — `PDC 1.5.1`, `@picoxr/pico-cli@1.0.0`, rootless `spacepro-sshd` / `tailcat`, OBS native 4K HTTP-FLV & Wi-Fi workflows, Tailscale vs FlClash VPN coexistence, `scrcpy --no-audio` rules, and bootloader state
+- [`docs/DISTRIBUTION_AND_STORE.md`](docs/DISTRIBUTION_AND_STORE.md) — Packaging, sideloading, zero-APK WebSpatial URL launch (`WebRouterActivity`), `arm64-v8a` + 16 KB ELF alignment, `PXRC-Package-R1001` layered icons, PICO Vibe Lab (`pico-release-cli-cn`), PICO Store Early Access, and `CE-001`–`CE-016` design checklist
+- [`docs/ECOSYSTEM_AND_REVIEWS.md`](docs/ECOSYSTEM_AND_REVIEWS.md) — Launch specs comparison, creator & XR media coverage index (incl. Geekerwan timestamped analysis), and official GitHub repo directory
 - [`docs/PLAYSTATION_AND_BEYOND_VISION.md`](docs/PLAYSTATION_AND_BEYOND_VISION.md) — PlayStation Remote (`Chiaki`/`PXPlay`), DualSense HID kernel map, USB-C UVC HDMI capture, and Space Pro capabilities beyond Apple Vision Pro
 - [`docs/IDEAS.md`](docs/IDEAS.md) — Geek workflow ideas & platform boundary notes (including PICO-online Apple device auto-unlock feasibility)
 
@@ -120,6 +122,7 @@ make build-tailcat      Clone & cross-compile bin/tailcat-linux-arm64 (linux/arm
 make build-cast         Compile macOS spatial-cast binary (bin/spatial-cast)
 make bootstrap-ssh      Build, push, start, and verify spacepro-sshd over ADB
 make bootstrap-tailcat  Build, push, and start WireGuard P2P tailcat SSH+SFTP
+make wireless-bootstrap Configure TCP ADB, Wi-Fi SSH/tailcat, pico-cli Wi-Fi, and optional sanitized FlClash sync
 make install-tailscale  Download and sideload official Tailscale universal APK
 make install-flclash    Download and sideload FlClash Android APK (arm64-v8a)
 make gaming-check       Inspect PlayStation/Xbox/Switch HID, keylayouts, and open-source gaming APKs

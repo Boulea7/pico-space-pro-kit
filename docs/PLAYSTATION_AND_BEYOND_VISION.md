@@ -61,4 +61,36 @@
 | **底层系统自动化与免 Root Linux 工具链** | 无设备本地 SSHD / 底层诊断二进制；应用间无法通过命令行触发百余项系统级 UI/设备动作 | `/data/local/tmp` 免 Root 直接跑静态 **Ed25519 SSHD (`:2222`) + WireGuard P2P (`tailcat`)**；内置 `SensorTest`、`pxrseethroughservicetest`、`AudioTool` 等底层自检工具；通过 `pico-cli app-function` 开放 **14 个包共 294 项系统函数** |
 | **原始空间感知与端侧 NPU 推理回读** | ARKit 对相机原始图像与透视纹理严格封锁（仅企业授权 Entitlement 可触达部分相机帧） | 提供 `XR_FB_passthrough` / `XR_META_environment_depth` 等 **170 项 OpenXR 扩展**，并支持 **SpatialML（LiteRT `.tflite`）** 在高通 NPU 上安全沙箱执行或显式 `Tensor.Readback` 回读结果张量 |
 | **零打包空间网页应用** | WebSpatial 部署到 visionOS 需走 `@webspatial/builder` + Xcode 编译原生壳 | PICO OS 6 原生内置 `WebRouterActivity`（Chromium M138），携带 `xr_main_scene` Manifest 的网页直接通过 **`pico-cli url launch`** 或浏览器即可运行独立空间立体窗 |
-| **低延迟有线/局域网视频导播推流** | 投屏依赖 AirPlay / Mac 屏幕镜像，难以作为标准低成本导播硬件源接入 | 通过 USB `adb forward` 直连头显 **4K 30fps（`3840×2160`、`~15 Mbps`）原生 HTTP-FLV** 喂给 OBS `ffmpeg_source`，零浏览器窗口开销、可直接出 **OBS Virtual Camera** 上会/直播 |
+| **低延迟有线/局域网视频导播推流** | 投屏依赖 AirPlay / Mac 屏幕镜像，难以作为标准低成本导播硬件源接入 | 通过 USB `adb forward` 或局域网 Wi-Fi `:3342` 直连头显 **4K 30fps（`3840×2160`、`~15 Mbps`）原生 HTTP-FLV** 喂给 OBS `ffmpeg_source`，零浏览器窗口开销、可直接出独立 Retina 投影窗口或虚拟摄像头上会/直播 |
+
+---
+
+## 三、深度对比增量与超越 Vision Pro 的七个核心应用场景
+
+### 1. 深度开放能力补充核验（PICO Space Pro vs Apple Vision Pro / visionOS 26）
+
+- **原始眼动追踪与生物特征权限边界**：
+  - *Space Pro（实测确认）*：`EyeTrackingProvider`、`XR_EXT_eye_gaze_interaction`、`XR_PICO_eye_tracking`、`XR_META_foveation_eye_tracked`、`XR_PICO_ipd` 与 `XR_BD_facial_simulation` 在用户授予标准 `dangerous` 权限（`EYE_TRACKING`/`ETFR`/`FACE_TRACKING`）后向常规与侧载 Full Space 应用开放；Shared Space 下由 `InteractionKit` 自动承担眼手高亮与隐私隔离。
+  - *Vision Pro*：消费级 App Store 与 Safari/WebXR 严禁应用读取实时原始注视点坐标（仅允许系统代渲染悬停反馈与捏合结果）。
+- **端侧 NPU 透视视觉（`SpatialML` `SecureMR` + `RelaxMR`）与原始 dToF 深度**：
+  - *Space Pro（实测 + 官方文档确认）*：`libpxrruntime.so` 导出 `170` 项 OpenXR 运行时扩展（含 `XR_PICO_camera_image`、`XR_META_environment_depth` 对应 Sony `IMX611` dToF、`XR_PICO_secure_mixed_reality`、`XR_PICO_readback_tensor_{opengles,vulkan}`）。除零泄漏沙箱模式 `SecureMR` 外，获得用户授权的应用还可通过 **`RelaxMR` / `readbackContentSuspend()`** 在本地 Hexagon NPU 上执行 `.tflite`（LiteRT）推理并回读结果张量，接驳端侧/云端多模态模型（VQA/目标识别）。
+  - *Vision Pro*：普通开发者应用无法获取实时主摄视频帧与原始 LiDAR 深度图（`MainCameraAccess` 仅限企业开发者计划与 Apple Business Manager 内部私有分发）。
+- **无线无绳控制（Wi-Fi ADB + SSH + `pico-cli` + Termux 容器路线）**：
+  - *Space Pro（实测 + 文档确认）*：标准 `adb tcpip` / Android 16 无线调试 + `pico-cli device connect` + 无 root `/data/local/tmp` 静态 SSH/WireGuard (`spacepro-sshd` + `tailcat`) 可跨网段由外部 Agent 全权接管头显测试与 UI 操作；此外 Android 16 可侧载 **Termux + `proot-distro`** 运行端侧 Node/Python/MCP 工具链或 `llama.cpp`（若遇到后台进程被杀，需关闭 Android 16 子进程限制 `max_phantom_processes` 并给 Termux 关掉电池优化；高通 GPU/NPU 加速吞吐需进一步实测）。
+  - *Vision Pro*：依赖苹果私有 CoreDevice（`xcrun devicectl`）与同网段 Bonjour 配对，受 Xcode 与 7 天签名限制，不支持任意 SSH 守护进程、Termux 容器或第三方 CLI UI/3D 树自动化。
+- **多显示器桌面串流 vs 单屏限制**：
+  - *Space Pro*：**PICO Connect** 支持通过 `pico_connect.add_screen` 在空间中同时拉出多块独立虚拟显示器，并兼容 Windows 与 macOS；*Vision Pro* 的原生 Mac Virtual Display 仍严格限制为单一虚拟显示器（仅超宽单流且限 macOS）。
+- **USB-C Host 外设与 $299 开发者绑带对比**：
+  - *Space Pro*：计算主机直接露出全功能 USB-C Host，免费支持 UVC 采集卡（音视频双通道）、USB DAC、USB MIDI 乐器、Wacom 与 PlayStation/Xbox/Switch 有线手柄；*Vision Pro* 消费版机身无开放数据口，即使购买 **$299 Developer Strap**，在 visionOS 26 下对 UVC 音频直通、外置 U 盘挂载、通用 USB-MIDI 与标准 USB HID 手柄仍存在显著限制。
+- **Bootloader / KernelSU 与 AVF 虚拟化的客观真实边界**：
+  - *Space Pro（本机实测确认）*：零售版 `user` 固件锁定 Bootloader（`flash.locked=1`，`verifiedbootstate=green`，Android 16 GKI `6.12.58` 含 `init_boot_a/b`）；截至 2026-12，**没有面向 `B3110` 的公开解锁工具或可用 Token**（社区老工具仅支持旧款 Neo 3 / PICO 4），严禁对未解锁槽位刷写镜像或强行 `fastboot flashing unlock`。虽然如果未来官方放开解锁，Android 16 `6.12` 内核理论上适配 Magisk (`init_boot`) 与 KernelSU LKM，且硬件具备 Qualcomm Gunyah AVF，但当前量产固件禁用了 `VmTerminalApp`，且经 Shell 强行启动 `--protected` Microdroid 会触发几秒后看门狗重启——因此稳定方案统一走 `/data/local/tmp` 免 Root 静态方案及 Termux 路线。
+
+### 2. 七个最能发挥 Space Pro 独有优势的“杀手级”空间开发创意
+
+1. **注视感应 AI Agent 多机驾驶舱**（`EyeTrackingProvider` / `InteractionKit` + `worldspace.set_window_*` + `spacepro-sshd`/`tailcat`）：注视某路编码 Agent 卡片时顺滑前突（Z-Elevation），展开可读源代码 Diff 与独立空间音频提示，无需切出即可无线批量编排多台主机。
+2. **端侧 NPU「X 光级透视工作台」**（`SpatialML RelaxMR` + `Sony IMX611` dToF + `ETAF` 微距对焦 + 持久空间锚点）：近看物理主板/机柜/乐器时 ETAF 瞬时微距合焦，NPU 本地识别芯片、接口与文本并在物理设备表面精准锚定可被手部真实遮挡的 3D 标注卡片。
+3. **1 秒 URL 变立体工作台（Zero-Install WebSpatial Vibe Coding）**（`SpaceWebAppRuntime` M138 + `@webspatial/react-sdk` + `pico-cli url launch`）：开发机 AI 写完 React 组件，头显 1 秒直拉为带真实 Z 轴玻璃分层、`Subwindow` 浮窗与 `<Model>`/`<Reality>` 3D 体的多窗空间应用，免 APK 编译与 Xcode 签名。
+4. **免驱 USB-C MIDI / 声卡 + 空间 Ambisonics 混音台**（USB-C Host MIDI/DAC/UVC + 3D 房间遮挡声学 + 裸手 26 关节捏合推子）：外接实体合成器与 USB 采集卡，把各个音轨化作散落在房间里不同位置、随远近与墙体动态衰减混响的发光立体声球。
+5. **零串流延迟主机游戏屏 + 多块 macOS/Linux 编程副屏混排**（USB-C MS2130 UVC / 官方 Dock DP-In + DualSense 原生震动 + `PICO Connect` 多屏 + 键盘/真人局部透视）：同时悬浮多块桌面编码屏与一块 4K/HDR 零延迟 PS5/Switch 屏，人走近时自动半透现身。
+6. **房间锚定 3D Gaussian Splatting（3DGS）传送门与无线实时调参画廊**（SpatialCore 原生 `ModelComponent` 3DGS + `Form.Volumetric` + `pico-cli scene-inspector`）：在真实桌面和书架摆放 3DGS 立体微缩景箱，捏合走入 Full Space 全屏传送门，并通过 Wi-Fi CLI 热修改光照并导出 `.usdz`。
+7. **把头显本身变成“自动驾驶测试/自动化节点”**（294 项 App Functions + `pico-cli interact` 语义动作 + `capture record --camera-orbit` + `mProximityPositive` 佩戴感知）：佩戴即自动联动 Mac 保活、重排视野窗口并拉起工作流；Agent 改完代码无线部署后可自动抓 3D 节点、录环拍视频与 Perfetto Trace 完成零人工介入回归 QA。
