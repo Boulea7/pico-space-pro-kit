@@ -222,7 +222,22 @@ let indexHTML = """
 </style>
 </head>
 <body>
-<img src="/stream.mjpg" alt="PICO Space Pro Spatial Stream">
+<img id="v" src="/stream.mjpg" alt="PICO Space Pro Spatial Stream">
+<script>
+  (() => {
+    const img = document.getElementById("v");
+    let lastLoad = Date.now();
+    const reconnect = () => {
+      img.src = "/stream.mjpg?t=" + Date.now();
+      lastLoad = Date.now();
+    };
+    img.addEventListener("load", () => { lastLoad = Date.now(); });
+    img.addEventListener("error", () => { setTimeout(reconnect, 800); });
+    setInterval(() => {
+      if (Date.now() - lastLoad > 5000) reconnect();
+    }, 3000);
+  })();
+</script>
 </body>
 </html>
 """.data(using: .utf8)!

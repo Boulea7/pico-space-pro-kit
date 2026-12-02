@@ -52,8 +52,15 @@ adb "${ADB_ARGS[@]}" shell "
   if [ ! -f /data/local/tmp/.spacepro-ssh/tailcat.private.json ]; then
     '$REMOTE_BIN' genkey --key=/data/local/tmp/.spacepro-ssh/tailcat.private.json >/dev/null 2>&1 || true
   fi
-  pkill -f '$REMOTE_BIN' >/dev/null 2>&1 || true
-  TAILCAT_ADDR_FILE=/data/local/tmp/.spacepro-ssh/tailcat.addr nohup '$REMOTE_BIN' serve --key=/data/local/tmp/.spacepro-ssh/tailcat.private.json --ssh-authorized-keys '$AUTH_KEYS' --files /data/local/tmp ssh,files </dev/null >/data/local/tmp/.spacepro-ssh/tailcat.log 2>&1 &
+  if [ -f /data/local/tmp/.spacepro-ssh/tailcat.pid ]; then
+    old_pid=\$(cat /data/local/tmp/.spacepro-ssh/tailcat.pid 2>/dev/null || true)
+    [ -n \"\$old_pid\" ] && kill \"\$old_pid\" >/dev/null 2>&1 || true
+    rm -f /data/local/tmp/.spacepro-ssh/tailcat.pid
+  fi
+  HOME=/data/local/tmp/.spacepro-ssh XDG_CONFIG_HOME=/data/local/tmp/.spacepro-ssh \
+    TAILCAT_ADDR_FILE=/data/local/tmp/.spacepro-ssh/tailcat.addr \
+    nohup '$REMOTE_BIN' serve --key=/data/local/tmp/.spacepro-ssh/tailcat.private.json --ssh-authorized-keys '$AUTH_KEYS' --files /data/local/tmp:ro ssh,files,2222 </dev/null >/data/local/tmp/.spacepro-ssh/tailcat.log 2>&1 &
+  echo \$! > /data/local/tmp/.spacepro-ssh/tailcat.pid
 "
 sleep 3
 adb "${ADB_ARGS[@]}" shell "cat /data/local/tmp/.spacepro-ssh/tailcat.addr 2>/dev/null || true; head -n 20 /data/local/tmp/.spacepro-ssh/tailcat.log"

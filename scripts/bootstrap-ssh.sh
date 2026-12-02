@@ -48,7 +48,15 @@ adb "${ADB_ARGS[@]}" push "$TMP_AUTH" "$REMOTE_DIR/authorized_keys" >/dev/null
 adb "${ADB_ARGS[@]}" shell "chmod 755 '$REMOTE_BIN' && chmod 600 '$REMOTE_DIR/authorized_keys'"
 
 echo "[4/5] Starting spacepro-sshd on 0.0.0.0:$PORT and forwarding tcp:$LOCAL_PORT..."
-adb "${ADB_ARGS[@]}" shell "pkill -f '$REMOTE_BIN' >/dev/null 2>&1 || true; nohup '$REMOTE_BIN' -listen 0.0.0.0:$PORT -host-key '$REMOTE_DIR/ssh_host_ed25519_key' -authorized-keys '$REMOTE_DIR/authorized_keys' </dev/null >'$REMOTE_DIR/sshd.log' 2>&1 &"
+adb "${ADB_ARGS[@]}" shell "
+  if [ -f '$REMOTE_DIR/sshd.pid' ]; then
+    old_pid=\$(cat '$REMOTE_DIR/sshd.pid' 2>/dev/null || true)
+    [ -n \"\$old_pid\" ] && kill \"\$old_pid\" >/dev/null 2>&1 || true
+    rm -f '$REMOTE_DIR/sshd.pid'
+  fi
+  nohup '$REMOTE_BIN' -listen 0.0.0.0:$PORT -host-key '$REMOTE_DIR/ssh_host_ed25519_key' -authorized-keys '$REMOTE_DIR/authorized_keys' </dev/null >'$REMOTE_DIR/sshd.log' 2>&1 &
+  echo \$! > '$REMOTE_DIR/sshd.pid'
+"
 sleep 1
 adb "${ADB_ARGS[@]}" forward "tcp:$LOCAL_PORT" "tcp:$PORT" >/dev/null
 

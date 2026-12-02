@@ -23,4 +23,14 @@ echo "=== Android Virtualization Framework (AVF) ==="
 adb "${ADB_ARGS[@]}" shell '/apex/com.android.virt/bin/vm info 2>&1 || true'
 
 echo "=== Listening TCP Ports ==="
-adb "${ADB_ARGS[@]}" shell 'ss -tln 2>/dev/null || netstat -tln 2>/dev/null'
+adb "${ADB_ARGS[@]}" shell '
+  if ss -tln 2>/dev/null; then
+    true
+  else
+    awk '\''NR>1 && $4=="0A" {
+      split($2, a, ":");
+      p = strtonum("0x" a[2]);
+      if (p > 0) printf "LISTEN :%d\n", p;
+    }'\'' /proc/net/tcp /proc/net/tcp6 2>/dev/null | sort -u || true
+  fi
+'

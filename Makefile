@@ -1,4 +1,4 @@
-.PHONY: all build-sshd build-tailcat build-cast bootstrap-ssh bootstrap-tailcat install-tailscale probe test audit clean
+.PHONY: all build-sshd build-tailcat build-cast bootstrap-ssh bootstrap-tailcat install-tailscale install-flclash probe openxr-probe root-check serve-webxr test audit clean
 
 BIN_DIR := bin
 
@@ -30,8 +30,20 @@ bootstrap-tailcat:
 install-tailscale:
 	./scripts/install-tailscale-apk.sh
 
+install-flclash:
+	./scripts/install-flclash-apk.sh
+
 probe:
 	./scripts/spacepro-probe.sh
+
+openxr-probe:
+	./scripts/spacepro-openxr-probe.sh
+
+root-check:
+	./scripts/spacepro-root-helper.sh check
+
+serve-webxr:
+	./scripts/serve-webxr-demo.sh --launch
 
 test:
 	go vet ./...

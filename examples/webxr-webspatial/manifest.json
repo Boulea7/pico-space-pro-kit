@@ -1,0 +1,12 @@
+{
+  "name": "PICO Space Pro WebXR Probe",
+  "short_name": "SpaceXRProbe",
+  "start_url": "/",
+  "display": "standalone",
+  "xr_main_scene": {
+    "default_size": {
+      "width": 1000,
+      "height": 720
+    }
+  }
+}
