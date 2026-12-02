@@ -1,0 +1,17 @@
+# Binaries & build artifacts
+bin/
+dist/
+*.bin
+*-arm64
+*.apk
+*.log
+*.png
+*.jpg
+
+# Keys, local overrides & OS metadata
+authorized_keys
+ssh_host_*
+*.key
+*.pub
+.env
+.DS_Store

@@ -1,0 +1,42 @@
+.PHONY: all build-sshd build-tailcat build-cast bootstrap-ssh bootstrap-tailcat install-tailscale probe test audit clean
+
+BIN_DIR := bin
+
+all: build-sshd
+
+build-sshd:
+	@mkdir -p $(BIN_DIR)
+	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o $(BIN_DIR)/spacepro-sshd-arm64 ./cmd/spacepro-sshd
+	@file $(BIN_DIR)/spacepro-sshd-arm64
+
+build-tailcat:
+	@mkdir -p $(BIN_DIR)
+	@tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+		git clone --depth 1 https://github.com/tailscale/tailcat.git "$$tmp/tailcat" && \
+		cd "$$tmp/tailcat" && \
+		GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$(CURDIR)/$(BIN_DIR)/tailcat-linux-arm64" ./cmd/tailcat
+	@file $(BIN_DIR)/tailcat-linux-arm64
+
+build-cast:
+	@mkdir -p $(BIN_DIR)
+	swiftc -O tools/spatial-cast/spatial_cast.swift -o $(BIN_DIR)/spatial-cast
+
+bootstrap-ssh:
+	./scripts/bootstrap-ssh.sh
+
+bootstrap-tailcat:
+	./scripts/bootstrap-tailcat.sh
+
+install-tailscale:
+	./scripts/install-tailscale-apk.sh
+
+probe:
+	./scripts/spacepro-probe.sh
+
+test:
+	go vet ./...
+	@for s in scripts/*.sh; do bash -n "$$s"; done
+	swiftc -typecheck tools/spatial-cast/spatial_cast.swift
+
+clean:
+	rm -rf $(BIN_DIR) dist
