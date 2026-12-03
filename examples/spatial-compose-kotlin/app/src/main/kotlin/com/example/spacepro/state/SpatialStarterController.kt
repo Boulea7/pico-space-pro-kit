@@ -1,5 +1,6 @@
 package com.example.spacepro.state
 
+import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,20 @@ class SpatialStarterController {
 
     var inspectorOpen by mutableStateOf(false)
         private set
+
+    private var appearance: SharedPreferences? = null
+    var opaqueSurfaces by mutableStateOf(false)
+        private set
+
+    fun restoreAppearance(preferences: SharedPreferences) {
+        appearance = preferences
+        opaqueSurfaces = preferences.getBoolean("opaqueSurfaces", false)
+    }
+
+    fun chooseOpaqueSurfaces(opaque: Boolean) {
+        opaqueSurfaces = opaque
+        appearance?.edit()?.putBoolean("opaqueSurfaces", opaque)?.apply()
+    }
 
     var statusText by mutableStateOf(StarterStrings.forLocale(StarterLocale.ZH_CN).statusReady)
         private set

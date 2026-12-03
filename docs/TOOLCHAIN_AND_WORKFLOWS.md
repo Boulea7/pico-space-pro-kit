@@ -92,37 +92,48 @@ make bootstrap-tailcat
    scrcpy -s <serial> --no-audio --video-source=camera --camera-id=0 --camera-size=1920x1080 --camera-fps=30
    ```
 2. **三路视野采集对比**：
-   - **PICO OS 原生网页投屏（HTTP-FLV / WebRTC）**：无头显额外渲染损伤、支持 `3840×2160` 真 4K，推荐优先用下述 **OBS 原生 4K HTTP-FLV + 独立投影窗口共享**方案；向会议转发时务必在 OBS 静音该视频源，以免与人声麦克风形成回声。
+   - **PICO OS 原生网页投屏（HTTP-FLV / WebRTC）**。此前一次会话的头显心跳报告 `3840×2160`、编码约 `29.94 fps`。使用下面的媒体检查确认当前会话能出流，再把 OBS 投影窗口共享到会议。人声走麦克风时，在 OBS 静音该视频源可避免回声。
    - **USB Camera-id=0**（`scrcpy --no-audio --video-source=camera --camera-id=0`）：约 29 fps 物理 VST 相机原图（图像上下颠倒，OBS 可垂直翻转 `180°` 纠正），适合硬件光学与手势实拍。
    - **`tools/spatial-cast/spatial_cast.swift`**：通过 `adb exec-out screencap --spatial -j` 直接吐出合成画面 MJPEG/JPEG（受限于系统 `ISpatialScreencapProxy` 回读，约 1.8–4 fps），无任何光流插帧伪影，适合自动化截屏巡检与低频备用源。
 
-### 4.2 OBS 原生 4K（`3840×2160 @ 30fps`）+ HTTP-FLV + 飞书高清分享方案（实测定型）
+### 4.2 在 OBS 中接收 4K HTTP-FLV 并共享投影窗口
 
-在用飞书/腾讯会议共享头显视野中的小字界面时，**不要直接把 `OBS Virtual Camera` 当作参会摄像头发送**——会议软件服务端会把普通摄像头流按人像大幅压低到 ~360p–540p，导致空间文字发糊甚至左右镜像（飞书本地自视「镜像我的视频」）。改用以下组合可保留原生 4K 文字锐利度且零镜像：
+会议摄像头模式曾出现文字模糊与本地自视镜像。下面的步骤将 HTTP-FLV 接入 OBS，再共享独立的预览窗口。该次测试在本机观察到了投影和共享选择器，接收端的清晰度、方向和帧率需要另行测量。
 
-1. **USB 端口映射 + 唤醒推流**：
+1. **建立官方网页会话并检查媒体。** 先选择 USB 设备与空闲本地端口。以下命令准备转发并打印媒体地址。
+
    ```bash
-   adb forward tcp:13342 tcp:3342
-   curl -sS -X POST "http://127.0.0.1:13342/api/cast_initiative" \
-     -H "Content-Type: application/json" \
-     -d '{"userAgent":"mozilla/5.0","browser":"Chrome","browserVersion":"158.0.0.0","osName":"mac","osVersion":"10.15.7","deviceName":"","platform":"Macintosh","clientHeight":1080,"clientWidth":1920,"isOnLine":true,"language":"zh-CN","timeInterval":16}'
+   spacepro --device "$USB_SERIAL" cast flv-start --transport usb --local-port 13342 --skip-wake
    ```
-   头显即以 **`3840×2160 @ 30fps`（~15 Mbps）** 提供单路独占 HTTP-FLV：`http://127.0.0.1:13342/test.flv?abr_pts=-800`。
+
+   官方页面位于 `http://127.0.0.1:13342/cast`。在空闲测试时段打开页面，点击「建立投屏」并按头显提示操作。当前版本的页面先检查会话状态，再提交唤醒请求，播放器开始播放后才通知成功。已有观众或 OBS 正在取流时，请沿用现有播放器观察画面，或用下方 `--sample` 检查已有样本。
+
+   ```bash
+   # 空闲媒体地址。发一次 GET，最多 4 秒、2 MiB，不跟随跳转
+   spacepro cast flv-check --idle-url 'http://127.0.0.1:13342/test.flv?abr_pts=-800' --json
+
+   # 已在播。读取从文件头开始的现有本地 FLV 样本
+   spacepro cast flv-check --sample /path/to/existing.flv --json
+   ```
+
+   检查遇到第一个完整的编码视频 tag 即返回 `video_packet`。HTTP 404 会返回 `http_error` 和状态码，HTML 返回 `not_flv`，完整文件头或编解码器配置后即结束的样本返回 `no_video_packet`。达到时限或字节上限分别返回 `timeout`、`byte_limit`。实际探测未确认视频包时退出码非零。`--dry-run` 的 `not_checked` 表示尚未访问源。已有本地录像时，可运行 `spacepro cast sample-check --sample receiver.mkv --require-audio --json`，检查分辨率、实际画面变化、停顿和音轨连续性。会议接收方另行确认所见画面和收音。[样片验收方法](CAST_SAMPLE_CHECK.md)
+
+   2026-12-04 的复测中，USB 唤醒接口返回 HTTP 200、业务码 0，USB 与无线 ADB 转发上的媒体 GET 均返回 404。随后头显内置投屏页 `/cast` 和静态脚本可访问，页面使用的媒体路径仍是 `/test.flv?abr_pts=-800`。该轮没有可供测帧的视频包。
 2. **OBS 原生 4K 媒体源配置**：
    - Profile 画布与输出统一设为 **`3840×2160`、`30 fps`**，场景项 Transform 用 `OBS_BOUNDS_SCALE_INNER` 设为 **`3840×2160`** 1:1 铺满画布；
    - `ffmpeg_source` 参数：`hw_decode: true`、`buffering_mb: 1`、`reconnect_delay_sec: 1`，静音该源（人声独立走实体麦克风），并叠加轻量 **`sharpness_filter_v2`（`0.12`）** 提升小字边缘对比度；
-   - macOS M5 Max 实测稳定 `30.00 fps`、渲染耗时 ~5–8.5 ms、CPU ~1%。
+   - 一次重连恢复后，Mac 的 OBS 状态显示 `30.00 fps`、渲染耗时 `6.63 ms`、零输出丢帧。
 3. **OBS `33.0.3` macOS 自动化避坑**：
    - **禁止通过 `obs-websocket` 调用 `SetVideoSettings`**：macOS OBS `33.0.3` 会触发 Qt 跨线程 `QBasicTimer::start` 断言崩溃。如需改分辨率/帧率，退出 OBS 后直接修改对应 profile 的 `basic.ini`；
    - 若因异常退出被崩溃恢复弹窗卡住，OBS `33.0.3` **不识别** `--disable-shutdown-check`；应先清理 `obs-studio/.sentinel/run_*` 残留锁文件再启动。
 4. **飞书「共享窗口」高质量出流**：
    - 通过 OBS 右键菜单或 `obs-websocket` 的 `OpenVideoMixProjector`（建议显式传 Retina 大尺寸 Qt `projectorGeometry`，例如 `1600×900` 或 `1152×648` 逻辑尺寸）弹出干净的 **`投影 - 预览`** 窗口；
-   - 在飞书会议点 **共享 → 桌面与窗口 → 选中 OBS 投影窗口**，取消勾选「共享音频」与「流畅模式」（保持清晰度优先），即可走屏幕内容编码（SCC）实现清晰可读且不镜像的效果。
+   - 在飞书会议点 **共享 → 桌面与窗口 → 选中 OBS 投影窗口**，取消勾选「共享音频」与「流畅模式」（保持清晰度优先），再点击“开始共享”。在第二台参会设备上检查运动、文字方向及收音。
 
 ### 4.3 纯 Wi-Fi 无线全控与无线 4K 投屏实验结论
 
-1. **纯 Wi-Fi HTTP-FLV 实测结论（已实机验证）**：
-   - 拔掉 USB 线后，`PicoCast`（端口 `3342`）在头显无线网卡上**直接对局域网提供 HTTP-FLV 服务**：Mac 通过 Chrome 实测直连 `http://<headset-lan-ip>:3342/api/cast_initiative` 返回 `200 {"code":0,"message":"success"}`，且 `GET /test.flv?abr_pts=-800` 返回 `200 video/x-flv`（`FLV\x01` 实时码流）。
+1. **局域网投屏记录**
+   - 早前的一次纯 Wi-Fi 会话中，Mac 浏览器通过头显的局域网地址访问端口 `3342`，唤醒返回业务码 0，媒体 GET 返回 HTTP 200 和 FLV 文件头。复测时应分别记录访问路径、唤醒、媒体 HTTP 状态和完整视频包。局域网直连与无线 ADB 环回转发应分别记录。
    - **macOS 本地网络权限注意点**：OBS 等桌面 App 从 macOS 本地直连 `http://<headset-lan-ip>:3342/test.flv?abr_pts=-800` 时，必须在 **系统设置 → 隐私与安全性 → 本地网络** 允许 `OBS Studio`（未授权时 OBS 日志会在毫秒级报错 `MP: Failed to open media`，而对未激活的 Wi-Fi 备用源建议开启 `close_when_inactive: true` 避免空转重试）。
 2. **Wi-Fi 频段优化提醒（重要）**：
    - 真机长时投屏/串流前，建议先核查 `PICO Connect` / `cmd wifi status` 链路频段：实测若路由器同时开启双频合一，头显可能驻留在 **2.4 GHz（约 `258 Mbps`）**，对 4K HTTP-FLV + 多屏桌面串流容易成为带宽瓶颈；强烈建议将头显锁定到 **5 GHz / 6 GHz** 频段。

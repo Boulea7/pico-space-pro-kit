@@ -52,11 +52,12 @@ func RegisterGamingCommands(root *cobra.Command, app *cli.App) {
 func RegisterGamingCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Hooks) {
 	gamingCmd := cli.NewGroupCommand(
 		"gaming",
-		"Controller HID/UVC audit, verified gaming APK sideloader, DualSense/Switch diagnostics, and MS2130 UVC checks",
+		"Local game previews, controller HID/UVC audit, verified gaming APK sideloader, and DualSense/Switch diagnostics",
 		"",
 	)
 
 	gamingCmd.AddCommand(
+		newDemoCmd(app),
 		newAuditCmd(app),
 		newInstallCmd(app, hooks),
 		newControllerCheckCmd(app),

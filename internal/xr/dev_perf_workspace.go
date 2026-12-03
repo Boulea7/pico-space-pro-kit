@@ -401,14 +401,17 @@ type DockChannel struct {
 
 // DockStatusResult is the read-only payload returned by `spacepro xr dock-status`.
 type DockStatusResult struct {
-	Channels          []DockChannel `json:"channels"`
-	TypeCStatus       string        `json:"typec_status,omitempty"`
-	ExternalDisplays  []string      `json:"external_displays"`
-	SubscriberActive  bool          `json:"pico_connect_subscriber_active"`
-	ReadyForWiredDock bool          `json:"ready_for_wired_dock"`
+	Channels            []DockChannel `json:"channels"`
+	HALListingAvailable bool          `json:"hal_listing_available"`
+	TypeCStatus         string        `json:"typec_status,omitempty"`
+	ExternalDisplays    []string      `json:"external_displays"`
+	SubscriberActive    bool          `json:"pico_connect_subscriber_active"`
+	ReadyForWiredDock   bool          `json:"ready_for_wired_dock"`
+	SourceSignal        string        `json:"source_signal"`
 }
 
-var reCamInfoLine = regexp.MustCompile(`info:\s*(\d+),\s*([^,]+),\s*(\d+),\s*(\d+),\s*(\d+),\s*([^,\s]+)`)
+var reCamInfoLine = regexp.MustCompile(`info:\s*(\d+),\s*([^,]+),\s*(\d+),\s*(\d+),\s*(\d+),\s*([^,]*)`)
+var reExternalDisplayType = regexp.MustCompile(`,\s*type\s+(EXTERNAL|HDMI|WIFI)\s*[,}]`)
 
 func newDockStatusCmd(app *cli.App) *cobra.Command {
 	cmd := &cobra.Command{
@@ -423,21 +426,26 @@ func newDockStatusCmd(app *cli.App) *cobra.Command {
 			devInfo := adb.ToDeviceInfo(dev, "")
 			app.SetLastDevice(devInfo)
 
-			camInfo, _ := client.Shell(ctx, `/system_ext/bin/SensorTest getcaminfo 2>/dev/null || true`)
+			camInfo, camErr := client.Shell(ctx, `/system_ext/bin/SensorTest getcaminfo`)
+			if camErr != nil {
+				camInfo = ""
+			}
 			typecOut, _ := client.Shell(ctx, `for f in /sys/class/typec/port*/data_role /sys/class/typec/port*/power_role /sys/class/typec/port*/mode; do [ -r "$f" ] && printf '%s=%s ' "$f" "$(cat "$f" 2>/dev/null)"; done; echo`)
-			dispOut, _ := client.Shell(ctx, `dumpsys display 2>/dev/null | grep -E 'DisplayDeviceInfo\{' | grep -vi '内置屏幕' || true`)
+			dispOut, _ := client.Shell(ctx, `dumpsys display 2>/dev/null | grep -F 'DisplayDeviceInfo{' || true`)
 			psOut, _ := client.Shell(ctx, `ps -A -o name 2>/dev/null | grep -E 'picostreamassistant|ps_server' || true`)
 
 			dp0 := DockChannel{Name: "DP_IN0", ModuleID: "2097152"}
 			dp1 := DockChannel{Name: "DP_IN1", ModuleID: "4194304"}
 			seen0 := map[string]bool{}
 			seen1 := map[string]bool{}
+			halListingAvailable := false
 
 			for _, line := range strings.Split(camInfo, "\n") {
 				m := reCamInfoLine.FindStringSubmatch(line)
 				if len(m) < 7 {
 					continue
 				}
+				halListingAvailable = true
 				modID, w, h, sensor := m[1], m[3], m[4], strings.TrimSpace(m[6])
 				resStr := w + "x" + h
 				if modID == "2097152" || strings.EqualFold(sensor, "DP_IN0") {
@@ -458,31 +466,38 @@ func newDockStatusCmd(app *cli.App) *cobra.Command {
 
 			var extDisps []string
 			for _, line := range strings.Split(dispOut, "\n") {
-				if t := strings.TrimSpace(line); t != "" {
-					extDisps = append(extDisps, t)
+				_, fields, ok := strings.Cut(line, `":`)
+				if ok && reExternalDisplayType.MatchString(fields) {
+					extDisps = append(extDisps, strings.TrimSpace(line))
 				}
 			}
 
 			res := DockStatusResult{
-				Channels:          []DockChannel{dp0, dp1},
-				TypeCStatus:       strings.TrimSpace(typecOut),
-				ExternalDisplays:  extDisps,
-				SubscriberActive:  strings.Contains(psOut, "picostreamassistant") || strings.Contains(psOut, "ps_server"),
-				ReadyForWiredDock: dp0.Detected || dp1.Detected,
+				Channels:            []DockChannel{dp0, dp1},
+				HALListingAvailable: halListingAvailable,
+				TypeCStatus:         strings.TrimSpace(typecOut),
+				ExternalDisplays:    extDisps,
+				SubscriberActive:    strings.Contains(psOut, "picostreamassistant") || strings.Contains(psOut, "ps_server"),
+				ReadyForWiredDock:   dp0.Detected || dp1.Detected,
+				SourceSignal:        "unmeasured",
 			}
 
 			return app.WriteResult(cmd, devInfo, res, func(w io.Writer, color bool) {
 				cli.PrintHeader(w, "DP / HDMI / USB-C Dock Status", color)
 				rows := make([][]string, 0, len(res.Channels))
 				for _, ch := range res.Channels {
-					st := "OFFLINE"
-					if ch.Detected {
-						st = "READY"
+					st := "NOT LISTED"
+					if !res.HALListingAvailable {
+						st = "UNKNOWN"
+					} else if ch.Detected {
+						st = "LISTED"
 					}
 					rows = append(rows, []string{cli.Badge(st, color), ch.Name, ch.ModuleID, strings.Join(ch.Resolutions, ", ")})
 				}
-				cli.PrintTable(w, []string{"STATE", "CHANNEL", "MODULE_ID", "SUPPORTED MODES"}, rows)
-				cli.PrintKV(w, "PICO Connect Subscriber", fmt.Sprintf("%t", res.SubscriberActive))
+				cli.PrintTable(w, []string{"HAL ENUMERATION", "CHANNEL", "MODULE_ID", "SUPPORTED MODES"}, rows)
+				cli.PrintKV(w, "Incoming video signal", res.SourceSignal)
+				cli.PrintKV(w, "Android external display outputs", fmt.Sprint(len(res.ExternalDisplays)))
+				cli.PrintKV(w, "PICO Connect process running", fmt.Sprintf("%t", res.SubscriberActive))
 				if res.TypeCStatus != "" {
 					cli.PrintKV(w, "USB-C Roles", res.TypeCStatus)
 				}

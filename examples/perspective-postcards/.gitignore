@@ -1,0 +1,5 @@
+.kotlin/
+local.properties
+!web/icon-192.png
+!web/icon-512.png
+!media/saffron-quay.jpg

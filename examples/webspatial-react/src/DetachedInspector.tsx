@@ -1,91 +1,59 @@
-import { Ornament } from './components/Ornament'
+import { Glyph } from './components/Glyph'
 import { MESSAGES, type Locale } from './i18n/messages'
-import { SPATIAL_TOKENS, spatialSurfaceStyle } from './tokens/spatialTokens'
 
-interface DetachedInspectorProps {
-  spatialReady: boolean
+interface DisplayProps {
+  count: number
+  name: string
   locale: Locale
-  onToggleLocale: () => void
 }
 
-/**
- * Secondary PICO OS 6 Shared Space window opened via initScene()
- * so primary workspace and telemetry live side by side.
- */
-export function DetachedInspector({
-  spatialReady,
-  locale,
-  onToggleLocale,
-}: DetachedInspectorProps) {
+interface CounterActions {
+  ready: boolean
+  increment: () => void
+  decrement: () => void
+  rename: () => void
+}
+
+export function CounterReading({ count, name, locale, actions }: DisplayProps & { actions?: CounterActions }) {
   const t = MESSAGES[locale]
-
   return (
-    <main className="sp-detached-shell">
-      <section
-        className="sp-window"
-        enable-xr
-        style={spatialSurfaceStyle(SPATIAL_TOKENS.elevation.window, 'transparent')}
-      >
-        <header className="sp-header">
-          <div>
-            <h1>{t.detached.title}</h1>
-            <p className="sp-subtitle">{t.detached.subtitle}</p>
-          </div>
-          <span className={spatialReady ? 'sp-badge ok' : 'sp-badge'}>
-            {spatialReady ? t.badge.shortActive : t.badge.shortPreview}
-          </span>
-        </header>
+    <div className={actions ? 'sp-reading sp-meter' : 'sp-reading'}>
+      <div className="sp-meter-heading">
+        <p className="sp-label">{name || t.unnamed}</p>
+        {actions && (
+          <button type="button" className="sp-edit" disabled={!actions.ready} onClick={actions.rename} title={t.edit}>
+            <Glyph name="edit-3" /><span>{t.edit}</span>
+          </button>
+        )}
+      </div>
+      <div className={actions ? 'sp-stepper' : undefined}>
+        {actions && <button type="button" className="sp-step" onClick={actions.decrement}
+          disabled={!actions.ready || count === 0} aria-label={t.subtract} title={t.subtract}><Glyph name="minus" /></button>}
+        <output aria-label={t.counter} className="sp-number">{count.toLocaleString(locale)}</output>
+        {actions && <button type="button" className="sp-step sp-increment" onClick={actions.increment}
+          disabled={!actions.ready || count === Number.MAX_SAFE_INTEGER} aria-label={t.add} title={t.add}><Glyph name="plus" /></button>}
+      </div>
+      {actions && <p className="sp-meter-hint">{t.hint}</p>}
+    </div>
+  )
+}
 
-        <div className="sp-body">
-          <div
-            className="sp-card"
-            enable-xr
-            style={spatialSurfaceStyle(SPATIAL_TOKENS.elevation.card, 'transparent')}
-          >
-            <h2>{t.detached.cardTitle}</h2>
-            <p>
-              {t.detached.cardBody(
-                SPATIAL_TOKENS.ergonomics.hitMinPx,
-                SPATIAL_TOKENS.ergonomics.gapMinPx,
-                SPATIAL_TOKENS.ergonomics.destructiveGapPx,
-                SPATIAL_TOKENS.typography.bodyPx,
-              )}
-            </p>
-            <p className="sp-meta">{t.detached.ornamentNote}</p>
-            <div className="sp-actions">
-              <button
-                type="button"
-                className="sp-btn primary"
-                onClick={() => window.close()}
-              >
-                {t.detached.closeWindow}
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <Ornament
-        attachmentAnchor="bottom"
-        contentAlignment="back"
-        aria-label={t.ornamentAriaLabel}
-      >
-        <button
-          type="button"
-          className="sp-pill-btn accent"
-          aria-label={t.ornament.langAria}
-          onClick={onToggleLocale}
-        >
-          {t.ornament.langToggle}
-        </button>
-        <button
-          type="button"
-          className="sp-pill-btn"
-          onClick={() => window.close()}
-        >
-          {t.detached.closeWindow}
-        </button>
-      </Ornament>
+export function DetachedInspector(props: DisplayProps & { localOnly: boolean }) {
+  const t = MESSAGES[props.locale]
+  return (
+    <main className="sp-window sp-detached" enable-xr>
+      <h1>{t.detached}</h1>
+      <CounterReading {...props} />
+      {props.localOnly && <p role="status">{t.localOnly}</p>}
+      <button type="button" onClick={() => {
+        if (window.opener) {
+          window.close()
+        } else {
+          const url = new URL(location.href)
+          url.searchParams.delete('panel')
+          location.replace(url)
+        }
+      }}>{window.opener ? t.close : t.returnMain}</button>
     </main>
   )
 }

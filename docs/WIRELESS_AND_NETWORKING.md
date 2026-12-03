@@ -59,7 +59,7 @@ flowchart LR
 # USB 连接 Space Pro 约 3 秒，一次性打通 TCP ADB + SSH + tailcat + pico-cli Wi-Fi 目标
 make wireless-bootstrap
 
-# 如需同时同步脱敏后的自包含 FlClash 配置文件：
+# 同时引导无线服务并暂存脱敏样例，随后在 FlClash 手动导入
 ./scripts/bootstrap-wireless-kit.sh --flclash-profile /path/to/sanitized-flclash.yaml
 ```
 
@@ -177,8 +177,48 @@ tailcat forward <peer-addr> 12222:2222
 ssh -p 12222 shell@127.0.0.1
 ```
 
-#### 3. 同步脱敏 FlClash 配置（拒绝桌面路径污染）
-使用 `./scripts/bootstrap-wireless-kit.sh --flclash-profile <sanitized.yaml>` 推送配置到 `/sdcard/Download/FlClash-Sync/`。脚本会自动拦截包含桌面绝对路径（`/Users/`、`/home/`、`C:\Users\`）的 YAML，确保导入头显 FlClash 时配置完全自包含。
+#### 3. 向 FlClash 交付个人配置并验证实际入站
+
+`spacepro wireless flclash` 只使用这台头显已授权的 USB 或无线 ADB 连接。准备 Android 可用的个人 YAML，检查其中的规则、提供者及桌面专用路径，将原件保存在本人可读的目录。
+
+```bash
+spacepro wireless flclash status --json
+spacepro wireless flclash stage --profile /private/path/mobile.yaml --dry-run
+spacepro wireless flclash stage --profile /private/path/mobile.yaml --confirm
+```
+
+如需直接从 FlClash 的系统文件选择器读取同一份私人文件，可使用仓库自带的临时文档提供方。构建并安装本人审核的辅助包后，给 `stage` 增加 `--picker-apk <同一个本地 APK>`。命令核对签名及整包散列，限时提供一个私有文档，并在接收方关闭文件或超时后清理。[构建、导入与清理](../tools/flclash-picker/README.md)
+
+| 用户动作 | 能证实的结果 |
+| --- | --- |
+| 查状态 | `status` 报告头显是否安装 FlClash、主进程当时是否存在，以及应用专用外部目录是否有 CLI 暂存件。 |
+| 私有投递 | `stage` 把同一份私有快照送到 `Android/data/com.follow.clash/files/spacepro-import`，比对两端 SHA-256 后原子改名。相同内容重投会重新核对并返回 `already_verified`。输出仅给核验结果。 |
+| 在应用内导入 | 打开「配置 → 添加 → 文件」，选择本人有权访问的文档，等待 FlClash 校验并保存。系统文件选择器限制对 `Android/data` 的访问。如果看不到暂存件，应从私人文档提供方选择原件，或在 FlClash 中输入本人已有的可信订阅地址。[FlClash v0.9.5 文件导入](https://github.com/concord-net/FlClash/blob/deba70d80d2af509171f9c6465de9d14719f0399/lib/providers/actions/profiles.dart#L206) · [Android 文件选择限制](https://developer.android.com/training/data-storage/shared/documents-files#android11-and-higher) |
+| 选中并启用 | 确认当前配置、代理模式和混合端口。首次使用 VPN 时由本人处理系统确认。使用 PICO 互联时应另外检查应用排除项和现有连接。 |
+| 验证代理入站 | 下方命令经现有 ADB 和头显 `toybox nc` 访问头显回环代理，发送一条带证书验证的 HTTPS HEAD。报告分别列出代理 CONNECT、调用方使用系统信任库的证书校验以及远端 HTTP 应答。另在 FlClash「连接」中查看同一请求匹配的规则与最终出站。 |
+
+```bash
+spacepro wireless flclash probe --port 7890 --json
+```
+
+将端口换成头显实际的 HTTP 或混合端口。测试站点为 `https://example.com/`，超时十秒。成功的 HTTPS 回包证明该本地端口当时受理了一条代理请求。Android 全局 VPN、节点选择、各目的站和 PICO 互联分别核验。`probe --dry-run` 可在发请求前预览。
+
+**核对 PICO 国区服务。** 可以向 `https://appstore-cn.picoxr.com/api/app/ping` 发出 GET，预期返回 200 和 `{"message":"pong"}`。该端点的 HEAD 返回 404。PICO 互联桌面安装包从官网下载按钮取得完整 URL，用 `Range: bytes=0-0` 核对 206 和总字节数即可。先看 FlClash「连接」中同一主机的规则和最终出站，再对同一 URL 交错测试直连与当前代理。2026 年 12 月 4 日的一次对照中，现有 `GeoSite` 规则已经把国区商店、开发者站、Space Program 以及互联安装程序送往 `DIRECT`。这些端点无需再添加重复的直连规则。跨区登录、共用 CDN 和本地局域网视频各有独立连接。[商店业务探活](https://appstore-cn.picoxr.com/api/app/ping) · [PICO 互联官网](https://www.picoxr.com/cn/software/pico-connect)
+
+**核对普通 Android 应用。** 在有 `INTERNET` 权限的普通应用中，分别用 `InetAddress.getAllByName` 和 `HttpsURLConnection` 访问同一公开主机，记录系统是否提供 HTTP 代理、TLS 验证以及 HTTP 状态。部分应用会采用 VPN 发布的系统代理，域名由代理处理。此时网页可以加载，依赖系统解析的 UDP 或原生客户端仍可能失败。复核 PICO 互联时还应确认应用排除项已保存，并检查原来的接收会话能否继续工作。[Android 网络接口](https://developer.android.com/reference/android/net/Network) · [Android VPN 的 HTTP 代理](https://developer.android.com/reference/android/net/VpnService.Builder#setHttpProxy(android.net.ProxyInfo))
+
+这台头显给后台测试应用的生效限制为 `APP_BACKGROUND`。同一 UID 在后台调用系统 DNS，三个公开域名全部解析失败。显式向 VPN 解析器发 UDP 得到 `EPERM`，TCP 查询仍有应答。随后只启动该应用的标准短时前台服务，生效限制变为 `NONE`，三个域名均解析成功，三条 HTTPS 证书也全部通过。同一商店主机经 VPN 解析器和底层 Wi-Fi 均取得 IPv4 结果。这次对照使用相同的 DNS 和代理配置。复现时可先看目标 UID 的 `dumpsys netpolicy`，并记录取样时应用处于后台、前台服务或前台界面。[Android 短时前台服务](https://developer.android.com/develop/background-work/services/fgs/service-types#short-service)
+
+**空间窗口关闭后恢复 VPN。** 在一台 Space Pro 上观察到 PICO 的空间窗口管理器关闭 FlClash 主窗口，Android 随后以 `STOP APP` 终止了同一个包的进程和 VPN 前台服务，回环代理拒绝连接。日志能确认关窗后的处理顺序，未记录发起者。设备已选好配置且用户已授予 VPN 权限时，可调用 FlClash 0.9.5 自带的 `START` 动作。此次恢复后，头显代理接受 CONNECT，远端 HTTPS 返回 200。[FlClash 官方启动动作](https://github.com/concord-net/FlClash/blob/v0.9.5/README.md#usage) · [Android 停止前台服务应用的行为](https://developer.android.com/develop/background-work/services/fgs/handle-user-stopping)
+
+有线与无线 ADB 同时在线时，在两个命令中指定同一条连接。将 `USB_SERIAL` 换成 `adb devices` 列出的有线序列号。
+
+```bash
+adb -s USB_SERIAL shell am start -a com.follow.clash.action.START -p com.follow.clash
+spacepro --device USB_SERIAL wireless flclash probe --port 7890 --json
+```
+
+旧 `spacepro wireless bootstrap --flclash-profile` 和引导脚本仍会设置无线 ADB 等服务，并把**脱敏样例**放入共享 `Download/FlClash-Sync/`。兼容 JSON 字段 `flclash_synced_to` 保留原值，`flclash_state=staged_in_shared_downloads` 表示文件已复制。个人规则与私有订阅使用上面的独立命令。
 
 #### 4. 出站 `ssh -R` 反向隧道（突破严格企业/酒店 AP 隔离与 UDP 封锁）
 当身处开启了客户端隔离（Client Isolation）或封锁 UDP 打洞的访客 Wi-Fi 时，只要允许头显主动发起出站 TCP 连接，即可通过反向隧道把头显本地端口安全映射回你自己的跳板机或 Mac（头显端可使用 Termux OpenSSH 客户端或静态 SSH 客户端）：
@@ -241,29 +281,26 @@ adb shell "dumpsys deviceidle whitelist +com.follow.clash"
 
 ---
 
-## 四、2.4 GHz vs 5 GHz / 6 GHz 频段诊断与路由器调优
+## 四、识别头显的 Wi-Fi 频段与实际吞吐
 
-PICO Space Pro 配备 **Wi-Fi 6E / Wi-Fi 7（2×2 MIMO）** 射频，但在**双频合一 / 三频合一（Band Steering）**路由器下存在高频隐形陷阱：实机复测发现，头显很容易在信号波动时被路由器悄悄切到 **2.4 GHz（协商速率仅 ~`258 Mbps`）**。虽然简单 SSH 还能通，但只要叠加 **4K HTTP-FLV 投屏 + `PICO Connect` 多虚拟屏 + 高码率无线 PCVR**，画面立刻就会掉帧、花屏或延迟飙升。
+PICO Space Pro 支持 Wi-Fi 6E / 7 和 2×2 MIMO。使用多链路操作（MLO）时，Android 的 Wi-Fi 摘要和各条无线链路可能显示不同频段。比如同一次读取中，顶层可以显示 2412 MHz，而活动分链工作在 5 GHz 信道 44。
 
-### 1. 一键无线链路诊断命令
+在已连接头显的电脑上使用只读诊断。`--wifi-only` 只返回无线指标，可用于反馈和重复采样。完整的 `spacepro wireless status` 还会显示本机可见的设备和网络服务。无线指标读取失败时，完整报告保留其他探测结果，在 `data.wifi` 返回 `null`，以 `wifi_error_code` 标明原因。单独指定 `--wifi-only` 时，读取失败返回非零退出码。
 
 ```bash
-# 查看当前频段（Frequency）、协商速率（Link speed）与信号强度（RSSI）
-adb shell "cmd wifi status | grep -E 'Wifi is|SSID:|Frequency:|Link speed:|RSSI:|Wifi standard'"
-
-# 补充查看完整协商宽带与历史漫游记录
-adb shell "dumpsys wifi | grep -E 'mWifiInfo|Frequency|LinkSpeed|MaxSupportedRxLinkSpeed|RSSI' | head -n 20"
+spacepro wireless status --wifi-only
+spacepro wireless status --wifi-only --json
 ```
 
-### 2. 频段健康判据与建议
+| 要查什么 | 如何判断 |
+| --- | --- |
+| 头显实际用哪个频段？ | JSON 的 `data.wifi.band_source` 说明频段来自活动分链（`active_mlo`）、Android 摘要（`reported_frequency`）还是证据不足（`unavailable`）。查看 `affiliated_mlo_links` 中 `ACTIVE` 链路的频段与信道，另看 `reported_frequency_mhz`。同一信道编号可以出现在不同频段。 |
+| 头显能否持续接收 600 Mb/s？ | `affiliated_mlo_links` 每一项的 `rx_phy_mbps` 和 `tx_phy_mbps` 是该链路的瞬时接收、发送协商速率，`null` 表示缺测，`0` 是设备当时报告的值。Android 摘要使用 `data.wifi.reported_rx_phy_mbps` 和 `reported_tx_phy_mbps`，缺测时省略相应字段。实际流量需从另一次测试取得。用有线接入的局域网主机向头显产生受控流量，记录接收端有效吞吐、丢包、抖动和时长。桌面或 PCVR 视频码率还应看对应应用的统计。 |
+| Wi-Fi 7 现在是否跑在 6 GHz？ | 核实两端硬件、固件、实际工作频段和所在地规则。中国大陆家庭实测使用 5 GHz 信道 44。地区条件、分链读数和三屏复测方法见 [Mac 三屏桌面现场记录](MAC_THREE_DISPLAY_FIELD_REPORT.md)。 |
 
-| 实测 `Frequency` | 对应频段 | 典型协商速率（2×2 MIMO） | 空间工作流评级 | 工程建议 |
-| :--- | :--- | :--- | :--- | :--- |
-| **`2412 – 2484 MHz`** | **2.4 GHz** | `72 – 286 Mbps`（实测常见 ~`258 Mbps`） | **不达标（高风险）** | 立即切离！严禁在该频段跑 4K HTTP-FLV 或多屏 `PICO Connect` |
-| **`5180 – 5825 MHz`** | **5 GHz**（80 / 160 MHz） | `866 – 2402 Mbps` | **推荐（稳定主力）** | 单独拆出纯 5 GHz SSID，关闭双频合一；优先选非 DFS 信道（如 36–48 或 149–161）避免雷达退避断流 |
-| **`5955 – 7115 MHz`** | **6 GHz**（Wi-Fi 6E / 7） | `2402 – 5764+ Mbps` | **最佳（极低干扰）** | 近距桌面串流与 600 Mbps 无线 PCVR 首选，同房间零邻居信道拥堵 |
+旧脚本如果读取 `data.wifi.raw` 或 `data.wifi.ssid`，需要改用上面的结构化无线指标。这两个含网络标识的字段已移除。多条活动链路的频率或速率存在歧义时，旧的单值字段会省略，按 `affiliated_mlo_links` 逐条读取即可。
 
-- **局域网隔离核查**：确保开发机与 Space Pro 所在 VLAN/SSID **关闭 AP 隔离（AP Isolation / Client Isolation）** 且允许 mDNS（UDP `5353`）转发，否则无线 ADB、OBS 直连 `:3342` 与 `PICO Connect` 均会无法互通。
+如果同一网络上的电脑和头显互相找不到，先核实接入点是否启用了客户端隔离（AP Isolation / Client Isolation），再测试两端能否互相访问。通过 mDNS 发现设备还需要网段允许 UDP `5353`。
 
 ---
 

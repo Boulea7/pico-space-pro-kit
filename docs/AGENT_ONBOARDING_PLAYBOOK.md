@@ -50,9 +50,9 @@ flowchart LR
 3. **插入全功能 USB-C 数据线并点允许（Connect Full-Featured USB-C Data Cable）**
    - 用**支持数据传输的全功能 USB-C 线**（不要用纯充电线）将 Space Pro 计算单元连到电脑。
    - 头显里会弹出授权框：勾选 **「一律允许使用这台计算机进行调试」**（*Always allow from this computer*），点击 **允许**。
-4. **连接高速 Wi-Fi（Connect 5 GHz / 6 GHz Wi-Fi）**
-   - 让头显与电脑连入同一个 **5 GHz（推荐非 DFS 信道 36–48 或 149–161）或 6 GHz** 路由器频段。
-   - **macOS 串流小贴士**：若无线串流每 60 秒偶发微卡顿，请将路由器 5 GHz 固定到 **信道 149**（消除 macOS AWDL 周期切频干扰，且完全不影响 Apple Watch 自动解锁与隔空投送）。
+4. **使用无线连接时，接入同一局域网（Connect to the same LAN for wireless use）**
+   - 电脑可以通过以太网连接路由器，头显可接入同一局域网的 5 GHz Wi-Fi。使用 6 GHz 前，确认接入点支持该频段、当地法规允许，并核对实际连接频率。[PICO 无线规格](https://www.picoxr.com/cn/products/pico-space-pro/specs)
+   - 串流停顿时，记下时间、受影响的桌面和当时的 USB 或无线连接方式。在 Mac 上运行 `spacepro mac display-check --stream-status`，可查看近期订阅和各桌面编码区间，再与头显内看到停顿的时间核对。[查看桌面串流记录](MAC_DISPLAY_CHECK.md)
 
 ### 官方必备软件与配件直达 / Official Software & Accessories
 

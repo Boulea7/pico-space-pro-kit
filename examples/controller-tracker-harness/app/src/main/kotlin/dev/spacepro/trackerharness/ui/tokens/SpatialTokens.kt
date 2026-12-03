@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,7 +46,13 @@ object SpatialTokens {
     val GlassPill: Color = Color(0xC2131E30)
     val GlassCanvasWell: Color = Color(0x990D1626)
     val GlassBorder: Color = Color(0x3DBAD8FF)
-    val GlassBorderFocus: Color = Color(0x997DD3FC)
+    val GlassReflection = Brush.linearGradient(
+        0f to Color(0xBBF7FCFA),
+        .20f to Color(0x5CEBF4F1),
+        .42f to Color.Transparent,
+        .78f to Color.Transparent,
+        1f to Color(0x54D5E5E2),
+    )
 
     // High-contrast legibility text tokens
     val TextPrimary: Color = Color(0xF7F4F8FF)
@@ -86,4 +94,8 @@ fun Modifier.spatialGlassSurface(
     this
         .clip(shape)
         .background(fill)
-        .border(width = borderWidth, color = border, shape = shape)
+        .border(
+            width = borderWidth,
+            brush = if (border == SpatialTokens.GlassBorder) SpatialTokens.GlassReflection else SolidColor(border),
+            shape = shape,
+        )

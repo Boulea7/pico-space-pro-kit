@@ -1,4 +1,5 @@
 import React from 'react'
+import { reflectedSurface } from './reflectLight'
 import {
   SPATIAL_TOKENS,
   spatialSurfaceStyle,
@@ -54,6 +55,7 @@ export function Ornament({
       style={spatialSurfaceStyle(depthBias, 'transparent')}
     >
       <aside
+        {...reflectedSurface}
         className={className ? `sp-ornament ${className}` : 'sp-ornament'}
         aria-label={ariaLabel}
         data-attachment-anchor={attachmentAnchor}

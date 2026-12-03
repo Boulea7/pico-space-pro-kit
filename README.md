@@ -2,9 +2,9 @@
 
 **Agent-First Developer Super-CLI, Rootless Wireless Parity Kit, CoreAudio Mic Guard, Offline AI/Air-Gap Playbook, Spatial UI Linter, and Definitive Field Bible for PICO Space Pro (`B3110` / Qualcomm `SM8850P` / PICO OS 6 / Android 16)**
 
-面向 **PICO Space Pro** 量产锁机固件（`ro.boot.flash.locked=1`，无需解锁 Bootloader 或 Root）的开源空间计算工程套件与 AI Agent 一键配置宝典：集 **Go 静态 Super-CLI & 61 工具 MCP Server（`spacepro`）**、**防 `UsbFfs` 覆写的四层无线持久化桥接（支持 `ssh -R` 的 `spacepro-sshd` + 互信 `tailcat` 回环）**、**零轮询 macOS CoreAudio 护麦守护（`spacepro mac audio-guard`）**、**30 条 PICO OS 6 空间 UI 自动检查规则（`spatial-lint`）**、**零基础 3 行提示词与一键配置脚本** 以及 **19 篇真机实测工程圣经** 于一体。
+面向 **PICO Space Pro** 量产锁机固件（`ro.boot.flash.locked=1`，无需解锁 Bootloader 或 Root）的开源空间计算工程套件与 AI Agent 一键配置宝典：集 **Go 静态 CLI 与 64 项工具的 MCP 服务（`spacepro`）**、**防 `UsbFfs` 覆写的四层无线持久化桥接（支持 `ssh -R` 的 `spacepro-sshd` + 互信 `tailcat` 回环）**、**零轮询 macOS CoreAudio 护麦守护（`spacepro mac audio-guard`）**、**30 条 PICO OS 6 空间 UI 自动检查规则（`spatial-lint`）**、**零基础 3 行提示词与一键配置脚本** 以及 **工程指南和现场记录** 于一体。
 
-> **Ecosystem Positioning**: `pico-space-pro-kit` is a **value-add layer** built atop [`@picoxr/pico-cli`](https://www.npmjs.com/package/@picoxr/pico-cli) (`1.0.0`), [`Pico-Developer/PICO-Intelligent-Plugins`](https://github.com/Pico-Developer/PICO-Intelligent-Plugins) (`CE-001`–`CE-016`), and Android Platform Tools (`adb`). It solves every real-world locked-device pitfall on retail Android 16 builds (macOS `ps_server` mic hardware-mute bug, `UsbFfs` reverse-tunnel wipe, macOS Local Network privacy blocks, Snapdragon 8 Elite `sherpa-onnx` `SIGILL`, 100% offline GMS-free AI/speech, air-gap travel workflows, Store 16 KB ELF / `PXRC-Package-R1001` gates, and autonomous MCP orchestration).
+> **Scope.** This toolkit adds local setup, diagnostics and spatial examples to the PICO CLI and Android Platform Tools. The field guide records workarounds tested on a retail PICO Space Pro and calls out checks that need a second participant or device. [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) · [PICO developer plugins](https://github.com/Pico-Developer/PICO-Intelligent-Plugins) · [Field guide](docs/PITFALLS_AND_HARDWARE_BUGS.md)
 
 ---
 
@@ -16,7 +16,7 @@ Even if you have never used `adb`, SSH, or Android SDK tools, point **Claude Cod
 
 - **零基础 3 行提示词 & AI Agent 一键配置手册**: [`docs/AGENT_ONBOARDING_PLAYBOOK.md`](docs/AGENT_ONBOARDING_PLAYBOOK.md) — 开箱即用的 3 行中英复制提示词 + [`scripts/one-click-setup.sh`](scripts/one-click-setup.sh) 端到端自动化初始化 + [`scripts/verify-all-repos.sh`](scripts/verify-all-repos.sh) 全生态 8 仓验收工具。
 - **Turnkey Zero-to-Hero Playbook**: [`skills/spacepro-zero-to-hero/SKILL.md`](skills/spacepro-zero-to-hero/SKILL.md) — full guided unboxing -> Developer Mode -> permanent wireless bridge -> CoreAudio mic protection -> MCP wiring -> zero-click auto-provisioning for **OpenLark**, **Persona**, **Buffin**, **NetSight MR**, **HoloVoice XR**, and **GazeDrop XR**.
-- **Compact Operational Skill**: [`skills/spacepro/SKILL.md`](skills/spacepro/SKILL.md) — dense CLI/MCP contract (61 MCP tools / 33 read-only) & safety guardrails for daily coding-agent use (or export via `spacepro skill export --target antigravity|claude-code|codex|cursor|all`).
+- The [operational skill](skills/spacepro/SKILL.md) covers the CLI and its 68 MCP tools, including 39 read-only tools. Use `spacepro skill export --target antigravity|claude-code|codex|cursor|all` to install it for a coding agent.
 
 ---
 
@@ -46,7 +46,7 @@ flowchart TB
         NetSight["Boulea7/netsight-mr (:9477)\nKiroshi LAN Scanner & Multi-Protocol MR Control"]
         HoloVoice["Boulea7/holovoice-xr (:9488)\nOffline ARM64 3D Speaker-Anchored Bilingual Subtitles"]
         GazeDrop["Boulea7/gazedrop-xr (:9499)\nTrisolaran Gaze-Lock AirDrop & Agent Context Capsules"]
-        NeonCoaster["Boulea7/neon-coaster-xr\n90fps WebXR 2077 & Arcane Castle VR/MR Coaster"]
+        NeonCoaster["Boulea7/neon-coaster-xr\nWebXR VR/MR Coaster"]
     end
 
     Host --> Official
@@ -63,7 +63,7 @@ flowchart TB
 
 ## Real On-Headset VR/MR Demo Showcase
 
-> **Real Device Capture Policy**: Every showcase asset is recorded directly from retail **PICO Space Pro** hardware via native 4K HTTP-FLV (`:13342/test.flv?abr_pts=-800`) and `pico-cli capture screenshot --spatial` — never fake AI concept renders, and strictly privacy-scrubbed before publishing. High-resolution MP4 clips are attached to [GitHub Releases](https://github.com/Boulea7/pico-space-pro-kit/releases).
+> Release v0.3.0 contains an edited 49.8-second overview exported at 1080p30 from headset recordings and spatial screenshots. It shows the UI available in that release. The OpenLark segment reached the owner login page. A receiving meeting participant’s picture and audio, HoloVoice translation accuracy, a file delivered to a second GazeDrop peer, and Neon Coaster frame timing require separate measurements. [Release media](https://github.com/Boulea7/pico-space-pro-kit/releases/tag/v0.3.0)
 
 <!-- SHOWCASE_SLOT_START -->
 <p align="center">
@@ -77,14 +77,14 @@ flowchart TB
   <a href="https://github.com/Boulea7/pico-space-pro-kit/releases/tag/v0.3.0">Browse All <code>v0.3.0</code> Release Binaries &amp; Showcase Media</a>
 </p>
 
-| Showcase | Capture Pipeline | Where to View |
-| :--- | :--- | :--- |
-| **All-7-App Master Ecosystem Highlight Reel (49.8s, 1080p30)** | Live PICO Space Pro 4K `:13342` HTTP-FLV + spatial FOV captures | [MP4 Showcase (`v0.3.0`)](https://github.com/Boulea7/pico-space-pro-kit/releases/download/v0.3.0/pico-space-pro-ecosystem-showcase.mp4) · [WebP Preview](docs/media/pico-space-pro-ecosystem-showcase-preview.webp) |
-| **NetSight MR — Kiroshi Live LAN Optics & Video Deck** | Live PICO Space Pro 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/netsight-mr` `v0.2.0`](https://github.com/Boulea7/netsight-mr/releases/tag/v0.2.0) |
-| **HoloVoice XR — 100% Offline ARM64 3D Bilingual Subtitles** | Live PICO Space Pro 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/holovoice-xr` `v0.2.0`](https://github.com/Boulea7/holovoice-xr/releases/tag/v0.2.0) |
-| **GazeDrop XR — Kiroshi Gaze-Lock & Agent Context Telepathy** | Live PICO Space Pro 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/gazedrop-xr` `v0.1.0`](https://github.com/Boulea7/gazedrop-xr/releases/tag/v0.1.0) |
-| **Neon Coaster XR — 90fps 2077 & Arcane Castle VR/MR Coaster** | Live PICO Space Pro 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/neon-coaster-xr` `v0.1.0`](https://github.com/Boulea7/neon-coaster-xr/releases/tag/v0.1.0) |
-| **OpenLark / Persona / Buffin — Live Mac Agent Spatial Cockpits** | Live wireless `127.0.0.1:15555` PICO OS 6 Cloud Crystal captures | [Attached to Release `v0.3.0`](https://github.com/Boulea7/pico-space-pro-kit/releases/tag/v0.3.0) |
+| Showcase | Release media |
+| --- | --- |
+| Seven-app overview, edited at 1080p30 | [Full video](https://github.com/Boulea7/pico-space-pro-kit/releases/download/v0.3.0/pico-space-pro-ecosystem-showcase.mp4) · [Preview](docs/media/pico-space-pro-ecosystem-showcase-preview.webp) |
+| NetSight MR device panel | [NetSight MR v0.2.0](https://github.com/Boulea7/netsight-mr/releases/tag/v0.2.0) |
+| HoloVoice XR subtitle controls and model selection | [HoloVoice XR v0.2.0](https://github.com/Boulea7/holovoice-xr/releases/tag/v0.2.0) |
+| GazeDrop XR pairing and file sharing UI | [GazeDrop XR v0.1.0](https://github.com/Boulea7/gazedrop-xr/releases/tag/v0.1.0) |
+| Neon Coaster XR cockpit | [Neon Coaster XR v0.1.0](https://github.com/Boulea7/neon-coaster-xr/releases/tag/v0.1.0) |
+| OpenLark, Persona and Buffin headset clients | [PICO kit v0.3.0](https://github.com/Boulea7/pico-space-pro-kit/releases/tag/v0.3.0) |
 <!-- SHOWCASE_SLOT_END -->
 
 Capture your own real VR/MR screenshots & clips in one command:
@@ -95,13 +95,26 @@ Capture your own real VR/MR screenshots & clips in one command:
 
 ---
 
+## Build the PICO OS 6 examples
+
+| Project | What you can try |
+| --- | --- |
+| [Parallax Studio · 视差放映室](examples/stereo-viewer/README.md) | Open a photo or video locally, compare the original and estimated depth, and adjust the left and right eye views. |
+| [Point Ruler · 点尺](examples/spatial-measure/README.md) | Mark two points on tracked surfaces in Full Space and read their distance in metres or centimetres. |
+| [Tracing Table · 描图台](examples/tracing-table/README.md) | Choose a local drawing, mark three corners on a tracked plane and adjust the overlay to guide a tracing. |
+| [Orbit Courier · 引力邮差](examples/orbit-courier/README.md) | Aim and launch a mail capsule through three gravity fields. Play in a desktop browser or build the offline Android window. |
+| [Echo Garden · 回声花园](examples/echo-garden/README.md) | Listen to a phrase, replay it on six plants, or record and exchange your own short score. |
+| [Perspective Postcards · 借景邮票](examples/perspective-postcards/README.md) | Move the viewpoint until scattered shapes form a picture. Save your composition as a postcard. |
+
+Play the community games from this checkout with `spacepro gaming demo --list`. Start a game with its ID and open the printed loopback address. [Desktop game instructions](docs/GAME_PREVIEWS.md)
+
 ## `spacepro` Super-CLI & Full MCP Server
 
 One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** from the exact same Cobra command handlers:
 
 1. **Human TTY**: Colorized tables, severity badges, and remediation hints (`--no-color` / `NO_COLOR`).
 2. **Machine JSON / NDJSON (`--json`, `--ndjson`, `SPACEPRO_FORMAT=json`)**: Strict stdout-only envelope (`ok`, `schema_version`, `command`, `device`, `data`, `error{code,category,message,retryable,requires_user_action,remediation,next_commands}`), default secret/IP/serial redaction (`--no-redact` to opt out), `--dry-run` previews, non-interactive `!isatty` confirmation guard (`--confirm` / `--yes`), and deterministic exit codes `0..6`.
-3. **Agent Skill + Full Stdio MCP (61 Tools / 33 Read-Only)**: `spacepro schema --json`, `spacepro skill export`, `spacepro mcp tools [--allow-write]`, and `spacepro mcp serve` (stdio JSON-RPC 2.0 defaulting to `--readonly` exposing 33 read-only tools; pass `--allow-write` to unlock all 61 tools; tool names map `spacepro <group> <subcmd>` -> `spacepro_<group>_<subcmd>`).
+3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 39 read-only tools. `spacepro mcp tools --allow-write` lists all 68 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
 
 ### Exit Code Contract (`0..6`)
 
@@ -124,9 +137,12 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro wireless up` | `[W]` | `spacepro_wireless_up` | Bring up `spacepro-sshd` (with `tcpip-forward`), `tailcat`, and wireless TCP/`ssh -R` reverse tunnels for all 8 app ports (strictly avoids `UsbFfs` wipe!) |
 | `spacepro wireless doctor` | `[R]` | `spacepro_wireless_doctor` | Verify LaunchAgent bridge, `127.0.0.1:{15555,12222,13342}`, SSH alias, and zero `UsbFfs` reverse regressions |
 | `spacepro wireless bootstrap` | `[W]` | `spacepro_wireless_bootstrap` | 3-second USB bootstrap: `adb tcpip 5555` + `spacepro-sshd` + `tailcat` + `pico-cli device connect` + optional sanitized `--flclash-profile` |
-| `spacepro wireless <probe-settings\|status\|tls-enable\|ssh\|tailcat-shell\|reverse-tunnel>` | `[R/W]` | `spacepro_wireless_*` | Probe hidden AOSP Wireless Debugging fragments, enable Android 16 TLS ADB, open SSH/`tailcat` shells, and manage reverse tunnels |
+| `spacepro wireless status [--wifi-only]` | `[R]` | `spacepro_wireless_status` | Inspect the connection. Use `--wifi-only` to show per-link MLO bands, channels and RX/TX PHY rates without device or network identifiers. |
+| `spacepro wireless flclash <status\|probe\|stage>` | `[R/R/W]` | `spacepro_wireless_flclash_*` | Check FlClash status, verify a TLS request through its local proxy, or stage a personal profile for manual import on the selected headset. [FlClash workflow](docs/WIRELESS_AND_NETWORKING.md) |
+| `spacepro wireless <probe-settings\|tls-enable\|ssh\|tailcat-shell\|reverse-tunnel>` | `[R/W]` | `spacepro_wireless_*` | Probe hidden AOSP Wireless Debugging fragments, enable Android 16 TLS ADB, open SSH/`tailcat` shells, and manage reverse tunnels |
 | `spacepro mac audio-guard <status\|audit\|install\|uninstall>` | `[R/W/W!]` | `spacepro_mac_audio_guard_*` | Audit `PICO Connect TMP/settings.json` `changeDefaultMic` & CoreAudio mute state; install zero-polling Swift CoreAudio LaunchAgent (`--prefer-mic`, `--fix-pico-settings`) |
 | `spacepro mac watch-check` | `[R]` | `spacepro_mac_watch_check` | Read-only audit of Apple Watch Auto Unlock, 1Password Watch/`op`/SSH Agent, `/etc/pam.d/sudo_local`, and iPhone Mirroring Secure Enclave boundaries |
+| `spacepro mac display-check [--stream-status]` | `[R]` | `spacepro_mac_display_check` | Show each display’s current and available modes. Add `--stream-status` to compare online displays with recent PICO Connect encoder activity. |
 | `spacepro mac keepawake [status\|install\|uninstall]` | `[R/W/W!]` | `spacepro_mac_keepawake*` | Poll Space Pro `mProximityPositive` and hold `caffeinate -diu -t 45` (or manage user LaunchAgent `local.spacepro.wear-guard`); releases immediately when doffed |
 | `spacepro offline probe` | `[R]` | `spacepro_offline_probe` | Probe `B3110` RAM/live `MemAvailable`, free UFS, `/dev/fastrpc-cdsp`, `libOpenCL.so`, `CONFIG_USB_CONFIGFS_NCM`, `AX88179`, `exFAT`, `UVC`, and GMS-free state |
 | `spacepro offline tunnel` | `[W]` | `spacepro_offline_tunnel` | Declarative air-gap USB/SSH reverse port profiles (`all\|openlark\|persona\|buffin\|netsight\|holovoice\|gazedrop` or custom `--ports`) |
@@ -134,8 +150,11 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro xr <scene-inspect\|a11y-audit\|capture-shot\|capture-video\|input-probe\|soak-test>` | `[R/W]` | `spacepro_xr_*` | Scene Inspector, A11Y audit, spatial FOV screenshots, 4K HTTP-FLV `:13342` `ffmpeg` VR demo video/GIF capture, Day-1 6DoF controller/Motion Tracker `input-probe`, and 30-min contest `soak-test` |
 | `spacepro xr <openxr-probe\|app-function\|webspatial-dev\|perfetto\|workspace\|dock-status\|interact\|spatialml\|scaffold\|emulator>` | `[R/W/W!]` | `spacepro_xr_*` | Inspect 170 OpenXR extensions & `DP_IN0`/`DP_IN1`, run safety-tiered App Functions, launch WebSpatial (`/app.webmanifest` auto-detect), trace Perfetto, apply window presets, and wrap `pico-cli interact`/`spatialml`/`project`/`emulator` |
 | `spacepro system <root-check\|sensors\|audio-doctor\|preflight\|support-bundle>` | `[R]` | `spacepro_system_*` | Audit locked bootloader/AVF, 12+1 sensors, `STREAM_MUSIC` audio, PICO Store/Vibe Lab gates (16 KB ELF + `R1001` + posters), and redacted `.zip` support bundles |
+| `spacepro system verify-apk --package org.example.app --apk ./app.apk` | `[R]` | `spacepro_system_verify_apk` | Compare the local and installed base APK SHA-256 for the current Android user. Split APKs and signing certificates require separate checks. |
 | `spacepro system phantom-fix` | `[W!]` | `spacepro_system_phantom_fix` | Set Android 16 `max_phantom_processes=2147483647` so background `sshd`/`tailcat`/Termux survive (`--confirm`) |
-| `spacepro cast <flv-start\|camera\|spatial-shot\|obs-doctor>` | `[R/W]` | `spacepro_cast_*` | Wake `:3342` 4K HTTP-FLV, launch guarded `scrcpy --no-audio`, capture spatial shots, and diagnose OBS `33.0.3` `.sentinel`/Local Network/PDC conflicts |
+| `spacepro cast <flv-start\|flv-check\|camera\|spatial-shot\|obs-doctor>` | `[R/W]` | `spacepro_cast_*` | Wake the HTTP-FLV source on port 3342, check an idle stream or a file for an encoded video packet, launch `scrcpy --no-audio`, capture spatial shots, and diagnose OBS 33.0.3 `.sentinel`, Local Network and PDC conflicts. |
+| `spacepro cast sample-check --sample <file>` | `[R]` | `spacepro_cast_sample_check` | Decode a local recording with FFmpeg and measure frame changes, timestamp gaps and audio continuity. [Check a casting sample](docs/CAST_SAMPLE_CHECK.md) |
+| `spacepro gaming demo [id]` | `[R]` | CLI only | List playable local games or serve one in the desktop browser. Press Ctrl-C to close the preview. |
 | `spacepro gaming <audit\|install\|controller-check\|uvc-check>` | `[R/W]` | `spacepro_gaming_*` | Audit HID/UVC, verify MS2130 USB3 `YUY2` vs USB2 `MJPEG`, and SHA-256 install `artemis`, `moonlight`, `moonlight-xr` (real-time 3D stereo), `better-xcloud`, `chiaki-ng`, `alvr`, `wivrn` |
 | `spacepro netdeck <run\|status\|discover\|tunnel>` | `[R/W]` | `spacepro_netdeck_*` | Manage `Boulea7/netsight-mr` `netdeck-bridge` (`:9477`), LAN discovery, and loopback tunnels |
 | `spacepro captions <run\|status\|speakers\|enroll\|stream>` | `[R/W]` | `spacepro_captions_*` | Manage `Boulea7/holovoice-xr` `holovoice-daemon` (`:9488`, defaults `--provider local`, requires real PCM for `enroll`) |
@@ -178,11 +197,11 @@ node tools/spatial-lint/cli.mjs --strict examples/
 | [**`Boulea7/netsight-mr`**](https://github.com/Boulea7/netsight-mr) | Real Multi-Protocol Kiroshi Mixed-Reality LAN Scanner, Smart-Home Control (HA / Matter / Mi Home / TV / ONVIF / SSH) & Live Video Stream Deck (`:9477`) | Managed via `spacepro netdeck {run,status,discover,tunnel}` and validated with `spatial-lint` + `spacepro system preflight` |
 | [**`Boulea7/holovoice-xr`**](https://github.com/Boulea7/holovoice-xr) | 100% Offline Snapdragon 8 Elite (`sherpa-onnx v2.0.3` + `CAM++` + `HY-MT1.5-1.8B`) & 4-Tier Compute 3D Speaker-Anchored Bilingual MR Subtitles (`:9488`) | Managed via `spacepro captions {run,status,speakers,enroll,stream}` and offline model push (`push-offline-models.sh`) |
 | [**`Boulea7/gazedrop-xr`**](https://github.com/Boulea7/gazedrop-xr) | "面壁者 vs 三体人": Kiroshi Gaze-Lock LAN AirDrop (X25519 4-Symbol Cyber-Sigil), Kiroshi World Scanner & Consent-Gated `.agctx.json` AI Agent Context Telepathy (`:9499`, `gazedrop mcp`) | Managed via `spacepro gazedrop {run,status,peers,send,tunnel}` + wireless loopback tunnel `:9499` |
-| [**`Boulea7/neon-coaster-xr`**](https://github.com/Boulea7/neon-coaster-xr) | 90fps Dual-World WebXR VR/MR Interactive Roller Coaster (*Night-City 2077* & *Arcane Castle Express*) with Comfort Vignette, Passthrough Cockpit & Offline Android APK | Built with `spatial-lint` & 16 KB ELF compliance; sideloadable offline via `spacepro offline sideload` |
+| [**`Boulea7/neon-coaster-xr`**](https://github.com/Boulea7/neon-coaster-xr) | Dual-World WebXR VR/MR Interactive Roller Coaster (*Night-City 2077* & *Arcane Castle Express*) with Comfort Vignette, Passthrough Cockpit & Offline Android APK | Built with `spatial-lint` & 16 KB ELF compliance; sideloadable offline via `spacepro offline sideload` |
 
 ---
 
-## Documentation Index (19 Definitive Field Guides)
+## Documentation Index
 
 ### New Flagship Bibles (v0.3.0)
 
@@ -197,12 +216,19 @@ node tools/spatial-lint/cli.mjs --strict examples/
 
 ### Core Hardware, Wireless, UX, Store & Contest Guides
 
+[七种短局空间游戏设计](docs/SPATIAL_GAME_STUDIES.md)记录了首局玩法、可复用机制、开放素材许可及头显验收条件。
+
+[PICO OS 6 商店应用与开发对照](docs/OS6_APP_EXPLORATIONS.md)列出公开商店条目、系统接口和四种可以独立复现的实验。
+
 | Document | Coverage |
 | :--- | :--- |
 | [`docs/CONTESTS_AND_AWARDS.md`](docs/CONTESTS_AND_AWARDS.md) | **PICO Space Program 2026 CN** (`spaceprogram-cn.picoxr.com`), **Global "Build with AI" Devpost**, Vibe Lab, Store Early Access, 10-point 100/100 Award Rubric, employee COI boundaries, and 7-project v2 elevation playbooks (including `GazeDrop XR`) |
 | [`docs/VISIONOS_MIGRATION_AND_PITFALLS.md`](docs/VISIONOS_MIGRATION_AND_PITFALLS.md) | **visionOS 1–27** teardowns (12 apps), quantified Cloud Crystal ergonomics, 12 Vision Pro post-launch pitfalls mapped to Space Pro engineering fixes, and Pre-Ship Checklist |
 | [`docs/CONTROLLERS_AND_TRACKERS.md`](docs/CONTROLLERS_AND_TRACKERS.md) | **PICO Space Controller (6DoF)** + **PICO Motion Tracker & Waist Version** SDKs, OpenXR bindings (`XR_BD_*`/`XR_PICO_*`), 24-joint `BodyTrackerRole`, HyperSense `50–500 Hz` haptics, and Day-1 hardware runbook |
 | [`docs/WIRELESS_AND_NETWORKING.md`](docs/WIRELESS_AND_NETWORKING.md) | **4-layer locked-build wireless persistence** (USB `tcpip 5555` -> Wireless Debugging TLS intents -> `spacepro-sshd` `:2222` -> `tailcat`/`ssh -R` + FlClash VPN), `max_phantom_processes` fix, 5/6 GHz diagnostics, and OBS 4K HTTP-FLV |
+| [Mac display inspection](docs/MAC_DISPLAY_CHECK.md) | Read the output resolution, logical size and refresh rate macOS reports for each display. |
+| [Mac 三屏桌面现场记录](docs/MAC_THREE_DISPLAY_FIELD_REPORT.md) | 比较扩展坞 HDMI 和 USB-C 两种输入下的物理与虚拟桌面、可选刷新率和实际串流采样。 |
+| [开发现场排查笔记](docs/DEVELOPER_FIELD_NOTES.md) | 按症状检查 ADB 映射、空间 Web 入口、APK 升级和投屏有效帧。 |
 | [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](docs/MAC_WATCH_1PASSWORD_UNLOCK.md) | **Zero-bypass Mac × Apple Watch × 1Password** workflow while wearing Space Pro: Watch Auto Unlock, `op` CLI & SSH Agent Secure Enclave, `/etc/pam.d/sudo_local`, wear-synced `caffeinate`, and iPhone Mirroring boundaries |
 | [`docs/SPATIAL_DEV_ROUTES.md`](docs/SPATIAL_DEV_ROUTES.md) | Unity C# (`6.3.2` + Spatial Adapter `6.3.0`), Spatial Compose Kotlin (`6.3.4`), WebSpatial React (`@webspatial/react-sdk@2.0.0`), Chromium M138 WebXR, and Native OpenXR comparison & quickstarts |
 | [`docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md`](docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md) | Real-device display/HDR modes, 12+1 camera & dToF topology, 170 OpenXR runtime extensions, built-in ADB diagnostic binaries, and Android 16 `Gunyah` AVF boundaries |
@@ -305,7 +331,7 @@ make clean              Remove build binaries from bin/
 | [`skills/spacepro-zero-to-hero/SKILL.md`](skills/spacepro-zero-to-hero/SKILL.md) | Turnkey beginner-to-expert agent onboarding & 6-app auto-provisioning playbook |
 | [`examples/`](examples/) | Upgraded `webspatial-react` & `spatial-compose-kotlin` token kits, Day-1 6DoF & 3-point Motion Tracker test harness ([`examples/controller-tracker-harness/`](examples/controller-tracker-harness/)), plus `webxr-webspatial`, `unity-spatial`, `spatialml-litert`, `openxr-native` |
 | [`scripts/`](scripts/) | Executable Bash automation including [`one-click-setup.sh`](scripts/one-click-setup.sh), [`verify-all-repos.sh`](scripts/verify-all-repos.sh), [`offline-llm-pack.sh`](scripts/offline-llm-pack.sh), gaming APK, workspace, audio, stay-awake, and zero-leak audit scripts |
-| [`docs/`](docs/) | 19 public, zero-leak PICO Space Pro / PICO OS 6 engineering bibles |
+| [`docs/`](docs/) | PICO Space Pro and PICO OS 6 engineering guides and field reports |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Automated CI for Go race tests, cross-builds, `spatial-lint`, script checks, zero-leak audit, and doc link validation |
 
 ---

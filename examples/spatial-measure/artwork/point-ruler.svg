@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Point Ruler</title>
+  <desc>A graduated measuring bar between an open starting point and a solid end point.</desc>
+  <defs>
+    <linearGradient id="porcelain" x1="0.15" y1="0" x2="0.85" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#FCFCF7"/>
+      <stop offset="0.57" stop-color="#E6EFEB"/>
+      <stop offset="1" stop-color="#C6DCDD"/>
+    </linearGradient>
+    <linearGradient id="enamel" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#416F70"/>
+      <stop offset="1" stop-color="#24494F"/>
+    </linearGradient>
+    <mask id="graduations" maskUnits="userSpaceOnUse" x="-400" y="-150" width="800" height="300">
+      <path fill="white" d="M-400-150h800v300h-800z"/>
+      <g fill="black">
+        <rect x="-141" y="52" width="22" height="56" rx="9"/>
+        <rect x="-76" y="19" width="22" height="89" rx="9"/>
+        <rect x="-11" y="52" width="22" height="56" rx="9"/>
+        <rect x="54" y="19" width="22" height="89" rx="9"/>
+        <rect x="119" y="52" width="22" height="56" rx="9"/>
+      </g>
+    </mask>
+  </defs>
+  <g id="background"><rect width="1024" height="1024" fill="url(#porcelain)"/></g>
+  <g id="blade">
+    <g transform="translate(512 512) rotate(-31)">
+      <rect x="-348" y="-88" width="696" height="176" rx="64" fill="url(#enamel)" mask="url(#graduations)"/>
+    </g>
+  </g>
+  <g id="points">
+    <g transform="translate(512 512) rotate(-31)">
+      <circle cx="-259" r="36" fill="none" stroke="#F6F8EC" stroke-width="19"/>
+      <circle cx="259" r="45.5" fill="#F2BA74"/>
+    </g>
+  </g>
+</svg>

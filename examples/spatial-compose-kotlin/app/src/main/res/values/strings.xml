@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SpacePro 空间旗舰模板</string>
+    <string name="app_name">空间练习</string>
     <string name="tab_workspace">空间台</string>
     <string name="tab_tokens">人因规范</string>
     <string name="tab_multiwin">多窗立体</string>

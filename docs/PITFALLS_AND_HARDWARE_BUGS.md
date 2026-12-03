@@ -64,8 +64,8 @@
 #### 立即可用的双重缓解方案
 1. **修改 PICO Connect 设置**：在 PICO Connect 界面关闭「自动切换默认麦克风」，或在退出 PICO Connect 后将 `~/Library/Application Support/PICO Connect TMP/settings.json` 中的 `"changeDefaultMic"` 改为 `false`（注意软件更新或重置设置时可能还原，建议叠加第 2 步兜底）。
 2. **安装零轮询 CoreAudio 事件驱动守护进程（`spacepro mac audio-guard`）**：
-   - `spacepro mac audio-guard` 内置原生 Swift CoreAudio 监听守护进程（用户级 `LaunchAgent`），通过注册 **`AudioObjectAddPropertyListenerBlock`** 监听 `kAudioHardwarePropertyDefaultInputDevice` 与目标 USB 麦的 `kAudioDevicePropertyMute` 事件（**0% 常驻轮询开销**）。
-   - 一旦检测到默认输入被切往 `PICO 虚拟麦克风` 或偏好 USB 麦被写入 `mute=1`，毫秒级自动恢复默认输入并解除 `mute=0`。
+   - `spacepro mac audio-guard` 内置原生 Swift CoreAudio 监听守护进程（用户级 `LaunchAgent`），通过注册 **`AudioObjectAddPropertyListenerBlock`** 监听 `kAudioHardwarePropertyDefaultInputDevice` 与目标 USB 麦的 `kAudioDevicePropertyMute` 事件。
+   - 检测到默认输入切换或目标麦克风被静音后，守护程序尝试选回目标设备并解除静音。2026-12-03 的一次受控测试中，BOYA CastMic S60 恢复为默认输入，回读为 `mute=0`，Mac 本地录音采样峰值为 `0.013605`。会议收音和恢复时延应分别在收听端与多次真实重连中测量。
 
 ```bash
 # 1. 只读审计 PICO Connect settings.json (changeDefaultMic) 与当前 CoreAudio 默认输入/静音状态
@@ -309,10 +309,11 @@ spacepro wireless doctor
 
 ### 3.5 投屏录屏（禁光流法 / 虚拟摄像头镜像回声）、OBS `33.0.3`、PDC 互斥与 WebSpatial 避坑
 
-1. **投屏与会议分享三大高发坑（Day-1 实测定型）**：
-   - **禁止使用光流法插帧（「不要光流法」）**：对空间代码、终端和 UI 小字画面施加光流补帧（Optical-Flow Interpolation）会在文字边缘与滚动列表中产生严重畸变与拖影果冻效应；**务必直接使用头显原生 `3840×2160 @ 30fps` HTTP-FLV**（`http://127.0.0.1:13342/test.flv?abr_pts=-800` 或局域网 Wi-Fi `http://<headset-ip>:3342/test.flv?abr_pts=-800`）或原始帧 `spatial-cast`，关闭任何光流补帧滤镜。
-   - **禁用 `OBS Virtual Camera` 作为参会摄像头（`<480p` 糊字 + 水平镜像）**：飞书/Zoom/腾讯会议会对普通虚拟摄像头执行低码率人像压缩（文字糊成 `~360p–540p`）且默认开启本地自视镜像导致文字左右反置。**唯一高清方案**：用 OBS 原生 4K 画布接收 `:3342` HTTP-FLV（USB 或无线 `tailcat` `127.0.0.1:13342`），弹出 Retina **`投影 - 预览`** 窗口（`OpenVideoMixProjector`），在会议软件里走 **共享窗口（屏幕内容编码 SCC、取消流畅模式）**，文字锐利 1:1 且零镜像。
-   - **消除会议双声道回声**：向会议共享 OBS 投影窗口时，务必在 OBS 混音器**静音该 HTTP-FLV 视频源**并取消会议软件「共享音频」，人声独立走桌面 USB 麦（配合 `spacepro mac audio-guard`），彻底避免回声啸叫。
+1. **投屏、会议共享与回声**
+   - **采集**。在本次测试的头显上，HTTP-FLV 提供 `3840×2160` 的原始视频。使用原始帧可保留文字边缘。USB 转发常用地址为 `http://127.0.0.1:13342/test.flv?abr_pts=-800`，设备允许局域网访问时也可使用 `http://<headset-ip>:3342/test.flv?abr_pts=-800`。关闭光流补帧。
+   - **本机画面**。USB 重连后曾出现 OBS 媒体源停在最后一帧。重新启动投屏和媒体源后，OBS 回到播放状态，读数为 30.00 fps、单帧渲染 6.63 ms、零输出丢帧。对照画面中的运动再检查媒体源是否真的恢复。
+   - **会议画面**。在 OBS 打开“投影 - 预览”，在会议中共享这个窗口，避免摄像头的人像压缩和本地自视镜像。在这次记录里，飞书选择器显示了可共享窗口及预览。接收方实际分辨率、帧率、方向和连续稳定时间仍要在另一台参会设备上测量，60 fps 也是待测目标。
+   - **声音**。只共享主讲人声音时，在 OBS 关闭该媒体源的音频监听，取消会议里的“共享音频”，再将会议麦克风设为桌面 USB 麦。在接收端戴耳机试听人声，同时检查主讲人扬声器是否回放自己的声音。
 2. **OBS `33.0.3` macOS `SetVideoSettings` 崩溃与 `.sentinel` 锁文件**：
    - 在 macOS OBS `33.0.3` 上，通过 `obs-websocket` 调用 `SetVideoSettings` 会触发 Qt 跨线程 **`QBasicTimer::start` 断言崩溃**。修改画布/帧率必须先关闭 OBS 再编辑对应 Profile 的 `basic.ini`。
    - OBS `33.0.3` **不识别**旧参数 `--disable-shutdown-check`；若崩溃恢复弹窗阻断自动化启动，直接清理 `~/Library/Application Support/obs-studio/.sentinel/run_*` 锁文件即可。运行 `spacepro cast obs-doctor --strict` 可自动体检以上全部项。
@@ -392,7 +393,7 @@ class SpatialVisibleWebView(context: Context) : WebView(context) {
 - **必备四件套配置（缺一不可）**：
   1. 初始化阶段调用 `WebView.enableSlowWholeDocumentDraw()`；
   2. 为实例显式设置 `layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)` 与 `setLayerType(View.LAYER_TYPE_HARDWARE, null)`，并在 `AndroidManifest.xml` 的 `<application>` 与 `LaunchActivity` 均声明 `android:hardwareAccelerated="true"`；
-  3. 避免在 PICO 空间容器上直接给 WebView 设纯 `Color.TRANSPARENT`（部分合成层会丢弃全透明 WebView 图层），改用与 Cloud Crystal 协调的深色实底色（例如 `#0E1726` / `#111722`）；
+  3. 避免在 PICO 空间容器上直接给 WebView 设纯 `Color.TRANSPARENT`（部分合成层会丢弃全透明 WebView 图层），使用与内容一致的非透明底色（浅色界面例如 `#FAFAF8`）；
   4. 在注入或自带的页面 CSS 中强制撑满视口：`html, body, #root { width: 100%; height: 100%; min-height: 100vh; min-height: 100dvh; }`。
 
 #### 2. 缺失 `NoTitleBar` 主题导致旧版黑色 Android `ActionBar` 裁切 Cloud Crystal 窗口顶部

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Boulea7/pico-space-pro-kit/internal/adb"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 )
 
@@ -42,6 +43,7 @@ func TestFLVStartUSBAnd24GHzWarning(t *testing.T) {
 			_, _ = io.WriteString(w, `{"code":0,"message":"success"}`)
 			return
 		}
+		t.Errorf("session start opened an unexpected endpoint: %s %s", r.Method, r.URL.Path)
 		http.NotFound(w, r)
 	}))
 	defer srv.Close()
@@ -58,7 +60,7 @@ func TestFLVStartUSBAnd24GHzWarning(t *testing.T) {
 		Stdout: "Wifi is connected to \"LabNet\"\nFrequency: 2437 MHz\nLink speed: 258 Mbps\nRSSI: -52\n",
 	}, nil)
 	runner.StubContains("forward --list", cli.CmdResult{Stdout: ""}, nil)
-	runner.StubContains("forward tcp:", cli.CmdResult{Stdout: ""}, nil)
+	runner.StubContains("forward --no-rebind tcp:", cli.CmdResult{Stdout: ""}, nil)
 
 	app, out, _ := newTestApp(runner)
 	root := cli.NewRootCommand(app)
@@ -82,6 +84,9 @@ func TestFLVStartUSBAnd24GHzWarning(t *testing.T) {
 	}
 	if !env.OK || !env.Data.ForwardActive {
 		t.Fatalf("expected forward_active=true, got %+v", env.Data)
+	}
+	if env.Data.MediaStatus != "not_checked" {
+		t.Fatalf("session wake should leave media unmeasured: %+v", env.Data)
 	}
 	if !strings.Contains(env.Data.FLVURL, "/test.flv?abr_pts=-800") {
 		t.Fatalf("unexpected FLVURL: %s", env.Data.FLVURL)
@@ -110,6 +115,93 @@ func TestFLVStartInvalidTransportValidationError(t *testing.T) {
 	code := cli.Execute(root, app)
 	if code != cli.ExitValidation {
 		t.Fatalf("expected ExitValidation(2), got %d; out=%s", code, out.String())
+	}
+}
+
+func TestFLVUSBForwardOwnership(t *testing.T) {
+	const usb = "TESTDEV001"
+	const wifi = "127.0.0.1:15555"
+	for _, tc := range []struct {
+		name, selected, listing string
+		code                    int
+		bind                    bool
+	}{
+		{"same USB binding", usb, usb + " tcp:13342 tcp:3342", cli.ExitOK, false},
+		{"wireless holds port", usb, wifi + " tcp:13342 tcp:3342", cli.ExitConflict, false},
+		{"other destination", usb, usb + " tcp:13342 tcp:33420", cli.ExitConflict, false},
+		{"ports reversed", usb, usb + " tcp:3342 tcp:13342", cli.ExitOK, true},
+		{"new binding", usb, "", cli.ExitOK, true},
+		{"wireless selected", wifi, "", cli.ExitValidation, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			runner := cli.NewFakeRunner()
+			runner.StubExact("adb devices -l", cli.CmdResult{Stdout: "List of devices attached\n" +
+				usb + " device usb:1-1\n" + wifi + " device model:SpacePro\n"}, nil)
+			runner.StubContains("forward --list", cli.CmdResult{Stdout: tc.listing}, nil)
+			const bind = "-s " + usb + " forward --no-rebind tcp:13342 tcp:3342"
+			runner.StubExact("adb "+bind, cli.CmdResult{}, nil)
+
+			app, out, _ := newTestApp(runner)
+			root := cli.NewRootCommand(app)
+			RegisterCastCommands(root, app)
+			root.SetArgs([]string{"--device", tc.selected, "cast", "flv-start", "--skip-wake", "--json"})
+			if code := cli.Execute(root, app); code != tc.code {
+				t.Fatalf("exit = %d, want %d", code, tc.code)
+			}
+			if tc.code == cli.ExitOK && !strings.Contains(out.String(), `"forward_active": true`) {
+				t.Fatal("missing confirmation of the selected USB forward")
+			}
+			bound := false
+			for _, call := range runner.Calls() {
+				args := strings.Join(call.Args, " ")
+				if strings.Contains(args, " forward ") && !strings.HasSuffix(args, " forward --list") {
+					if args != bind || bound {
+						t.Fatalf("unexpected binding: %s", args)
+					}
+					bound = true
+				}
+			}
+			if bound != tc.bind {
+				t.Fatalf("bound = %v, want %v", bound, tc.bind)
+			}
+		})
+	}
+}
+
+func TestCastForwardConcurrentStart(t *testing.T) {
+	const serial = "TESTDEV001"
+	for _, tc := range []struct {
+		name, owner string
+		wantCode    int
+	}{
+		{"same target", serial, cli.ExitOK},
+		{"other target", "OTHERTEST", cli.ExitConflict},
+		{"port held outside ADB", "", cli.ExitRuntime},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			runner := cli.NewFakeRunner()
+			lists, binds := 0, 0
+			runner.Handler = func(_ context.Context, _ []string, _ string, args ...string) (cli.CmdResult, error) {
+				switch strings.Join(args, " ") {
+				case "-s " + serial + " forward --list":
+					lists++
+					if lists == 2 && tc.owner != "" {
+						return cli.CmdResult{Stdout: tc.owner + " tcp:13342 tcp:3342"}, nil
+					}
+					return cli.CmdResult{}, nil
+				case "-s " + serial + " forward --no-rebind tcp:13342 tcp:3342":
+					binds++
+					return cli.CmdResult{ExitCode: 1}, errors.New("port already bound")
+				default:
+					t.Fatalf("unexpected adb args: %v", args)
+					return cli.CmdResult{}, nil
+				}
+			}
+			active, err := ensureCastForward(context.Background(), adb.NewClient(runner, serial), "tcp:13342", "tcp:3342", false)
+			if cli.ExitCodeOf(err) != tc.wantCode || active != (tc.wantCode == cli.ExitOK) || binds != 1 || lists != 2 {
+				t.Fatalf("active=%t err=%v, saw %d bind(s) and %d list(s)", active, err, binds, lists)
+			}
+		})
 	}
 }
 

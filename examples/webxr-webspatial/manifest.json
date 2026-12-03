@@ -1,6 +1,7 @@
 {
-  "name": "PICO Space Pro WebXR Probe",
-  "short_name": "SpaceXRProbe",
+  "name": "空间模式检测",
+  "short_name": "空间检测",
+  "lang": "zh-CN",
   "start_url": "/",
   "display": "standalone",
   "xr_main_scene": {
