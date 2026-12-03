@@ -55,8 +55,9 @@
 | W48 | 公开媒体隐私普查：5 个公开仓 + 2 个外部 PR，共 282 个图片/视频（动图逐帧、视频首帧与关键帧、OCR） | haiku + 主线程复核 | ✅ 无 P0；P1 两处（同一仓库的动图首帧与发布版视频前 2 帧），修复文件已备好未上传；P2 两处待你确认；一处疑似内部群名经只读核对为虚构演示名 | 私有笔记 |
 | W49 | 真实界面截图推广：灯下回信、云息、眼神退退退、WordSpace 接入 JVM 截图 → 真实界面评审 → 修 UI → 商店图换真图；模板默认内置 | haiku | ✅ 四个应用的商店图都已换成真实界面，评审出的 UI 问题已改在应用代码里（如灯下回信：主按钮改陶土色、滑杆轨道可见、台灯不再被挡、第三张卡渐隐；云息：开关与滑杆去掉系统默认蓝改品牌色）；模板 `7d96d7b` 默认生成真实截图。第二批完成：专注舱、临摹台走完同一流程；四个应用的徽章底色加深到白字 ≥4.5:1；WordSpace 找到深灰内缘的根因（PIL 在 RGBA 上画半透明线不混合，转 RGB 后变成不透明深灰）并修复；模板 `0221967` 加入自动对比度、中文断行与按主体比例选图标卡片 | 四个应用仓 + `vibelab-starter` |
 | W50 | 临摹台 TraceSpace（复刻排名第 1，对标收费描图/墙绘投影应用）与专注舱 FocusSpace（复刻排名第 2，复用云息呼吸核心） | haiku | ✅ 两款都已完成构建、评审修复、真实界面截图与商店图：专注舱 11 个提交、104 个测试，海报主图换成以木鱼为主体的真实界面，图标已移植单卡片模板；临摹台 8 个提交、96 个测试，图库缩略图为真实线稿，详情图 1 是标注「示意 · 合成演示，非真机截图」的纸面叠图。检查器均 0 FAIL | 新仓 `tracespace-xr` `focusspace-xr`（本机，未推送） |
-| W51 | 提交就绪度总表：12 个作品（Claude 8 + Codex 4）逐项核查赛道、测试、检查器、真实截图、推送、真机、IP；Codex 的 kit 示例 / Neon Coaster / Buffin 另表；临摹台与 Codex 描图台对比取舍 | haiku | 🔁 第一版只覆盖 3 个作品（提示词里截断数据，见自查第 19 条），正在按作品拆分重写；Codex 示例的核查进行中 | `docs/SUBMISSION_READINESS.md` `docs/SUBMISSION_READINESS_CODEX_EXAMPLES.md` `docs/reviews/TRACING_APPS_COMPARE.md` |
+| W51 | 提交就绪度总表：12 个作品（Claude 8 + Codex 4）逐项核查赛道、测试、检查器、真实截图、推送、真机、IP；Codex 的 kit 示例 / Neon Coaster / Buffin 另表；临摹台与 Codex 描图台对比取舍 | haiku | ✅ 总表 630 行（第一版因提示词截断只评了 3 个，已按作品拆分重写，见自查第 19 条）。结论：WordSpace、专注舱、云息、眼神退退退、灯下回信 5 款代码与检查器无 FAIL，只差 GitHub 推送和真机 30 分钟验收；其余 7 款「差较多」（GazeDrop/NetSight 卡 IP 清理与隐私政策，HoloVoice 卡隐私与模型，Persona 卡检查器与素材，临摹台卡 MR 运行时未接线，抽象名画馆与激光派对卡真机与赛道归属）。建议主推 WordSpace、专注舱、眼神退退退、云息，灯下回信替补。对比结论：只有描图台已接通真实跟踪闭环，建议以它为参赛底版、临摹台转为功能供体（另见 W53） | `docs/SUBMISSION_READINESS.md` `docs/SUBMISSION_READINESS_CODEX_EXAMPLES.md` `docs/reviews/TRACING_APPS_COMPARE.md` |
 | W52 | 空间文件柜 SpatialFiles（复刻排名第 3，对标 AnExplorer VR Pro）：双窗文件柜、SAF 与 USB 存储、ZIP、图片/PDF/文本预览、接收 GazeDrop 文件；SMB 视时间放 v1.1 | haiku | 🔁 构建工作流进行中（规格 → 核心 + 测试 → 界面 → 三视角评审 → 修复 → 商店包 → 校验） | 新仓 `spatialfiles-xr`（本地） |
+| W53 | 临摹台接通 MR 运行时（与「以描图台为底」并行的另一选项）：在独立分支把描图台已验证的 MIT 跟踪内核（平面跟踪、头姿、3 秒三点取点、米制投影纸面、准星）接进临摹台 Stage，保留临摹台的 16 张线稿、中英双语、第二窗口控制台、锁定/五色/增强 | haiku | 🔁 进行中，分支 `claude/wire-mr-runtime`（工作树 `tracespace-xr-runtime`），不动主分支；完成后两种方案都有实物，由你选 | `tracespace-xr` 分支 |
 
 ## 已落库
 
@@ -91,6 +92,8 @@
 
 - **隐私（优先）**：一个已公开仓库的 README 动图首帧、以及同一仓库发布版演示视频的前 2 帧，含未打码的局域网设备名。替换文件都已备好（动图在本地分支，视频在私有目录）；推送、替换 Release 附件、是否清洗 Git 历史与重打 tag，需要你决定。另有一个仓库的宣传图底部露出少量真实房间画面（低风险）。具体位置见本机私有笔记。
 - 一个公开 PR 的工作台截图里有一项用量统计可能来自真实账户（会话标题已核实是演示数据），是否替换截图并更正正文措辞由你决定。
+- **临摹类应用只报一款（12-12 前）**：临摹台（Claude）和描图台（Codex）是同一类应用，同时报会分票。方案一：以描图台为底，Codex 把临摹台的线稿、双语、第二窗口控制台、锁定/五色/增强移植过去，但描图台在 kit 里，上 Vibe Lab 还要拆出独立仓库。方案二：临摹台接入描图台的 MIT 跟踪内核（W53 正在分支上做），临摹台本来就是独立仓库且检查器已通过。两种方案都要你本人戴头显做真机验收。详见 `docs/reviews/TRACING_APPS_COMPARE.md`。
+- **参赛组合**：建议主推 WordSpace、专注舱、眼神退退退、云息，灯下回信做替补。这 5 款只差两件事：你授权建仓推送；你戴头显做 30 分钟真机验收（可以在家做，不必约线下场次）。见 `docs/SUBMISSION_READINESS.md`。
 - **第三方 IP 名称（阻塞参赛与上架）**：GazeDrop（161 处）和 NetSight（142 处）把 Kiroshi/歧路司、ctOS、智子/面壁者等名称用在产品副标题、功能名、界面文字、商店横幅和公开 Release 标题里（GazeDrop v0.1.0 的 Release 标题已核实）。CDPR 粉丝准则不允许商用，也明确不允许做基于其游戏的 App。建议 12-12 前定下原创名并授权 Codex 改名、重做素材；类型化的视觉风格（切角面板、扫描线、黄青红配色、OFL 字体）可以保留。详见 `docs/handoff/IP_NAMING_RISK.md` 与 `docs/IP_RENAME_MAP.md`。
 
 - **安全 P0**：头显 `/sdcard/Download/FlClash-Sync/` 残留一份带真实代理密码的 YAML，需要你同意后由 Codex 删除（详见 `docs/handoff/CODEX_FLCLASH_FIXES.md` 第 4 节）。
@@ -105,4 +108,5 @@
 ## 与 Codex 的分工约定
 
 - Codex 正在改：`examples/orbit-courier`、`examples/stereo-viewer`、`examples/tracing-table`、`examples/perspective-postcards`、`examples/echo-garden`、各应用仓库当前 PR 分支。Claude 不直接改这些工作树，评审意见以文档形式交付。
+- 给 Codex 的参赛与上架待办已汇总在 `docs/handoff/CODEX_SUBMISSION_TODO.md`（GazeDrop 商店名与包内名不一致、隐私草案漏报眼动权限与深链、审核员拿不到 macOS 伴侣；描图台审核备注是写给提交人的；Neon Coaster 有 16 个清单格式 FAIL 等）。国区商店材料评审见 `docs/reviews/CODEX_STORE_PREP_REVIEW.md`：两款的媒体硬规格全部通过，但都不建议原样提交。
 - 头显正被用户以三屏方式使用：Claude 的设备操作仅限只读查询；安装、启动应用、切换显示等需要与用户确认时间窗口。
