@@ -182,11 +182,12 @@ func RegisterMacCommands(root *cobra.Command, app *cli.App) {
 func RegisterMacCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Hooks) {
 	macCmd := cli.NewGroupCommand(
 		"mac",
-		"macOS CoreAudio mic guard (anti-PICO Virtual Mic hijack/mute), Apple Watch / 1Password / PAM unlock audit, and wear-state keepawake",
+		"macOS display modes, CoreAudio mic guard, Apple Watch / 1Password / PAM unlock audit, and wear-state keepawake",
 		"",
 	)
 
 	macCmd.AddCommand(
+		newDisplayCheckCmd(app, hooks),
 		newWatchCheckCmd(app, hooks),
 		newKeepAwakeCmd(app, hooks),
 		newAudioGuardCmd(app, hooks),
