@@ -39,13 +39,13 @@
 | W32 | 公开发布事实（101 条逐条附公开 URL）+ 早期用户主题（去标识） | haiku | ✅ | `docs/official/LAUNCH_PUBLIC_FACTS.md` `docs/community/EARLY_USER_THEMES.md` |
 | W33 | Codex 负责项的方案备忘（OpenLark 1:1 矩阵、Agent 直连闭环审计、Buffin 协议双轨、NetSight 与 GazeDrop 方向），每篇附第二审复核 | haiku | ✅ | `docs/handoff/*.md` |
 | W34 | PICO 相关域名直连清单（45 条后缀 + 私网规则，附证据等级） | haiku | ✅ | `docs/handoff/PICO_DOMAINS_DIRECT.md` |
-| W35 | 抽象名画馆·黄团修复师（原创梗解谜游戏，Vibe Lab 候选） | haiku | 🔁 第 1 轮完成：Web 核心可玩（六幅公有领域名画、三类谜题、证书），44 个 PD/CC0 素材登记，GDD 1076 行；第 2 轮进行中：离线 Android 宿主（WebViewAssetLoader + 最小 JS 桥）、自托管 Noto Serif SC 子集、首 60 秒引导、DOM 冒烟测试、三视角评审、上架物料 | 新仓 `meme-museum-xr`（本机） |
+| W35 | 抽象名画馆·黄团修复师（原创梗解谜游戏，Vibe Lab 候选） | haiku | 🔁 第 1 轮完成：Web 核心可玩（六幅公有领域名画、三类谜题、证书），44 个 PD/CC0 素材登记，GDD 1076 行；第 2 轮完成（3 个提交）：离线 Android 宿主（WebViewAssetLoader + 只暴露 4 个方法的 JS 桥、生命周期转发、手柄震动）、自托管 Noto Serif SC 子集 247KB、首 60 秒零文字引导、评审 20 条已处理；Web 109 + JVM 24 个测试通过，检查器 27 PASS / 0 FAIL，海报已用真实截图。图标与海报已修（`64ec537`：移植模板的单卡片图标，青色卡片；海报截图改为完整缩放、不再裁边）。小问题：横向卡片让方形主体显得偏小，模板下一轮改为按主体比例选卡片形状 | 新仓 `meme-museum-xr`（本机） |
 | W36 | VibeLab Starter 模板仓（云构建规则、vibelab.yaml、图标海报脚本、提交前自检、Agent 技能） | haiku | ✅ 4 个提交；自检 PASS 18 / WARN 3（2 条模板占位 + 本机 APK 早于最新提交）/ FAIL 0；规则文档 568 行，含 13 条未证实规则。新增「APK 构建时效」检查（`26a969d`，44 个测试）；图标模板改为「圆底 + 一张玻璃卡片 + 主体」并自动缩放留白，`make_icon.py --check` 在任一边留白低于 8% 时判 FAIL（`3c212da`，工具测试 66 个） | 新仓 `vibelab-starter`（本机，未推送） |
 | W37 | CLI：`apk audit/compare`、`repo audit/redact`、戴头显自动解锁修复 | haiku | 🔁 草稿 PR #6 #8 #7 | 分支 `claude/cli-apk-audit` `claude/cli-repo-audit` `claude/cli-wear-guard-fix` |
 | W38 | 缺口文档 ×8（拓展坞、有线无线对照、bug 台账、Mac 连接排障、手柄矩阵、比赛台账、商标改名、变现计划） | haiku | ✅ 每篇经事实核查 | `docs/*.md` |
 | W39 | 12 领域点子组合排名 → 下一批开工 | haiku | ✅ 45 个方向，Top 6 已排 | `docs/research/claude-brainstorm/PORTFOLIO.md` |
 | W40 | 缺口文档第二批（能力地图、素材许可制度 + 扫描脚本、质量门、真机验收规范、游戏矩阵、Depthray 对比） | haiku | ✅ 6 篇 + `scripts/license-audit.sh`；每篇经事实核查（能力地图 10/10 主张核实、修 7 处；许可制度修 19 处） | `docs/*.md` `docs/clones/` `scripts/license-audit.sh` |
-| W41 | 激光派对 Laser Party（组合排名第 4）：手机扫码零安装当操作员 + 头显激光穿越 + 热座计分 | haiku | 🔁 第 1 轮完成（5 个提交，99 个 Node 测试 + Go 中继测试通过）：GDD 1190 行、Go 房间中继（加入令牌、二维码、默认只监听本机）、手机零安装操作员 PWA、WebXR 激光网格（16 种图案、公平性校验、热座计分）。主线程看图发现：得分飘字互相堆叠看不清、激光是平的红色表格线没有光感、手机端底栏和能量/护盾用了 emoji 当图标。第 2 轮（修这些 + 复用名画馆的 Android 宿主做法）待名画馆宿主完成后开工 | 新仓 `laser-party-xr`（本机，未推送） |
+| W41 | 激光派对 Laser Party（组合排名第 4）：手机扫码零安装当操作员 + 头显激光穿越 + 热座计分 | haiku | 🔁 第 1 轮完成（5 个提交，99 个 Node 测试 + Go 中继测试通过）：GDD 1190 行、Go 房间中继（加入令牌、二维码、默认只监听本机）、手机零安装操作员 PWA、WebXR 激光网格（16 种图案、公平性校验、热座计分）。主线程看图发现：得分飘字互相堆叠看不清、激光是平的红色表格线没有光感、手机端底栏和能量/护盾用了 emoji 当图标。第 2 轮进行中：修飘字、激光光感、SVG 图标，同时只读调研 Android 宿主方案（WebView 是否支持 WebXR、头显内嵌中继的权限与审核风险），把握高才动手实现，否则先写架构文档 | 新仓 `laser-party-xr`（本机，未推送） |
 | W42 | 云息 Cloudbreath（Wave 1 第 4 件，第二个在架作品）：发光云团呼吸练习 + CC0 音景 + 第二窗口打卡日历 | haiku | ✅ 7 个提交；93 个 JVM 测试通过；JDK21/JDK17 构建通过；Vibe Lab 检查器 20 PASS / 0 FAIL；评审 25 条（必改 10）已处理。图标已重画（`b49d7bd`：去掉多余圆环，云团占卡片宽 69%、四边留白约 15%）；详情图目前是示意界面，真机截图要等可以装机时补 | 新仓 `cloudbreath-xr`（本机，未推送） |
 | W43 | PICO Story 创作包：5 个系列（房间变世界 5 期、雨廊 3、云鲸 3、老照片 3、山海经 5）、Story Studio 十分钟出片节点模板、发布清单（发布需本人登录） | haiku | ✅ 19 期中英提示词 + 镜头表 + 文案；合规与 IP 评审 6 条已修（不出现任何第三方 IP 名称）；首发建议 12-06 房间变世界 EP01 | `docs/creator/story/` |
 | W44 | 眼神退退退 Gaze Repel（Wave 1 第 2 件）：注视蓄力 + 捏合击退的 60~90 秒小游戏，结算分享卡，第二窗口排行榜 | haiku | ✅ 6 个提交；76 个 JVM 测试通过；检查器 20 PASS / 0 FAIL；评审 32 条（必改 16）已处理。图标与海报已修（`aef8995`：团子放进一张陶土色玻璃卡片，占卡宽 68.5%，去掉海报里的三角辅助线）。待办：真机 30 局稳定性待装机后验收 | 新仓 `gaze-repel-xr`（本机，未推送） |
@@ -96,7 +96,7 @@
 - 草稿 PR #2–#8 是否转为正式评审（#3、#6、#8 都把 MCP 只读工具数从 39 改到 41，后合入的要顺延计数）；GazeDrop 新图标 d5 是否采用。
 - `wear-guard` 修复（#7）需要你在场做一次真机验收：执行 `keepawake install`、戴上头显确认 Mac 不锁屏、拔 USB 后仍有效。
 - 正式签名密钥的管理方式（建议放 1Password，CI 用环境变量）。
-- 是否在 GitHub 创建并推送本机新仓库：`vibelab-starter`、`wordspace-xr`、`cloudbreath-xr`、`gaze-repel-xr`、`lamp-letters-xr`、`meme-museum-xr`（都已通过构建、单测和 Vibe Lab 检查器；海报里写的 `github.com/Boulea7/<仓库名>` 地址目前还不存在）。新仓库公开后才能走 Vibe Lab 的「一个仓库一个应用」提交流程。推送前主线程会统一提交尾注（`laser-party-xr` 已统一；`vibelab-starter`、`wordspace-xr`、`meme-museum-xr` 各有 1~2 个提交带非标准尾注，等正在运行的工作流结束后再改写本地历史）。
+- 是否在 GitHub 创建并推送本机新仓库：`vibelab-starter`、`wordspace-xr`、`cloudbreath-xr`、`gaze-repel-xr`、`lamp-letters-xr`、`meme-museum-xr`（都已通过构建、单测和 Vibe Lab 检查器；海报里写的 `github.com/Boulea7/<仓库名>` 地址目前还不存在）。新仓库公开后才能走 Vibe Lab 的「一个仓库一个应用」提交流程。推送前主线程会统一提交尾注（`laser-party-xr`、`meme-museum-xr` 已统一，改写前打了本地备份 tag，文件树逐一比对相同；`vibelab-starter`、`wordspace-xr` 各有 1 个提交带非标准尾注，等正在运行的工作流结束后再改写）。
 
 ## 与 Codex 的分工约定
 
