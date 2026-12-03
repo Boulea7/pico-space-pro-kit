@@ -2,7 +2,7 @@
 
 **Agent-First Developer Super-CLI, Rootless Wireless Parity Kit, CoreAudio Mic Guard, Offline AI/Air-Gap Playbook, Spatial UI Linter, and Definitive Field Bible for PICO Space Pro (`B3110` / Qualcomm `SM8850P` / PICO OS 6 / Android 16)**
 
-面向 **PICO Space Pro** 量产锁机固件（`ro.boot.flash.locked=1`，无需解锁 Bootloader 或 Root）的开源空间计算工程套件与 AI Agent 一键配置宝典：集 **Go 静态 CLI 与 64 项工具的 MCP 服务（`spacepro`）**、**防 `UsbFfs` 覆写的四层无线持久化桥接（支持 `ssh -R` 的 `spacepro-sshd` + 互信 `tailcat` 回环）**、**零轮询 macOS CoreAudio 护麦守护（`spacepro mac audio-guard`）**、**30 条 PICO OS 6 空间 UI 自动检查规则（`spatial-lint`）**、**零基础 3 行提示词与一键配置脚本** 以及 **工程指南和现场记录** 于一体。
+面向 **PICO Space Pro** 量产锁机固件（`ro.boot.flash.locked=1`，无需解锁 Bootloader 或 Root）的开源空间计算工程套件与 AI Agent 一键配置宝典：集 **Go 静态 CLI 与 70 项 MCP 工具（40 只读 + 30 写，`spacepro`）**、**防 `UsbFfs` 覆写的四层无线持久化桥接（支持 `ssh -R` 的 `spacepro-sshd` + 互信 `tailcat` 回环）**、**零轮询 macOS CoreAudio 护麦守护（`spacepro mac audio-guard`）**、**30 条 PICO OS 6 空间 UI 自动检查规则（`spatial-lint`）**、**声明式 QA 证据画册与 Markdown 链接门禁（`spacepro qa gallery` / `spacepro docs check-links`）**、**零基础 3 行提示词与一键配置脚本** 以及 **工程指南和现场记录** 于一体。
 
 > **Scope.** This toolkit adds local setup, diagnostics and spatial examples to the PICO CLI and Android Platform Tools. The field guide records workarounds tested on a retail PICO Space Pro and calls out checks that need a second participant or device. [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) · [PICO developer plugins](https://github.com/Pico-Developer/PICO-Intelligent-Plugins) · [Field guide](docs/PITFALLS_AND_HARDWARE_BUGS.md)
 
@@ -16,7 +16,7 @@ Even if you have never used `adb`, SSH, or Android SDK tools, point **Claude Cod
 
 - **零基础 3 行提示词 & AI Agent 一键配置手册**: [`docs/AGENT_ONBOARDING_PLAYBOOK.md`](docs/AGENT_ONBOARDING_PLAYBOOK.md) — 开箱即用的 3 行中英复制提示词 + [`scripts/one-click-setup.sh`](scripts/one-click-setup.sh) 端到端自动化初始化 + [`scripts/verify-all-repos.sh`](scripts/verify-all-repos.sh) 全生态 8 仓验收工具。
 - **Turnkey Zero-to-Hero Playbook**: [`skills/spacepro-zero-to-hero/SKILL.md`](skills/spacepro-zero-to-hero/SKILL.md) — full guided unboxing -> Developer Mode -> permanent wireless bridge -> CoreAudio mic protection -> MCP wiring -> zero-click auto-provisioning for **OpenLark**, **Persona**, **Buffin**, **NetSight MR**, **HoloVoice XR**, and **GazeDrop XR**.
-- The [operational skill](skills/spacepro/SKILL.md) covers the CLI and its 68 MCP tools, including 39 read-only tools. Use `spacepro skill export --target antigravity|claude-code|codex|cursor|all` to install it for a coding agent.
+- The [operational skill](skills/spacepro/SKILL.md) covers the CLI and its 70 MCP tools, including 40 read-only tools. Use `spacepro skill export --target antigravity|claude-code|codex|cursor|all` to install it for a coding agent.
 
 ---
 
@@ -114,7 +114,7 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 
 1. **Human TTY**: Colorized tables, severity badges, and remediation hints (`--no-color` / `NO_COLOR`).
 2. **Machine JSON / NDJSON (`--json`, `--ndjson`, `SPACEPRO_FORMAT=json`)**: Strict stdout-only envelope (`ok`, `schema_version`, `command`, `device`, `data`, `error{code,category,message,retryable,requires_user_action,remediation,next_commands}`), default secret/IP/serial redaction (`--no-redact` to opt out), `--dry-run` previews, non-interactive `!isatty` confirmation guard (`--confirm` / `--yes`), and deterministic exit codes `0..6`.
-3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 39 read-only tools. `spacepro mcp tools --allow-write` lists all 68 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
+3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 40 read-only tools. `spacepro mcp tools --allow-write` lists all 70 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
 
 ### Exit Code Contract (`0..6`)
 
@@ -159,6 +159,8 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro netdeck <run\|status\|discover\|tunnel>` | `[R/W]` | `spacepro_netdeck_*` | Manage `Boulea7/netsight-mr` `netdeck-bridge` (`:9477`), LAN discovery, and loopback tunnels |
 | `spacepro captions <run\|status\|speakers\|enroll\|stream>` | `[R/W]` | `spacepro_captions_*` | Manage `Boulea7/holovoice-xr` `holovoice-daemon` (`:9488`, defaults `--provider local`, requires real PCM for `enroll`) |
 | `spacepro gazedrop <run\|status\|peers\|send\|tunnel>` | `[R/W]` | `spacepro_gazedrop_*` | Manage `Boulea7/gazedrop-xr` `gazedropd` (`:9499`), LAN peer discovery, file/context-capsule beaming, and tunnels |
+| `spacepro docs check-links [path...] [--check-anchors]` | `[R]` | `spacepro_docs_check_links` | CI-compatible Markdown gate: relative links (angle brackets, spaces, percent-encoding), GitHub-style heading anchors, `file:line` refs, and code-fence pairing; broken links/anchors/fences exit `2` with a structured report |
+| `spacepro qa gallery build --manifest <gallery.yaml\|gallery.json> --out <dir> [--check] [--thumb-width 320]` | `[W]` | `spacepro_qa_gallery_build` | Idempotent declarative evidence gallery: app/media/title/source-category (`real-device`/`desktop`/`render`/`composite` = 真机/桌面/渲染/合成), count/file/SHA-256/category assertions, media copy + `sips` thumbnails (skipped without sips), accessible static `index.html` + `index.json`; `--check` validates only, global `--dry-run` previews the plan. [QA Gallery guide](docs/QA_GALLERY.md) |
 | `spacepro <schema\|skill export\|mcp serve\|mcp tools>` | `[R]` | — | Machine-readable CLI schema, compact `SKILL.md` export, stdio MCP server, and MCP tool catalog inspection |
 
 ---
@@ -238,6 +240,7 @@ node tools/spatial-lint/cli.mjs --strict examples/
 | [`docs/ECOSYSTEM_AND_REVIEWS.md`](docs/ECOSYSTEM_AND_REVIEWS.md) | Verified Dec-2 launch specs (264g/390g, 100 Gbps 4.2 mm fiber, 9000 nit/45 PPD/1 ms ETAF, Luna 13-sensor <10 ms VST, Smartype, early-2027 Dock, Cloud Crystal, Seedance Space & PICO Story), creator reviews, and official GitHub directory |
 | [`docs/PLAYSTATION_AND_BEYOND_VISION.md`](docs/PLAYSTATION_AND_BEYOND_VISION.md) | PlayStation Remote (`Artemis`/`Chiaki`/`PXPlay`), DualSense HID kernel map, MS2130 USB-C UVC capture, and Space Pro capabilities beyond Vision Pro |
 | [`docs/IDEAS.md`](docs/IDEAS.md) | Geek workflow ideas & platform boundary notes |
+| [`docs/QA_GALLERY.md`](docs/QA_GALLERY.md) | **Declarative QA Evidence Gallery & Markdown Link Gate**: `spacepro qa gallery build` manifest schema (apps/media/titles/source categories 真机/桌面/渲染/合成), idempotent static HTML + `index.json`, SHA-256/count/category assertions, `sips` thumbnails, `--check`/`--dry-run`, and `spacepro docs check-links` anchor/fence rules wired into CI with the Python fallback |
 
 ---
 

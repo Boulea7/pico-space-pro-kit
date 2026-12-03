@@ -29,6 +29,7 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"doctor", "wireless", "xr", "system",
 		"cast", "gaming", "mac", "captions",
 		"netdeck", "gazedrop", "offline",
+		"docs", "qa",
 		"schema", "skill", "mcp",
 	}
 	foundTop := map[string]bool{}
@@ -127,6 +128,8 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"offline probe",
 		"offline tunnel",
 		"offline sideload",
+		"docs check-links",
+		"qa gallery build",
 		"schema",
 		"skill export",
 		"mcp serve",
@@ -181,6 +184,8 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"spacepro_captions_speakers",
 		"spacepro_captions_enroll",
 		"spacepro_captions_run",
+		"spacepro_docs_check_links",
+		"spacepro_qa_gallery_build",
 	} {
 		if _, ok := mcpTools[wantMCP]; !ok {
 			t.Fatalf("expected MCP tool %q exposed in spacepro mcp", wantMCP)
