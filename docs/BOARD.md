@@ -15,7 +15,7 @@
 | W3 | 三段会话全部用户提示词的抽象与拆分（意图地图） | haiku→opus | ⏳ | 私有笔记；脱敏版进看板 |
 | W4 | OpenLark 只读回扫（近 4 天 + 指定文档） | haiku | ✅ | 私有笔记 + 可公开经验 |
 | W5 | 两段 trace 复盘 + 115 条提示词逐条验收 + 自我改进手册 | haiku→sonnet | ⏳ | `docs/handoff/TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `AGENT_LESSONS.md` `SOURCES_FROM_TRACES.md` |
-| W6 | 交付物视觉评审（94 组截图/视频 + 7 个 PR） | haiku→sonnet | ⏳ | `docs/handoff/VISUAL_REVIEW.md` |
+| W6 | 交付物视觉评审（94 组截图/视频 + 7 个 PR） | haiku | ✅ 74/94 组，均分 6.1；漏掉的 20 组补评中 | `docs/handoff/VISUAL_REVIEW.md`（含拍摄规范、白色玻璃规范 v0） |
 | W7 | 头脑风暴 ×12 领域（每领域 24 画像×6 点子→去重→三维评审） | haiku | ✅ 12/12，组合排名进行中 | `docs/research/claude-brainstorm/` |
 | W8 | OpenLark 热门群聊发现与排序（只读） | haiku | ⏳ | 私有笔记 |
 | W9 | 从 trace 挖掘重复手工操作 → spacepro CLI 新命令方案 | haiku | ✅ 25 项，Top 15 有完整规格 | `docs/handoff/CLI_PROPOSALS.md` |
@@ -31,7 +31,7 @@
 | W24 | CLI：`spacepro mcp install`（六类 Agent 配置自动注册；status/uninstall/策略待下一 PR） | haiku | 🔁 草稿 PR #2 | `claude/cli-mcp-install-v2` |
 | W25 | CLI：`spacepro device snapshot/diff` 只读巡检 + 健康结论 | haiku | 🔁 草稿 PR #3 | `claude/cli-device-snapshot-v2` |
 | W26 | MCP 运行时：并发、超时、取消、写操作串行、图片返回 | haiku | 🔁 草稿 PR #5 | `claude/cli-mcp-concurrency-v2` |
-| W27 | 开源复刻 · 空间单词卡 WordSpace：词库（ECDICT MIT）→ SDK 用法笔记 → 规格 → SM-2 核心+单测 → 空间界面 → 导入与设置 | haiku | ⏳ 实现中 | 新仓 `wordspace-xr`（本机，评审后再发布） |
+| W27 | 开源复刻 · 空间单词卡 WordSpace：词库（ECDICT MIT）→ SDK 用法笔记 → 规格 → SM-2 核心+单测 → 空间界面 → 导入与设置 | haiku | 🔁 第一轮完成（`bf4b580`，离线构建与单测通过，无网络权限）；第二轮五视角评审+修复+玻璃令牌+上架物料进行中 | 新仓 `wordspace-xr`（本机，评审后再发布） |
 | W28 | 8 个在途 PR 最新 head 四视角独立评审（正确性/UIUX/安全隐私/用户意图），交 Codex 修 | haiku | ✅ 8 份，全部“需修改后合并”，无需重做 | `docs/handoff/reviews/` |
 | W29 | 上架合规包：平台要求核对、每应用权限说明、隐私政策中英草案、商店文案、签名清单（不提交） | haiku | ✅ | `docs/compliance/` |
 | W30 | 收费应用干净室分析（Depthray、播放器、AnExplorer、描图类、其他工具）→ Top10 评分 → 前三规格 | haiku | ⏳ | `docs/clones/` |
@@ -40,8 +40,8 @@
 | W33 | Codex 负责项的方案备忘（OpenLark 1:1 矩阵、Agent 直连闭环审计、Buffin 协议双轨、NetSight 与 GazeDrop 方向），每篇附第二审复核 | haiku | ✅ | `docs/handoff/*.md` |
 | W34 | PICO 相关域名直连清单（45 条后缀 + 私网规则，附证据等级） | haiku | ✅ | `docs/handoff/PICO_DOMAINS_DIRECT.md` |
 | W35 | 抽象名画馆·黄团修复师（原创梗解谜游戏，Vibe Lab 候选） | haiku | ⏳ 实现中 | 新仓 `meme-museum-xr`（本机） |
-| W36 | VibeLab Starter 模板仓（云构建规则、vibelab.yaml、图标海报脚本、提交前自检、Agent 技能） | haiku | ⏳ 实现中 | 新仓 `vibelab-starter`（本机） |
-| W37 | CLI：`apk audit/compare`、`repo audit/redact`、戴头显自动解锁修复 | haiku | ⏳ 实现中 | 分支 `claude/cli-apk-audit` `claude/cli-repo-audit` `claude/cli-wear-guard-fix` |
+| W36 | VibeLab Starter 模板仓（云构建规则、vibelab.yaml、图标海报脚本、提交前自检、Agent 技能） | haiku | ✅ 3 个提交；自检 PASS 18 / WARN 2（模板占位）/ FAIL 0；规则文档 568 行，含 13 条未证实规则 | 新仓 `vibelab-starter`（本机，未推送） |
+| W37 | CLI：`apk audit/compare`、`repo audit/redact`、戴头显自动解锁修复 | haiku | 🔁 草稿 PR #6 #8 #7 | 分支 `claude/cli-apk-audit` `claude/cli-repo-audit` `claude/cli-wear-guard-fix` |
 | W38 | 缺口文档 ×8（拓展坞、有线无线对照、bug 台账、Mac 连接排障、手柄矩阵、比赛台账、商标改名、变现计划） | haiku | ✅ 每篇经事实核查 | `docs/*.md` |
 | W39 | 12 领域点子组合排名 → 下一批开工 | haiku | ✅ 45 个方向，Top 6 已排 | `docs/research/claude-brainstorm/PORTFOLIO.md` |
 | W40 | 缺口文档第二批（能力地图、素材许可制度 + 扫描脚本、质量门、真机验收规范、游戏矩阵、Depthray 对比） | haiku | ⏳ | `docs/*.md` `docs/clones/` |
@@ -80,7 +80,8 @@
 
 - **安全 P0**：头显 `/sdcard/Download/FlClash-Sync/` 残留一份带真实代理密码的 YAML，需要你同意后由 Codex 删除（详见 `docs/handoff/CODEX_FLCLASH_FIXES.md` 第 4 节）。
 - 是否以 PICO 员工身份参加 Space Program（12-19 09:00 截止）、是否补报金陀螺奖（12-06 截止）。
-- 草稿 PR #2–#5 是否转为正式评审；GazeDrop 新图标 d5 是否采用。
+- 草稿 PR #2–#8 是否转为正式评审（#3、#6、#8 都把 MCP 只读工具数从 39 改到 41，后合入的要顺延计数）；GazeDrop 新图标 d5 是否采用。
+- `wear-guard` 修复（#7）需要你在场做一次真机验收：执行 `keepawake install`、戴上头显确认 Mac 不锁屏、拔 USB 后仍有效。
 - 正式签名密钥的管理方式（建议放 1Password，CI 用环境变量）。
 
 ## 与 Codex 的分工约定
