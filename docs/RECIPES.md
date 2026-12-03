@@ -44,8 +44,10 @@ spacepro docs search "UsbFfs reverse" --limit 10 --json
 spacepro docs search recipe --scope skills
 ```
 
-Human TTY output renders a plan/result table with `[PLAN]` / `[OK]` / `[FAIL]`
-badges; `--json` returns the canonical Envelope with `data.steps[]`.
+Human TTY output renders a plan/result table with `[PLAN]` / `[OK]` /
+`[FAILED]` badges (`cli.Badge` uppercases the JSON `status` values
+`planned` / `ok` / `failed`); `--json` returns the canonical Envelope with
+`data.steps[]`.
 
 ## Built-in Recipes · 内置配方
 
@@ -99,23 +101,34 @@ steps:
 - `id` — stable identifier used by `recipe show <id>` / `recipe run <id>`;
   duplicate ids fail library loading.
 - `steps[].command` — the argv after `spacepro`. The command path must resolve
-  in the live Cobra tree; flags and positional arguments are passed through to
-  the same handlers used by the CLI and MCP.
+  in the live Cobra tree **and target a runnable leaf command** (a handler that
+  emits an Envelope). Command groups such as `wireless` or `mcp` only print
+  help and are rejected at validation with `RECIPE_STEP_NOT_RUNNABLE` (exit 2),
+  before the plan or confirmation stage; unknown paths return
+  `RECIPE_COMMAND_UNKNOWN`. `AnnotateNoMCP` leaves such as `mcp tools` remain
+  valid because their handlers still emit an Envelope. Flags and positional
+  arguments are passed through to the same handlers used by the CLI and MCP.
 - `steps[].tier` — the recipe author's safety declaration. The engine also
   reads the resolved command's own annotation and uses the **higher** tier; a
   recipe cannot declare `safe` for a command annotated `modify` or
   `high_risk` (validation returns `RECIPE_TIER_MISMATCH`).
 - `params` / `{{name}}` — parameters are supplied with repeatable
   `--set key=value` on `recipe show` and `recipe run`. Defaults apply; missing
-  required parameters fail with `RECIPE_PARAM_MISSING` (exit 2). `recipe show`
-  without values still prints the templates and lists missing parameters.
+  required parameters fail with `RECIPE_PARAM_MISSING` (exit 2) and a
+  remediation/next-command hint. An optional parameter referenced by a
+  placeholder must likewise have a `default` or be supplied via `--set` at
+  run time; a declared-but-unvalued optional parameter returns the same
+  `RECIPE_PARAM_MISSING` with `Pass --set <name>=<value> ...` remediation,
+  while a placeholder name absent from `params` is reported as an undefined
+  parameter. `recipe show` without values still prints the templates and lists
+  missing required parameters.
 
 ## Safety Tiers and Confirmation Layering · 安全分级与确认分层
 
 The recipe runner computes the recipe's maximum effective tier and applies the
-repository's standard contract (the Agent-friendly contract in
-`docs/handoff/CLI_PROPOSALS.md`, Top 15 — `spacepro recipe` and
-`spacepro docs search`):
+repository's standard Agent-friendly safety contract — the Top 15
+`spacepro recipe` / `spacepro docs search` proposal recorded in the handoff
+CLI proposals:
 
 | Max step tier | Behaviour of `recipe run` |
 | :--- | :--- |
@@ -137,6 +150,14 @@ failing step stops the recipe and the recipe envelope re-emits the step's
 stable error code and deterministic exit code (`0..6`). With global
 `--ndjson`, one `recipe_step` event is written per completed step followed by
 the final envelope.
+
+A step may invoke `recipe run <id>` to compose recipes. The runner carries the
+active recipe chain through the execution context and enforces a recursion
+budget: a recipe id already active in the chain fails with `RECIPE_CYCLE`
+(exit 2, with the `A -> B -> A` chain in the message), and a chain deeper than
+16 concurrent recipe runs fails with `RECIPE_DEPTH_EXCEEDED` (exit 2). Both
+are rejected before the nested plan is built, so authored cycles terminate
+deterministically instead of exhausting the stack.
 
 All output passes the default redaction layer (serials, LAN/Tailscale IPs,
 tokens, keys); the nested step envelopes are captured and only the recipe's

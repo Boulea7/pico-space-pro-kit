@@ -140,6 +140,12 @@ func runRecipe(cmd *cobra.Command, app *cli.App, root *cobra.Command, hooks Hook
 	if err != nil {
 		return err
 	}
+	// Join the recursion budget carried by an outer recipe run (if any). This
+	// rejects cycles and bounds nested `recipe run` chains before planning.
+	ctx, err = enterRecipeRun(ctx, r.ID)
+	if err != nil {
+		return err
+	}
 	if err := r.ValidateAgainstRoot(root); err != nil {
 		return err
 	}
@@ -152,7 +158,7 @@ func runRecipe(cmd *cobra.Command, app *cli.App, root *cobra.Command, hooks Hook
 	steps := make([]StepResult, 0, len(r.Steps))
 	maxTier := TierSafe
 	for i, step := range r.Steps {
-		argv, renderErr := RenderCommand(step.Command, values)
+		argv, renderErr := RenderRecipeCommand(r, step.Command, values)
 		if renderErr != nil {
 			return renderErr
 		}

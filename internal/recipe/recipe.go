@@ -312,15 +312,20 @@ func ResolveParams(r *Recipe, sets []string, strictRequired bool) (map[string]st
 
 // RenderCommand substitutes {{param}} placeholders in every argv token.
 func RenderCommand(command []string, values map[string]string) ([]string, error) {
-	out := make([]string, 0, len(command))
-	for _, token := range command {
-		rendered, err := renderToken(token, values)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, rendered)
+	return renderCommand(command, values, nil, "")
+}
+
+// RenderRecipeCommand renders a recipe step for execution with the recipe's
+// declared parameter set. A placeholder naming a declared parameter that has
+// no resolved value (optional, no default, not supplied via --set) gets an
+// actionable RECIPE_PARAM_MISSING with remediation; a name absent from the
+// declared params is an authoring error ("undefined parameter").
+func RenderRecipeCommand(r *Recipe, command []string, values map[string]string) ([]string, error) {
+	declared := make(map[string]bool, len(r.Params))
+	for _, p := range r.Params {
+		declared[p.Name] = true
 	}
-	return out, nil
+	return renderCommand(command, values, declared, r.ID)
 }
 
 // RenderCommandLenient substitutes known placeholders and leaves unresolved
@@ -339,14 +344,34 @@ func RenderCommandLenient(command []string, values map[string]string) []string {
 	return out
 }
 
-func renderToken(token string, values map[string]string) (string, error) {
+func renderCommand(command []string, values map[string]string, declared map[string]bool, recipeID string) ([]string, error) {
+	out := make([]string, 0, len(command))
+	for _, token := range command {
+		rendered, err := renderToken(token, values, declared, recipeID)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, rendered)
+	}
+	return out, nil
+}
+
+func renderToken(token string, values map[string]string, declared map[string]bool, recipeID string) (string, error) {
 	var renderErr error
 	rendered := placeholderRe.ReplaceAllStringFunc(token, func(match string) string {
 		name := placeholderRe.FindStringSubmatch(match)[1]
 		value, ok := values[name]
 		if !ok {
-			renderErr = cli.ValidationError("RECIPE_PARAM_MISSING",
-				fmt.Sprintf("Recipe command references undefined parameter %q.", name))
+			if declared[name] {
+				renderErr = cli.ValidationError("RECIPE_PARAM_MISSING",
+					fmt.Sprintf("Recipe %q references declared parameter %q without a value: it is optional, has no default, and was not supplied with --set.", recipeID, name)).
+					WithRemediation(fmt.Sprintf("Pass --set %s=<value> to `spacepro recipe run %s`, or set a default for parameter %q in the recipe params.", name, recipeID, name)).
+					WithNextCommands(fmt.Sprintf("spacepro recipe run %s --set %s=<value>", recipeID, name))
+			} else {
+				renderErr = cli.ValidationError("RECIPE_PARAM_MISSING",
+					fmt.Sprintf("Recipe command references undefined parameter %q.", name)).
+					WithRemediation("Declare the parameter in the recipe `params` list or correct the {{...}} placeholder name.")
+			}
 			return match
 		}
 		return value
@@ -373,6 +398,21 @@ func ResolveStepCommand(root *cobra.Command, command []string) (*cobra.Command, 
 		return nil, ""
 	}
 	return cmd, path
+}
+
+// isRunnableLeaf reports whether cmd is a concrete handler that can emit an
+// Envelope when executed by the recipe executor. Command groups (help-only,
+// including cli.NewGroupCommand whose GroupRunE prints help) and commands
+// without any Run handler are not valid recipe targets. AnnotateNoMCP leaves
+// such as `mcp tools` stay allowed because their RunE still emits an Envelope.
+func isRunnableLeaf(cmd *cobra.Command) bool {
+	if cmd == nil {
+		return false
+	}
+	if cli.IsGroup(cmd) {
+		return false
+	}
+	return cmd.RunE != nil || cmd.Run != nil
 }
 
 // TierOfCommand reads the safety annotation of a resolved command.
@@ -403,6 +443,13 @@ func (r *Recipe) ValidateAgainstRoot(root *cobra.Command) error {
 				fmt.Sprintf("Recipe %q step %d references an unregistered command: %s.",
 					r.ID, i+1, strings.Join(step.Command, " "))).
 				WithRemediation("Recipe steps must reference existing `spacepro` subcommands; run `spacepro schema --json` for the command list.")
+		}
+		if !isRunnableLeaf(cmd) {
+			return cli.ValidationError("RECIPE_STEP_NOT_RUNNABLE",
+				fmt.Sprintf("Recipe %q step %d resolves to %q, which is a command group or has no runnable handler; recipe steps must target a leaf command that emits a JSON Envelope.",
+					r.ID, i+1, path)).
+				WithRemediation("Point the step at a concrete subcommand; run `spacepro schema --json` or `spacepro mcp tools` to list runnable command paths. Groups only print help.").
+				WithNextCommands("spacepro schema --json")
 		}
 		cliTier := TierOfCommand(cmd)
 		if TierRank(step.Tier) < TierRank(cliTier) {
