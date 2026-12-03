@@ -20,7 +20,7 @@
 | W8 | OpenLark 热门群聊发现与排序（只读） | haiku | ⏳ | 私有笔记 |
 | W9 | 从 trace 挖掘重复手工操作 → spacepro CLI 新命令方案 | haiku | ✅ 25 项，Top 15 有完整规格 | `docs/handoff/CLI_PROPOSALS.md` |
 | W10 | 免费素材库（Poly Haven/Kenney/Quaternius/ambientCG/Khronos/音效/字体/图标） | haiku | ✅ 约 3.7G，97% CC0，含逐文件清单与署名 | 本机 `pico-asset-library/`（含许可清单） |
-| W11 | 白色液态玻璃设计系统：4 队竞争 → 评委 → 嫁接 v1 | haiku | ⏳ 纸白方案胜出，v1 嫁接中 | `pico-design-lab/glass/` + `docs/design/GLASS_DESIGN_SYSTEM.md` |
+| W11 | 白色液态玻璃设计系统：4 队竞争 → 评委 → 嫁接 v1 | haiku | ✅ v1 完成：tokens.css/glass.css/demo、`GlassTokens.kt`（已编译验证）、`glass-tokens.mjs`、4 张截图；评审轮修掉一张过期截图 | `pico-design-lab/glass/v1/` + `docs/design/GLASS_DESIGN_SYSTEM.md` |
 | W12 | GazeDrop 图标：6 位设计师竞争 → 两轮迭代 → 导出 | haiku | ✅ d5 胜出，全尺寸导出待用户选定 | `pico-design-lab/gazedrop-icon/` |
 | W13 | 头脑风暴 +5 领域（沟通社交 ✅、开发者工具 ✅、游戏与梗 ✅、AI 原生 XR 重跑中、健康学习无障碍/重度用户进行中） | haiku | ⏳ | `docs/research/claude-brainstorm/` |
 | W14 | FlClash 同步失败原因与免泄露同步方案（只读分析；头显操作由 Codex 执行） | haiku | ✅ | `docs/handoff/FLCLASH_SYNC_ANALYSIS.md` |
@@ -46,6 +46,8 @@
 | W39 | 12 领域点子组合排名 → 下一批开工 | haiku | ✅ 45 个方向，Top 6 已排 | `docs/research/claude-brainstorm/PORTFOLIO.md` |
 | W40 | 缺口文档第二批（能力地图、素材许可制度 + 扫描脚本、质量门、真机验收规范、游戏矩阵、Depthray 对比） | haiku | ⏳ | `docs/*.md` `docs/clones/` |
 | W41 | 激光派对 Laser Party（组合排名第 4）：手机扫码零安装当操作员 + 头显激光穿越 + 热座计分 | haiku | ⏳ 实现中 | 新仓 `laser-party-xr`（本机） |
+| W42 | 云息 Cloudbreath（Wave 1 第 4 件，第二个在架作品）：发光云团呼吸练习 + CC0 音景 + 第二窗口打卡日历 | haiku | ⏳ 构建中（通用 `spatial-app-build` 工作流） | 新仓 `cloudbreath-xr`（本机） |
+| W43 | PICO Story 创作包：系列提示词、180° 镜头表、Story Studio 节点模板、发布清单（发布需本人登录） | haiku | ⏳ | `docs/creator/story/` |
 
 ## 已落库
 
