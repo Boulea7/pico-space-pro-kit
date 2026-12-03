@@ -19,6 +19,7 @@
 | **8** | APK 侧载/商店审核报错 `ELF alignment` 或翻译模块离线无响应 | Android 16 强制 16 KB ELF 对齐（`0x4000`）+ 国行量产固件无 GMS（Google ML Kit Translate 离线失效） | `abiFilters = ["arm64-v8a"]` + `useLegacyPackaging = false` + `spacepro system preflight`；改用 GMS-free 离线栈（`HY-MT1.5-1.8B` + `sherpa-onnx`） |
 | **9** | MS2130 USB-C 采集卡黑屏或跌成 USB 2.0 MJPEG 高延迟 | 未关 PS5 HDCP、供电/插拔顺序错误，或平价 MS2130 采集棒 USB-C SuperSpeed 差分线单面连通 | 关 HDCP；先供 PD 电再接 HDMI 后插计算盒；若退化为 `480M` 拔下 **将 USB-C 插头旋转 180° 重插** |
 | **10** | 改了 WebSpatial `app.webmanifest` 窗口尺寸或 `baseplate_visibility` 却完全不生效 | `SpaceWebAppRuntime` (`com.picoxr.webapp.runtime`) 对同源 Manifest 做了激进缓存 | 强制停止 `com.picoxr.webapp.runtime` 进程后重新 `pico-cli url launch`，并在 `chrome://inspect` 中调试 `com.picoxr.webapp.*` 目标 |
+| **11** | Spatial Compose 真机内嵌 Android `WebView` 整块空白（DOM 已加载但 0 FPS），或 Cloud Crystal 窗顶多出一条黑色旧版 Android 标题栏裁切 UI | PICO OS 6 `SpatialLaunchActivity` 将宿主 `DecorView` 保持在 `View.INVISIBLE` 导致 Chromium `AwContents` 进入 `visibilityState="hidden"`；未声明 `NoTitleBar` 主题会绘制默认黑色 `ActionBar` | 使用 `SpatialVisibleWebView` 子类覆写 `View.VISIBLE` + `LAYER_TYPE_HARDWARE` + `onResume()`；在 `AndroidManifest.xml` 为 `<application>` 和 `LaunchActivity` 配 `Theme.Translucent.NoTitleBar.Fullscreen` 与 `hardwareAccelerated="true"` |
 
 ---
 
@@ -332,6 +333,79 @@ spacepro wireless doctor
      3. **`#1286`（Radix UI `createPortal` 逃逸空间层）**：Radix UI / shadcn 的 Dialog、Popover、Tooltip 默认通过 `ReactDOM.createPortal(..., document.body)` 挂载到顶层，会脱离当前元素的 WebSpatial 3D 变换与 Z 深度上下文导致弹窗被遮挡或位置错乱；修复方法是将 `Portal` 的 `container` 属性显式指向当前空间面板容器 Ref，或改用独立 WebSpatial `Subwindow`（`initScene`）；
      4. **`#1209`（Tailwind CSS 破坏透明玻璃窗）**：Tailwind 默认样式或页面根节点误加 `bg-white` / `bg-slate-950` 不透明背景类会盖死 `--xr-background-material: translucent/thin`；务必确保 `html, body, #root { background: transparent !important; }` 且 `app.webmanifest` 启用 `"baseplate_visibility": "hidden"`。
    - **Android 权限与明文流量红线（`SP-ANDROID-003` / `SP-ANDROID-004`）**：`tools/spatial-lint` 会自动拦截 `AndroidManifest.xml` 中被注释掉且与 `vibelab.yaml` 冲突的 PICO 感知权限（`SP-ANDROID-003`），以及 Release 构建在 RFC 1918 / 回环地址之外开启全局 `cleartextTrafficPermitted="true"` 的安全风险（`SP-ANDROID-004`）。
+
+---
+
+### 3.6 Spatial Compose 真机独家深坑：`DecorView=INVISIBLE` 导致 `WebView` 0 FPS 空白与 `NoTitleBar` 顶栏裁切
+
+> **真机实测独家发现**：以下三项缺陷在桌面预览或 2D 模拟器中完全不会暴露，**只在 PICO Space Pro（PICO OS 6）真机空间合成器下稳定复现**，也是混合原生 + WebView 空间应用最隐蔽的“上线杀手”。
+
+#### 1. `SpatialLaunchActivity` `DecorView=INVISIBLE` -> Android `WebView` 陷入 `visibilityState="hidden"` 0 FPS 空白页
+- **症状**：在 Spatial Compose（`AndroidView`）中嵌入标准 Android `WebView` 加载本地或远端页面，日志与无障碍节点树（`pico-cli interact query`）都显示 DOM 已完整加载完毕，但头显画面里整个 WebView 区域是**纯空白/纯色块**。
+- **真机根因（`dumpsys activity top` + Chromium DevTools 实证）**：
+  - PICO OS 6 的 `SpatialLaunchActivity` 通过空间合成器挂载独立窗口容器，同时将宿主 Activity 的根 `DecorView` 维持在 **`View.INVISIBLE`**；
+  - 裸 `WebView(context)`（Chromium `AwContents`）继承了父窗口的 `windowVisibility == View.INVISIBLE`，判定自身处于后台不可见状态（`"visible": false`、`document.visibilityState === "hidden"`），直接把渲染与合成帧率降为 **`0 FPS`**（且若根 CSS 缺少视口高度，页面 `#root` 甚至会塌成 `height: 0`）。
+- **即插即用 Kotlin 根治模板（`SpatialVisibleWebView`）**：
+
+```kotlin
+class SpatialVisibleWebView(context: Context) : WebView(context) {
+    override fun getWindowVisibility(): Int = View.VISIBLE
+    override fun isShown(): Boolean = visibility == View.VISIBLE
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(View.VISIBLE)
+        ensureSpatialVisible()
+    }
+
+    override fun dispatchWindowVisibilityChanged(visibility: Int) {
+        super.dispatchWindowVisibilityChanged(View.VISIBLE)
+    }
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, View.VISIBLE)
+        ensureSpatialVisible()
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(true)
+        ensureSpatialVisible()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        ensureSpatialVisible()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        super.onSizeChanged(w, h, ow, oh)
+        if (w > 0 && h > 0) ensureSpatialVisible()
+    }
+
+    fun ensureSpatialVisible() {
+        onResume()
+        resumeTimers()
+        invalidate()
+    }
+}
+```
+
+- **必备四件套配置（缺一不可）**：
+  1. 初始化阶段调用 `WebView.enableSlowWholeDocumentDraw()`；
+  2. 为实例显式设置 `layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)` 与 `setLayerType(View.LAYER_TYPE_HARDWARE, null)`，并在 `AndroidManifest.xml` 的 `<application>` 与 `LaunchActivity` 均声明 `android:hardwareAccelerated="true"`；
+  3. 避免在 PICO 空间容器上直接给 WebView 设纯 `Color.TRANSPARENT`（部分合成层会丢弃全透明 WebView 图层），改用与 Cloud Crystal 协调的深色实底色（例如 `#0E1726` / `#111722`）；
+  4. 在注入或自带的页面 CSS 中强制撑满视口：`html, body, #root { width: 100%; height: 100%; min-height: 100vh; min-height: 100dvh; }`。
+
+#### 2. 缺失 `NoTitleBar` 主题导致旧版黑色 Android `ActionBar` 裁切 Cloud Crystal 窗口顶部
+- **症状**：Spatial Compose 窗口在真机渲染时，Cloud Crystal 玻璃顶缘出现一条厚重的**不透明纯黑旧版 Android 标题栏**（写着应用名），直接裁掉右上角按钮约 `18dp` 并挤压顶部状态栏。
+- **根因**：`AndroidManifest.xml` 中的 `<application>` 或 `LaunchActivity` 未指定 `NoTitleBar` / `NoActionBar` 主题，系统回退绘制了传统 Android 2D 标题栏。
+- **修复**：在 `res/values/themes.xml` 定义透明无标题栏主题并在 Manifest 同时挂到 `<application>` 与 `LaunchActivity`：
+  ```xml
+  <style name="Theme.MySpatialApp" parent="@android:style/Theme.Translucent.NoTitleBar.Fullscreen" />
+  ```
+
+#### 3. 真机底部原生 `Toolbar()` 对比度与 3D 浮卡边缘裁切
+- **原生 `Toolbar()` 亮灰磨砂底色坑**：PICO OS 6 系统底部 `Toolbar()` 装饰胶囊自带**高亮度浅灰磨砂玻璃背景**；若在其上放浅蓝/半透浅色文字按钮，真机对比度不足 `2:1` 几乎看不清。务必为底部按钮使用高对比度深色实心胶囊（如 `#131E31` @ 90% 或品牌主色 + `#F6F9FF` 文字，对比度 `>14:1`）。
+- **3D 偏航/前突浮卡右缘裁切**：在 `WindowContainer` 内对浮卡同时叠加较大 `rotationY` 与 `zOffset` 时，容易超出窗口裁剪矩形被切边；建议保持保守偏航角（`<= 4°`）、右侧预留 `36–44dp` 内缩，并在打开模态登录/命令面板时自动隐藏非模态简报/Toast 浮层。
 
 ---
 
