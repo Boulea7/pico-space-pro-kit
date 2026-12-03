@@ -1,0 +1,41 @@
+# 视差放映室 · Parallax Studio
+
+在 PICO OS 6 的共享空间里打开自己的照片或视频，比较原图、单目估深和双眼立体效果。所有解码和转换都在设备上完成。首次启动展示美国国家公园管理局的一张公共领域照片，也可以选择一段 4 秒的原创运动样片。[素材与许可](art/README.md)
+
+## 在头显中使用
+
+打开「视差放映室」后选择本地照片或视频。在「调整」中可以改变立体强度、交换双眼，或并排查看两眼画面。将强度降到零，两眼会得到完全相同的原图。视频提供暂停和跳转，当前版本为静音画面预览。
+
+| 深度来源 | 使用方法 |
+| --- | --- |
+| 快速估深 | 根据画面色彩、纹理和位置估算前后层次。适合从视频中快速观察运动与遮挡，背景与主体颜色接近时容易误判。 |
+| MiDaS 模型 | 在设备上运行 MiDaS Small 256。模型估计相对深度；开销随芯片和输入而变化。视频会在动态帧上重新估计，并短暂复用邻近的深度。 |
+| 灰度深度图 | 为当前照片选择另一张相同宽高比且已经对齐的灰度图。白色代表近，黑色代表远。可以用自己制作的标定图检查左右眼位移。 |
+
+转换器按深度对每个像素重投影，近处内容覆盖远处内容。遮挡后露出的区域向相邻背景取样。完整左右眼视差在最大强度时限于单眼画宽的 2%。透明图片保留 Alpha 通道。照片处理尺寸上限为每眼长边 1024 像素，视频为 640 像素。视频按源时间取帧，处理过慢时会跳过过时帧。界面上的转换帧率指应用实际产出的新画面数量；头显显示合成时序需要另外测量。
+
+逐眼输出使用 PICO Spatial SDK 6.3.4 的 `StereoImage(ImageBitmap, TextureLayout.SideBySide)`。系统将合成图的左、右半幅分别送往对应眼睛。应用仅读取通过系统文件选择器授予访问权的本地媒体，以及内置样片。Android 包名为 `dev.spacepro.stereoviewer`。[PICO StereoImage](https://developer.picoxr.com/spatial-api/6.3.4/spatialui/design/com.pico.spatial.ui.design.stereoImage/-stereo-image.html) · [PICO 空间视频维度模式](https://developer.picoxr.com/document/spatial-sdk/use-video-material/)
+
+## 构建
+
+需要 JDK 17 或更高版本、Android SDK 35 和 Python 3。首次构建会下载在脚本中固定到特定版本的 MiDaS FP16 权重，并核对文件长度与完整 SHA-256。随后可离线构建。模型与许可证随 APK 提供，应用运行期间无需联网。[模型准备脚本](scripts/prepare_model.py)
+
+从本目录运行：
+
+```sh
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
+```
+
+产品安装包位于 `app/build/outputs/apk/debug/app-debug.apk`。Android 测试包位于 `app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk`。仅需模型或 Maven 离线预置时，可用 `python3 scripts/prepare_model.py --source /path/to/midas_small_256_fp16.tflite`，然后使用已缓存依赖运行 Gradle。
+
+## 验证
+
+JVM 测试检查样片尺寸、取帧时间、双眼视差方向、关闭/交换效果、透明边缘、前景遮挡和缺失背景补齐。设备测试只读取本应用的已知测试媒体，覆盖系统解码、多个不同视频时刻、双眼图对比，以及本机神经网络推理。测试使用专用 Application，不打开空间窗口。
+
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w dev.spacepro.stereoviewer.test/dev.spacepro.stereoviewer.MediaTestRunner
+```
+
+体验层的完整验收还包括系统文件选择器、佩戴时的双眼融合、控制器操作和不同视频的持续帧率。该应用为共享空间独立作品，使用其自己的资源、转换代码及图标。

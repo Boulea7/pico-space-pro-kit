@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Parallax Studio</title>
+  <desc>Two offset optical planes with a shared aperture. The three groups correspond to the spatial launcher layers.</desc>
+  <defs>
+    <linearGradient id="tile" x1="0.12" y1="0" x2="0.85" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#304949"/>
+      <stop offset=".50" stop-color="#21383b"/>
+      <stop offset="1" stop-color="#13292d"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".29" cy=".15" r=".86">
+      <stop stop-color="#648b83" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#183136" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="back" x1="0" y1="0" x2=".82" y2="1">
+      <stop stop-color="#f0ffeb"/>
+      <stop offset=".21" stop-color="#b5e8ce"/>
+      <stop offset=".54" stop-color="#81c4b3"/>
+      <stop offset="1" stop-color="#4a918c"/>
+    </linearGradient>
+    <linearGradient id="front" x1=".02" y1=".12" x2=".95" y2=".86">
+      <stop stop-color="#ffffef"/>
+      <stop offset=".48" stop-color="#f0f1d8"/>
+      <stop offset="1" stop-color="#d2cbaf"/>
+    </linearGradient>
+  </defs>
+  <g id="base">
+    <rect width="1024" height="1024" rx="223" fill="url(#tile)"/>
+    <rect width="1024" height="1024" rx="223" fill="url(#light)"/>
+  </g>
+  <g id="rear" transform="translate(-45 0)">
+    <path fill="url(#back)" fill-rule="evenodd" d="
+      M 251 341 Q 251 311 278 302 L 508 229 Q 558 213 575 259
+      L 691 589 Q 703 625 670 639 L 441 730 Q 396 748 378 705
+      L 256 371 Q 251 358 251 341 Z
+      M 499 334 C 454 316 410 348 405 403 C 398 474 437 558 488 585
+      C 537 613 578 584 582 524 C 589 455 551 365 499 334 Z"/>
+  </g>
+  <g id="near" transform="translate(-45 0)">
+    <path fill="url(#front)" fill-rule="evenodd" d="
+      M 484 385 Q 481 349 515 339 L 710 283 Q 750 273 762 312
+      L 866 627 Q 878 662 844 677 L 637 761 Q 594 778 579 739
+      L 490 418 Q 485 397 484 385 Z
+      M 665 392 C 626 375 591 397 586 443 C 579 503 609 581 651 609
+      C 692 635 729 614 735 562 C 744 503 710 413 665 392 Z"/>
+  </g>
+</svg>
