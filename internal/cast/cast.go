@@ -102,6 +102,7 @@ func RegisterCastCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Hook
 	castCmd.AddCommand(
 		newFLVStartCmd(app, hooks),
 		newFLVCheckCmd(app, hooks),
+		newSampleCheckCmd(app),
 		newCameraCmd(app),
 		newSpatialShotCmd(app),
 		newOBSDoctorCmd(app, hooks),
@@ -281,11 +282,21 @@ func newFLVStartCmd(app *cli.App, hooks Hooks) *cobra.Command {
 						WithNextCommands("spacepro cast obs-doctor")
 				}
 				defer resp.Body.Close()
-				rawResp, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+				rawResp, readErr := io.ReadAll(io.LimitReader(resp.Body, 4097))
 				res.WakeStatusCode = resp.StatusCode
 				res.WakeResponse = strings.TrimSpace(string(rawResp))
 				if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-					return cli.RuntimeError("CAST_WAKE_HTTP_ERROR", fmt.Sprintf("PicoCast wake returned HTTP %d: %s", resp.StatusCode, res.WakeResponse), nil)
+					return cli.RuntimeError("CAST_WAKE_HTTP_ERROR", fmt.Sprintf("PicoCast wake returned HTTP %d.", resp.StatusCode), nil)
+				}
+				var reply struct {
+					Code *int `json:"code"`
+				}
+				if readErr != nil || len(rawResp) > 4096 || json.Unmarshal(rawResp, &reply) != nil || reply.Code == nil {
+					return cli.RuntimeError("CAST_WAKE_UNCONFIRMED", "PicoCast did not return a valid session result.", nil)
+				}
+				// The device reports session conflicts inside a successful HTTP response.
+				if *reply.Code != 0 {
+					return cli.RuntimeError("CAST_WAKE_REJECTED", fmt.Sprintf("PicoCast rejected the session request (code %d).", *reply.Code), nil)
 				}
 			}
 

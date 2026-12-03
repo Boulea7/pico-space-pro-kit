@@ -116,7 +116,7 @@ make bootstrap-tailcat
    spacepro cast flv-check --sample /path/to/existing.flv --json
    ```
 
-   检查遇到第一个完整的编码视频 tag 即返回 `video_packet`。HTTP 404 会返回 `http_error` 和状态码，HTML 返回 `not_flv`，完整文件头或编解码器配置后即结束的样本返回 `no_video_packet`。达到时限或字节上限分别返回 `timeout`、`byte_limit`。实际探测未确认视频包时退出码非零。`--dry-run` 的 `not_checked` 表示尚未访问源。这项检查不解码、不录制。分辨率、实际帧率与画面是否更新，须在已有播放器中以持续的运动画面单独测量。
+   检查遇到第一个完整的编码视频 tag 即返回 `video_packet`。HTTP 404 会返回 `http_error` 和状态码，HTML 返回 `not_flv`，完整文件头或编解码器配置后即结束的样本返回 `no_video_packet`。达到时限或字节上限分别返回 `timeout`、`byte_limit`。实际探测未确认视频包时退出码非零。`--dry-run` 的 `not_checked` 表示尚未访问源。已有本地录像时，可运行 `spacepro cast sample-check --sample receiver.mkv --require-audio --json`，检查分辨率、实际画面变化、停顿和音轨连续性。会议接收方另行确认所见画面和收音。[样片验收方法](CAST_SAMPLE_CHECK.md)
 
    2026-12-04 的复测中，USB 唤醒接口返回 HTTP 200、业务码 0，USB 与无线 ADB 转发上的媒体 GET 均返回 404。随后头显内置投屏页 `/cast` 和静态脚本可访问，页面使用的媒体路径仍是 `/test.flv?abr_pts=-800`。该轮没有可供测帧的视频包。
 2. **OBS 原生 4K 媒体源配置**：
