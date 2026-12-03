@@ -5,6 +5,8 @@
 > 证据分级约定：**【官方】** Apple/平台官方文档或新闻稿；**【媒体】** 媒体/评测站报道；**【开发者】** 应用官网或开发者本人陈述；**【目录/API】** 第三方目录站（avp.directory）与 Apple iTunes API 的 2026-12-04 快照统计；**【社区】** Hacker News 等公开讨论。每条关键事实以 `[n]` 对应文末来源表。
 >
 > 与本目录姊妹报告的分工：`avp-design-porting.md` 解决「怎么设计/UIUX 评审」，`pico-dev-account.md` 解决「账号/收款/分成/资质」，`pico-contests.md` 解决「比赛打法」，`pico-official-dev.md` 汇总官方开发资源；本报告只回答一个问题——**AVP 商店里哪些实用工具模式被验证过、赚不赚钱、PICO Space Pro 该复刻哪些、怎么超越**。
+>
+> **事实核查记录（2026-12-04）：** 对来源表各条 URL 逐一做了可达性检查并深度核对 30 余个来源页面（Apple Newsroom/支持/开发者文档、9to5Mac、Spatial Insider、Explore POV、Selig/MacRumors/Engadget/TechCrunch、新浪/IT之家、SpatialAppHub、Counterpoint、Reality Atlas、Listicle、HN Algolia、UploadVR、PICO Store 等）；用 iTunes API 复核约 40 个 App 的价格/卖家/评分/日期；重抓 avp.directory 七个分类页独立复算——去重卡片 **1,470**、显性价格 **358**、价格带 **134/136/67/15/6**、付费零评分 **247**、widget 簇 **34** 均与原文逐项一致。核查中更正 3 处汇总/归属误差（分类归属次数 2,063→2,172、VidHub 卖家与评分误记、Status Monitor「零评分」表述），并补核 Apple 官方 2026 获奖稿、Things 3 实时价格、AnExplorer 专业版价格；未发现死链，未发现手机号/住址/密码或用户身份/雇主信息。正文与来源表中以「2026-12-04 核查/复核」标注改动处。
 
 ---
 
@@ -45,7 +47,7 @@ avp.directory 是目前最完整的 AVP 应用目录（其前身 vision.director
 
 | 指标 | 数值 | 说明 |
 | :--- | ---: | :--- |
-| 去重 App 卡片总数 | 1,470 | 七分类合计出现 2,063 次分类归属 [1–7] |
+| 去重 App 卡片总数 | 1,470 | 七分类页面卡片合计 2,172 次分类归属（各分类唯一卡片数 593/166/261/464/360/130/198；2026-12-04 事实核查重抓复算，原稿「2,063」为解析汇总误差，已更正）[1–7] |
 | 卡片标出显性价格 | 358 | 其余为免费（含免费+IAP/订阅，卡片不展示） |
 | 价格 ≤ $1.99 | 134 | 典型：$0.29–1.99 的时钟/计数器/小工具 |
 | 价格 $2–4.99 | 136 | 最密集的精品买断带 |
@@ -105,7 +107,7 @@ avp.directory 是目前最完整的 AVP 应用目录（其前身 vision.director
 - **官方能力【官方】：** visionOS 26（2025-06-08 预览）推出立体 Spatial Widgets，「每次戴上 Apple Vision Pro 时都会显示」，可调整边框尺寸/颜色/深度，新增时钟、天气、音乐、照片等小组件，可用全景图、空间照片、表盘装饰空间；第三方开发者通过 **WidgetKit** 开发；WWDC25 有专场「Design widgets for visionOS」（Session 255）[21][30]。Apple 支持文档有「Use widgets on Apple Vision Pro」用户指南 [31]。
 - **商店供给【目录/API】：** 头部仍是手机 widget 品牌兼容/扩展：**Widgetsmith**（Cross Forward，免费+订阅，美区 78.4 万评分）、**Sticky Widgets**（1881 Digital，2.98 万）、**Handy - Live Widget Wallpaper**（FAT，2.56 万）、**Clockology**（5.79 万 + Custom Widgets 2.0K）[8]。原生 visionOS widget 则是大量 $0.99–14.99 的个人作品：MD Widgets、Widget Box（$2.99）、Vision Widgets（$4.99）、Overboard - Web Widgets（$6.99，网页 widget）、∞Browser - Spatial Web Widgets（$4.99）、Status Bar Builder: Widget Kit（$4.99）、Panels: Floating Widgets、Moon Portal: Spaces & Widgets（$4.99）、MIDI Widgets（$14.99）、TeamZone World Clock Widget、Motorsports/F1/Race Widgets（垂直粉丝向，112–176 评分）等 [1][4]。
 - **模式洞察：** widget 是「低开发成本、高常驻曝光、适合付费包/主题包」的品类，但纯时钟/电池/日历已同质化；**垂直信息 widget（F1、赛车、祈祷时间、体育比分）与「网页即 widget」（Overboard/∞Browser）是两个有差异化的方向**；2026 年获奖的 Museas 本质也是「把房间变成常驻艺术墙」的 widget/环境混合体 [13]。
-- **PICO 机会（我们的独特护城河）：** PICO OS 6 有 294 项系统 App Functions 与空间窗口/锚定能力（见 `APP_FUNCTIONS_CATALOG.md`），但第三方「常驻空间 widget」的具体 API 与持久锚定机制需按官方文档/真机核验（待验证）。若可行，做**「Space Deck 空间 Widget 墙」**：把本仓库自有守护进程的数据变成可上墙的大字号组件——NetSight 的 LAN 设备/智能家居状态与扫描结果、GazeDrop 的配对设备/传输进度、HoloVoice 的字幕语言/模型状态、`spacepro` 的隧道/电量/网络状态，外加世界时钟、天气、番茄、日程（可接 OpenLark 日历只读）。**「极客工作台状态墙」在 AVP 目录里没有对应物**（最接近的是 Status Monitor、LifeHUD、Activity Monitor 等零评分小工具）。定价：基础时钟/天气免费引流，极客状态包 **¥12–25** 或并入 kit 开源生态免费（作为开源项目的演示与引流）。
+- **PICO 机会（我们的独特护城河）：** PICO OS 6 有 294 项系统 App Functions 与空间窗口/锚定能力（见 `APP_FUNCTIONS_CATALOG.md`），但第三方「常驻空间 widget」的具体 API 与持久锚定机制需按官方文档/真机核验（待验证）。若可行，做**「Space Deck 空间 Widget 墙」**：把本仓库自有守护进程的数据变成可上墙的大字号组件——NetSight 的 LAN 设备/智能家居状态与扫描结果、GazeDrop 的配对设备/传输进度、HoloVoice 的字幕语言/模型状态、`spacepro` 的隧道/电量/网络状态，外加世界时钟、天气、番茄、日程（可接 OpenLark 日历只读）。**「极客工作台状态墙」在 AVP 目录里没有对应物**（最接近的是 Status Monitor（目录聚合约 158 评分）、LifeHUD、Activity Monitor 等低评分/无评分小工具；2026-12-04 核查）。定价：基础时钟/天气免费引流，极客状态包 **¥12–25** 或并入 kit 开源生态免费（作为开源项目的演示与引流）。
 
 #### 3.4 Mac/PC 虚拟屏增强与远程桌面 —— 官方留缺口，第三方订阅赚钱
 
@@ -144,7 +146,7 @@ avp.directory 是目前最完整的 AVP 应用目录（其前身 vision.director
 - **Explore POV（2025 年度 Vision Pro App）【官方获奖 + 开发者定价页】：** 单人开发者 **James Hustler**（页脚 © 2026 Explore Immersive，链接 jameshustler.com）；用 Apple Immersive Video / VR180 拍摄全球 20 个目的地、**224 部影片**（新西兰 45、挪威 17、意大利 16 等），最高宣称 **16K**；定价 **$9.99/月、$24.99/3 个月（$8.33/月）、$44.99/6 个月（$7.50/月）**；免登录可看预告片+3 部，免费账号再解锁 116 部（浏览器端），Premium 解锁全部 224 部与新片；**原生 App 支持 Apple Vision Pro（可离线下载），浏览器目录覆盖 Meta Quest、PICO、Galaxy XR（220 部）**，一账号跨平台；定价页显著展示「Apple Vision Pro App of the Year 2025」与 Apple Spatial Gallery 收录 [10][16][17][18]。
 - **Museas（2026 年度 Vision Pro App）【媒体】：** 开发者 **Miguel Garcia Gonzalez**；把用户房间变成个人艺术画廊，免费下载 + 额外展览内购，需 **visionOS 27**，同时上 Apple TV；获 2026 年度奖 [12][13]。2026 提名还有 **Adobe Premiere**（空间剪辑工作台，免费+IAP，visionOS 26+）、**MLB**（本垒后方视角直播，免费+IAP）；游戏类 **Cueva de las Manos**（Philipp Stollenmayer，**$2.99**，手影与房间家具互动生成岩画）、**Ping Pong Club**（Vitalii Ampilogov，免费，房间乒乓球）、**Spatial Ops: Campaign Edition**（Resolution Games，**$9.99**，需 PSVR2 Sense 手柄）[13]。
 - **文化/叙事提名谱系：** 2025 提名 **D-Day: The Camera Soldier**（$8.99，沉浸式二战叙事）；Reality Atlas 推荐 **Cree: An Indigenous Story**（与长老/知识持有者合作的原住民文化空间叙事）、**Inviewer**（高精度 3D 人体）[11][25]。
-- **个人影院/播放器付费带：** Infuse（Firecore，免费+Pro，美区 2.88 万评分，NAS/本地/云、4K HDR、IMAX Enhanced）、SKYBOX $9.99、Aurora Player $24.99、Live Vibes Lite $9.99、Moon Player $8.99、Reality Player $8.99、CMSPlayer $2.99、Conflux、KSPlayer、VidHub（杭州语森，1,298 评分）、SenPlayer（杭州悦森，1,298 评分）等 [8][25]；本仓库 `TOP_COMMUNITY_IDEAS_AND_BLUEPRINTS.md` 已把「SpatialMP4 / reality-nas-player」列为高价值蓝图（定价 ¥45–68 买断）。
+- **个人影院/播放器付费带：** Infuse（Firecore，免费+Pro，美区 2.88 万评分，NAS/本地/云、4K HDR、IMAX Enhanced）、SKYBOX $9.99、Aurora Player $24.99、Live Vibes Lite $9.99、Moon Player $8.99、Reality Player $8.99、CMSPlayer $2.99、Conflux、KSPlayer、VidHub（Nanjing Oumi Software Development 出品，美区约 3,089 评分/4.57）、SenPlayer（杭州悦森 Hangzhou Yuesen Vision Technology，约 1,300 评分/4.68）等 [8][25]（2026-12-04 经 iTunes API 复核：原稿把 VidHub 的卖家与评分误记成与 SenPlayer 相同的「杭州语森/1,298」，已按 API 更正）；本仓库 `TOP_COMMUNITY_IDEAS_AND_BLUEPRINTS.md` 已把「SpatialMP4 / reality-nas-player」列为高价值蓝图（定价 ¥45–68 买断）。
 - **PICO 机会：** ① **中国文化/自然沉浸式内容**是 AVP 奖项谱系（岩画、原住民故事、战争叙事、美术馆）在 PICO 赛区的天然映射——敦煌/故宫/非遗/国家公园/红色叙事，适合与内容方合作或做 UGC 创作者工具；② 做**跨平台空间影像播放器 + 创作者订阅平台**，但正面硬刚 Explore POV 的海外内容库不明智，应做「中国内容 + 3DGS 实景 + 手机 VR180/空间视频导入」的差异化；③ 个人影院按既有蓝图推进并叠加 3.1 的转换流水线与 HoloVoice 字幕能力。
 
 ### 4. 变现与定价模式谱系（按模式归类的实证价格）
@@ -200,7 +202,7 @@ avp.directory 是目前最完整的 AVP 应用目录（其前身 vision.director
 | 9 | Apple Developer — Capturing screenshots and video from your Apple Vision Pro for 2D viewing | https://developer.apple.com/documentation/visionos/capturing-screenshots-and-video-from-your-apple-vision-pro-for-2d-viewing | 2026-12-04 访问 | 系统截图/录屏操作与 2D 产物；ReplayKit/UIScreen 捕获边界；DRM 黑屏；不能自动取透视流 |
 | 10 | Apple Newsroom — Apple unveils the winners of the 2025 App Store Awards | https://www.apple.com/au/newsroom/2025/12/apple-unveils-the-winners-of-the-2025-app-store-awards/ | 2025-12-05 | 2025 Vision Pro App 年度 Explore POV（James Hustler）、游戏年度 Porta Nubi（Michael Temper）；45 入围 |
 | 11 | Apple Newsroom — Apple announces finalists for the 2025 App Store Awards | https://www.apple.com/au/newsroom/2025/11/apple-announces-finalists-for-the-2025-app-store-awards/ | 2025-11-20 | Vision Pro App 提名 Camo Studio、D-Day: The Camera Soldier、Explore POV；游戏 Fishing Haven、Gears & Goo、Porta Nubi |
-| 12 | 9to5Mac — Here are the winners of the 2026 App Store Awards | https://9to5mac.com/2026/12/03/2026-app-store-awards-winners/ | 2026-12-03 | 2026 Vision Pro App 年度 Museas（虚拟美术馆）、游戏年度 Cueva de las Manos（手影岩画）；Mac 年度 Things 3 |
+| 12 | 9to5Mac — Here are the winners of the 2026 App Store Awards；Apple 官方新闻稿 Apple reveals the winners of the 2026 App Store Awards | https://9to5mac.com/2026/12/03/2026-app-store-awards-winners/ ；https://www.apple.com/au/newsroom/2026/12/apple-reveals-the-winners-of-the-2026-app-store-awards/ | 2026-12-03（Apple 新闻稿 AU 页标注 2026-12-04） | 2026 Vision Pro App 年度 Museas（Miguel Garcia Gonzalez，虚拟美术馆）、游戏年度 Cueva de las Manos（Philipp Stollenmayer，手影岩画）；Mac 年度 Things 3；2026-12-04 事实核查已逐字核对 Apple 官方稿与 iTunes 元数据 |
 | 13 | Spatial Insider — Apple Names the 2026 Apple Vision Pro App and Game of the Year Finalists | https://spatialinsiders.com/stories/apple-vision-pro-app-store-award-finalists-2026 | 2026-11-18 | 提名细节/价格/系统要求：Museas（Miguel Garcia Gonzalez，免费+IAP，visionOS 27）、Adobe Premiere、MLB；Cueva $2.99、Ping Pong Club 免费、Spatial Ops $9.99 需 PSVR2 Sense |
 | 14 | 新浪科技/IT之家（转 Appleinsider）— 苹果 Vision Pro 头显发售 2 周年现状 | https://finance.sina.com.cn/tech/digi/2026-02-03/doc-inhknttq7500860.shtml | 2026-02-03 | 约 3,000 款原生应用；两年硬件销售额约 30 亿美元；M5 新机；缺多用户；生态循环困境 |
 | 15 | SpatialAppHub — Immersed on Apple Vision Pro Review | https://spatialapphub.com/reviews/vision-pro-immersed/ | 2026-01-28 | 评分 3.8/5；免费 1 屏、$9.99/月起最多 5 屏；QR 配对 agent；网络/防火墙依赖；手势不能直接操作虚拟窗 |
@@ -214,16 +216,16 @@ avp.directory 是目前最完整的 AVP 应用目录（其前身 vision.director
 | 23 | Apple 支持 — 将 Mac 与 Apple Vision Pro 搭配使用（Mac Virtual Display） | https://support.apple.com/zh-cn/118521 | 2026-12-04 访问 | 单 Mac/单主显示器；5K/21:9 3360×1440 点/32:9 5120×1440 点；需 Apple 芯片+macOS 15.2+visionOS 2.2；键鼠透传；保持连接 |
 | 24 | Counterpoint Research — Global XR (VR & AR) Headset Market Share Quarterly | https://counterpointresearch.com/ko/insights/global-xr-ar-vr-headsets-market-share-quarterly | 2026-09-09 | Apple 份额 16%(2024Q1)→1%(2024Q4)→4%(2025H1)→退出单列；Meta 58%(2026Q1)；PICO 5%；Q1 2026 VR 同比 −17%、AR 眼镜 +136% |
 | 25 | Reality Atlas — Best Apple Vision Pro Apps 2026 | https://www.reality-atlas.com/blog/best-apple-vision-pro-apps | 2026-07-15 | 11 款指南：Apple Mindfulness 免费环境；Infuse $9.99 档；Shapr3D $299/年；Gravity Sketch $49/月；Craft $4.99/月；Fantastical $4.99/月；Things 3 $49.99 口径 |
-| 26 | Apple — Apple Vision Pro Specifications | https://www.apple.com/apple-vision-pro/specs/ | 2026-12-04 访问 | 现行 M5+R1、16GB；2300 万像素 Micro-OLED、120Hz；13 颗相机含 LiDAR Scanner；4 IMU |
+| 26 | Apple — Apple Vision Pro Specifications | https://www.apple.com/apple-vision-pro/specs/ | 2026-12-04 访问并逐项核对 | 现行 M5+R1、16GB 统一内存；2,300 万像素 Micro-OLED（7.5μm 像素间距、92% DCI-P3、90/96/100/120Hz）；2 颗高分辨率主摄（18mm ƒ/2.0、6.5 stereo MP）+6 颗世界追踪+4 颗眼动+1 颗 TrueDepth 共 13 颗相机，另含 1 颗 LiDAR Scanner；4 颗 IMU、闪烁传感器与环境光传感器 |
 | 27 | Hacker News Algolia 检索（Vision Pro app / spatial photo / widgets 等查询；含 Spatial Media Toolkit Show HN 2024-02-20、2024-03-05，Stratechery missing apps 讨论 2024-01-29 458 评论） | https://hn.algolia.com/api/v1/search?query=Vision%20Pro%20spatial%20photo | 2026-12-04 查询 | 社区首发与讨论信号；目录站 vision.directory 的 HN 发布帖 |
 | 28 | App Store — Spatialify（id6471922894） | https://apps.apple.com/us/app/spatialify/id6471922894 | 上架 2023-12-08；更新 2026-11-27 | $2.99；卖家「天 吴」；4.0/65 美区评分；空间拍摄/转换/多格式导出/AR 眼镜连接全链路 |
 | 29 | App Store — Tape Measure™（id1271546805） | https://apps.apple.com/us/app/tape-measure/id1271546805 | 2017 上架；2026-12-04 查询 | Level Labs；免费+订阅；9.0 万评分；描述明示 Vision Pro 版与 10M+ 用户；工具矩阵与 LiDAR 户型 |
 | 30 | Apple Developer — WWDC25 Session 255: Design widgets for visionOS | https://developer.apple.com/videos/play/wwdc2025/255/ | 2025-06 | visionOS 小组件设计官方专场 |
 | 31 | Apple Support — Use widgets on Apple Vision Pro | https://support.apple.com/en-gb/124816 | 2026-12-04 检索 | Vision Pro 小组件使用官方指南 |
-| 32 | UploadVR — Immersed For Vision Pro Gives You Virtual Extra Monitors | https://www.uploadvr.com/immersed-for-apple-vision-pro-virtual-extra-mac-monitors/ | 检索于 2026-12-04（页面日期未在检索快照中标注） | Immersed 登陆 Vision Pro、虚拟多显示器的早期报道 |
+| 32 | UploadVR — Immersed For Vision Pro Gives You Virtual Extra Monitors | https://www.uploadvr.com/immersed-for-apple-vision-pro-virtual-extra-mac-monitors/ | 2024-05-09（David Heaney；2026-12-04 复核页面日期） | Immersed 登陆 Vision Pro、虚拟额外 Mac/Windows/Linux 显示器的早期报道 |
 | 33 | TechCrunch — YouTube is not building a Vision Pro app, so Apollo for Reddit dev made one | https://techcrunch.com/2024/02/01/youtube-is-not-building-a-vision-pro-app-so-apollo-for-reddit-dev-made-one/ | 2024-02-01 | Juno 起源；第三方填补官方空白的典型 |
 | 34 | PICO Store — 再度光年（手机上传图片/PDF/视频同步头显资料库） | https://store.picoxr.com/cn/detail/1/7533525830631358464 | 2026-12-04 核验 HTTP 200；引自仓库 `docs/OS6_APP_EXPLORATIONS.md` | PICO 中国区已有「手机→头显媒体同步」品类，与 GazeDrop/转换流水线同赛道 |
-| 35 | PICO Store — AnExplorer 文件管理器（普通版免费、专业版当日 ¥99.90/原价 ¥198.90） | https://store.picoxr.com/cn/detail/1/7293748670124703750 | 2026-12-04 核验 HTTP 200；引自仓库 `docs/OS6_APP_EXPLORATIONS.md` | PICO 工具类付费定价实证（文件管理/专业版近百元） |
+| 35 | PICO Store — AnExplorer VR 文件管理器（普通版免费含内购；专业版为独立商品页，正文标价 CNY 99.9、原价 CNY 198.9、5.1 折） | 普通版 https://store.picoxr.com/cn/detail/1/7293748670124703750 ；专业版 https://store.picoxr.com/cn/detail/1/7576377778292031541 | 2026-12-04 两页均核验 HTTP 200，专业版价格在页面正文复现；原始线索引自仓库 `docs/OS6_APP_EXPLORATIONS.md` | PICO 工具类付费定价实证（文件管理/专业版近百元） |
 
 ---
 
@@ -316,11 +318,11 @@ avp.directory 是目前最完整的 AVP 应用目录（其前身 vision.director
 
 1. **一手社区声音缺失：** 本次调研环境中 Reddit `.json`/搜索接口返回 HTML 挑战页、WebFetch 无法抓取 reddit.com，WebSearch 共享预算被并行 Agent 耗尽；用户真实推荐帖（r/VisionPro「what apps are worth paying for」类长帖）未一手读取。建议后续用 `ego-browser`/`ego-qa` 登录态或无头实例补采 r/VisionPro、r/PicoXR 高赞帖，并与本报告目录统计交叉验证。
 2. **评分口径：** avp.directory 卡片与 iTunes API 的评分计数是 App Store 全平台（主要 iOS）聚合值，**不是 Vision Pro 端销量/评分**；Spatial Media Toolkit 官网「802 Vision Pro ratings / 4.7」为开发者自述【开发者】，未能在 Apple 官方页面独立复核；AVP 各 App 的真实下载量/收入无公开数据，appfigures/Sensor Tower 报告为付费墙，本报告未引用其具体估算数字。
-3. **价格时效与区差：** 价格为 2026-12-04 美区 iTunes API 与目录快照；中国区 App Store 价格（如 Spatialify 国区 ¥?）未逐一用 `country=cn` 复核；Things 3 for Vision 价格在两份指南间不一致（Listicle 2026-10 核对为 **$29.99** 且称需 visionOS 27、独立 App [18]；Reality Atlas 2026-07 报 **$49.99** [25]），上架对标前应以美区 App Store 实时页面为准。
+3. **价格时效与区差：** 价格为 2026-12-04 美区 iTunes API 与目录快照；中国区 App Store 价格（如 Spatialify 国区 ¥?）未逐一用 `country=cn` 复核；Things 3 for Vision 价格在两份指南间不一致（Listicle 2026-10 核对为 **$29.99** 且称需 visionOS 27、独立 App [18]；Reality Atlas 2026-07 报 **$49.99** [25]），上架对标前应以美区 App Store 实时页面为准。**2026-12-04 事实核查已复核：** iTunes API（id6475688586，Cultured Code）与 avp.directory 卡片均显示 Things 3 for Vision 当前美区 **$29.99**、`minimumOsVersion=27.0`、2026-11-19 更新，与 Listicle 一致；Reality Atlas 的 $49.99 应为 2026-07 旧价或误报，引用按 $29.99 口径。
 4. **PICO OS 6 第三方空间 Widget/常驻锚定 API：** 本报告点子 3 依赖 PICO 是否向第三方开放类似 WidgetKit 的常驻空间组件与跨重启锚定；需查 PICO 官方文档（`webspatial-docs`/PICO Developer）并在 Space Pro 真机验证；若不开放，退化为「WebSpatial 常驻 manifest 窗 + 用户手动摆位」方案。
 5. **PICO 第三方录屏/系统捕获权限：** 点子 6 需验证 Android 16/PICO OS 6 上 MediaProjection、厂商录屏 API 与 PDC 投屏的能力边界（能否录制空间合成画面、音频路由、是否需前台服务/用户授权）；AVP 的 ReplayKit 限制 [9] 提示各平台对系统合成流均有管控。
 6. **空间测量精度与深度 API：** PICO Space Pro 的 VST 相机/深度/平面检测对卷尺、面积、户型导出的实际精度（与 Tape Measure/AR Plan 3D 在 AVP+LiDAR 上的表现对比）需真机标定；Apple 现行规格页列有 LiDAR Scanner [26]，但初代 2024 机型传感器配置与第三方深度帧访问权限需另行核对（本仓库既有文档称原始 LiDAR 深度图对消费级 App 封锁）。
 7. **空间媒体容器格式：** 端上转换产物在 PICO 相册/播放器/WebSpatial 中的最佳格式（SBS MP4、MV-HEVC 等价物、PICO 空间视频格式）与编码兼容性需实测；SM8850P 上深度模型（如 Depth Anything 轻量版/MiDaS tiny）的帧率、功耗与精度需跑基准（可结合 `SM8850P_OFFLINE_BENCHMARKS.md`）。
 8. **Camo Studio 的 Vision Pro 原生形态：** Apple 2025 提名页将 Camo Studio 列为 Vision Pro App 提名 [11]，但 iTunes 元数据描述以 iPhone/iPad 采集为主 [8]；其 visionOS 版本是原生 App、兼容运行还是通用购买，需在真机 App Store 或 Reincubate 官网确认。
 9. **PICO Store 品类价格基准：** 本报告引用的 PICO 付费实证仅两条（再度光年免费、AnExplorer 专业版 ¥99.90，HTTP 200 可访问，内容引自仓库 `OS6_APP_EXPLORATIONS.md`）[34][35]；建议后续直接批量抓取 store.picoxr.com 工具/影音/付费榜，建立中国区定价分布，与本报告美区价格带对照。
-10. **2026 年度奖信息时效：** 2026 App Store Awards 于 2026-12-03 公布（本报告调研前一天），Apple 官方 Newsroom 完整获奖页与开发者信息可能在后续更新；Museas/Cueva 的 App Store 链接与价格（$2.99）来自 Spatial Insider 对美区商店的核对 [13]，建议引用前再核 Apple 官方新闻稿原文。
+10. **2026 年度奖信息时效（2026-12-04 事实核查已闭环）：** 2026 App Store Awards 于 2026-12-03（美区）公布，Apple 官方 Newsroom 稿 `https://www.apple.com/au/newsroom/2026/12/apple-reveals-the-winners-of-the-2026-app-store-awards/`（AU 页日期 2026-12-04）已可访问，逐字确认 Vision Pro App 年度 Museas（Miguel Garcia Gonzalez）、游戏年度 Cueva de las Manos（Philipp Stollenmayer），共 45 个入围；iTunes API 另核 Cueva **$2.99**（id6777099953，2026-08-12 上架）、Museas 免费且要求 visionOS 27（id6496682427）、Ping Pong Club 免费（id6739363110，Vitalii Ampilogov）、Spatial Ops: Campaign Edition **$9.99**（id6742558471，Resolution Games，需 visionOS 26 + PSVR2 Sense），与 [12][13] 全部一致。

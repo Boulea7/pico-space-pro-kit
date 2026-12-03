@@ -10,7 +10,7 @@
 ## 结论速览
 
 1. **CC0 是参赛 + 上架 + 公开开源仓库的唯一"零负担"许可证**：Poly Haven（HDRI/纹理/3D 模型全部 CC0）、Kenney（全站素材包标 CC0，署名非必需）、ambientCG（全部材质 CC0）、KayKit（CC0）、以及 Quaternius 仍带 **CC0 徽章的经典包**（如 Cyberpunk Game Kit、Ultimate Space Kit）都允许商用、修改、再分发且无需署名【官方：[Poly Haven License](https://polyhaven.com/license) · [Kenney Support](https://kenney.nl/support) · [ambientCG](https://ambientcg.com/) · [KayKit Space Base Bits](https://kaylousberg.com/game-assets/space-base-bits)】。
-2. **Kenney 有一个直接命中 Neon Coaster 的 `Coaster Kit`：183 个 `.glb` 模块化轨道段**，含 flume（水滑道）与 hanging（悬挂式）两大系列的直线、曲线、弯道、回环、山坡、起伏、倾斜、端盖与站台长椅，页面标 **CC0 License**【官方：[Kenney Coaster Kit](https://kenney.nl/assets/coaster-kit)；文件清单经第三方 CC0 镜像 [shorepine/kenney](https://github.com/shorepine/kenney) 的 `3d/coaster/` 目录逐文件核对】。同站还有 Castle Kit（75 资产）、Nature Kit（330）、Space Kit（150）、Modular Space Kit、Space Station Kit、City Kit Commercial/Roads/Industrial/Suburban、Fantasy Town Kit、Racing/Car/Toy Car/Train Kit 等，**新包普遍直接交付 GLB + 一张 colormap 图集**，对移动端极其友好。
+2. **Kenney 有一个直接命中 Neon Coaster 的 `Coaster Kit`：第三方镜像逐文件核对有 183 个 `.glb` 模块化轨道段（Kenney 官方页面当前标 180 assets，2024-11-13 发布）**，含 flume（水滑道）与 hanging（悬挂式）两大系列的直线、曲线、弯道、回环、山坡、起伏、倾斜、端盖与站台长椅，页面标 **CC0 License**【官方：[Kenney Coaster Kit](https://kenney.nl/assets/coaster-kit)；文件清单经第三方 CC0 镜像 [shorepine/kenney](https://github.com/shorepine/kenney) 的 `3d/coaster/` 目录逐文件核对（2026-12-04 复核：该目录恰有 183 个 `.glb`，`Textures/colormap.png` 一张图集）】。同站还有 Castle Kit（75 资产）、Nature Kit（330）、Space Kit（150）、Modular Space Kit、Space Station Kit、City Kit Commercial/Roads/Industrial/Suburban、Fantasy Town Kit、Racing/Car/Toy Car/Train Kit 等，**新包普遍直接交付 GLB + 一张 colormap 图集**，对移动端极其友好。
 3. **Quaternius 的许可正在切换，必须逐包看徽章**：其官网许可页现在是自定义的 **Quaternius Asset License (QAL) v1.0（2026-08-28 更新）**——免费、可商用、无需署名、可嵌入产品销售，但**禁止把素材本身作为资产包再分发**；而 Cyberpunk Game Kit、Ultimate Space Kit 等经典包页面仍明确挂 **CC0 1.0 徽章**并提供 FBX/OBJ/Blend/glTF【官方：[QAL](https://quaternius.com/license.html) · [Cyberpunk Game Kit](https://quaternius.com/packs/cyberpunkgamekit.html) · [Ultimate Space Kit](https://quaternius.com/packs/ultimatespacekit.html)】。对公开 MIT 仓库，优先提交 CC0 包；QAL 包建议用脚本拉取到 gitignore 的 vendor 目录。
 4. **Sketchfab 仍是最大的 glTF 现成库，但许可证逐模型不同，且 Sketchfab Store 已关闭**：官方帮助明确下载菜单提供**作者原始文件 + 自动转码 glTF + 多种贴图分辨率的 GLB + USDZ**；搜索用 "Downloadable" 过滤；CC0 无需署名，CC BY 必须署名，NC/Editorial 不可商用【官方：[Downloading 3D models](https://help.sketchfab.com/en/articles/16152217-downloading-3d-models) · [Store closed](https://help.sketchfab.com/en/articles/16152221-selling-licenses-store-closed)（页面日期 2026-10-07）· [License Agreement](https://sketchfab.com/licenses)】。
 5. **Poly Pizza 是 Google Poly 遗产 + 社区低模的 GLB/glTF 聚合站，10,700+ 模型、有 API（需 key）**；注意 Poly by Google 遗产模型多为 **CC BY 3.0**（例：Ferris wheel 模型页标注 CC BY 3.0、格式 OBJ/glTF），用了就要署名 "Poly by Google"【官方：[Poly Pizza](https://poly.pizza/) · [模型示例](https://poly.pizza/m/1VmmK6Gus8f) · [Terms](https://poly.pizza/docs/tos) · [API 文档](https://poly.pizza/docs/api/v1.1)】。
@@ -39,7 +39,7 @@
 
 两个容易踩的点：
 
-- **Unity Asset Store 免费资源不是"CC0"**。现行 [Unity Asset Store Terms of Service and EULA](https://unity.com/legal/as-terms) 第 2.2.1 条授予在自有 "Licensed Product" 中安装、嵌入、修改、 monetize（含 IAP）的权利；第 2.2.1.1 条明确禁止把 Asset 单独出售/分发/出租、禁止论坛拼单共享购买、**禁止用 Asset 训练 AI/ML 模型**。免费资源多为 `.unitypackage`（含 Unity 专用 shader/材质），用于 WebXR/three.js 或 Spatial Compose 原生管线时需要抽出 FBX/贴图并转换，转换后的几何/贴图仍受 EULA 约束。
+- **Unity Asset Store 免费资源不是"CC0"**。现行 [Unity Asset Store Terms of Service and EULA](https://unity.com/legal/as-terms) 第 2.2.1.1 条授予在自有 "Licensed Product" 中安装、嵌入、修改、 monetize（含 IAP）的权利；第 2.2.1.1 条明确禁止把 Asset 单独出售/分发/出租、禁止论坛拼单共享购买、**未经 Provider/Unity 明确同意禁止用 Asset 训练 AI/ML 模型**（2.2.1.1(g)，覆盖抓取、聚合、数据集与模型输入）。免费资源多为 `.unitypackage`（含 Unity 专用 shader/材质），用于 WebXR/three.js 或 Spatial Compose 原生管线时需要抽出 FBX/贴图并转换，转换后的几何/贴图仍受 EULA 约束。
 - **Sonniss 与 Quaternius QAL、Mixamo 都有"禁止再分发素材本身"条款**。Neon Coaster 等仓库是公开 MIT 仓库：把这些来源的原始文件直接 commit 进仓库会构成再分发风险。正确模式是"**CC0 直接入库；自定义许可走清单 + 构建期拉取**"。
 
 ### 二、四大 CC0 主力库（直链、格式、规模）
@@ -60,7 +60,7 @@
 
 | 包 | 直链 | 页面资产数/镜像 GLB 数 | 场景映射 |
 | :--- | :--- | :--- | :--- |
-| **Coaster Kit** | https://kenney.nl/assets/coaster-kit | 183 GLB（flume + hanging 轨道段、回环、山坡、弯道、bench） | **Neon Coaster 过山车/水滑道核心** |
+| **Coaster Kit** | https://kenney.nl/assets/coaster-kit | 页面 180 assets（2024-11-13 发布）/ 镜像 183 GLB（flume + hanging 轨道段、回环、山坡、弯道、bench） | **Neon Coaster 过山车/水滑道核心** |
 | Castle Kit | https://kenney.nl/assets/castle-kit | 页面 75 / 镜像 76 GLB | Neon Coaster · Arcane Castle 路线、城堡小游戏 |
 | Fantasy Town Kit | https://kenney.nl/assets/fantasy-town-kit | 167 GLB | 魔法城镇/花园边缘 |
 | Nature Kit | https://kenney.nl/assets/nature-kit | 页面 330 / 镜像 329 GLB | 花园回奏、MR 自然布景 |
@@ -121,7 +121,7 @@
 
 - 首页自称 "Free 3D models for everyone"、"10,700+ free models"，提供分类、搜索、免费资产包与 API 文档【官方：[poly.pizza](https://poly.pizza/)】。
 - 许可机制：Terms 规定下载时须遵守**该模型当时适用的 Creative Commons 许可**，平台不统一授权；用户保留所有权；禁止未经书面许可的抓取/数据挖掘/AI 训练【官方：[Poly Pizza Terms](https://poly.pizza/docs/tos)】。API（`https://api.poly.pizza/v1/...`）实测返回 `{"error":"You need an API key to do that dingus"}`，即**程序化访问需申请 API key**【官方：[API v1.1 文档](https://poly.pizza/docs/api/v1.1)】。
-- 关键坑：**"Poly by Google" 官方遗产模型多为 CC BY 3.0**。实测搜索 "roller coaster" 的结果页中，"Ferris wheel"（Poly by Google，`/m/1VmmK6Gus8f`）模型页标注 "Creative Commons Attribution"（链接 CC BY 3.0），格式为 **OBJ/GLTF**【官方：[模型页](https://poly.pizza/m/1VmmK6Gus8f) · [搜索结果](https://poly.pizza/search/roller%20coaster)】。该搜索还给出 Steam Train、Bullet train、Minecart、Rails、Race Track、Merry-go-round、Funicular 等游乐园/轨道相关模型（25 条），可作为 Neon Coaster 的补充道具，但**每条都要单独看许可**；搜索结果中唯一的 "Stylized Amusement Park / Roller Coaster" 是 Unity Asset Store 上 **$25** 的付费包（Halberstram Art，[Asset Store 链接](https://assetstore.unity.com/packages/slug/197863)），不属于免费来源。
+- 关键坑：**"Poly by Google" 官方遗产模型多为 CC BY 3.0**。实测搜索 "roller coaster" 的结果页中，"Ferris wheel"（Poly by Google，`/m/1VmmK6Gus8f`）模型页标注 "Creative Commons Attribution"（链接 CC BY 3.0），格式为 **OBJ/GLTF**【官方：[模型页](https://poly.pizza/m/1VmmK6Gus8f) · [搜索结果](https://poly.pizza/search/roller%20coaster)】。该搜索还给出 Steam Train、Bullet train、Minecart、Rails、Race Track、Merry-go-round、Funicular 等游乐园/轨道相关模型（25 条），可作为 Neon Coaster 的补充道具，但**每条都要单独看许可**；搜索结果中唯一的 "Stylized Amusement Park / Roller Coaster" 是 Halberstram Art 的 Unity Asset Store 付费包（[Asset Store 链接](https://assetstore.unity.com/packages/slug/197863)）：Poly Pizza 搜索卡片内嵌标价 **$25**，Unity 官网该页 2026-12-04 实测标价 **$27.50**（价格随地区/时间变动，以商店页为准），不属于免费来源。
 - 定位：低模/风格化道具的快速补充库，适合找摩天轮、车厢、火箭、街机等"单点道具"；不建议作为场景主体来源（许可混杂、质量参差）。
 
 #### 3. OpenGameArt —— 老牌游戏素材社区，许可证最杂但音频/2D 丰富

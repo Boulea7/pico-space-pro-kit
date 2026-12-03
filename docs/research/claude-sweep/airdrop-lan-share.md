@@ -262,7 +262,7 @@ WS 事件 + Web HUD (TransferProgress/InboxRequest/PairingCode) + PICO Kotlin Ap
 ### 点子 6（L，战略观察/轻量借鉴）：Quick Share/Nearby 驱动或「Quick Share 式 QR 云中继」产品化
 
 - **做法 A（重）**：按 NearDrop PROTOCOL.md 实现 Nearby LAN 驱动（UKEY2 可用 `github.com/google/ukey2` 的 Go? 官方是 Java/C++；Go 需自行实现 UKEY2 握手或用现有库；Protobuf + SecureMessage + mDNS `_FC9F...`），工作量数周且维护成本高，建议等 PICO 真机确认 Quick Share 生态后再决定。
-- **做法 B（轻，推荐）**：把 Google QR 兜底的产品模式做成 GazeDrop 的**跨网络临时投递**：当双方不在同一 LAN（或 AP 隔离）时，经用户自己的中继（可复用现有 VPS/SSH 隧道或 Cloudflare 临时通道，注意用户全局规则中 AI/支付流量走 WARP 等与本功能无关，但中继部署需遵守其 VPS 规则）生成 24h 一次性链接、限额、端到端加密（浏览器端用 WebCrypto），与 LAN P2P 形成「直连优先、中继兜底」的双层体验。
+- **做法 B（轻，推荐）**：把 Google QR 兜底的产品模式做成 GazeDrop 的**跨网络临时投递**：当双方不在同一 LAN（或 AP 隔离）时，经自有中继（可复用自有 VPS/SSH 隧道或 Cloudflare 临时通道；中继部署需遵守自有 VPS 的网络出口与合规约束，且公开仓库中不得嵌入真实服务器地址或凭据）生成 24h 一次性链接、限额、端到端加密（浏览器端用 WebCrypto），与 LAN P2P 形成「直连优先、中继兜底」的双层体验。
 - **所需能力**：协议/密码学工程或 WebCrypto；中继服务与运维；隐私合规文案。
 
 ### 点子 7（产品/参赛/变现）：把「Universal LAN Drop for XR」做成 GazeDrop 的商店定位与参赛主叙事
@@ -317,5 +317,5 @@ WS 事件 + Web HUD (TransferProgress/InboxRequest/PairingCode) + PICO Kotlin Ap
 4. **GazeDrop daemon 的取消语义缺口**：`PROTOCOL.md` §8 列出了 transfer 事件与 receipt，但未见显式 `POST /api/v1/transfers/{id}/cancel` 端点；需读 `daemon/internal/server/server.go` 与 `transfer` 包确认取消是否已支持、接收端 staging `.part` 是否在取消/失败时清理（协议规定 SHA 失败删 `.part`，用户取消路径待核）。
 5. **OpenDrop 在当前 macOS（Darwin 27 / macOS 26 时代）的可用性**：`pip install opendrop` 对 Python 版本、libarchive、`DYLD_LIBRARY_PATH` 与新版 macOS AWDL/权限（本地网络权限、防火墙）的兼容；`opendrop find` 在无 BLE 触发时能否稳定发现 iPhone（README 自述 BLE 触发是限制）。
 6. **rquickshare/NearDrop 在 2026 年的协议漂移**：rquickshare README 仍标 WIP 且主要支持 Linux；NearDrop 明确不接受 AI 辅助贡献、停留在 macOS 菜单工具；Google Quick Share 与 AirDrop 互通上线后，Nearby LAN 协议本身是否随 Quick Share 改版（尤其 QR/配对路径）需用真机 logcat 与抓包复核 NearDrop PROTOCOL 的字段仍有效。
-7. **真实网络环境矩阵**：公司/酒店/校园 AP 隔离、访客网络、双频合一、IPv6-only、Tailscale/Clash TUN 接口（GazeDrop 已有接口过滤名单含 `tailscale*`/`utun*`）下，LocalSend 多播 `224.0.0.167` 与 mDNS `_gazedrop._tcp` 的可达性；需在 HomeStudio 五机与 PICO 真机上做一次协议互通 soak（与大赛要求的 30 分钟 soak 合并）。
+7. **真实网络环境矩阵**：公司/酒店/校园 AP 隔离、访客网络、双频合一、IPv6-only、Tailscale/Clash TUN 接口（GazeDrop 已有接口过滤名单含 `tailscale*`/`utun*`）下，LocalSend 多播 `224.0.0.167` 与 mDNS `_gazedrop._tcp` 的可达性；需在多台 Mac 伴随机（覆盖不同网络角色）与 PICO 真机上做一次协议互通 soak（与大赛要求的 30 分钟 soak 合并）。
 8. **QR 云中继的合规与成本**：若做跨网络中继，需确定部署位置（遵守个人 VPS 出口规则）、端到端加密密钥模型、24h 链接与限额实现，以及公开仓库中不得嵌入任何真实服务器地址/凭据（沿用 `GAZEDROP-PROTO-1` 的 RFC 5737 示例地址规则）。
