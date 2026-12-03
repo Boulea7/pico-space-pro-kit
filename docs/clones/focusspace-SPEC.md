@@ -1,6 +1,6 @@
 # FocusSpace 专注舱 — 产品与交互规格（SPEC）
 
-> 版本：v0.1（2026-12-04）。本文件分两步写作：本步交付**标题与摘要、第 1–6 章**（产品目标与对标、MVP 清单、屏幕与眼手交互流程、多窗口方案、架构与「与云息的边界」、依赖与许可证表）；第 7 章起（领域模型与持久化细节、隐私权限、性能预算、30 分钟 soak、测试门禁、里程碑与参赛包、合规红线）由后续步骤按 tracespace-SPEC 同一章节体系追加。
+> 版本：v0.1（2026-12-04）。本文件为完整规格，共 15 章：摘要、1 产品目标与对标、2 MVP 功能清单（18 项）、3 屏幕与眼手交互流程、4 多窗口方案、5 架构、6 依赖与许可证表、7 数据与隐私、8 性能预算、9 30 分钟 Soak 方案、10 测试计划、11 里程碑、12 风险与对策、13 开源许可证选择、14 上架物料清单、15 参考来源。
 > 状态：实现基线候选。代码实现与本文冲突时，先改本文再改代码。
 > 选题依据：`docs/clones/RANKING.md` 第 2 名 `focusspace`（加权 4.65）；调研底稿为 `docs/research/claude-sweep/pico-store-clones.md` 与 W30 薄功能工具集群（42 个 PICO 应用：远程桌面/录屏/番茄钟/冥想/钢琴/健身计数/3D 相框/拼图）专项结论，要点固化于 RANKING §3.2。与 TraceSpace（第 1 名）、SpatialFiles（第 3 名）并行立规格，互相无代码依赖。
 > 目标平台：PICO Space Pro（B3110 / PICO OS 6 / Android 16，SM8850P），PICO Spatial SDK 6.3.4（Kotlin Spatial Compose，Kotlin 2.1.20 / AGP 8.13.2 / Gradle 8.13）；输入以「系统眼动 hover + 裸手捏合」为主，手柄射线与物理键盘为等价通道；本产品不申请眼动/手部追踪运行时权限（面板激活走系统输入链）。
@@ -32,7 +32,7 @@ FocusSpace 是一款**离线可用、无账号、无数据收集的 PICO 空间�
 
 | 对标（仅功能对标） | 价格 / 评分与状态 | 用户差评要点（公开评论归纳，不披露昵称） | FocusSpace 的硬性功能对策 |
 | --- | --- | --- | --- |
-| 冥想VR（五悟，PICO 国区） | 7 评，推荐率 14% | 三条使用时长约 0.1 小时的一星均为「动不了 / 手柄消失 / 进不去」 | 原生 Spatial Compose + PICO design 控件；眼手/手柄/键盘三通道等价；冷启动 ≤3 s；30 分钟 soak 崩溃门禁（第 10 章） |
+| 冥想VR（五悟，PICO 国区） | 7 评，推荐率 14% | 三条使用时长约 0.1 小时的一星均为「动不了 / 手柄消失 / 进不去」 | 原生 Spatial Compose + PICO design 控件；眼手/手柄/键盘三通道等价；冷启动 ≤3 s；30 分钟 soak 崩溃门禁（第 9 章） |
 | 好心情冥想 | ¥39.9；7 评，推荐率 57% | 「全是全景视频，和介绍天差地别」 | 不做全景视频包装；计时、多轨混音、木鱼敲击都是真实可操作功能；无视频大包，APK 目标 ≤ 60 MB |
 | 宁静心屿 | ¥11.9；包体约 2.13 GB | 被评「就是一张图」 | 音频总量 < 3 MB（CC0 循环 + 脚本合成噪声/木鱼音），界面为实时 Compose；包体目标 ≤ 40 MB |
 | 华夏 VR 放松 | 17 评，推荐率 65%；停更于 2023 | 长期不更新、内容与交互陈旧 | MIT 开源仓；商店评论 → GitHub issue → 版本说明闭环；设置与统计本地持久化、无服务依赖 |
@@ -72,11 +72,11 @@ FocusSpace 是一款**离线可用、无账号、无数据收集的 PICO 空间�
 11. **番茄间隔可选呼吸环节（复用云息内核）**：短休/长休开始时显示「呼吸引导」开关与三模式选择（方块 4-4-4-4 默认、4-7-8、共振约 5.5 次/分）；开启后在计时环内显示紧凑呼吸相位环与相位文字/秒数，相位切换可播轻铃；呼吸是休息内的可选层，不驱动也不改变番茄倒计时，休息结束自动停止；验收：vendored 的 `BreathPatterns/BreathTimeline/BreathMotion/Clock` 及其 JVM 测试在新仓全绿，方块相位毫秒常量与云息 SPEC §4.1 表逐值一致；关闭呼吸时休息流程与普通倒计时完全相同。
 12. **多窗口与窗口生命周期**：W1 主控制台（Manifest `MainPlanarWindow`，`Form.Planar`，默认 1120×720 dp，可缩放移动）+ W2 统计窗 + 右侧设置 `Subwindow`（360 dp）+ 底部 Augment 状态胶囊（阶段 + `mm:ss` + 今日番茄/木鱼）；W2 经 `LocalSpatialNavigator.openWindowContainer("focus_stats", …)` 打开、稳定 id 单例；验收：W1/W2 可同时在 Shared Space 可见并操作；W2 反复开关 30 次后 `dumpsys window`/`dumpsys activity activities` 窗口与 Activity 数恒定、无重复容器；设置 Subwindow 有关闭按钮并接入返回优先级。
 13. **三通道输入等价**：所有控件用 `com.pico.spatial.ui.design` 的 Button/Slider/Switch/分段控件（自动接 gaze-hover + 捏合/扳机）；滑块支持拖拽与聚焦后方向键 ±1（Shift ±5）；全局 `K` 敲木鱼、`Space` 为计时主操作（木鱼聚焦时为敲击）、`S` 开关统计窗、`Esc` 走返回优先级；验收：纯键盘从启动完成「配置 1 分钟自定义 → 开始 → K 连敲 10 次 → 暂停 → 结束并记录 → 打开统计窗」全流程；纯眼手路径同样可走完；手柄射线路径同理。
-14. **中英双语即时切换**：自研 `FocusStrings` 双语数据类 + `FocusI18n`（`StateFlow<AppLanguage>`），所有 Kotlin UI 文案经键表读取；`res/values/strings.xml` 与 `values-en/strings.xml` 只保留 `app_name`；语言选择持久化，切换不重建 Activity、不重启窗口；验收：切换后全 UI（含 W2、设置、错误文案）即时变语言且杀进程保留；键齐全性由数据类 + 测试保证；`check-i18n-keys` 脚本无缺失键。
+14. **中英双语即时切换**：自研 `FocusStrings` 双语数据类 + `FocusI18n`（`StateFlow<AppLanguage>`），所有 Kotlin UI 文案经键表读取；`res/values/strings.xml` 与 `values-en/strings.xml` 只保留 `app_name`；语言选择持久化，切换不重建 Activity、不重启窗口；验收：切换后全 UI（含 W2、设置、错误文案）即时变语言且杀进程保留；键齐全性由 `I18nCompletenessTest`（zh/en 字段与参数化键集合一致、扫描 main 源码无遗漏中文字面量）锁定。
 15. **无障碍与视觉门禁**：`FocusTokens` 集中色值/字号/圆角/热区；所有可点元素 ≥ 60 dp、相邻间距 ≥ 16 dp、破坏性操作间距 ≥ 24 dp；设置提供「实底高对比面板」「大字号（标准/大两档）」「减少动效」「触觉开关」「提示音开关与音量」；所有可点元素有 `contentDescription`/`semantics`；验收：`node tools/spatial-lint/cli.mjs --strict` 0 error；grep 门禁无 `#000` 实色描边、无 emoji 图标；大字号档下所有按钮与计数不截断；文字对比 ≥ 4.5:1 由色值审查 + 真机走查记录。
 16. **离线与权限最小化**：Manifest 不声明 `INTERNET`，不申请相机/麦克风/存储/通知/眼动/手部权限，仅保留 `android.hardware.vr.headtracking`（`required="false"`）与 `pico.spatial.use_experimental_api=1`；数据全部在 `filesDir/focusspace/`；验收：飞行模式下完成配置→计时→声景→木鱼→统计→设置全流程；CI grep 门禁确认 main 源码无 `HttpURLConnection/OkHttp/Retrofit/Firebase/Bugly/Sentry`；商店隐私问卷与 `PRIVACY.md` 如实填写。
 17. **测试与静态门禁**：`testDebugUnitTest` 覆盖第 3/5/9/10/11 项全部纯逻辑与 JSON 恢复；`assembleDebug`/`assembleRelease`/`assembleDebugAndroidTest` 通过；产品仓自带 `scripts/check-ip-gate.sh`（对标产品名、TRIPP、Noice 等敏感词与第三方 IP 词在源码/资源/文案 0 命中，规格文档除外）、`scripts/zero-leak-audit.sh`（无序列号/内网 IP/密钥）、`scripts/verify-licenses.sh`（依赖许可扫描无 GPL/LGPL/AGPL）；GitHub Actions 跑 JDK 21 单测 + spatial-lint；验收：上述命令在干净克隆全绿，输出存档进 README/soak 报告。
-18. **30 分钟 soak 与参赛包**：按第 10 章脚本在 Space Pro 真机完成 30 分钟连续运行（循环短计时会话、木鱼快速连敲、5 通道混音切换、W2 开关 30 次、语言/无障碍切换），留 0 崩溃/ANR、内存稳态、句柄不泄漏、热状态、窗口数恒定的报告；参赛包齐备 MIT LICENSE、README（构建/安装/测试/操作/第三方许可/PICO SDK 前置说明）、`vibelab.yaml` 真实字段、R1001 图标 1024²、2560×1440 宽海报与 1024² 方海报、≥1 张 2560×1440 详情图、< 3 分钟真实实录（前 15 秒为「注视木鱼捏合 → 光效触觉计数 → 番茄开始 → 多轨声景 → 统计窗联动」）、中英简介与 AI 工具使用说明、锁定 40 位 Commit；验收：物料对照 VIBELAB_RULES §5 规格逐项合格，`vibelab_check.py` 无 FAIL，提交前由用户本人执行 adb/安装/提交（Agent 不运行 adb、不 push、不 commit）。
+18. **30 分钟 soak 与参赛包**：按第 9 章脚本在 Space Pro 真机完成 30 分钟连续运行（循环短计时会话、木鱼快速连敲、5 通道混音切换、W2 开关 30 次、语言/无障碍切换），留 0 崩溃/ANR、内存稳态、句柄不泄漏、热状态、窗口数恒定的报告；参赛包齐备 MIT LICENSE、README（构建/安装/测试/操作/第三方许可/PICO SDK 前置说明）、`vibelab.yaml` 真实字段、R1001 图标 1024²、2560×1440 宽海报与 1024² 方海报、≥1 张 2560×1440 详情图、< 3 分钟真实实录（前 15 秒为「注视木鱼捏合 → 光效触觉计数 → 番茄开始 → 多轨声景 → 统计窗联动」）、中英简介与 AI 工具使用说明、锁定 40 位 Commit；验收：物料对照 VIBELAB_RULES §5 规格逐项合格，`vibelab_check.py` 无 FAIL，提交前由用户本人执行 adb/安装/提交（Agent 不运行 adb、不 push、不 commit）。
 
 ### 2.2 明确不做（v1.1+，参赛版不得留入口）
 
@@ -161,7 +161,7 @@ FocusSpace 是一款**离线可用、无账号、无数据收集的 PICO 空间�
 2. 捏合开关：通道启动/停止，对应 `MediaPlayer` 淡入 800 ms / 淡出后暂停；开关状态与音量写入 `FocusSettings`；多个通道可同时开启形成混音（如云息 `AmbientMixer` 已验证的多 `MediaPlayer` 模式）。
 3. 音量调节：注视滑块拇指捏合拖拽（或手柄射线拖拽）连续改变该通道 `volume`（0–1，UI 显示百分比）；键盘聚焦滑块 `←/→` ±5%；拖拽中实时调 `MediaPlayer.setVolume`，松手持久化。
 4. 白噪/棕噪为合成无缝循环 WAV；若循环接缝可闻，用 `tools/gen_audio.py` 的周期化噪声 + 首尾交叉淡化重新生成（产物入库，脚本可复现）。
-5. 音频焦点：本应用内多通道混音由自有播放器矩阵完成；若系统音频焦点被其他应用抢占（如来电/系统语音），按 Android `AudioManager.OnAudioFocusChangeListener`  duck/暂停并在恢复后淡入（MVP 至少实现焦点丢失暂停、恢复不自动播放需用户确认? 简化：焦点 transient loss 暂停，GAIN 后恢复）；不申请任何音频权限。
+5. 音频焦点：本应用内多通道混音由自有播放器矩阵完成；若系统音频焦点被其他应用抢占（如来电/系统语音），按 Android `AudioManager.OnAudioFocusChangeListener` 处理：`AUDIOFOCUS_LOSS_TRANSIENT` 时暂停全部通道并保留位置，`AUDIOFOCUS_GAIN` 后按各通道原开关状态 800 ms 淡入恢复，`AUDIOFOCUS_LOSS`（永久丢失）时停止通道；不申请任何音频权限。
 
 ### 3.8 S5 双手缩放木鱼（空间手势）与窗口缩放
 
@@ -178,7 +178,7 @@ FocusSpace 是一款**离线可用、无账号、无数据收集的 PICO 空间�
 ### 3.10 S7 统计窗与 S8 返回/退出
 
 - **S7 统计窗**：W1 顶部「统计」捏合 → `LocalSpatialNavigator.openWindowContainer("focus_stats", "focus_stats", Bundle())`；W2 首帧读同一 `FocusController.state`；四大数字与 7 日柱图立即有值（空库时柱图全 0、月历显示空态文案「完成第一次专注后，这里会出现统计」）；月历翻月用 `‹ 2026 年 12 月 ›` 两个 60 dp 按钮；最近记录 `LazyColumn` bounded 高度、最多 20 条；W2 内「关闭」文字按钮调 `closeWindowContainer`；W1 状态变化经 StateFlow 自动反映到 W2，无需刷新按钮。
-- **S8 返回优先级**（`BackHandler` + `OnBackInvokedCallback`，Activity `configChanges` 全配置不重建）：设置 Subwindow 打开时 Esc/系统返回先关设置；确认卡打开时先关确认卡；完成面板时返回回 READY 配置态；计时 RUNNING 中按返回弹「结束本次专注？」确认；根页面再按返回 = 系统关闭应用（与云息/TraceSpace 同一模板模式）。手柄 B/Y 与 Esc 走同一处理器。`Application.onStop` 强制落盘设置与日志。
+- **S8 返回优先级**（`BackHandler` + `OnBackInvokedCallback`，Activity `configChanges` 全配置不重建）：W2 统计窗获焦时 Esc/手柄 B 先关闭 W2（与 3.11 映射表一致）；W1 内优先级为：设置 Subwindow 打开时 Esc/系统返回先关设置；确认卡打开时先关确认卡；完成面板时返回回 READY 配置态；计时 RUNNING 中按返回弹「结束本次专注？」确认；根页面再按返回 = 系统关闭应用（与云息/TraceSpace 同一模板模式）。手柄 B/Y 与 Esc 走同一处理器。`Application.onStop` 强制落盘设置与日志。
 
 ### 3.11 输入等价映射表
 
@@ -187,10 +187,10 @@ FocusSpace 是一款**离线可用、无账号、无数据收集的 PICO 空间�
 | 按钮/开关/分段/窗口 | 注视 hover + 捏合 | 射线指向 + 扳机 | Tab 焦点 + Enter/Space |
 | 计时开始/暂停/继续 | 主 CTA 捏合 | 扳机 | `Space`/`Enter`（主 CTA 聚焦或全局主操作） |
 | 木鱼敲击 | 注视木鱼 + 捏合 | 射线指木鱼 + 扳机 | `K` 全局；木鱼聚焦时 `Space`/`Enter` |
-| 木鱼缩放 | 木鱼区双手张合（增强） | 双指/摇杆? 以真机为准 | `[` / `]` 或缩放滑块方向键 |
+| 木鱼缩放 | 木鱼区双手张合（增强，Day6 真机验证映射） | 手柄/触控板双指变换（增强，以 Day6 真机结论为准）；否则用缩放按钮/滑块 | `[` / `]` 或缩放滑块方向键 |
 | 滑块（时长/音量） | 捏合拇指拖拽 | 射线拖拽 / 摇杆 | 聚焦后 `←/→`（±1/±5%，Shift 加倍） |
 | 打开/关闭统计窗 | 顶部「统计」按钮 | 按钮 | `S` 开；`Esc` 关 |
-| 设置 Subwindow | 齿轮按钮 | 扳机 | `,` 或 `S`? 统一用 `G`（gear）开；`Esc` 关 |
+| 设置 Subwindow | 齿轮按钮 | 扳机 | `G`（gear）开；`Esc` 关 |
 | 结束/确认/退出 | 「结束」+ 确认卡 / 系统返回手势 | B/Y | `Esc` 触发同一返回处理器 |
 | 语言切换 | 顶部「中/EN」 | 按钮 | Tab 到按钮 Enter |
 
@@ -209,7 +209,7 @@ FocusSpace 是一款**离线可用、无账号、无数据收集的 PICO 空间�
 **W1 专注控制台（根窗口，默认 1120×720 dp）** 信息架构（单屏滚动兜底，不设双 TabBar，避免 CE-012 重复导航）：
 
 ```
-┌ FocusSpace 专注舱 ............ [统计●] [中/EN] [⚙设置] ┐
+┌ FocusSpace 专注舱 ............ [统计●] [中/EN] [设置] ┐
 │ 时长  (25/5) (50/10) (自定义)   轮次 (2) (4) (6)  长休15│
 │        ┌──────────────────────────────┐                │
 │        │        计时环（Canvas）        │                │
@@ -284,7 +284,7 @@ focusspace-xr/
 ├── README.md / PRIVACY.md / vibelab.yaml
 ├── build.gradle.kts / settings.gradle.kts / gradle/ (wrapper 8.13) / gradle/libs.versions.toml
 ├── tools/
-│   ├── vibelab_check.py + vibelab_rules.json      # 从 cloudbreath-xr 复制
+│   ├── vibelab_check.py + vibelab_rules.json + test_vibelab_check.py  # 从 cloudbreath-xr 复制（校验器 39 个 unittest）
 │   ├── gen_audio.py                # 生成白噪/棕噪无缝循环 WAV（标准库，固定种子）
 │   ├── gen_woodfish.py             # 合成 3 种木鱼 WAV
 │   └── spatial-lint/               # 从 pico-space-pro-kit-claude 复制（零依赖 Node）
@@ -319,7 +319,7 @@ focusspace-xr/
 ### 5.3 分层、线程与渲染
 
 - 依赖方向 `platform → ui → app(controller) → domain/data → breath(kernel)`；`breath` 与 `domain` 为纯 Kotlin（不 import Android），时钟注入，JVM 可测；`data` 用 `org.json` + `java.io`，路径由接口注入，测试用临时目录；UI 只收集 `StateFlow`/`mutableStateOf` 与发 intent，不直接碰 `MediaPlayer`/文件。
-- 线程：应用级单主线程 `Handler(Looper.getMainLooper())` 以 200 ms 驱动 `PomodoroEngine.tick(nowMs)` 与计时环重绘（与云息 Controller 的 Handler 模式一致，不引入协程依赖）；文件读写、JSON 编解码、音频资产准备走单线程 `Executor`；禁止主线程做文件 IO；`SoundPool` 播放本身异步低延迟。
+- 线程：应用级单主线程 `Handler(Looper.getMainLooper())` 以 200 ms 驱动 `PomodoroEngine.tick(nowMs)` 与计时环重绘（与云息 Controller 的 Handler 模式一致；主代码不直接声明或使用协程，Compose/Spatial 传递带入的 kotlinx-coroutines 仅作运行时依赖，见第 6 章）；文件读写、JSON 编解码、音频资产准备走单线程 `Executor`；禁止主线程做文件 IO；`SoundPool` 播放本身异步低延迟。
 - 渲染：全部为 Compose Canvas 2D（计时环、木鱼、光环粒子、柱状图、月历），不引入 OpenGL/游戏引擎/3D 模型；每帧成本是少量 Canvas 绘制与状态读取；木鱼粒子动画用 `remember` 的动画状态 + 时间戳，敲击事件重启；`reduceMotion` 下关闭粒子与弹簧。
 - 资源生命周期：`MediaPlayer` 在通道开关/会话结束时 release 或复用并在 `DisposableEffect`/`onStop` 释放；`SoundPool` 在 Application/Controller 生命周期创建、`onTerminate`/测试外不泄漏；音频资产在 `assets/`，不做运行时下载。
 
@@ -379,13 +379,13 @@ focusspace-xr/
 | `junit:junit` | **4.13.2** | JVM 单测（不进 APK） | **EPL-1.0**（测试依赖，不影响分发许可） | GitHub License API `repos/junit-team/junit4/license` 本次经已登录 `gh` 核验 `spdx_id=EPL-1.0` |
 | `org.json:json` | **20240303**（仅 `testImplementation`） | JVM 单测中的 JSON 编解码；运行时用 Android 平台内置 `org.json` | **Public Domain**（上游 `stleary/JSON-java` 根 `LICENSE` 当前内容为 `Public Domain.`；Maven POM `<name>Public Domain</name>` 并指向该 LICENSE；本次经 `gh api contents` 与 Maven POM 双重核验） | `https://github.com/stleary/JSON-java/blob/master/LICENSE`；`https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.pom` |
 | Android 平台 API：`MediaPlayer`、`SoundPool`、`AudioTrack`、`Canvas`/`Bitmap`、`SharedPreferences`、`Handler`、`Vibrator`、`org.json` | API 35（min 32） | 音频播放/合成、绘制、存储、触觉 | Android SDK 许可；AOSP 平台代码为 Apache-2.0 | 系统提供，不随仓分发；`compileSdk=35` |
-| CC0 音频 5 条：`ambient_rain.ogg`、`ambient_birds.ogg`、`ambient_wind.ogg`、`cue_bell.ogg`、`complete_jingle.ogg` | 复制自 `~/Developer/Personal/pico-asset-library`，与云息同文件 | 三条声景循环 + 呼吸/完成提示音 | **CC0-1.0（Public Domain Dedication）** | `/Users/ln/Developer/Personal/cloudbreath-xr/ASSET_CREDITS.md` 逐条登记并附来源：雨=OpenGameArt「30 CC0 SFX Loops」rubberduck（`opengameart.org/content/30-cc0-sfx-loops`）；林鸟=Freesound #427085 Black_River_Phonogram；风=Freesound #638434 The_Isot_is_Back（标注 loopable）；轻铃=Freesound #846674 NikoletB；完成音=Freesound #619840 CogFireStudios。复制后在 FocusSpace `ASSET_CREDITS.md` 重新逐条登记路径/原始 URL/作者/许可/复制日期；音频总量约 1.33 MiB |
+| CC0 音频 5 条：`ambient_rain.ogg`、`ambient_birds.ogg`、`ambient_wind.ogg`、`cue_bell.ogg`、`complete_jingle.ogg` | 复制自 `~/Developer/Personal/pico-asset-library`，与云息同文件 | 三条声景循环 + 呼吸/完成提示音 | **CC0-1.0（Public Domain Dedication）** | `/Users/ln/Developer/Personal/cloudbreath-xr/ASSET_CREDITS.md` 逐条登记并附来源：雨=OpenGameArt「30 CC0 SFX Loops」rubberduck（`opengameart.org/content/30-cc0-sfx-loops`）；林鸟=Freesound #427085 Black_River_Phonogram；风=Freesound #638434 The_Isot_is_Back（标注 loopable）；轻铃=Freesound #846674 NikoletB；完成音=Freesound #619840 CogFireStudios。复制后在 FocusSpace `ASSET_CREDITS.md` 重新逐条登记路径/原始 URL/作者/许可/复制日期；5 条 ogg 合计 1,330,559 字节（约 1.27 MiB），另有 5 个仓内合成 WAV |
 | 自合成音频：`white_noise.wav`、`brown_noise.wav`（无缝循环）、`woodfish_clear.wav`、`woodfish_deep.wav`、`woodfish_bell.wav` | 本项目原创，由 `tools/gen_audio.py`、`tools/gen_woodfish.py`（Python 3 标准库，固定随机种子）离线生成并入库 | 白/棕噪声声景、三种木鱼音色 | **MIT（随产品仓）**；生成脚本仅用 Python 标准库（Python Software Foundation License），脚本不进 APK | 本仓 `tools/` 脚本与 `app/src/main/assets/audio/` 产物，git 提交可复现；不使用任何第三方录音 |
 | 呼吸内核快照 4 文件 + 其 JVM 测试 | 复制自 `cloudbreath-xr`（Day1 记录 commit SHA） | 休息呼吸节律 | **MIT, Copyright (c) 2026 Boulea7** | `/Users/ln/Developer/Personal/cloudbreath-xr/LICENSE` 本次读取首行「MIT License / Copyright (c) 2026 Boulea7」；复制时在 `THIRD_PARTY_NOTICES.md` 附 MIT 全文与文件头 vendoring 声明（见 5.4） |
 | 触觉/系统音效 helper：`SpatialHapticFeedback.kt`、`SpatialAudioCuePlayer.kt` | 复制自 cloudbreath-xr `spatial/`（矩阵自有代码） | 短触觉脉冲、系统选择音 | MIT（同上版权） | 本机源文件 `/Users/ln/Developer/Personal/cloudbreath-xr/app/src/main/kotlin/io/github/boulea7/cloudbreath/spatial/` |
 | UI 图标 | PICO 6.3.4 内置 `PicoIcons` + 自绘 VectorDrawable/Canvas（木鱼、雨滴、音符、柱状图等） | 全部图标 | PicoIcons 随 PICO SDK EULA 使用；自绘图标 MIT | `wordspace-xr/docs/dev/SPATIAL_API_NOTES.md` 列 6.3.4 可用图标集（Cloud/PlayerPlay/Check/Clock/Volume*/ArrowLeft/ArrowRight/Gear/Info 等）；MVP **不引入** Lucide/Phosphor/Material 图标包；若赛后引入，按 RANKING §5.3 台账保留 Lucide ISC、Phosphor/Tabler MIT、Material Symbols Apache-2.0 署名 |
 | `tools/spatial-lint`（Node，零 npm 依赖，Node ≥18） | 从 `pico-space-pro-kit-claude/tools/spatial-lint` 复制 | 空间 UI ergonomics/CE 静态门禁 | 随来源 kit 仓许可（复制时保留其 LICENSE/文件头）；不进 APK、云构建不调用 | 本机路径 `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/tools/spatial-lint`（TraceSpace SPEC §9 同口径） |
-| `tools/vibelab_check.py` + `vibelab_rules.json` | 从 cloudbreath-xr 复制 | Vibe Lab 仓库/物料/APK 校验 | 团队自有工具（随仓 MIT）；不进 APK | `/Users/ln/Developer/Personal/cloudbreath-xr/tools/vibelab_check.py`（39 个 unittest，规则基准 2026-12-04） |
+| `tools/vibelab_check.py` + `vibelab_rules.json` + `test_vibelab_check.py` | 从 cloudbreath-xr 复制 | Vibe Lab 仓库/物料/APK 校验 | 团队自有工具（随仓 MIT）；不进 APK | `/Users/ln/Developer/Personal/cloudbreath-xr/tools/`（`vibelab_check.py`、`vibelab_rules.json`、`test_vibelab_check.py` 共 39 个 unittest，规则基准 2026-12-04） |
 
 **明确不引入（MVP）**：Media3/ExoPlayer（Apache-2.0，框架 MediaPlayer/SoundPool 已够用）、Room/KSP/DataStore（JSON + SharedPreferences 足够）、Coil/Glide（无图片）、OkHttp/Retrofit（无网络）、Oboe（无低延迟流式音频需求，SoundPool 足够）、Noice（`trynoice/android-app`，**GPL-3.0**，只参考多轨混音交互、严禁拷代码）、任何 GPL/LGPL/AGPL/CC-NC 依赖与素材。
 
@@ -399,4 +399,303 @@ focusspace-xr/
 
 ---
 
-> **前半部分结束（第 0–6 章）。** 后续步骤按 tracespace-SPEC 同体系追加：7 领域模型与持久化（`FocusState`/`PomodoroModels`/`FocusLog` JSON schema/统计纯函数）、8 数据与隐私、9 性能预算（90 Hz/内存/音频句柄/包体）、10 30 分钟 soak 脚本、11 测试与门禁清单、12 里程碑（Day1–Day10）与参赛包、13 合规红线与「不要复制」清单。追加时请保持全篇 ≤ 450 行的总量预算，后半部分宜用紧凑表格与清单。
+## 7. 数据与隐私（离线优先）
+
+### 7.1 本地数据模型与持久化
+
+不引入 Room/DataStore/序列化插件：设置走 `SharedPreferences("focusspace_settings")`，业务数据走 `filesDir/focusspace/focus-log.json`（org.json + 原子写，模式与云息 `journal.json` 相同）。
+
+`focus-log.json`（`schemaVersion=1`）结构：
+
+```json
+{
+  "schemaVersion": 1,
+  "updatedAtEpochMs": 1796349600000,
+  "sessions": [
+    {
+      "id": "fs-20261204-1796349600000",
+      "date": "2026-12-04",
+      "kind": "focus",
+      "roundIndex": 1,
+      "cycleIndex": 1,
+      "plannedMinutes": 25,
+      "actualSeconds": 1500,
+      "completed": true,
+      "startedAtEpochMs": 1796348100000,
+      "endedAtEpochMs": 1796349600000,
+      "soundChannels": {"rain": 0.4, "birds": 0.0, "wind": 0.0, "white": 0.0, "brown": 0.0},
+      "fishTaps": 12
+    }
+  ],
+  "fishTapsByDate": {"2026-12-04": 128},
+  "bestComboByDate": {"2026-12-04": 17}
+}
+```
+
+- `kind` 取值 `focus` / `short_break` / `long_break`；休息段只记录、不计专注分钟。`date` 为设备本地时区 `yyyy-MM-dd`。
+- `completed=true` 仅当专注块活跃时长达到计划值（自然完成）；提前结束为 `false`。提前结束且 `actualSeconds >= 60` 仍计专注分钟与打卡日；不足 60 s 留记录但不计分钟、不点亮（沿用云息 60 s 规则）。
+- 木鱼计数每次敲击更新内存聚合，写盘合并 300 ms 并在 `Application.onStop` 强制落盘；`fishTapsByDate` 为当日总击数，`bestComboByDate` 为当日最长连击（连击窗口 2000 ms，纯函数可测）。
+- 写入：`focus-log.json.tmp`（flush + `fd.sync()`）→ 旧主文件复制为 `focus-log.json.bak` → 同目录 rename；读取顺序主文件 → `.bak` → 主备皆坏则把坏文件改名 `focus-log.corrupt-<epochMs>` 隔离，以空库启动并在 W1 顶部状态条提示 `store_corrupt`，不崩溃。
+
+设置键（SharedPreferences，均有默认值）：`locale`（`zh-CN` 默认 / `en-US`）、`reduceTransparency`(false)、`textScale`(1.0/1.15/1.3)、`reduceMotion`(false)、`hapticsEnabled`(true)、`cueSoundEnabled`(true)、`cueVolume`(0.35)、`woodfishTimbre`(`clear` 默认/`deep`/`bell`)、`fishScale`(0.8–1.4，默认 1.0)、`breathEnabledDefault`(false)、`breathMode`(`box` 默认/`478`/`resonant`)、`focusPreset`(`25` 默认/`50`/`custom`)、`customFocusMin`(25，1–120)、`customShortMin`(5，1–30)、`longBreakEnabled`(true)、`longBreakMin`(15，最短 5)、`roundsBeforeLong`(4，可选 2/4/6)，以及 5 个通道各自 `sound_<ch>_enabled` 与 `sound_<ch>_volume`（rain 默认开、0.4；其余默认关、0.5）。
+
+### 7.2 统计纯函数口径（`FocusStats` / `FishStats`，JVM 测试锁定）
+
+- 今日专注分钟 = 当日 `kind=focus` 且 `actualSeconds>=60` 记录的 `floor(sum(actualSeconds)/60)`；今日番茄数 = 当日 `completed=true` 的专注块数（提前结束不计番茄，防止统计注水，与 3.5 第 6 条一致）。
+- `streak`：从今天向前连续存在「≥60 s 专注段」的日期数；今天无记录但昨天有则从昨天起算；断签即止。
+- 近 7 日柱图：含今天的 7 个本地日期键，每柱为当日专注分钟，0 也画柱并标数值。
+- 月历 42 格按当日专注分钟分五档填充：0 / 1–24 / 25–49 / 50–99 / ≥100；打卡日另加对勾（不仅靠颜色），今天渐变 rim；可翻历史月、不可翻到当前月之后。
+- 最近记录取 sessions 倒序前 20 条；W2 只读收集同一 `FocusController.state`，不持数据副本。
+- 设置内提供「清空全部统计」（确认卡 + 24 dp 破坏性间距）：删除 `focus-log.json` 与 `.bak` 并重置内存仓库；不影响设置项。
+
+### 7.3 离线与网络边界
+
+Manifest 不声明 `INTERNET`，应用在技术上无法发起网络连接；CI grep 门禁确认 main 源码无 `HttpURLConnection|OkHttpClient|Retrofit|Firebase|Bugly|Sentry|Analytics`（注释/文档除外）。无账号、无登录、无云同步、无排行榜、无崩溃/分析 SDK、无广告、无远程字体/音频/图片；全部音频随 APK 分发（CC0 复制件 + 仓内脚本合成件）。飞行模式下完成配置→计时→声景→木鱼→统计→设置全流程为验收项。`android:allowBackup="false"`，数据不进系统云备份，卸载即清除。
+
+### 7.4 权限与设备能力清单（逐项说明用途）
+
+| Manifest 声明 / 能力 | 类别 | 用途 | 明确不申请 / 不使用 |
+| --- | --- | --- | --- |
+| 无任何 `uses-permission` | — | 本产品不需要敏感权限；与云息 Manifest 同基线（2026-12-04 读取 `/Users/ln/Developer/Personal/cloudbreath-xr/app/src/main/AndroidManifest.xml`，确认其零 uses-permission） | 不声明 `INTERNET`、`VIBRATE`、`RECORD_AUDIO`、`CAMERA`、存储全量、`POST_NOTIFICATIONS`、`EYE_TRACKING`、`HAND_TRACKING`、`com.picovr.permission.SPATIAL_DATA` |
+| `<uses-feature android:name="android.hardware.vr.headtracking" android:required="false"/>` | 硬件特性 | 声明可在 VR 头显运行；非强制，普通 Android 设备也可安装用于构建与部分测试 | 业务不读取头部姿态；计时不依赖头姿 |
+| meta `pico.spatial.use_experimental_api=1` | SDK 开关 | Spatial SDK 6.3.4 空间多窗/UI DSL 必需 | 不是权限，不涉及数据采集 |
+| meta `icon.3d.list` / `icon.sdf.list` | 图标资源 | PXRC-R1001 三层 1024 图标与 SDF 深度掩码 | — |
+| 注视 hover + 裸手捏合 | 系统输入链 | PICO OS 把眼动命中、手部捏合与手柄事件派发给面板；PICO design 控件自动接好 hover/捏合/扳机 | App 不申请眼动/手部运行时权限、不读眼动或关节数据；木鱼自定义手势只消费 Compose 面板指针事件 |
+| 触觉 | SDK 能力 | 复用云息 `SpatialHapticFeedback`，经 `LocalHandControllerHaptic` 发短脉冲（敲击 45/180 Hz/18 ms、确认 32/220 Hz/14 ms），无运行时环境 try/catch 静默 | 不走 Android `Vibrator`，故无需 `VIBRATE` 权限；设置可关 |
+| 音频播放 | 系统 API | `MediaPlayer` 五通道循环混音、`SoundPool` 木鱼低延迟 | 不录音、不申请麦克风；音频焦点丢失按 3.7 处理 |
+| 文件存储 | 应用私有目录 | `filesDir/focusspace/` 存 JSON；MVP 无外部文件访问 | 不申请存储权限；v1.1 若加 GazeDrop 音轨导入再走 SAF 逐次授权 |
+
+`PRIVACY.md` 按 Vibe Lab《中国大陆应用内容准则》（`cloudbreath-xr/docs/VIBELAB_RULES.md` §7.4 引官方页，2026-12-04 取证）要求写简体中文、可正常打开，结构对齐云息 `PRIVACY.md`：核心承诺（无网络/无账号/无收集/数据仅本地/开源可审计）、数据表与用途、权限逐项说明、第三方共享（无；PICO Spatial SDK 与 AndroidX 是平台/基础库，不通过它们发送用户数据）、查询与删除途径（应用内「清空全部统计」+ 卸载）、反馈邮箱或 GitHub issues、生效日期与版本。商店隐私问卷与 `PRIVACY.md` 口径必须一致。
+
+---
+
+## 8. 性能预算（90 Hz / 热 / 内存 / 包体 / 启动）
+
+设备依据：PICO Space Pro（B3110，SM8850P 8 核 Oryon，16 GB LPDDR5X；双 4K Micro-OLED 90 Hz；Shared Space 活跃多窗实测 `MemAvailable ~4.25 GB`，90 Hz 合成器是不可挤占红线），数字取自 `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/SM8850P_OFFLINE_BENCHMARKS.md`（2026-12-04 读取：`MemTotal 15,770,192 kB`、Shared Space `MemAvailable ~4.25 GB`、zRAM 20 GB）。本应用无模型、无 3D、无视频解码，预算远低于该红线。
+
+| 维度 | 预算 / 目标 | 测量方法与门禁 |
+| --- | --- | --- |
+| 显示帧率 | 90 Hz 模式下 W1/W2 交互稳态 App 帧 ≥ 80 fps；木鱼连敲与滑块拖拽段 `gfxinfo` 90 百分位帧 ≤ 11.1 ms（90 Hz 周期）、Janky frames 比例 < 5%；soak 无 ANR | `adb shell dumpsys gfxinfo io.github.boulea7.focusspace reset` 后分段操作，取 `Total frames/Janky frames/90th/95th/99th`；或 `spacepro xr soak-test --package io.github.boulea7.focusspace --duration 1800 --interval 30`（轮询 PID 存活、PSS 趋势、logcat FATAL/ANR） |
+| 主线程帧成本 | 200 ms tick 只做时间计算与 StateFlow 更新；Canvas 每帧绘制（计时环/木鱼/光环粒子/柱图）App 侧 ≤ 6 ms，留 ≥5 ms 给系统合成；敲击动画重启不排队；主线程零文件 IO、零音频解码 | 代码审查（文件/JSON 全走单线程 Executor）+ `gfxinfo`；连敲段可用 `spacepro xr perfetto` 抓 Perfetto 抽查 |
+| 音频资源 | 5 个循环 `MediaPlayer` + 1 个 `SoundPool`（3 个木鱼 WAV 各 < 60 KB，SoundPool maxStreams ≥ 8）；连敲 20 次不丢拍、不耗尽流、不叠加爆音；soak 后播放器实例与文件句柄不增长 | logcat 按 `MediaPlayer`、`SoundPool`、`AudioTrack` 标签过滤错误；`ls -l /proc/<pid>/fd` 计数音频句柄前后对比；`dumpsys media_player` 实例数（完整采样命令见 §9） |
+| 内存 | APK ≤ 40 MB（目标；5 条 CC0 ogg 约 1.27 MiB + 自合成 WAV 控制在约 1 MiB 内 + 矢量/图标，对照宁静心屿 2.13 GB 的反面）；运行 PSS 稳态 ≤ 350 MB（目标）、红线 500 MB；soak 第 5 分钟后稳态，末 10 分钟均值相对第 5–10 分钟增长 < 20%，无单调线性泄漏 | 每 5 分钟运行 `adb shell dumpsys meminfo io.github.boulea7.focusspace` 并提取 `TOTAL PSS`/`TOTAL RSS`（管道命令见 §9 采样块）；看 Java heap/Graphics 分项；soak-test `--json` 留趋势 |
+| 热 | 30 分钟循环不触发热限流：`dumpsys thermalservice` 无 `THROTTLING/SEVERE/CRITICAL`；各 thermal_zone 温度末 10 分钟趋平；真人佩戴无烫感/眩晕主诉 | 每 5 分钟采集 `dumpsys thermalservice` 的 `mStatus`/`ThermalStatus` 与 `cat /sys/class/thermal/thermal_zone*/temp`（完整命令见 §9）；390 g 外置计算盒保持通风、不放入密闭口袋 |
+| 启动 | 冷启动到 W1 主面板可交互 ≤ 3 s；首帧即渲染默认配置与木鱼矢量，日志/存储加载在 IO 线程不阻塞首帧 | `adb shell am start -W -n io.github.boulea7.focusspace/.platform.FocusActivity` 取 TotalTime，录屏帧核对可交互时刻 |
+| 存储 | 应用私有数据 ≤ 10 MB（JSON 单条会话约 0.3–0.4 KB；按每天 20 段、一年 365 天计约 2–3 MB；无图片/缓存目录） | `du -sh /data/data/io.github.boulea7.focusspace`（真机 shell/run-as） |
+| 窗口/句柄 | W2 开关 30 次后 WindowContainer 与 Activity 数恒定、无重复容器；无 Compose 树/位图/音频句柄泄漏 | 在 `dumpsys window`、`dumpsys activity activities` 输出中检索 `focusspace`（命令见 §9）；logcat 无反复容器创建异常 |
+| 包体与对齐 | 仅 `arm64-v8a`；APK 通过 `zipalign -c -P 16`；无自研 `.so`（若 Spatial 传递含 `.so` 则 ELF `p_align ≥ 0x4000`）；R1001 三层图标与 SDF meta 齐备 | `python3 -I tools/vibelab_check.py`（检测到 APK 自动跑对齐/ELF 检查）；`unzip -l app-release.apk` 核对 ABI 与资源 |
+
+工程约束：粒子/光环用 `remember` 动画状态加时间戳驱动，敲击事件取消旧动画重启；`reduceMotion` 下粒子与弹簧降级为一次 alpha 闪烁/80 ms 线性；hover 路径不播音、不震动、不加载资源；JSON 写盘合并 300 ms；`.ogg/.wav` 加入 `androidResources.noCompress` 防止 asset 压缩导致 `MediaPlayer` 失败；不使用 zRAM 强塞任何大对象（本应用工作集远低于 `MemAvailable` 红线）。
+
+---
+
+## 9. 30 分钟稳定性方案（Soak 验收脚本）
+
+对应赛事准入第 3 条「连续运行 30 分钟无崩溃、卡死或数据丢失」。提交前在 Space Pro 真机（PICO OS 6、Spatial SDK 6.3.4）执行至少一轮完整脚本化加真人佩戴循环，记录输出与判据到产品仓 `docs/soak-focusspace-<date>.md`（报告中设备序列号脱敏，不进公开仓）。按任务约束 Agent 不运行 adb；以下命令由用户本人在真机执行，Agent 负责脚本、判据与报告模板。
+
+**前置**：设备电量 > 80% 或接电；安装候选 APK；记录压测前 `MemAvailable` 与 thermal 基线；准备中英双语与字号切换清单。
+
+**底层自动监护（可选但推荐）**：
+
+```sh
+spacepro xr soak-test --package io.github.boulea7.focusspace \
+  --duration 1800 --interval 30 --json | tee docs/soak-focusspace-<date>-auto.json
+```
+
+该命令轮询 PID 存活、`dumpsys meminfo` PSS 趋势与 logcat FATAL/ANR（`spacepro xr soak-test --help` 2026-12-04 核验）；它不替代业务循环。
+
+**30 分钟业务循环（每轮约 4–6 分钟，共 6 轮）**：
+
+1. 冷启动：`am start -W` 记录 TotalTime；首屏核对默认 25/5、雨通道开 40%、木鱼清亮音色、W2 状态点。
+2. 配置轮：切 `50/10` 与自定义（专注 1 分钟、短休 1 分钟加速）；拖全部 5 个音量滑块；轮次切 2/4/6；语言中→EN→中；切实底/大字号/减动效各一次。
+3. 计时轮：开始 → 运行 60–90 s → 暂停核对环与数字冻结、声景 pause → 继续无缝接续 → 1 分钟自然完成，核对完成面板、轻铃、触觉、`focus-log.json` 新 session 与 W2 数字同次刷新；再走一次「结束并记录」（分别制造 ≥60 s 与 <60 s 两段，核对 60 s 规则）。
+4. 轮次与呼吸轮：自定义专注 1 分钟 + 短休 1 分钟、轮次选 2，连跑两个专注块验证长休触发（长休 15 分钟用「跳过休息」推进，或把 `longBreakMin` 调到最短档）；每个短休开启呼吸引导并依次切 box/478/resonant，核对相位环、相位秒数与云息常量逐值一致，且呼吸层不改变番茄倒计时。
+5. 木鱼压力轮：注视木鱼捏合或按 `K` 快速连敲 50 次（5 组 ×10，组间停 3 s 使 combo 超时归零）；三种音色各连敲 10 次并即时试音；用双手缩放（若真机映射）/`[` `]`/缩放滑块改 `fishScale` 各 2 次；核对计数、combo、光环粒子、触觉、声音每次一致。
+6. 声景压力轮：5 通道全开、音量置不同值保持混音 ≥ 5 分钟；逐通道开关 2 轮；用系统音乐或系统语音抢占音频焦点一次，验证焦点丢失暂停与 GAIN 后恢复路径不崩。
+7. 多窗轮：打开 W2 核对四大数字、7 日柱图、月历格、最近记录与 W1 一致；W2 开关每轮 5 次、全程累计 ≥ 30 次；月历翻月 3 次；设置 Subwindow 开关各 2 次并验证 Esc 返回优先级（设置→确认卡→完成面板→READY→退出）。
+8. 持久化演练（≥2 次）：`adb shell am force-stop io.github.boulea7.focusspace` 后重启，核对设置、当日敲击数与统计保留；确认 `focus-log.json` 可被 org.json 解析且 `.bak` 存在；在 debug 包上由用户经 `run-as` 制造主文件损坏，验证从 `.bak` 恢复或主备皆坏隔离 + `store_corrupt` 提示。
+9. 每 5 分钟采样：
+
+```sh
+adb shell dumpsys meminfo io.github.boulea7.focusspace | grep -E "TOTAL PSS|TOTAL RSS"
+adb shell dumpsys gfxinfo io.github.boulea7.focusspace | grep -E "Total frames|Janky frames|90th|95th|99th"
+adb shell dumpsys thermalservice | grep -E "mStatus|ThermalStatus" | head
+adb shell 'for z in /sys/class/thermal/thermal_zone*; do echo "$z $(cat $z/type) $(cat $z/temp)"; done'
+adb logcat -d | grep -E "FATAL EXCEPTION|ANR in|E AndroidRuntime|MediaPlayer|SoundPool" | tail -80
+```
+
+**通过标准（全部满足才可提交）**：30 分钟 0 崩溃、0 ANR、无卡死，每轮主流程 ≤ 6 分钟；进程除 force-stop 演练外始终存活；W2 开关 30 次窗口/Activity 数恒定；PSS 第 5 分钟后稳态、末 10 分钟均值增长 < 20% 且无单调泄漏；帧率达 §8 预算；热无 throttling 且温度趋平；JSON 多次原子写后合法、kill 不丢数据；连敲 50 次无漏计/重计/丢音；5 通道混音无爆音、循环无明显接缝、句柄不泄漏；`spatial-lint --strict` 0 error、JVM 单测全绿、`check-ip-gate/zero-leak/verify-licenses` 三门禁通过。另录 < 3 分钟真实实录素材，前 15 秒固定为「注视木鱼捏合 → 光效触觉计数 → 番茄开始 → 多轨声景 → W2 联动」。
+
+---
+
+## 10. 测试计划
+
+### 10.1 JVM 单元测试（`app/src/test`，`./gradlew testDebugUnitTest`，JDK 21）
+
+纯逻辑层全覆盖，测试类与第 2 章编号一一对应：
+
+| 测试类 | 覆盖点 |
+| --- | --- |
+| `PomodoroEngineTest` | 假时钟注入：25:00 自然完成、暂停冻结剩余、恢复续算、模拟后台 10 分钟大 tick 不丢时间、轮次 1→n→长休切换、自定义值 clamp（专注 1–120、短休 1–30、长休 5–60）、放弃/跳过语义、RUNNING 中改配置不影响当前会话 |
+| `BreathPatternsTest` / `BreathTimelineTest`（vendored 快照） | 三模式相位毫秒常量与云息 SPEC §4.1 表逐值一致（box 4000×4；478 吸 4000/屏 7000/呼 8000；resonant 吸 5500/呼 5400）；半开区间相位切换、周期循环、`plannedMs` 传任意休息时长（1–30 分钟）下进度正确；`BreathMotion.fullness` 端点值与 reduceMotion 线性降级 |
+| `FocusCodecTest` | `FocusLogData` JSON 往返；缺字段给默认；坏 JSON 抛可捕获异常；未知 `schemaVersion` 处理；`soundChannels` 缺键默认 0 |
+| `FocusLogStoreTest`（临时目录） | 原子写后 JSON 合法；`.bak` 为上一版；主文件损坏从 bak 恢复；主备皆坏隔离为 `*.corrupt-*` 并返回空库；300 ms 合并写不丢最后状态 |
+| `FocusStatsTest` | 今日分钟/番茄口径（completed 计番茄、≥60 s 计分钟、<60 s 不计）；streak 今天有记录/今天无从昨天起算/跨月/断签；7 日聚合键；月历五档与翻月边界；最近记录截断 20 条 |
+| `FishStatsTest` | 跨日聚合；combo 2000 ms 超时归零；bestCombo 取 max；假时钟驱动连敲 50 次的计数与 combo 序列 |
+| `I18nCompletenessTest` | `FocusStrings` 为数据类且 zh/en 两份构造字段齐全；参数化键（`fish_combo`、错误码）键集合一致；扫描 main 源码确认除 `FocusStrings` 与 `res/` 外无用户可见中文字面量（注释允许） |
+| `AudioGeneratorReproTest` | 固定种子重跑 `gen_audio.py`/`gen_woodfish.py` 后 WAV 与入库产物采样率/时长/峰值一致（或 SHA-256 比对）；木鱼 WAV < 60 KB；噪声循环首尾样本差在阈值内 |
+
+### 10.2 仪器测试（`app/src/androidTest`，Space Pro；`./gradlew assembleDebugAndroidTest`）
+
+- `FocusManifestTest`：断言 Manifest 无 `INTERNET`、无任何 `uses-permission`（headtracking 是 `uses-feature`）；`pico.spatial.use_experimental_api` 与 `icon.3d.list/icon.sdf.list` meta 存在；FocusActivity 有 LAUNCHER intent-filter 与全量 `configChanges`、`launchMode=singleTask`。
+- `FocusLogInstrumentedTest`：真实 `filesDir/focusspace/` 原子写/备份/损坏恢复；`SharedPreferences("focusspace_settings")` 写入与默认值恢复。
+- `AudioAssetsInstrumentedTest`（QuietTestRunner 模式，不启动空间窗口）：5 条 ogg 与 5 个 wav 均能经 `AssetFileDescriptor`/`MediaPlayer` 创建数据源；5 通道 `MediaPlayer` 实例化与 release 无异常；`SoundPool` 加载 3 个木鱼 WAV 成功且 play 不抛。
+- 窗口 DSL、眼手/捏合、90 Hz 表现不做仪器自动化，列入 §10.4 真机手工矩阵。
+
+### 10.3 静态门禁与 CI
+
+- GitHub Actions（`ubuntu-latest` + JDK 21 + Android SDK 35）：`./gradlew testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest`；`node tools/spatial-lint/cli.mjs --strict .`（CE-008 滚动兜底、CE-011 Subwindow 有关闭、SP-ERG-001 60 dp 热区、SP-PXRC-R1001 图标）；`python3 -I tools/vibelab_check.py`；`scripts/check-ip-gate.sh`、`scripts/zero-leak-audit.sh`、`scripts/verify-licenses.sh`。
+- 本机构建口径与云息 SPEC §10 一致：`JAVA_HOME=$HOME/.local/share/mise/installs/java/temurin-21 ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew --offline assembleDebug testDebugUnitTest`；云构建用 JDK 17 跑 `./gradlew assembleRelease`（unsigned APK）。
+- 设备测试不在 CI（无真机），Day9/Day10 在 Space Pro 执行并把输出附入 soak 报告。
+
+### 10.4 真机手工验收矩阵（Day9–10，用户本人执行 adb 与佩戴）
+
+- 三通道全流程各一遍：纯裸手眼手（不持手柄）、手柄射线、纯键盘（Tab/Enter/Space/K/S/G/Esc/方向键），均走完「1 分钟自定义 → 开始 → K 连敲 10 → 暂停 → 结束并记录 → 打开 W2」。
+- 眼手专项：注视木鱼 hover 高亮与捏合 50 次的命中率/漏计；滑块捏合拖拽；PICO design 控件扫过零震动（主观 + 触觉日志）。
+- 音频专项：5 通道叠加 10 分钟无爆音/接缝；连敲 20 次 SoundPool 不丢；音频焦点抢占与恢复。
+- 显示与无障碍：zh/en × 标准/大字号 × 透明/实底截图回归，无截断/重叠；色值对比审查 + 真机目检 ≥ 4.5:1；减少动效下粒子/弹簧降级。
+- 多窗与返回：W1+W2 同屏可见可操作；W2 开关 30 次窗口数恒定；Esc/手柄 B 按 3.10 优先级逐层关闭（含 W2、设置、确认卡）。
+- 离线与权限：飞行模式全流程；`adb shell dumpsys package io.github.boulea7.focusspace` 的权限/特性列表与 §7.4 一致。
+- 性能与稳定性：按 §8 表采集帧率/内存/热/启动；按 §9 完成 30 分钟 soak。
+
+---
+
+## 11. 里程碑 Day1–Day10（对齐 2026-12-19 提交）
+
+> 日历映射与 TraceSpace 冲刺表一致：Day1=2026-12-05（六）… Day10=12-14（一）；12-15–16 回归缓冲，12-17 物料冻结，12-18 模拟提审，12-19 09:00（UTC+8）前提交。2026-12-04（今天，周五）完成本 SPEC 与建仓准备；音频生成脚本、木鱼/海报品牌源可在 Day1 前并行。总投入估算 8–12 人日（RANKING §3.2 的 S 级 1–2 周口径，含真机与物料）；可由 haiku 子代理按本章任务扇出实现，sonnet/主代理做关键评审与真机验收。
+
+| 日 | 日期 | 当日结束的可验证产物 |
+| --- | --- | --- |
+| **Day1** | 12-05 六 | 建 `focusspace-xr` 仓（git init、GitHub `Boulea7/focusspace-xr`、MIT LICENSE、README 骨架、`.gitignore`、GitHub Actions）；以 cloudbreath-xr 的 vibelab-starter 壳为基线改名换包（Application/Activity/Manifest/R1001 meta/`vibelab_check.py`+`test_vibelab_check.py`/spatial-lint）；vendoring 呼吸内核 4 文件 + 2 个测试类（文件头 `FOCUSSPACE-VENDOR` 声明、记录云息快照 commit SHA、`THIRD_PARTY_NOTICES.md`）；`assembleDebug` 通过且 vendored 测试全绿；`python3 -I tools/vibelab_check.py` 无 FAIL |
+| **Day2** | 12-06 日 | 领域层：`PomodoroEngine` + 模型 + 假时钟单测（第 2 章第 3 项验收）；`FocusLogStore/Codec` 原子写/bak/损坏隔离 + 单测；`FocusStats/FishStats` 纯函数 + 单测；SharedPreferences 设置键表与默认值 |
+| **Day3** | 12-07 一 | `FocusController` 单例 + `FocusState` StateFlow + 200 ms 主线程 tick + 单线程 IO 执行器；`FocusTokens`（深靛舱体/青蓝/暖木琥珀/暖金/松绿）；`FocusI18n/FocusStrings` 中英表与即时切换持久化；W1 骨架（顶栏、时长/轮次分段、滑块组、主 CTA、Augment 胶囊）；i18n 键齐全测试 |
+| **Day4** | 12-08 二 | `TimerRing` Canvas 环 + `mm:ss`（环与数字均为引擎时间纯函数）；阶段文案与 `第 n/4 轮`；复制 `cue_bell.ogg` 并接阶段轻铃与 `SpatialHapticFeedback`；开始/暂停/继续/结束确认卡全状态机；会话落账打通；W1 与 Controller 联调 |
+| **Day5** | 12-09 三 | 音频资产：复制云息已登记 3 条 CC0 声景 + `cue_bell`/`complete_jingle` 共 5 条，建 `ASSET_CREDITS.md` 逐条台账；`tools/gen_audio.py` 固定种子生成白/棕噪无缝循环 WAV；`SoundscapeMixer` 五通道 MediaPlayer（800 ms 淡入淡出、暂停保留位置、焦点处理、release）+ 通道行 UI 与音量持久化；资产可加载仪器测试通过 |
+| **Day6** | 12-10 四 | `tools/gen_woodfish.py` 合成 3 音色 WAV；`WoodfishPlayer`（SoundPool）；`WoodfishWidget` 原创 Canvas 木鱼（木色渐变/木纹弧线/180 ms 形变）+ hover 高亮 + 捏合/扳机/`K`/聚焦 `Space` 触发；光环扩散 + 光粒 + combo 2 s 窗口 + 计数；敲击/缩放手势仲裁与 `detectTransformGestures`，按钮与 `[`/`]` 等价缩放；**真机 spike：裸手双手捏合是否映射 Compose 多指针，结论回写 3.8** |
+| **Day7** | 12-11 五 | W2 `StatsWindow`（固定 id `focus_stats`，720×820 dp）：四大数字、7 日 Canvas 柱图（柱顶数值、不仅靠颜色）、月历 42 格、最近 20 条；`LocalSpatialNavigator` 固定 id 幂等开关；W1/W2 同单例实时同步；W2 开关 30 次窗口数核对（真机可延至 Day9） |
+| **Day8** | 12-12 六 | 休息呼吸集成：vendored `BreathTimeline/BreathMotion` 驱动 FocusSpace 自己的相位环（圆环缩放/明暗映射，非云团）+ 三模式选择 + 默认开关；设置 Subwindow 全项（语言、实底高对比、大字号两档、减少动效、触觉、提示音开关音量、木鱼音色、呼吸默认、关于/许可）；语义与 60 dp 热区走查；`spatial-lint --strict` 0 error；全量中英截图 |
+| **Day9** | 12-13 日 | **Space Pro 真机第一轮**（用户执行）：三通道全流程；木鱼 50 连敲与音频压力；5 通道混音；W2 多窗；采集 gfxinfo/meminfo/thermal/启动；飞行模式与权限列表核对；修阻断 bug；R1001 三层图标与 store 图标/海报脚本产出首版 |
+| **Day10** | 12-14 一 | **30 分钟 soak 执行 + 报告**（第 9 章全部循环与采样）；force-stop/损坏恢复演练；按结果修 bug 并回归；出 release/debug APK + SHA-256 + 16 KB 对齐校验；README/PRIVACY/THIRD_PARTY_NOTICES/ASSET_CREDITS 定稿；锁定候选 Commit |
+| 缓冲 | 12-15–12-16 | 第二轮真机/soak 回归；zh/en × 字号/实底截图；海报 2560×1440、方海报 1024²、详情图 1–3 张；<3 分钟实录剪辑（木鱼钩子前 15 秒） |
+| 材料 | 12-17 | `vibelab.yaml` 填真实字段（AI 工具/模型如实、repo_url、标签/features、容器 id）；中英简介与参赛前缀首行；记录 40 位 Commit SHA；GitHub 仓公开检查（LICENSE/NOTICE/README/CI） |
+| 提审 | 12-18 | 按准入六条模拟提审；`vibelab_check.py` + 三门禁 + zero-leak 全仓扫描；物料尺寸/体积逐项校验；用户本人在 Vibe Lab/赛事表单建草稿并上传 APK 与物料 |
+| 提交 | 12-19 上午 | 09:00 截止前留网络缓冲，由用户本人提交；提交后保留截止前修改重提窗口（最后一次有效提交替代旧版） |
+
+分工边界：Agent 只写代码/文档/脚本、跑 JVM 单测与静态门禁、产出物料源文件；**adb 安装与真机操作、soak 佩戴、git commit/push、Vibe Lab/赛事提交均由用户本人执行**（与云息 SPEC §9.2 末条及本任务约束一致；本任务不 commit、不 push，另有自动同步流程）。
+
+---
+
+## 12. 风险与对策
+
+| # | 风险 | 概率 | 影响 | 对策 / 验证 |
+| --- | --- | --- | --- | --- |
+| R1 | 木鱼快速连敲漏计/重计、SoundPool 流耗尽或叠加爆音——直接命中对标「木鱼为什么拿不起来」「优化敲击」差评，是名场面成败点 | 中 | 高 | 敲击统一经 Controller 单例计数；动画重启不排队；SoundPool maxStreams ≥ 8、音色 WAV < 60 KB；`FishStatsTest` 假时钟 50 连敲 + Day9 真机 50 次逐次核对；音频失败降级为光效+触觉+计数且不崩（3.6.6） |
+| R2 | 裸手捏合对自定义木鱼区的指针映射/命中率不如系统控件；双手缩放可能不映射为 Compose 多指针 | 中 | 中 | 主敲击路径用 PICO design 可点包含形状 + `spatialHoverEffect`，不依赖自定义手势；双手缩放仅增强，按钮/滑块/`[` `]` 完整等价；Day6 真机 spike 并回写 3.8；三通道等价验收 |
+| R3 | 5 通道 MediaPlayer 长时混音泄漏、音频焦点异常或循环接缝，soak 出音频事故 | 中 | 高（准入③） | 复用云息已验证多 MediaPlayer 模式与 `DisposableEffect` 释放；800 ms 淡入淡出；soak 含 5 通道 5 分钟混音、开关 2 轮、焦点抢占；fd/实例计数前后对比；噪声用周期化 + 首尾交叉淡化生成且脚本可复现 |
+| R4 | 计时在后台/摘头显/ tick 间隙不准或丢会话 | 低 | 高 | 截止时间戳 + 暂停剩余模型，tick 只驱动重绘；`PomodoroEngineTest` 覆盖 10 分钟大 tick；MVP 不做后台服务（2.2 已声明），进程存活期间准确；force-stop 演练验证已落账记录不丢 |
+| R5 | `focus-log.json` 并发写/损坏导致统计清零或启动崩溃 | 低 | 中 | tmp+fsync+rename+`.bak`+corrupt 隔离；单线程 IO 执行器 + 300 ms 合并；Codec 全字段默认；`FocusLogStoreTest` 覆盖；soak 损坏演练 |
+| R6 | 30 分钟佩戴热降频/掉帧，或深色玻璃 + 粒子造成视疲劳 | 中 | 中 | §8 预算留足余量（纯 2D Canvas、无模型）；每 5 分钟帧/热采样；提供减动效/实底/大字号降级；团队佩戴记录；必要时下调粒子数与重绘频率 |
+| R7 | 10 天冲刺与 TraceSpace/WordSpace/Neon 并行扇出，人力与真机时段竞争（12-04–12-18 线下真机测期仅周五/六/日办公室场次） | 高 | 中 | 本 SPEC 冻结 18 项 MVP 与不做清单；Day1 复制成熟壳与呼吸内核，风险集中在业务层；haiku 扇出 + 关键评审；真机优先用自有 Space Pro 的 12-12/13 周末；12-15–19 留 5 天缓冲；非 MVP 项一律不插入 |
+| R8 | 电子木鱼内容触碰封建迷信审核边界（Vibe Lab 规则 §7.4 禁算命/作法/画符等邪教封建迷信内容） | 低 | 高（准入⑤） | 定位减压玩具与计数工具；无经文、无法事、无宗教符号/文案；反馈只用「+1」「连击 xN」中性游戏化语言；原创木鱼造型不仿特定宗教法器；`check-ip-gate.sh` 含宗教/IP 词表；简介与隐私口径中性 |
+| R9 | 素材/许可瑕疵：CC0 登记不全、误带 CC-BY、合成脚本不可复现、PICO SDK 二进制误入库 | 低 | 中 | `ASSET_CREDITS.md` 逐文件登记路径/URL/作者/许可/日期；只复制云息已登记 5 条；自合成音频固定种子可再生成比对；`verify-licenses.sh` + `.gitignore` 排除 `*.aar`；`THIRD_PARTY_NOTICES.md` 完整；Day1/Day10 两次核验 |
+| R10 | 参赛物料/R1001/文案长度/赛事前缀位置返工 | 中 | 中 | 复用云息 `make_icon.py`/`make_poster.py`/`vibelab_check.py` 与已过校验的规格；12-17 冻结；slogan ≤80 字符、description ≤1000 字符、name ≤50 字符；前缀按团队口径放简介首行，12-18 对照当期表单/FAQ 复核（VIBELAB_RULES §10 待复核 #1） |
+| R11 | 评审环境无 Space Pro 或只能看视频/模拟器 | 中 | 中 | 全功能离线、无权限弹窗、秒开；实录视频前 15 秒名场面；README 写清构建与三通道操作；全球 Devpost 赛区（2027-02-01，官方模拟器 + pico-cli 可评审）作为赛后第二窗口，不影响中国区提交 |
+| R12 | 与云息边界执行漂移：顺手合并呼吸状态机、复制过多云息代码、两仓品牌/包名混淆 | 低 | 中 | §5.4 冻结复用清单（仅 4 个内核文件 + 2 个 helper）与不复制清单；包名 `io.github.boulea7.focusspace`、品牌 FocusSpace/专注舱；产品资源与文案不得出现 Cloudbreath/云息业务文案（文档对比除外）；实现冲突先改本 SPEC |
+| R13 | 子代理扇出实现质量参差（计数/时间/JSON 等纯逻辑被写成 UI 状态） | 中 | 中 | 所有计时/统计/木鱼聚合必须在纯 Kotlin domain 层并带单测，UI 只 collect；任务卡按第 2 章 18 项验收标准与第 10 章测试类拆分；合并前跑全量单测 + lint + 门禁，关键路径由主代理评审 |
+
+---
+
+## 13. 开源许可证选择与理由
+
+**决策：`focusspace-xr` 产品代码、原创 UI/木鱼矢量/图标与自合成音频脚本及产物整体采用 MIT License（Copyright (c) 2026 Boulea7）；vendored 的云息呼吸内核与触觉/音频 helper 保留其原始 MIT 版权声明；5 条 CC0 音频为公共领域贡献；PICO Spatial SDK 为专有 EULA 平台依赖，不随仓再分发二进制。**
+
+选 MIT 的理由：
+
+1. **与复用来源同许可，复制零摩擦**：呼吸内核 4 文件与 `SpatialHapticFeedback`/`SpatialAudioCuePlayer` 来自 `cloudbreath-xr`，其 `/Users/ln/Developer/Personal/cloudbreath-xr/LICENSE` 本次读取首行为「MIT License / Copyright (c) 2026 Boulea7」；MIT 快照复制到 MIT 仓只需保留版权与许可声明。
+2. **产品是轻量工具**：无自研专利算法、无复杂授权分发；MIT 是 Android/开源小工具最通用的宽松许可，与云息（健康线）口径一致。矩阵中 WordSpace/TraceSpace 选 Apache-2.0 是因其上游含 Apache 内核且偏平台工具；FocusSpace 不涉及，无需为专利条款额外采用 Apache。
+3. **与专有 SDK 共存无张力**：MIT 不要求衍生作品开源，依赖 PICO Spatial SDK（专有 EULA）与产出 APK 分发均无 copyleft 冲突；明确不选 GPL/AGPL/LGPL，避免与 SDK EULA、Vibe Lab 云构建和未来商店分发产生解释问题。
+4. **服务赛事与生态目标**：赛规完成度维度明确「开源、可被其他开发者二次开发有额外加分」；仓库公开后在 GitHub 描述、README、`vibelab.yaml` 与参赛说明中标注 MIT 及第三方许可清单；赛后若出原创声景/木鱼音色包，内容包许可与 App 许可分离，核心功能永久免费开源。
+
+**依赖与资产许可台账（许可证 + 核实来源；版本坐标与完整核验记录见第 6 章表）**：
+
+| 项 | 许可证 | 核实来源（2026-12-04） |
+| --- | --- | --- |
+| Kotlin stdlib / Gradle 与 Compose 插件 2.1.20 | Apache-2.0 | Maven Central POM `https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.1.20/kotlin-stdlib-2.1.20.pom`（第 6 章已核验 `<name>The Apache License, Version 2.0</name>`）；GitHub `JetBrains/kotlin` 的 `license/LICENSE.txt` |
+| AndroidX core-ktx 1.13.0 / appcompat 1.6.1 / annotation 1.7.0 | Apache-2.0 | Google Maven POM `https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.13.0/core-ktx-1.13.0.pom`；版本锁定读自 `/Users/ln/Developer/Personal/cloudbreath-xr/gradle/libs.versions.toml` |
+| kotlinx-coroutines（Spatial/Compose 传递） | Apache-2.0 | GitHub `Kotlin/kotlinx.coroutines` 的 `LICENSE.txt`；Maven POM licenses 段 |
+| JUnit 4.13.2（仅测试，不进 APK） | EPL-1.0 | 本次经已登录 `gh api repos/junit-team/junit4/license` 复核 `spdx_id=EPL-1.0` |
+| org.json:json 20240303（仅 testImplementation） | Public Domain | GitHub `stleary/JSON-java` 根 `LICENSE` 内容为 `Public Domain.`；Maven POM `<name>Public Domain</name>`；运行时用 Android 平台内置 org.json |
+| PICO Spatial SDK BOM 6.3.4 及 core/foundation/ui 各模块 | **PICO 开发者平台协议专有许可（非 OSI）** | PICO 开发者协议页 `https://developer-cn.picoxr.com/agreement/`（第 6 章 curl 可访问）；制品仅从 `https://artifact.bytedance.com/repository/Volcengine` 拉取；官方样例 `Pico-Developer/PICO-Spatial-SDK-Sample-SpatialUI` 的 `LICENSE.txt` 为 Apache-2.0（仅样例代码，不覆盖 SDK 本体） |
+| CC0 音频 5 条（雨/林鸟/风/轻铃/完成音） | CC0-1.0 | `/Users/ln/Developer/Personal/cloudbreath-xr/ASSET_CREDITS.md`（本次读取，逐条登记）：雨=OpenGameArt「30 CC0 SFX Loops」rubberduck（`opengameart.org/content/30-cc0-sfx-loops`）；林鸟=Freesound #427085 Black_River_Phonogram；风=Freesound #638434 The_Isot_is_Back；轻铃=Freesound #846674 NikoletB；完成音=Freesound #619840 CogFireStudios；复制后在 FocusSpace `ASSET_CREDITS.md` 重新登记路径/URL/作者/许可/日期 |
+| 自合成 5 个 WAV（白噪/棕噪/三木鱼）与生成脚本 | 产物随产品 MIT；脚本仅用 Python 标准库（PSF License） | 本仓 `tools/gen_audio.py`、`tools/gen_woodfish.py` 与 `app/src/main/assets/audio/` 产物，固定随机种子、git 可复现 |
+| 呼吸内核 4 文件 + 其 JVM 测试、`SpatialHapticFeedback`/`SpatialAudioCuePlayer` | MIT, Copyright (c) 2026 Boulea7 | 本机 `/Users/ln/Developer/Personal/cloudbreath-xr/LICENSE`（本次读取首行）与 `app/src/main/kotlin/io/github/boulea7/cloudbreath/core/`、`spatial/` 源文件 |
+| `tools/spatial-lint`（零依赖 Node） | 随 pico-space-pro-kit-claude 仓 MIT | `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/LICENSE` 首行「MIT License / Copyright (c) 2026 Boulea7」；复制时保留其文件头 |
+| `tools/vibelab_check.py` + `vibelab_rules.json` | 团队自有工具，随仓 MIT | 复制自 `/Users/ln/Developer/Personal/cloudbreath-xr/tools/`（含 39 个 unittest） |
+| UI 图标 | PicoIcons 随 PICO SDK EULA；自绘 VectorDrawable/Canvas 图标 MIT | `wordspace-xr/docs/dev/SPATIAL_API_NOTES.md` 列 6.3.4 可用图标集；MVP 不引入 Lucide/Phosphor/Material 图标包 |
+| 仅参考交互、严禁拷代码：Noice `trynoice/android-app` | **GPL-3.0** | 本次 `gh api repos/trynoice/android-app/license` 复核 `spdx_id=GPL-3.0`（RANKING §5.1 红线） |
+
+核验动作（Day1 与 Day10 各一次，结果入 README/soak 报告）：`./gradlew :app:dependencies --configuration debugRuntimeClasspath > build/deps.txt` 后跑 `scripts/verify-licenses.sh` 确认无 GPL/LGPL/AGPL；每个 vendored 文件保留 MIT 头与来源 commit；`THIRD_PARTY_NOTICES.md` 附 MIT 全文与 PICO SDK EULA 说明；`.gitignore` 含 `*.aar`、`build/`、`.gradle/`、`local.properties`、keystore；音频逐文件与 `ASSET_CREDITS.md` 核对；赛后若引入 Lucide（ISC）、Phosphor/Tabler（MIT）、Material Symbols（Apache-2.0）或 Noto Sans SC（OFL 1.1，海报脚本字体已在 cloudbreath `tools/fonts/`），按台账署名并更新本表。
+
+---
+
+## 14. 上架物料清单（对照 Vibe Lab 与 Space Program）
+
+规格基准：`/Users/ln/Developer/Personal/cloudbreath-xr/docs/VIBELAB_RULES.md` §5.1 物料硬规格、§4 `vibelab.yaml` Schema、§8 Space Program 绑定（2026-12-04 取证）。物料管线直接复用 cloudbreath `tools/make_icon.py`、`make_poster.py`（Pillow + 仓内 `tools/fonts/NotoSansSC-VF.ttf`，Noto Sans SC 为 SIL OFL 1.1），替换为 FocusSpace 原创木鱼/计时环品牌源与 §1.3 色板（深靛 `#141D33`、青蓝 `#5B8CFF`、暖木 `#C98A4B`、暖金 `#FFC46B`、松绿 `#4FA98A`）。
+
+### 14.1 物料规格与交付物（`store/`）
+
+| 物料 | 硬规格 | FocusSpace 交付物 | 时点 |
+| --- | --- | --- | --- |
+| Vibe Lab 图标 `app.icon` | JPG/PNG 精确 1024×1024、≤4 MB、sRGB、去 EXIF | `store/icon-1024.jpg`（木鱼 + 计时环原创标记） | Day9 脚本产出，Day10 校验 |
+| 宽海报 `app.landscape`（必填） | JPG 精确 2560×1440（16:9）、≤5 MB | `store/poster-2560x1440.jpg`：深色专注舱背景 + 木鱼名场面 + 3–6 字大标题；标题高 ≥ 画面 6% 保证 feed 缩略图可读；右下留平台 UI 安全区 | Day10 首版，缓冲期换真机截图重渲染 |
+| 方海报（赛事要求） | JPG 1024×1024、≤5 MB | `store/square-poster-1024.jpg` | 缓冲期 |
+| 详情图 `app.detail_images`（必填 1–7 张） | JPG/PNG 精确 2560×1440、单张 ≤5 MB | 至少 1 张真实头显截图 `detail-1.jpg`；建议 3 张叙事：①木鱼捏合光效计数钩子 ②番茄环 + 五轨声景 ③W2 统计双窗；脚本 mock 仅占位，提交前必须换真机截图 | Day9 采集，12-17 冻结 |
+| 实录视频（强烈建议） | MP4 H.264 1080p/1440p、单个 ≤500 MB、最多 3 个；<3 分钟真实实录、前 3 秒无片头、严禁 AI 概念片 | `store/focusspace-demo.mp4`：前 15 秒固定钩子（注视木鱼捏合→光环触觉计数→番茄开始→多轨声景→W2 联动）；配乐只用 CC0/自合成 | 缓冲期剪辑，用户本人录屏 |
+| 包内 R1001 图标 | PXRC-Package-R1001 三层 1024 PNG + SDF 深度掩码 + `icon.3d.list`/`icon.sdf.list` 数组；`layer_0` 内切圆内 alpha=255 | `app/src/main/res/drawable/icon_3d_layer_{0,1,2}.png`、`icon_3d_sdf_{0,1,2}.png`、`mipmap-xxxhdpi/ic_spatial_launcher.png`、`values/drawables_3d.xml`（数组顺序 `[layer_2, layer_1, layer_0]`）；`make_icon.py --check` 过红线 | Day1 随壳存在，Day9 换品牌重生成 |
+| 16 KB 页对齐 | `zipalign -c -P 16`；ELF `p_align ≥ 0x4000`；ABI 仅 arm64-v8a | 本产品无自研 `.so`；checker 检测 APK 自动校验 | Day10 release |
+| 简体中文隐私政策 | 可正常打开、与详情页信息一致；含处理目的/方式/范围、权限、第三方共享、查询删除撤回途径、联系方式 | `PRIVACY.md`（内容见 §7.4）；Vibe Lab/赛事隐私问卷同口径 | Day10 定稿 |
+
+### 14.2 `vibelab.yaml` 关键字段（12-17 填真实值，模板从 cloudbreath 复制改）
+
+- `app.name`：`FocusSpace 专注舱`（≤50 字符；赛事前缀不放名称）。`app.slogan` ≤80 字符，拟「番茄钟 + 多轨白噪音 + 电子木鱼，注视捏合即敲，统计打卡全离线的空间专注舱。」
+- `app.description` ≤1000 字符，Markdown 仅允许 H1–H3、加粗、有序/无序列表、超链接、代码块；首行 `【PICO Space Program 参赛作品】`（前缀位置在赛规 PDF 未逐字检出，按团队既定口径放简介首行，12-18 对照当期表单/FAQ 复核，VIBELAB_RULES §10 待复核 #1）；正文覆盖 18 项 MVP、双窗、三通道、MIT 开源与离线隐私。
+- `app.tags`：CLI 路线数组去重后必须恰好 1 个官方预设键，从 `vibelab_rules.json` 的 `vibelab_server_vibe_app_tag_*` 字典选最贴近健康生活/效率的键（12-17 对照当期 `vibelab_rules.json` 枚举确认，cloudbreath 用 `..._social_lifestyle`）；网页表单路线可多选 ≤10 个标签、自定义每个 ≤10 字符。
+- `app.category: application`；`version.name: "0.1.0"`；`version.notes` ≤1000 字符列首个参赛版本能力、单测数与 soak 结论；`version.review_notes` 写评审路径（启动→1 分钟自定义→开始→K 敲木鱼→W2）。
+- `build.repo_url: https://github.com/Boulea7/focusspace-xr`、`repo_visibility: public`、`tech_stack: android_spatial`；`ai_tool: "Claude Code"`；`ai_model` 按实际生产链如实填写（工作流以 Haiku 为主力扇出、关键步骤 Sonnet/Opus）。
+- `build.features` 只勾真机已验证且有降级路径的能力：`controller_support`（手柄/键盘等价）；**不勾** `hand_tracking`/`eye_tracking`——本应用不申请追踪运行时权限、不读关节/眼动数据，hover 与捏合由系统输入链提供（枚举语义是使用追踪数据的能力）。
+- 团队扩展段（官方 CLI 忽略、校验器使用）：`working_dir: "."`（仓库根即 Gradle 根、单 Application module，满足 Vibe Lab 一仓一应用 R4/R6）、`command: "./gradlew assembleRelease"`、`apk_path: "app/build/outputs/apk/release/app-release-unsigned.apk"`、`abi: ["arm64-v8a"]`、`min_sdk: 32`、`compile_sdk: 35`、`target_sdk: 35`、`page_size_kb: 16`；`spatial.sdk: "com.pico.spatial:bom:6.3.4"`、`icon_spec: "PXRC-Package-R1001"`、`experimental_api: true`、`containers: [{id: "MainPlanarWindow", form: "planar"}, {id: "focus_stats", form: "planar"}]`。
+
+### 14.3 提交前总检查（12-18 模拟提审）
+
+- [ ] `python3 -I tools/vibelab_check.py` 无 FAIL（含 APK 对齐）；`./gradlew testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest` 全绿；`spatial-lint --strict` 0 error；`check-ip-gate.sh`、`zero-leak-audit.sh`、`verify-licenses.sh` 通过。
+- [ ] 物料逐项过 §14.1 规格；图片 sRGB、去 EXIF、体积达标；视频为真实实录、前 3 秒无片头。
+- [ ] GitHub 公开仓含 MIT LICENSE、`THIRD_PARTY_NOTICES.md`、`ASSET_CREDITS.md`、`PRIVACY.md`、README（JDK21 构建/离线命令、安装、三通道操作、测试、第三方许可、PICO SDK 前置说明）、绿色 CI；zero-leak 无序列号/内网 IP/密钥/个人信息。
+- [ ] 锁定 40 位 Commit SHA（`git rev-parse HEAD`）填入赛事表单与 yaml；APK SHA-256 存档。
+- [ ] 准入六条自查：可安装/启动/退出/恢复；§3.2 三分钟主流程真实可走；§9 soak 报告满足全部通过标准；无阻断主流程问题；无侵权/恶意代码/隐私风险（IP 门禁 + 内容合规 + 许可台账）；安装包、介绍、操作说明、仓库与 Commit 齐备。
+- [ ] 提交由用户本人在 12-19 09:00 前完成；Agent 不运行 adb、不 commit、不 push、不代提交；截止前可修改重提，最后一次有效提交进入评审。
+
+---
+
+## 15. 参考来源（核验记录）
+
+**本机基线与文档（绝对路径，2026-12-04 读取）**
+
+- 云息产品规格与实现：`/Users/ln/Developer/Personal/cloudbreath-xr/docs/SPEC.md`（§4.1 节律毫秒常量、§6 数据模型与设置键、§7 音频触觉、§10 构建口径、§11 验收）；`/Users/ln/Developer/Personal/cloudbreath-xr/app/src/main/AndroidManifest.xml`（零 uses-permission、R1001 meta、MainPlanarWindow `1120x680`）；`/Users/ln/Developer/Personal/cloudbreath-xr/app/src/main/kotlin/io/github/boulea7/cloudbreath/core/{BreathPatterns,BreathTimeline,BreathMotion,Clock}.kt`；`.../cloudbreath/spatial/SpatialHapticFeedback.kt`（`ZeroHoverBuzzHapticConfiguration` 与脉冲参数）；`/Users/ln/Developer/Personal/cloudbreath-xr/LICENSE`（MIT, Copyright (c) 2026 Boulea7）；`vibelab.yaml`、`PRIVACY.md`、`ASSET_CREDITS.md`、`store/README.md`、`tools/{make_icon.py,make_poster.py,vibelab_check.py,vibelab_rules.json}`。
+- Vibe Lab 规则：`/Users/ln/Developer/Personal/cloudbreath-xr/docs/VIBELAB_RULES.md`（§0 硬红线、§2 仓库形态与一仓一应用、§3 云构建依赖白名单、§4 yaml Schema 与标签字典、§5 物料硬规格、§7.4 中国大陆内容合规、§8 Space Program 时间线/准入/六维评分/发布义务）。
+- 排名与调研底稿：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/clones/RANKING.md`（§3.2 focusspace 4.65 评分与 MVP 冻结、§5 合规红线与复用资产）；`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/research/claude-sweep/pico-store-clones.md`（冥想/白噪/木鱼/番茄品类价格评分与差评、退款机制、素材与许可口径）。
+- 章节体系参照：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/clones/tracespace-SPEC.md`（§10 数据隐私、§11 性能预算、§12 soak、§13 测试、§14 里程碑、§15 风险、§16 许可、§17 验收、§18 来源的同粒度写法）。
+- 性能硬件基线：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/SM8850P_OFFLINE_BENCHMARKS.md`（MemTotal 15.0 GB、Shared Space `MemAvailable ~4.25 GB`、thermal 采样命令与散热约束）。
+- 工具链：`/Users/ln/.local/bin/spacepro xr soak-test --help`（`--package` 必填、`--duration` 默认 1800 s、`--interval` 默认 30 s、`--json`；PID 存活 + PSS 趋势 + FATAL/ANR）；`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/scripts/zero-leak-audit.sh`；`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/tools/spatial-lint/`；`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/LICENSE`（MIT）。
+- 在线许可核验（2026-12-04）：`gh api repos/trynoice/android-app/license` 返回 `GPL-3.0`；第 6 章台账所列 Maven POM（Kotlin/AndroidX/org.json）、GitHub LICENSE（Kotlin/coroutines/JSON-java/JUnit）与 PICO 开发者协议页的核验记录。
+
+> 本文件第 1–15 章共同构成 FocusSpace 的产品、交互、数据、验收与提交依据。实现阶段如发现 Spatial SDK 6.3.4 真机行为与本文描述有出入（重点：3.8 裸手双手捏合到 Compose 多指针的映射、W1/W2 同屏与窗口生命周期、音频焦点与多 MediaPlayer 行为、90 Hz 下 Canvas 粒子成本），以 Space Pro 真机验证过的能力为准，先回写本文再改代码。

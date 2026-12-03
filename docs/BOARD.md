@@ -31,10 +31,10 @@
 | W24 | CLI：`spacepro mcp install`（六类 Agent 配置自动注册；status/uninstall/策略待下一 PR） | haiku | 🔁 草稿 PR #2 | `claude/cli-mcp-install-v2` |
 | W25 | CLI：`spacepro device snapshot/diff` 只读巡检 + 健康结论 | haiku | 🔁 草稿 PR #3 | `claude/cli-device-snapshot-v2` |
 | W26 | MCP 运行时：并发、超时、取消、写操作串行、图片返回 | haiku | 🔁 草稿 PR #5 | `claude/cli-mcp-concurrency-v2` |
-| W27 | 开源复刻 · 空间单词卡 WordSpace：词库（ECDICT MIT）→ SDK 用法笔记 → 规格 → SM-2 核心+单测 → 空间界面 → 导入与设置 | haiku | 🔁 第一轮完成（`bf4b580`，离线构建与单测通过，无网络权限）；第二轮五视角评审+修复+玻璃令牌+上架物料进行中 | 新仓 `wordspace-xr`（本机，评审后再发布） |
+| W27 | 开源复刻 · 空间单词卡 WordSpace：词库（ECDICT MIT）→ SDK 用法笔记 → 规格 → SM-2 核心+单测 → 空间界面 → 导入与设置 | haiku | 🔁 第二轮完成：五视角评审 64 条去重后分核心/界面两批修复，玻璃令牌落地，上架物料齐备；99 个测试通过，JDK21/JDK17 构建通过，Vibe Lab 检查器 25 PASS / 0 FAIL，无网络权限。独立验证发现评分后下一张卡的答案会闪现约 0.1 秒，已修复（`b83c353`：换卡时重置翻转状态，加 220ms 入场动画，105 个测试通过）。提交前要按最新提交重打 release APK，检查器读取的是固定路径下已有的 APK | 新仓 `wordspace-xr`（本机，评审后再发布） |
 | W28 | 8 个在途 PR 最新 head 四视角独立评审（正确性/UIUX/安全隐私/用户意图），交 Codex 修 | haiku | ✅ 8 份，全部“需修改后合并”，无需重做 | `docs/handoff/reviews/` |
 | W29 | 上架合规包：平台要求核对、每应用权限说明、隐私政策中英草案、商店文案、签名清单（不提交） | haiku | ✅ | `docs/compliance/` |
-| W30 | 收费应用干净室分析（Depthray、播放器、AnExplorer、描图类、其他工具）→ Top10 评分 → 前三规格 | haiku | 🔁 排名与 TraceSpace 规格已落库；FocusSpace、SpatialFiles 两份规格因单次输出过长中断，正在分块补写（FocusSpace 需写清与云息的边界） | `docs/clones/` |
+| W30 | 收费应用干净室分析（Depthray、播放器、AnExplorer、描图类、其他工具）→ Top10 评分 → 前三规格 | haiku | ✅ 排名 + 三份规格：TraceSpace（833 行）、FocusSpace（701 行，结论：与云息分开做，复制云息的呼吸核心，呼吸只作番茄休息的可选环节）、SpatialFiles（565 行）。后两份改为分块写入后补齐，并各经一轮评审修正 11~12 处（章节引用、前后矛盾、版本号）。FocusSpace 已开工 | `docs/clones/` |
 | W31 | FlClash 进沉浸模式被系统停止：只读日志取证 + 保活方案 + 官方反馈草稿（执行归 Codex） | haiku | ✅ 根因：空间容器关闭强停整包 | `docs/handoff/FLCLASH_KEEPALIVE.md` |
 | W32 | 公开发布事实（101 条逐条附公开 URL）+ 早期用户主题（去标识） | haiku | ✅ | `docs/official/LAUNCH_PUBLIC_FACTS.md` `docs/community/EARLY_USER_THEMES.md` |
 | W33 | Codex 负责项的方案备忘（OpenLark 1:1 矩阵、Agent 直连闭环审计、Buffin 协议双轨、NetSight 与 GazeDrop 方向），每篇附第二审复核 | haiku | ✅ | `docs/handoff/*.md` |
@@ -46,10 +46,10 @@
 | W39 | 12 领域点子组合排名 → 下一批开工 | haiku | ✅ 45 个方向，Top 6 已排 | `docs/research/claude-brainstorm/PORTFOLIO.md` |
 | W40 | 缺口文档第二批（能力地图、素材许可制度 + 扫描脚本、质量门、真机验收规范、游戏矩阵、Depthray 对比） | haiku | ✅ 6 篇 + `scripts/license-audit.sh`；每篇经事实核查（能力地图 10/10 主张核实、修 7 处；许可制度修 19 处） | `docs/*.md` `docs/clones/` `scripts/license-audit.sh` |
 | W41 | 激光派对 Laser Party（组合排名第 4）：手机扫码零安装当操作员 + 头显激光穿越 + 热座计分 | haiku | ⏳ 实现中 | 新仓 `laser-party-xr`（本机） |
-| W42 | 云息 Cloudbreath（Wave 1 第 4 件，第二个在架作品）：发光云团呼吸练习 + CC0 音景 + 第二窗口打卡日历 | haiku | ✅ 7 个提交；93 个 JVM 测试通过；JDK21/JDK17 构建通过；Vibe Lab 检查器 20 PASS / 0 FAIL；评审 25 条（必改 10）已处理。待办：图标里云团贴边、显得拥挤，需要重画；详情图目前是示意界面，真机截图要等可以装机时补 | 新仓 `cloudbreath-xr`（本机，未推送） |
+| W42 | 云息 Cloudbreath（Wave 1 第 4 件，第二个在架作品）：发光云团呼吸练习 + CC0 音景 + 第二窗口打卡日历 | haiku | ✅ 7 个提交；93 个 JVM 测试通过；JDK21/JDK17 构建通过；Vibe Lab 检查器 20 PASS / 0 FAIL；评审 25 条（必改 10）已处理。图标已重画（`b49d7bd`：去掉多余圆环，云团占卡片宽 69%、四边留白约 15%）；详情图目前是示意界面，真机截图要等可以装机时补 | 新仓 `cloudbreath-xr`（本机，未推送） |
 | W43 | PICO Story 创作包：5 个系列（房间变世界 5 期、雨廊 3、云鲸 3、老照片 3、山海经 5）、Story Studio 十分钟出片节点模板、发布清单（发布需本人登录） | haiku | ✅ 19 期中英提示词 + 镜头表 + 文案；合规与 IP 评审 6 条已修（不出现任何第三方 IP 名称）；首发建议 12-06 房间变世界 EP01 | `docs/creator/story/` |
-| W44 | 眼神退退退 Gaze Repel（Wave 1 第 2 件）：注视蓄力 + 捏合击退的 60~90 秒小游戏，结算分享卡，第二窗口排行榜 | haiku | ⏳ 构建中 | 新仓 `gaze-repel-xr`（本机） |
-| W45 | 灯下回信 Letters Under the Lamp（Wave 1 第 5 件）：暖灯书桌、注视启封、写给未来的信、三窗口 | haiku | ⏳ 构建中 | 新仓 `lamp-letters-xr`（本机） |
+| W44 | 眼神退退退 Gaze Repel（Wave 1 第 2 件）：注视蓄力 + 捏合击退的 60~90 秒小游戏，结算分享卡，第二窗口排行榜 | haiku | ✅ 6 个提交；76 个 JVM 测试通过；检查器 20 PASS / 0 FAIL；评审 32 条（必改 16）已处理。待办：海报游戏区的三角辅助线像调试残留；图标主体溢出卡片（三款新作共用的图标模板问题，统一修）；真机 30 局稳定性待装机后验收 | 新仓 `gaze-repel-xr`（本机，未推送） |
+| W45 | 灯下回信 Letters Under the Lamp（Wave 1 第 5 件）：暖灯书桌、注视启封、写给未来的信、三窗口 | haiku | ✅ 7 个提交；106 个 JVM 测试通过；检查器 22 PASS / 0 FAIL；评审 30 条（必改 14）已处理。示例信只用已进入公有领域的书信。待办：海报是示意界面（信封后有一块绿色色块、黑色按钮偏重），正在试用 JVM 渲染真实界面截图替换 | 新仓 `lamp-letters-xr`（本机，未推送） |
 | W46 | CLI 第三批：`toolchain resolve` + `app build`、`docs check-links` + `qa gallery`、`docs search` + `recipe` | haiku | 🔁 草稿 PR #9（recipe + docs search）、#10（qa gallery + docs check-links，两者共用 `docs` 组，已试合并验证）、#11（toolchain resolve + app build，与 #4 共用 `app` 组，试合并后测试通过，合并计数只读 42 / 总数 79） | 分支 `claude/cli-app-build` `claude/cli-qa-gallery` `claude/cli-recipe` |
 | W47 | 补跑：视觉评审 20 批、trace 复盘 6 段与 17 条验收、Agent 客户端缺口文档、调研 3 个主题与 13 篇核查 | haiku | ✅ 视觉/trace/缺口文档已完成（提示词验收 115/115）；调研 3 个主题与 13 篇核查全部完成（19 个代理 0 失败） | `VISUAL_REVIEW.md` `TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `GAPS_agent-clients.md` `docs/research/claude-sweep/` |
 | W48 | 公开媒体隐私普查：5 个公开仓 + 2 个外部 PR，共 282 个图片/视频（动图逐帧、视频首帧与关键帧、OCR） | haiku + 主线程复核 | ✅ 无 P0；P1 两处（同一仓库的动图首帧与发布版视频前 2 帧），修复文件已备好未上传；P2 两处待你确认；一处疑似内部群名经只读核对为虚构演示名 | 私有笔记 |
@@ -87,6 +87,7 @@
 
 - **隐私（优先）**：一个已公开仓库的 README 动图首帧、以及同一仓库发布版演示视频的前 2 帧，含未打码的局域网设备名。替换文件都已备好（动图在本地分支，视频在私有目录）；推送、替换 Release 附件、是否清洗 Git 历史与重打 tag，需要你决定。另有一个仓库的宣传图底部露出少量真实房间画面（低风险）。具体位置见本机私有笔记。
 - 一个公开 PR 的工作台截图里有一项用量统计可能来自真实账户（会话标题已核实是演示数据），是否替换截图并更正正文措辞由你决定。
+- **第三方 IP 名称（阻塞参赛与上架）**：GazeDrop（161 处）和 NetSight（142 处）把 Kiroshi/歧路司、ctOS、智子/面壁者等名称用在产品副标题、功能名、界面文字、商店横幅和公开 Release 标题里（GazeDrop v0.1.0 的 Release 标题已核实）。CDPR 粉丝准则不允许商用，也明确不允许做基于其游戏的 App。建议 12-12 前定下原创名并授权 Codex 改名、重做素材；类型化的视觉风格（切角面板、扫描线、黄青红配色、OFL 字体）可以保留。详见 `docs/handoff/IP_NAMING_RISK.md` 与 `docs/IP_RENAME_MAP.md`。
 
 - **安全 P0**：头显 `/sdcard/Download/FlClash-Sync/` 残留一份带真实代理密码的 YAML，需要你同意后由 Codex 删除（详见 `docs/handoff/CODEX_FLCLASH_FIXES.md` 第 4 节）。
 - 是否以 PICO 员工身份参加 Space Program（12-19 09:00 截止）、是否补报金陀螺奖（12-06 截止）。
