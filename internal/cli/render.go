@@ -46,11 +46,11 @@ func Badge(status string, color bool) string {
 		return "[" + upper + "]"
 	}
 	switch upper {
-	case "OK", "PASS", "READY", "CONNECTED", "ACTIVE":
+	case "OK", "PASS", "READY", "CONNECTED", "ACTIVE", "EXECUTED":
 		return "\x1b[32;1m[" + upper + "]\x1b[0m"
-	case "WARN", "WARNING", "DEGRADED", "SKIP":
+	case "WARN", "WARNING", "DEGRADED", "SKIP", "SKIPPED":
 		return "\x1b[33;1m[" + upper + "]\x1b[0m"
-	case "FAIL", "ERROR", "CONFLICT", "OFFLINE", "LOCKED":
+	case "FAIL", "ERROR", "CONFLICT", "OFFLINE", "LOCKED", "BLOCKED":
 		return "\x1b[31;1m[" + upper + "]\x1b[0m"
 	default:
 		return "\x1b[36;1m[" + upper + "]\x1b[0m"

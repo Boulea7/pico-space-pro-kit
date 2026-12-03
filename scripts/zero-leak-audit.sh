@@ -56,7 +56,7 @@ check_pattern "PICO Space Pro serial number" 'PB3110[A-Z0-9]{6,}'
 check_pattern "Tailscale CGNAT IP (100.64.0.0/10)" '\b100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b'
 check_pattern "RFC1918 private IPv4" '\b(192\.168\.[0-9]{1,3}\.[0-9]{1,3}|10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3})\b'
 check_pattern "Tokens or API keys" '(ghp_|gho_|github_pat_|tskey-|sk-[A-Za-z0-9]{16,})'
-check_pattern "Private or SSH key material" 'BEGIN (RSA |OPENSSH |EC |DSA )?PRIVATE KEY|ssh-(ed25519|rsa) AAAA'
+check_pattern "Private or SSH key material" 'BEGIN (RSA |OPENSSH |EC |DSA |ENCRYPTED )?PRIVATE KEY|ssh-(ed25519|rsa) AAAA'
 
 # Extended native gate (superset rules with file:line, rule ids and redacted
 # snippets). Optional: only when a built binary is present.

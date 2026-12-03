@@ -6,11 +6,25 @@ import (
 	"regexp"
 )
 
-// pemBeginRe / pemEndRe detect PEM block boundaries for the streaming filter.
-// Fragments stay split to keep this source free of literal key markers.
+// PEM boundary patterns shared by the streaming filter, the audit marker rule,
+// and whole-document RedactText. Fragments stay split to keep this source free
+// of a literal key marker that the repository zero-leak scanner would flag.
+// The optional type prefix covers PKCS#1 (RSA/EC/DSA), OpenSSH, and the
+// PKCS#8 encrypted private-key form (the ENCRYPTED type prefix).
+const pemTypePrefix = "(?:RSA |OPENSSH |EC |DSA |ENCRYPTED )?"
+
 var (
-	streamPEMBegin = regexp.MustCompile("-----" + "BEGIN " + "(?:RSA |OPENSSH |EC |DSA )?" + "PRIVATE " + "KEY" + "-----")
-	streamPEMEnd   = regexp.MustCompile("-----" + "END " + "(?:RSA |OPENSSH |EC |DSA )?" + "PRIVATE " + "KEY" + "-----")
+	pemBeginPattern = "-----" + "BEGIN " + pemTypePrefix + "PRIVATE " + "KEY" + "-----"
+	pemEndPattern   = "-----" + "END " + pemTypePrefix + "PRIVATE " + "KEY" + "-----"
+
+	streamPEMBegin = regexp.MustCompile(pemBeginPattern)
+	streamPEMEnd   = regexp.MustCompile(pemEndPattern)
+
+	// pemBlockWholeRe collapses a PEM private-key block from its BEGIN marker
+	// through the nearest matching END marker, or to end of input when the
+	// block is truncated/unterminated. It is the whole-document counterpart of
+	// StreamRedact's stateful inPEM suppression.
+	pemBlockWholeRe = regexp.MustCompile(`(?s)` + pemBeginPattern + `.*?` + `(?:` + pemEndPattern + `|\z)`)
 )
 
 // StreamRedact copies r to w line by line, applying the full rule set.

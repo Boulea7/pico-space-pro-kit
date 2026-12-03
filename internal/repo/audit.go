@@ -1,12 +1,14 @@
 package repo
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"strings"
+	"unicode"
 
 	"github.com/spf13/cobra"
 
@@ -18,6 +20,11 @@ import (
 // The zero-leak shell gate has always exited 1 on findings; CI treats any
 // non-zero as failure, and 1 keeps the runtime/gate semantics.
 const auditExitFindings = cli.ExitRuntime
+
+// maxStagedBlobBytes bounds the captured-string fallback for staged blobs when
+// the runner does not support streaming. The streaming path has no whole-blob
+// buffer: ScanReader caps each line at repoaudit.maxLineBytes.
+const maxStagedBlobBytes = 64 << 20 // 64 MiB
 
 func newAuditCmd(app *cli.App) *cobra.Command {
 	var (
@@ -31,10 +38,11 @@ func newAuditCmd(app *cli.App) *cobra.Command {
 		Long: "Native Go replacement/extension of scripts/zero-leak-audit.sh. Reports " +
 			"file:line with stable rule ids and redacted snippets only (raw matches are never " +
 			"echoed). Exits 1 when any finding is present. Use --staged to scan only the git " +
-			"index, or --allowlist <file> for glob patterns (one per line) to suppress known " +
+			"index (the optional path scopes the index listing to that directory), or " +
+			"--allowlist <file> for glob patterns (one per line) to suppress known " +
 			"intentional fixtures.",
 		Example: `  spacepro repo audit . --json
-  spacepro repo audit --staged
+  spacepro repo audit --staged --allowlist scripts/repo-audit-allowlist.txt
   spacepro repo audit ./src --allowlist scripts/repo-audit-allowlist.txt`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -43,11 +51,17 @@ func newAuditCmd(app *cli.App) *cobra.Command {
 				target = args[0]
 			}
 			info, err := os.Stat(target)
-			if err != nil || !info.IsDir() {
+			if err != nil {
 				return cli.ValidationError(
 					"AUDIT_PATH_INVALID",
-					fmt.Sprintf("Audit path %q is not an accessible directory: %v", target, err),
+					fmt.Sprintf("Audit path %q is not accessible: %v", target, err),
 				).WithRemediation("Pass an existing repository or directory path, e.g. `spacepro repo audit .`.")
+			}
+			if !info.IsDir() {
+				return cli.ValidationError(
+					"AUDIT_PATH_INVALID",
+					fmt.Sprintf("Audit path %q is not a directory; pass an existing directory (e.g. `.`).", target),
+				).WithRemediation("`spacepro repo audit` scans directories; for a single file use `spacepro redact <file>`.")
 			}
 
 			patterns, err := repoaudit.LoadAllowlist(allowlist)
@@ -118,10 +132,9 @@ func renderAuditReport(w io.Writer, color bool, r *repoaudit.Report) {
 
 	rows := make([][]string, 0, len(r.Hits))
 	for _, h := range r.Hits {
-		snippet := h.RedactedSnippet
-		if len(snippet) > 140 {
-			snippet = snippet[:137] + "..."
-		}
+		// Table cells must not contain tab/control characters (tabwriter would
+		// split them into extra columns); the JSON Report keeps the raw snippet.
+		snippet := truncateRunes(sanitizeTableCell(h.RedactedSnippet), 140)
 		rows = append(rows, []string{
 			fmt.Sprintf("%s:%d", h.File, h.Line),
 			h.RuleID,
@@ -135,8 +148,40 @@ func renderAuditReport(w io.Writer, color bool, r *repoaudit.Report) {
 	cli.PrintHint(w, "Snippets are already redacted; fix the source lines and re-run the audit.", color)
 }
 
+// sanitizeTableCell replaces control characters (notably tabs from indented
+// source lines) with spaces and trims surrounding whitespace so a snippet is
+// a single tabwriter cell.
+func sanitizeTableCell(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		if unicode.IsControl(r) {
+			b.WriteRune(' ')
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return strings.TrimSpace(b.String())
+}
+
+// truncateRunes truncates s to at most max runes, appending "..." when cut, so
+// multibyte UTF-8 sequences are never split.
+func truncateRunes(s string, max int) string {
+	r := []rune(s)
+	if len(r) <= max {
+		return s
+	}
+	if max <= 3 {
+		return string(r[:max])
+	}
+	return string(r[:max-3]) + "..."
+}
+
 // scanStagedIndex scans the blobs currently in the git index. It uses
 // `git -C <target>` so the audit path need not be the process working dir.
+// Paths are listed NUL-delimited with core.quotePath=false so non-ASCII,
+// quote, backslash and newline-containing names decode exactly; every blob
+// read failure fails the gate instead of being silently skipped.
 func scanStagedIndex(ctx context.Context, runner cli.CommandRunner, target string, allowlist []string) (*repoaudit.Report, error) {
 	if _, err := runner.LookPath("git"); err != nil {
 		return nil, cli.OfflineError(
@@ -154,26 +199,65 @@ func scanStagedIndex(ctx context.Context, runner cli.CommandRunner, target strin
 	}
 	root := strings.TrimSpace(top)
 
-	list, err := gitOutput(ctx, runner, root, "diff", "--cached", "--name-only", "--diff-filter=ACMR")
+	// Scope the index listing to the requested directory when it is a
+	// subdirectory of the checkout. `rev-parse --show-prefix` reports the
+	// target directory relative to the git toplevel (empty at the root).
+	prefixOut, err := gitOutput(ctx, runner, target, "rev-parse", "--show-prefix")
+	if err != nil {
+		return nil, cli.RuntimeError("GIT_PREFIX_FAILED", "git rev-parse --show-prefix failed", err)
+	}
+	prefix := strings.Trim(strings.TrimSpace(prefixOut), "/")
+	var pathspec []string
+	if prefix != "" {
+		pathspec = []string{"--", prefix}
+	}
+
+	// -z emits raw NUL-separated paths and core.quotePath=false disables
+	// C-style quoting; together they preserve every special character.
+	listArgs := []string{
+		"-c", "core.quotePath=false",
+		"diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR",
+	}
+	listArgs = append(listArgs, pathspec...)
+	list, err := gitOutput(ctx, runner, root, listArgs...)
 	if err != nil {
 		return nil, cli.RuntimeError("GIT_STAGED_LIST_FAILED", "git diff --cached --name-only failed", err)
 	}
 
+	// Unmerged (conflicted) index entries are excluded by --diff-filter=ACMR.
+	// A conflicted index is not a coherent staged commit, so fail closed with
+	// an actionable message rather than scanning only the mergeable entries.
+	unmergedArgs := []string{
+		"-c", "core.quotePath=false",
+		"diff", "--cached", "--name-only", "-z", "--diff-filter=U",
+	}
+	unmergedArgs = append(unmergedArgs, pathspec...)
+	unmergedOut, err := gitOutput(ctx, runner, root, unmergedArgs...)
+	if err != nil {
+		return nil, cli.RuntimeError("GIT_UNMERGED_LIST_FAILED", "git diff --cached --diff-filter=U failed", err)
+	}
+	if unmerged := splitNULPaths(unmergedOut); len(unmerged) > 0 {
+		return nil, cli.RuntimeError(
+			"REPO_AUDIT_STAGED_UNMERGED",
+			fmt.Sprintf("Staged index has %d unmerged (conflicted) path(s): %s.",
+				len(unmerged), strings.Join(unmerged, ", ")),
+			nil,
+		).WithRemediation("Resolve the merge/rebase conflicts and `git add` the resolved files, then re-run `spacepro repo audit --staged`.")
+	}
+
 	report := repoaudit.NewReport(root, "staged", allowlist)
-	for _, rel := range splitNonEmptyLines(list) {
-		rel = strings.TrimSpace(rel)
+	rules := repoaudit.DefaultRules()
+	for _, rel := range splitNULPaths(list) {
 		if rel == "" || repoaudit.Allowlisted(rel, allowlist) {
 			continue
 		}
-		blob, err := gitOutput(ctx, runner, root, "show", ":"+rel)
-		if err != nil {
-			// A staged path that cannot be read as a blob (e.g. unmerged) is
-			// skipped rather than silently passing the gate.
-			report.SkippedFiles++
-			continue
-		}
-		hits, scanned, scanErr := repoaudit.ScanReader(rel, strings.NewReader(blob), repoaudit.DefaultRules())
+		hits, scanned, binary, scanErr := scanStagedBlob(ctx, runner, root, rel, rules)
 		if scanErr != nil {
+			return nil, scanErr
+		}
+		if binary {
+			// Binary blobs (NUL in the leading window) are ignored like
+			// `git grep --cached -I` and the working-tree binary sniff.
 			report.SkippedFiles++
 			continue
 		}
@@ -186,6 +270,75 @@ func scanStagedIndex(ctx context.Context, runner cli.CommandRunner, target strin
 	}
 	report.Finalize()
 	return report, nil
+}
+
+// scanStagedBlob fetches one staged blob (git show :<toplevel-relative path>)
+// and scans it. When the runner supports attached streaming the blob is piped
+// straight into the binary-sniffing scanner so large blobs are not fully
+// buffered; otherwise the captured-string path applies a size cap. A git read
+// failure is returned as a typed CLIError so the gate exits non-zero.
+func scanStagedBlob(ctx context.Context, runner cli.CommandRunner, root, rel string, rules []repoaudit.Rule) (hits []repoaudit.Finding, scanned bool, binary bool, err error) {
+	gitArgs := []string{"-C", root, "show", ":" + rel}
+
+	if ir, ok := runner.(cli.InteractiveRunner); ok {
+		pr, pw := io.Pipe()
+		var stderrBuf bytes.Buffer
+		runDone := make(chan error, 1)
+		go func() {
+			runDone <- ir.RunAttached(ctx, nil, pw, &stderrBuf, "git", gitArgs...)
+			_ = pw.Close()
+		}()
+		hits, scanned, binary, scanErr := repoaudit.ScanContent(rel, pr, rules)
+		// Close the read side before waiting for the producer: a binary blob is
+		// classified after the 512-byte sniff and a scan error may stop early,
+		// so an un-drained pipe would otherwise block a large git write forever.
+		// The resulting broken-pipe/git error is ignored for the binary case.
+		_ = pr.Close()
+		gitErr := <-runDone
+		if scanErr != nil {
+			return nil, false, false, cli.RuntimeError("REPO_AUDIT_STAGED_SCAN_FAILED",
+				fmt.Sprintf("scan staged blob %q failed: %v", rel, scanErr), scanErr)
+		}
+		if binary {
+			return hits, scanned, true, nil
+		}
+		if gitErr != nil {
+			return nil, false, false, stagedBlobUnreadableError(rel, strings.TrimSpace(stderrBuf.String()), gitErr)
+		}
+		return hits, scanned, false, nil
+	}
+
+	blob, showErr := gitOutput(ctx, runner, root, "show", ":"+rel)
+	if showErr != nil {
+		return nil, false, false, stagedBlobUnreadableError(rel, showErr.Error(), showErr)
+	}
+	if len(blob) > maxStagedBlobBytes {
+		return nil, false, false, cli.RuntimeError(
+			"REPO_AUDIT_STAGED_BLOB_TOO_LARGE",
+			fmt.Sprintf("Staged blob %q is %d bytes, exceeding the %d-byte scan limit; "+
+				"use a streaming-capable runner or scan the working tree.", rel, len(blob), maxStagedBlobBytes),
+			nil,
+		).WithRemediation("Split the staged change into smaller files or add the large asset to the allowlist/ignore rules.")
+	}
+	hits, scanned, binary, err = repoaudit.ScanContent(rel, strings.NewReader(blob), rules)
+	if err != nil {
+		return nil, false, false, cli.RuntimeError("REPO_AUDIT_STAGED_SCAN_FAILED",
+			fmt.Sprintf("scan staged blob %q failed: %v", rel, err), err)
+	}
+	return hits, scanned, binary, nil
+}
+
+// stagedBlobUnreadableError builds the fail-closed error for a staged blob
+// that git cannot read (bad path decoding, missing stage-0 entry, etc.).
+func stagedBlobUnreadableError(rel, detail string, cause error) *cli.CLIError {
+	if strings.TrimSpace(detail) == "" && cause != nil {
+		detail = cause.Error()
+	}
+	return cli.RuntimeError(
+		"REPO_AUDIT_STAGED_BLOB_UNREADABLE",
+		fmt.Sprintf("Cannot read staged blob %q: %s", rel, detail),
+		cause,
+	).WithRemediation("Check the index state (e.g. resolve unmerged entries) and re-run `spacepro repo audit --staged`; a staged entry that cannot be scanned must not pass the gate.")
 }
 
 // gitOutput runs a git command pinned to repository dir via `git -C`.
@@ -208,13 +361,14 @@ func gitOutput(ctx context.Context, runner cli.CommandRunner, dir string, args .
 	return res.Stdout, nil
 }
 
-func splitNonEmptyLines(s string) []string {
-	raw := strings.Split(s, "\n")
-	out := make([]string, 0, len(raw))
-	for _, line := range raw {
-		if strings.TrimSpace(line) != "" {
-			out = append(out, line)
+// splitNULPaths splits NUL-delimited git output (`-z`) into raw paths,
+// dropping the trailing empty record after the final NUL.
+func splitNULPaths(out string) []string {
+	paths := []string{}
+	for _, p := range strings.Split(out, "\x00") {
+		if p != "" {
+			paths = append(paths, p)
 		}
 	}
-	return out
+	return paths
 }

@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+	"unicode/utf8"
 
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 	"github.com/Boulea7/pico-space-pro-kit/internal/repoaudit"
@@ -194,12 +196,16 @@ func TestRepoAuditInvalidPath(t *testing.T) {
 	}
 }
 
-func TestRepoAuditStagedIndexWithFakeRunner(t *testing.T) {
-	repoRoot := t.TempDir()
-	writeFile(t, filepath.Join(repoRoot, "README.md"), "qa repo\n")
+// stagedGitRunner builds a FakeRunner for `repo audit --staged`: the Run
+// handler answers the read-only index listing probes, while the
+// AttachedHandler streams staged blob contents (the audit fetches blobs through
+// the streaming cli.InteractiveRunner path). listNUL/unmergedNUL are raw
+// NUL-delimited git `-z` output; blobs maps raw toplevel-relative paths to
+// blob contents; showErr forces a `git show` failure for a path.
+func stagedGitRunner(t *testing.T, repoRoot, listNUL, unmergedNUL string, blobs map[string]string, showErr map[string]error) *cli.FakeRunner {
+	t.Helper()
 	runner := cli.NewFakeRunner()
 	runner.Binaries["git"] = "/usr/bin/git"
-	serial := qaSerial()
 	runner.Handler = func(_ context.Context, _ []string, name string, args ...string) (cli.CmdResult, error) {
 		if name != "git" {
 			return cli.CmdResult{ExitCode: 1, Stderr: "unexpected binary " + name}, fmt.Errorf("unexpected %s", name)
@@ -208,14 +214,45 @@ func TestRepoAuditStagedIndexWithFakeRunner(t *testing.T) {
 		switch {
 		case strings.HasPrefix(full, "-C . rev-parse --show-toplevel"):
 			return cli.CmdResult{Stdout: repoRoot + "\n"}, nil
+		case strings.HasPrefix(full, "-C . rev-parse --show-prefix"):
+			return cli.CmdResult{Stdout: ""}, nil
+		case strings.Contains(full, "diff --cached --name-only") && strings.Contains(full, "--diff-filter=U"):
+			return cli.CmdResult{Stdout: unmergedNUL}, nil
 		case strings.Contains(full, "diff --cached --name-only"):
-			return cli.CmdResult{Stdout: "staged-secret.txt\n"}, nil
-		case strings.Contains(full, "show :staged-secret.txt"):
-			return cli.CmdResult{Stdout: "staged line serial=" + serial + "\n"}, nil
+			return cli.CmdResult{Stdout: listNUL}, nil
 		default:
 			return cli.CmdResult{ExitCode: 1, Stderr: "unmocked git: " + full}, fmt.Errorf("unmocked git: %s", full)
 		}
 	}
+	runner.AttachedHandler = func(_ context.Context, _ io.Reader, stdout, _ io.Writer, name string, args ...string) error {
+		if name != "git" {
+			return fmt.Errorf("unexpected binary %s", name)
+		}
+		for i, a := range args {
+			if a == "show" && i+1 < len(args) {
+				rel := strings.TrimPrefix(args[i+1], ":")
+				if err := showErr[rel]; err != nil {
+					return err
+				}
+				content, ok := blobs[rel]
+				if !ok {
+					return fmt.Errorf("unmocked git show for %q", rel)
+				}
+				_, err := io.WriteString(stdout, content)
+				return err
+			}
+		}
+		return fmt.Errorf("unmocked attached git invocation: %v", args)
+	}
+	return runner
+}
+
+func TestRepoAuditStagedIndexWithFakeRunner(t *testing.T) {
+	repoRoot := t.TempDir()
+	writeFile(t, filepath.Join(repoRoot, "README.md"), "qa repo\n")
+	serial := qaSerial()
+	runner := stagedGitRunner(t, repoRoot, "staged-secret.txt\x00", "",
+		map[string]string{"staged-secret.txt": "staged line serial=" + serial + "\n"}, nil)
 
 	app, stdout, _ := newRepoTestApp(t, strings.NewReader(""), runner)
 	code := executeRepo(t, app, "repo", "audit", "--staged", "--json")
@@ -243,8 +280,9 @@ func TestRepoAuditStagedIndexWithFakeRunner(t *testing.T) {
 			t.Fatalf("audit must not mutate git state: %s", line)
 		}
 	}
-	if len(runner.Calls()) != 3 {
-		t.Fatalf("expected 3 read-only git calls (rev-parse, diff, show), got %d: %+v", len(runner.Calls()), runner.Calls())
+	// rev-parse toplevel + show-prefix, ACMR diff, U diff (Run), and one streaming show (RunAttached).
+	if len(runner.Calls()) != 5 {
+		t.Fatalf("expected 5 read-only git calls, got %d: %+v", len(runner.Calls()), runner.Calls())
 	}
 
 	// git missing -> ExitOffline (3) with GIT_NOT_FOUND.
@@ -256,6 +294,268 @@ func TestRepoAuditStagedIndexWithFakeRunner(t *testing.T) {
 	env2 := decodeEnvelope(t, stdout2)
 	if env2.Error == nil || env2.Error.Code != "GIT_NOT_FOUND" {
 		t.Fatalf("expected GIT_NOT_FOUND, got %+v", env2.Error)
+	}
+}
+
+// TestRepoAuditStagedSpecialPaths verifies the NUL/quotePath=false decoding:
+// UTF-8 and quote-containing staged names reach `git show :<raw path>` and
+// their secrets are hit instead of being skipped after a C-quoted show failure.
+func TestRepoAuditStagedSpecialPathsDecodeAndHit(t *testing.T) {
+	repoRoot := t.TempDir()
+	listNUL := "café-only.txt\x00has\"quote.txt\x00"
+	blobs := map[string]string{
+		"café-only.txt":  "device=" + qaSerial() + "\n",
+		"has\"quote.txt": "tok=" + qaToken() + "\n",
+	}
+	runner := stagedGitRunner(t, repoRoot, listNUL, "", blobs, nil)
+	app, stdout, _ := newRepoTestApp(t, strings.NewReader(""), runner)
+	code := executeRepo(t, app, "repo", "audit", "--staged", "--json")
+	if code != cli.ExitRuntime {
+		t.Fatalf("special-path staged findings expected exit 1, got %d: %s", code, stdout.String())
+	}
+	env := decodeEnvelope(t, stdout)
+	var report repoaudit.Report
+	if err := json.Unmarshal(env.Data, &report); err != nil {
+		t.Fatal(err)
+	}
+	hitFiles := map[string]map[string]bool{}
+	for _, h := range report.Hits {
+		if hitFiles[h.File] == nil {
+			hitFiles[h.File] = map[string]bool{}
+		}
+		hitFiles[h.File][h.RuleID] = true
+		if strings.Contains(h.RedactedSnippet, qaSerial()) || strings.Contains(h.RedactedSnippet, qaToken()) {
+			t.Fatalf("snippet leaked raw secret: %+v", h)
+		}
+	}
+	if !hitFiles["café-only.txt"]["pico_serial"] {
+		t.Fatalf("UTF-8 filename staged secret must be hit, got %+v", report.Hits)
+	}
+	if !hitFiles["has\"quote.txt"]["token_prefix"] {
+		t.Fatalf("quoted filename staged secret must be hit, got %+v", report.Hits)
+	}
+
+	var showLines []string
+	for _, call := range runner.Calls() {
+		line := call.CommandLine()
+		if strings.Contains(line, " show :") {
+			showLines = append(showLines, line)
+		}
+	}
+	joined := strings.Join(showLines, "\n")
+	if !strings.Contains(joined, "show :café-only.txt") || !strings.Contains(joined, `show :has"quote.txt`) {
+		t.Fatalf("show must address raw NUL-decoded paths: %v", showLines)
+	}
+	if strings.Contains(joined, `\303`) || strings.Contains(joined, `\"`) {
+		t.Fatalf("show path must not carry C-style quoting/escapes: %v", showLines)
+	}
+}
+
+// TestRepoAuditStagedBlobReadFailureFailsGate ensures a `git show` failure
+// (e.g. unreadable/missing stage entry) makes the gate exit non-zero with a
+// typed error instead of incrementing SkippedFiles and passing.
+func TestRepoAuditStagedBlobReadFailureFailsGate(t *testing.T) {
+	repoRoot := t.TempDir()
+	runner := stagedGitRunner(t, repoRoot, "staged-secret.txt\x00", "",
+		map[string]string{},
+		map[string]error{"staged-secret.txt": fmt.Errorf("fatal: path 'staged-secret.txt' is in the index, but not at stage 0")})
+	app, stdout, _ := newRepoTestApp(t, strings.NewReader(""), runner)
+	code := executeRepo(t, app, "repo", "audit", "--staged", "--json")
+	if code == cli.ExitOK {
+		t.Fatalf("unreadable staged blob must fail the gate (exit 0), stdout=%s", stdout.String())
+	}
+	if code != cli.ExitRuntime {
+		t.Fatalf("expected exit %d for unreadable blob, got %d", cli.ExitRuntime, code)
+	}
+	env := decodeEnvelope(t, stdout)
+	if env.Error == nil || env.Error.Code != "REPO_AUDIT_STAGED_BLOB_UNREADABLE" {
+		t.Fatalf("expected REPO_AUDIT_STAGED_BLOB_UNREADABLE, got %+v", env.Error)
+	}
+}
+
+// TestRepoAuditStagedUnmergedFailsGate covers conflicted index entries that the
+// ACMR listing filter excludes: the explicit --diff-filter=U probe fails closed.
+func TestRepoAuditStagedUnmergedFailsGate(t *testing.T) {
+	repoRoot := t.TempDir()
+	runner := stagedGitRunner(t, repoRoot, "", "conflict.txt\x00", map[string]string{}, nil)
+	app, stdout, _ := newRepoTestApp(t, strings.NewReader(""), runner)
+	code := executeRepo(t, app, "repo", "audit", "--staged", "--json")
+	if code != cli.ExitRuntime {
+		t.Fatalf("unmerged index expected exit 1, got %d: %s", code, stdout.String())
+	}
+	env := decodeEnvelope(t, stdout)
+	if env.Error == nil || env.Error.Code != "REPO_AUDIT_STAGED_UNMERGED" {
+		t.Fatalf("expected REPO_AUDIT_STAGED_UNMERGED, got %+v", env.Error)
+	}
+}
+
+// TestRepoAuditStagedBinaryBlobSkipped mirrors the worktree NUL sniff: a staged
+// blob with a NUL leading byte and secret-shaped text is counted skipped and
+// produces no rule hits (no email/phone false positives).
+func TestRepoAuditStagedBinaryBlobSkipped(t *testing.T) {
+	repoRoot := t.TempDir()
+	binaryBlob := string([]byte{0x00, 0x01}) + "x=" + qaEmail() + " tel=" + ("1" + "39" + "00000000") + "\n"
+	runner := stagedGitRunner(t, repoRoot, "blob.bin\x00", "",
+		map[string]string{"blob.bin": binaryBlob}, nil)
+	app, stdout, _ := newRepoTestApp(t, strings.NewReader(""), runner)
+	code := executeRepo(t, app, "repo", "audit", "--staged", "--json")
+	if code != cli.ExitOK {
+		t.Fatalf("binary staged blob should be skipped with exit 0, got %d: %s", code, stdout.String())
+	}
+	env := decodeEnvelope(t, stdout)
+	var report repoaudit.Report
+	if err := json.Unmarshal(env.Data, &report); err != nil {
+		t.Fatal(err)
+	}
+	if report.Summary.Total != 0 || len(report.Hits) != 0 {
+		t.Fatalf("binary blob must not produce hits: %+v", report.Hits)
+	}
+	if report.SkippedFiles != 1 || report.ScannedFiles != 0 {
+		t.Fatalf("binary blob should count as skipped only: scanned=%d skipped=%d", report.ScannedFiles, report.SkippedFiles)
+	}
+}
+
+// TestRepoAuditStagedLargeBinaryBlobNoDeadlock streams a binary blob larger
+// than the 512-byte sniff window through the pipe path; the early binary
+// classification must close the pipe and return promptly instead of blocking
+// the producer goroutine.
+func TestRepoAuditStagedLargeBinaryBlobNoDeadlock(t *testing.T) {
+	repoRoot := t.TempDir()
+	largeBinary := append([]byte{0x00, 0x01}, bytes.Repeat([]byte("A"), 256*1024)...)
+	largeBinary = append(largeBinary, []byte("x="+qaEmail()+" tel="+("1"+"39"+"00000000")+"\n")...)
+	runner := stagedGitRunner(t, repoRoot, "big.bin\x00", "",
+		map[string]string{"big.bin": string(largeBinary)}, nil)
+	app, stdout, _ := newRepoTestApp(t, strings.NewReader(""), runner)
+	done := make(chan int, 1)
+	go func() { done <- executeRepo(t, app, "repo", "audit", "--staged", "--json") }()
+	select {
+	case code := <-done:
+		if code != cli.ExitOK {
+			t.Fatalf("large binary should be skipped with exit 0, got %d: %s", code, stdout.String())
+		}
+	case <-time.After(30 * time.Second):
+		t.Fatal("staged audit deadlocked on a large binary blob")
+	}
+	env := decodeEnvelope(t, stdout)
+	var report repoaudit.Report
+	if err := json.Unmarshal(env.Data, &report); err != nil {
+		t.Fatal(err)
+	}
+	if report.SkippedFiles != 1 || report.Summary.Total != 0 {
+		t.Fatalf("large binary must be skipped with no hits: %+v", report)
+	}
+}
+
+// TestRepoAuditStagedPathScopePathspec verifies the optional [path] is turned
+// into a toplevel-relative pathspec for the staged listing while show labels
+// stay toplevel-relative.
+func TestRepoAuditStagedPathScopePathspec(t *testing.T) {
+	repoRoot := t.TempDir()
+	srcDir := filepath.Join(repoRoot, "src")
+	writeFile(t, filepath.Join(srcDir, "leak.txt"), "clean\n")
+	runner := cli.NewFakeRunner()
+	runner.Binaries["git"] = "/usr/bin/git"
+	var diffArgs []string
+	runner.Handler = func(_ context.Context, _ []string, name string, args ...string) (cli.CmdResult, error) {
+		if name != "git" {
+			return cli.CmdResult{ExitCode: 1}, fmt.Errorf("unexpected %s", name)
+		}
+		full := strings.Join(args, " ")
+		switch {
+		case strings.HasPrefix(full, "-C "+srcDir+" rev-parse --show-toplevel"):
+			return cli.CmdResult{Stdout: repoRoot + "\n"}, nil
+		case strings.HasPrefix(full, "-C "+srcDir+" rev-parse --show-prefix"):
+			return cli.CmdResult{Stdout: "src/\n"}, nil
+		case strings.Contains(full, "--diff-filter=U"):
+			return cli.CmdResult{Stdout: ""}, nil
+		case strings.Contains(full, "diff --cached --name-only"):
+			diffArgs = append([]string(nil), args...)
+			return cli.CmdResult{Stdout: "src/leak.txt\x00"}, nil
+		default:
+			return cli.CmdResult{ExitCode: 1, Stderr: "unmocked git: " + full}, fmt.Errorf("unmocked git: %s", full)
+		}
+	}
+	runner.AttachedHandler = func(_ context.Context, _ io.Reader, stdout, _ io.Writer, _ string, _ ...string) error {
+		_, err := io.WriteString(stdout, "clean content\n")
+		return err
+	}
+	app, stdout, _ := newRepoTestApp(t, strings.NewReader(""), runner)
+	if code := executeRepo(t, app, "repo", "audit", srcDir, "--staged", "--json"); code != cli.ExitOK {
+		t.Fatalf("scoped staged clean audit expected exit 0, got %d: %s", code, stdout.String())
+	}
+	if len(diffArgs) == 0 {
+		t.Fatal("diff listing was never called")
+	}
+	if got := strings.Join(diffArgs, " "); !strings.HasSuffix(got, "-- src") {
+		t.Fatalf("expected pathspec suffix `-- src`, got args %v", diffArgs)
+	}
+	sawShow := false
+	for _, call := range runner.Calls() {
+		if strings.Contains(call.CommandLine(), "show :src/leak.txt") {
+			sawShow = true
+		}
+	}
+	if !sawShow {
+		t.Fatalf("expected streaming show for toplevel-relative src/leak.txt: %+v", runner.Calls())
+	}
+}
+
+func TestRepoAuditPathIsRegularFileMessage(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "note.txt")
+	writeFile(t, file, "just a note\n")
+	app, stdout, _ := newRepoTestApp(t, strings.NewReader(""), cli.NewFakeRunner())
+	code := executeRepo(t, app, "repo", "audit", file, "--json")
+	if code != cli.ExitValidation {
+		t.Fatalf("file path expected exit 2, got %d: %s", code, stdout.String())
+	}
+	env := decodeEnvelope(t, stdout)
+	if env.Error == nil || env.Error.Code != "AUDIT_PATH_INVALID" {
+		t.Fatalf("expected AUDIT_PATH_INVALID, got %+v", env.Error)
+	}
+	if strings.Contains(env.Error.Message, "<nil>") || !strings.Contains(env.Error.Message, "not a directory") {
+		t.Fatalf("file-path message must be clear and must not contain <nil>: %q", env.Error.Message)
+	}
+}
+
+func TestAuditReportSnippetCellSanitization(t *testing.T) {
+	raw := "\tfunc main() {\n\t\treturn 1\n\t}\n"
+	clean := sanitizeTableCell(raw)
+	if strings.ContainsAny(clean, "\t\n\r") {
+		t.Fatalf("table cell must contain no control whitespace: %q", clean)
+	}
+	if strings.HasPrefix(clean, " ") {
+		t.Fatalf("leading whitespace must be trimmed: %q", clean)
+	}
+
+	long := "é" + strings.Repeat("a", 200)
+	cut := truncateRunes(long, 140)
+	if !utf8.ValidString(cut) {
+		t.Fatalf("truncation must keep valid UTF-8: %q", cut)
+	}
+	if r := []rune(cut); len(r) > 140 || !strings.HasSuffix(cut, "...") {
+		t.Fatalf("expected <=140 runes ending with ..., got %d runes", len(r))
+	}
+	if got := truncateRunes("short", 140); got != "short" {
+		t.Fatalf("short snippet must pass through unchanged: %q", got)
+	}
+
+	// End-to-end human table: a tab-indented snippet stays one cell and the
+	// raw Report snippet is untouched.
+	report := repoaudit.NewReport(t.TempDir(), "worktree", nil)
+	report.AddFinding(repoaudit.Finding{
+		File: "internal/repo/repo_test.go", Line: 68, RuleID: "email_address", Severity: "medium",
+		RedactedSnippet: "\treturn \"mail=<REDACTED_EMAIL>\"\n",
+	})
+	report.Finalize()
+	var buf bytes.Buffer
+	renderAuditReport(&buf, false, report)
+	out := buf.String()
+	if strings.Contains(out, "\treturn") {
+		t.Fatalf("rendered table must not contain raw tab-separated snippet columns:\n%s", out)
+	}
+	if !strings.Contains(out, "mail=<REDACTED_EMAIL>") {
+		t.Fatalf("sanitized snippet content missing from table:\n%s", out)
 	}
 }
 
@@ -329,6 +629,78 @@ func TestRedactCommandStreamJSONTextAndFile(t *testing.T) {
 	env5 := decodeEnvelope(t, stdout5)
 	if env5.Error == nil || env5.Error.Code != "REDACT_FILE_NOT_FOUND" {
 		t.Fatalf("expected REDACT_FILE_NOT_FOUND, got %+v", env5.Error)
+	}
+}
+
+// TestRedactTextHumanModePlainText covers `redact --text` without --json: the
+// stdout must be the masked inline text (pipe-filter contract), not a bare
+// pretty JSON struct and not an Envelope.
+func TestRedactTextHumanModePlainText(t *testing.T) {
+	app, stdout, _ := newRepoTestApp(t, strings.NewReader(""), cli.NewFakeRunner())
+	code := executeRepo(t, app, "redact", "--text", "mail="+qaEmail())
+	if code != cli.ExitOK {
+		t.Fatalf("human --text expected exit 0, got %d: %s", code, stdout.String())
+	}
+	out := stdout.String()
+	if strings.HasPrefix(strings.TrimLeft(out, " \t\r\n"), "{") {
+		t.Fatalf("human --text must emit plain redacted text, not JSON: %s", out)
+	}
+	if strings.Contains(out, qaEmail()) || !strings.Contains(out, "<REDACTED_EMAIL>") {
+		t.Fatalf("human --text did not redact correctly: %q", out)
+	}
+	if out != "mail=<REDACTED_EMAIL>\n" {
+		t.Fatalf("expected exactly one redacted line plus newline, got %q", out)
+	}
+
+	// The same path must also work for an ENCRYPTED PKCS#8 PEM block in plain mode.
+	encBegin := "-----" + "BEGIN ENCRYPTED " + "PRIVATE " + "KEY" + "-----"
+	encEnd := "-----" + "END ENCRYPTED " + "PRIVATE " + "KEY" + "-----"
+	pem := encBegin + "\nMIIEoQIBADANFAKEBODY\n" + encEnd + "\n"
+	app2, stdout2, _ := newRepoTestApp(t, strings.NewReader(""), cli.NewFakeRunner())
+	if code := executeRepo(t, app2, "redact", "--text", pem); code != cli.ExitOK {
+		t.Fatalf("human --text PEM expected exit 0, got %d: %s", code, stdout2.String())
+	}
+	got := stdout2.String()
+	if strings.Contains(got, "MIIEoQIBADANFAKEBODY") || strings.Contains(got, "BEGIN") || strings.Contains(got, "END ") {
+		t.Fatalf("human --text leaked ENCRYPTED PEM block:\n%s", got)
+	}
+	if strings.Count(got, "<REDACTED_PRIVATE_KEY>") != 1 {
+		t.Fatalf("PEM block must collapse to exactly one marker, got:\n%s", got)
+	}
+}
+
+// TestRedactTextJSONPEMTruncatedAndEncrypted covers the MCP-facing --json path:
+// ENCRYPTED blocks and truncated (END-less) blocks must be fully collapsed in
+// data.output with exactly one marker and no body leakage.
+func TestRedactTextJSONPEMTruncatedAndEncrypted(t *testing.T) {
+	encBegin := "-----" + "BEGIN ENCRYPTED " + "PRIVATE " + "KEY" + "-----"
+	encEnd := "-----" + "END ENCRYPTED " + "PRIVATE " + "KEY" + "-----"
+	cases := map[string]string{
+		"encrypted complete":  encBegin + "\nMIIEoQIBADANFAKEBODY\n" + encEnd + "\n",
+		"openssh truncated":   "-----" + "BEGIN OPENSSH " + "PRIVATE " + "KEY" + "-----\n<bodyline123>\n",
+		"encrypted truncated": encBegin + "\nMIIEoQIBADANFAKEBODY\n",
+	}
+	for name, input := range cases {
+		t.Run(name, func(t *testing.T) {
+			app, stdout, _ := newRepoTestApp(t, strings.NewReader(""), cli.NewFakeRunner())
+			if code := executeRepo(t, app, "redact", "--text", input, "--json"); code != cli.ExitOK {
+				t.Fatalf("expected exit 0, got %d: %s", code, stdout.String())
+			}
+			env := decodeEnvelope(t, stdout)
+			var res RedactResult
+			if err := json.Unmarshal(env.Data, &res); err != nil {
+				t.Fatal(err)
+			}
+			out := res.Output
+			for _, leaked := range []string{"MIIEoQIBADANFAKEBODY", "<bodyline123>", "BEGIN", "END "} {
+				if strings.Contains(out, leaked) {
+					t.Fatalf("RedactText output leaked %q: %q", leaked, out)
+				}
+			}
+			if strings.Count(out, "<REDACTED_PRIVATE_KEY>") != 1 {
+				t.Fatalf("expected exactly one PEM marker, got %q", out)
+			}
+		})
 	}
 }
 
@@ -431,7 +803,9 @@ func TestRepoShipBlockers(t *testing.T) {
 	t.Run("staged guard blocks bin and authorized_keys", func(t *testing.T) {
 		repoRoot := t.TempDir()
 		writeFile(t, filepath.Join(repoRoot, "README.md"), "ok\n")
-		runner := shipGitHandler(t, repoRoot, "", "bin/spacepro\nauthorized_keys\n", "QA Fake", qaNoreplyEmail())
+		// ship lists staged paths with `diff --cached --name-only -z` (NUL-delimited).
+		stagedOut := "bin/spacepro\x00authorized_keys\x00"
+		runner := shipGitHandler(t, repoRoot, "", stagedOut, "QA Fake", qaNoreplyEmail())
 		app, stdout, _ := newRepoTestApp(t, strings.NewReader(""), runner)
 		code := executeRepo(t, app, "repo", "ship", "--dry-run", "--json")
 		if code != cli.ExitRuntime {
@@ -447,6 +821,9 @@ func TestRepoShipBlockers(t *testing.T) {
 		}
 		if !rules["BINARY_DIR"] || !rules["SSH_AUTHORIZED_KEYS"] || plan.Ready {
 			t.Fatalf("expected guard blocks, got %+v ready=%v", plan.Guard.Blocked, plan.Ready)
+		}
+		if len(plan.StagedFiles) != 2 || plan.StagedFiles[0] != "bin/spacepro" || plan.StagedFiles[1] != "authorized_keys" {
+			t.Fatalf("NUL-split staged files wrong: %+v", plan.StagedFiles)
 		}
 	})
 
@@ -565,6 +942,54 @@ func TestShipPureGuardsAndIdentity(t *testing.T) {
 	}
 	if changes[2].Path != "new/name.go" || changes[2].Original != "old/name.go" {
 		t.Fatalf("rename parse wrong: %+v", changes[2])
+	}
+
+	// C-style quoted unicode paths in a rename pair must be unquoted on both sides.
+	quotedRename := parsePorcelain("R  \"old caf\\303\\251.txt\" -> \"new caf\\303\\251.txt\"\n")
+	if len(quotedRename) != 1 {
+		t.Fatalf("expected 1 quoted rename change, got %+v", quotedRename)
+	}
+	if quotedRename[0].Path != "new café.txt" || quotedRename[0].Original != "old café.txt" {
+		t.Fatalf("quoted rename must be unquoted: %+v", quotedRename[0])
+	}
+	quotedAdd := parsePorcelain("A  \"caf\\303\\251-only.txt\"\n")
+	if len(quotedAdd) != 1 || quotedAdd[0].Path != "café-only.txt" {
+		t.Fatalf("quoted add path must be unquoted: %+v", quotedAdd)
+	}
+}
+
+func TestShipStepBadgeStatusMapping(t *testing.T) {
+	cases := map[string]string{
+		"executed": "PASS",
+		"planned":  "OK",
+		"blocked":  "FAIL",
+		"skipped":  "SKIP",
+		"":         "",
+	}
+	for in, want := range cases {
+		if got := shipStepBadgeStatus(in); got != want {
+			t.Fatalf("shipStepBadgeStatus(%q)=%q want %q", in, got, want)
+		}
+	}
+	// Human ship table renders the mapped badge vocabulary (color=false -> brackets).
+	plan := &ShipPlan{
+		Audit: repoaudit.NewReport(t.TempDir(), "worktree", nil),
+		PlannedSteps: []PlannedStep{
+			{Name: "staged_path_guard", Status: "blocked", Command: "guard"},
+			{Name: "swift_typecheck", Status: "skipped", Command: "swiftc"},
+			{Name: "zero_leak_audit", Status: "executed", Command: "audit"},
+		},
+	}
+	var buf bytes.Buffer
+	renderShipPlan(&buf, false, plan)
+	out := buf.String()
+	for _, want := range []string{"[FAIL]", "[SKIP]", "[PASS]"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("ship table missing badge %s:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "[BLOCKED]") || strings.Contains(out, "[SKIPPED]") || strings.Contains(out, "[EXECUTED]") {
+		t.Fatalf("ship table should use mapped badge vocabulary:\n%s", out)
 	}
 }
 

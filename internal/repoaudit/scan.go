@@ -24,6 +24,10 @@ var SkipDirs = map[string]bool{
 // are far smaller, but the cap keeps a pathological minified file bounded.
 const maxLineBytes = 16 * 1024 * 1024
 
+// binarySniffSize is the leading byte window used for the NUL binary check,
+// matching grep -I's binary detection window convention.
+const binarySniffSize = 512
+
 // Finding is one redacted leak location. Snippet is always masked; raw matched
 // text is never retained.
 type Finding struct {
@@ -250,7 +254,7 @@ func scanFile(rel, path string, rules []Rule) (hits []Finding, scanned bool, ski
 
 // looksBinary sniffs the first 512 bytes for a NUL byte (grep -I equivalent).
 func looksBinary(r io.Reader) (bool, error) {
-	buf := make([]byte, 512)
+	buf := make([]byte, binarySniffSize)
 	n, err := io.ReadFull(r, buf)
 	if err == io.EOF || err == io.ErrUnexpectedEOF {
 		return bytes.IndexByte(buf[:n], 0) >= 0, nil
@@ -259,6 +263,28 @@ func looksBinary(r io.Reader) (bool, error) {
 		return false, err
 	}
 	return bytes.IndexByte(buf, 0) >= 0, nil
+}
+
+// ScanContent sniffs the leading bytes for NUL (binary, grep -I semantics) and
+// scans the text content with the line rules. It is the reader-based entry
+// point for git staged blobs, which have no worktree path to open. The sniffed
+// prefix is replayed so the first lines are scanned exactly once. It returns
+// skippedBinary=true when the content is binary and no rules are evaluated.
+func ScanContent(fileLabel string, r io.Reader, rules []Rule) (hits []Finding, scanned bool, skippedBinary bool, err error) {
+	if len(rules) == 0 {
+		rules = DefaultRules()
+	}
+	sniff := make([]byte, binarySniffSize)
+	n, readErr := io.ReadFull(r, sniff)
+	if readErr != nil && readErr != io.EOF && readErr != io.ErrUnexpectedEOF {
+		return nil, false, false, readErr
+	}
+	prefix := sniff[:n]
+	if bytes.IndexByte(prefix, 0) >= 0 {
+		return nil, false, true, nil
+	}
+	hits, scanned, err = ScanReader(fileLabel, io.MultiReader(bytes.NewReader(prefix), r), rules)
+	return hits, scanned, false, err
 }
 
 // ScanReader scans line by line. fileLabel is recorded verbatim on findings

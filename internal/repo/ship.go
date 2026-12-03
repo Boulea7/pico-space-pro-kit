@@ -219,11 +219,12 @@ func buildShipPlan(cmd *cobra.Command, app *cli.App, opts shipOptions) (*ShipPla
 	}
 	plan.Changes = parsePorcelain(statusOut)
 
-	stagedOut, err := gitOutput(ctx, runner, plan.RepoRoot, "diff", "--cached", "--name-only")
+	stagedOut, err := gitOutput(ctx, runner, plan.RepoRoot,
+		"-c", "core.quotePath=false", "diff", "--cached", "--name-only", "-z")
 	if err != nil {
 		return nil, cli.RuntimeError("GIT_STAGED_LIST_FAILED", "git diff --cached --name-only failed", err)
 	}
-	plan.StagedFiles = splitNonEmptyLines(stagedOut)
+	plan.StagedFiles = splitNULPaths(stagedOut)
 
 	// Guard covers the planned commit set: staged paths plus every working-tree
 	// change that `git add -A` would include.
@@ -242,7 +243,18 @@ func buildShipPlan(cmd *cobra.Command, app *cli.App, opts shipOptions) (*ShipPla
 	}
 	plan.Guard.Passed = len(plan.Guard.Blocked) == 0
 
-	patterns, err := repoaudit.LoadAllowlist(opts.AllowlistPath)
+	// Default to the repository's shipped intentional-fixture allowlist when
+	// the flag was not explicitly provided and the file exists; an explicit
+	// --allowlist always overrides. This keeps the documented
+	// `spacepro repo ship --dry-run` command green in this checkout.
+	allowlistPath := opts.AllowlistPath
+	if strings.TrimSpace(allowlistPath) == "" && !cmd.Flags().Changed("allowlist") {
+		shippedAllowlist := filepath.Join(plan.RepoRoot, "scripts", "repo-audit-allowlist.txt")
+		if _, statErr := os.Stat(shippedAllowlist); statErr == nil {
+			allowlistPath = shippedAllowlist
+		}
+	}
+	patterns, err := repoaudit.LoadAllowlist(allowlistPath)
 	if err != nil {
 		return nil, cli.ValidationError("ALLOWLIST_READ_FAILED", err.Error())
 	}
@@ -257,7 +269,8 @@ func buildShipPlan(cmd *cobra.Command, app *cli.App, opts shipOptions) (*ShipPla
 	plan.Audit = auditReport
 	if auditReport.Summary.Total > 0 {
 		plan.Blockers = append(plan.Blockers, fmt.Sprintf(
-			"Zero-leak audit found %d finding(s); run `spacepro repo audit` and fix them before shipping.",
+			"Zero-leak audit found %d finding(s); run `spacepro repo audit` to inspect and fix them. "+
+				"Known intentional fixtures are suppressed by scripts/repo-audit-allowlist.txt, which ship uses automatically when present (override with --allowlist).",
 			auditReport.Summary.Total))
 	}
 
@@ -375,6 +388,24 @@ func toolStepStatus(tc *ToolCheck) string {
 	return "planned"
 }
 
+// shipStepBadgeStatus maps the plan's lowercase step status vocabulary to the
+// Badge labels/colors the human table understands (PASS/OK green, SKIP yellow,
+// FAIL red). The JSON plan keeps the raw executed/planned/blocked/skipped values.
+func shipStepBadgeStatus(status string) string {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "executed":
+		return "PASS"
+	case "planned":
+		return "OK"
+	case "blocked":
+		return "FAIL"
+	case "skipped":
+		return "SKIP"
+	default:
+		return status
+	}
+}
+
 func swiftStepStatus(tc *ToolCheck) string {
 	if tc == nil {
 		return "skipped"
@@ -484,8 +515,8 @@ func parsePorcelain(out string) []ShipChange {
 		if idx := strings.Index(rest, " -> "); idx >= 0 {
 			changes = append(changes, ShipChange{
 				Status:   status,
-				Path:     strings.TrimSpace(rest[idx+4:]),
-				Original: strings.TrimSpace(rest[:idx]),
+				Path:     unquotePorcelainPath(rest[idx+4:]),
+				Original: unquotePorcelainPath(rest[:idx]),
 			})
 			continue
 		}
@@ -526,7 +557,7 @@ func renderShipPlan(w io.Writer, color bool, p *ShipPlan) {
 
 	stepRows := make([][]string, 0, len(p.PlannedSteps))
 	for _, s := range p.PlannedSteps {
-		stepRows = append(stepRows, []string{s.Name, cli.Badge(s.Status, color), s.Command})
+		stepRows = append(stepRows, []string{s.Name, cli.Badge(shipStepBadgeStatus(s.Status), color), s.Command})
 	}
 	cli.PrintTable(w, []string{"STEP", "STATUS", "COMMAND"}, stepRows)
 

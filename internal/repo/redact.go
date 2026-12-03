@@ -35,21 +35,28 @@ func newRedactCmd(app *cli.App) *cobra.Command {
 			"redact an inline string (handy for MCP callers whose stdin is empty).",
 		Example: `  cat device-log.txt | spacepro redact
   spacepro redact ./notes.log > ./notes.redacted.log
-  spacepro redact --text "serial=PB3110<YOUR_SERIAL>" --json`,
+  # Adjacent quoted fragments concatenate in the shell; the assembled value matches the rules.
+  spacepro redact --text "serial=PB3110""QAFAKE001" --json`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// --text takes precedence and keeps the command usable from MCP
 			// (the MCP call App has an empty stdin reader).
 			if strings.TrimSpace(text) != "" {
 				out := repoaudit.RedactText(text)
-				res := RedactResult{
-					Source:      "--text",
-					InputBytes:  len(text),
-					OutputBytes: len(out),
-					Rules:       len(repoaudit.DefaultRules()),
-					Output:      out,
+				if app.IsJSON() {
+					res := RedactResult{
+						Source:      "--text",
+						InputBytes:  len(text),
+						OutputBytes: len(out),
+						Rules:       len(repoaudit.DefaultRules()),
+						Output:      out,
+					}
+					return app.WriteResult(cmd, nil, res, nil)
 				}
-				return app.WriteResult(cmd, nil, res, nil)
+				// Human/pipe mode: behave like the stdin/FILE filter and write
+				// the redacted inline text directly (no Envelope, no struct JSON).
+				_, err := fmt.Fprintln(app.Out, out)
+				return err
 			}
 
 			var in io.Reader = app.In

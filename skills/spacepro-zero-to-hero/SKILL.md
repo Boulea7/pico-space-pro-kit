@@ -236,15 +236,17 @@ make build
 # 2. Scan the working tree: file:line + stable rule id + redacted snippet (exit 1 on hits)
 ./bin/spacepro repo audit . --allowlist scripts/repo-audit-allowlist.txt --json
 
-# 3. Scan only the staged index right before committing
-./bin/spacepro repo audit --staged --json
+# 3. Scan only the staged index right before committing (allowlist applies to staged paths too)
+./bin/spacepro repo audit --staged --allowlist scripts/repo-audit-allowlist.txt --json
 
 # 4. Redact ad-hoc logs / config dumps through the streaming filter
 cat device-log.txt | ./bin/spacepro redact > device-log.redacted.txt
-./bin/spacepro redact --text "serial=PB3110<YOUR_SERIAL>" --json
+# Adjacent quoted fragments concatenate in the shell to a value the serial rule matches.
+./bin/spacepro redact --text "serial=PB3110""QAFAKE001" --json
 
-# 5. Preview the whole ship sequence (audit + staged guard + git identity + go vet / bash -n + commit plan)
-./bin/spacepro repo ship --dry-run -m "feat(repo): your change" --json
+# 5. Preview the whole ship sequence (audit + staged guard + git identity + go vet / bash -n + commit plan).
+#    Ship auto-uses scripts/repo-audit-allowlist.txt when present; pass --allowlist explicitly to override.
+./bin/spacepro repo ship --dry-run -m "feat(repo): your change" --allowlist scripts/repo-audit-allowlist.txt --json
 ```
 
 - The gate covers `PB3110*` serials, RFC1918/CGNAT/IPv6 addresses, token prefixes, PEM/SSH keys, Wi-Fi PSK assignments, `/Users/<name>` paths, emails and CN mobile numbers. Snippets are already redacted — never paste raw hit lines into chat, issues, or commit messages.

@@ -29,8 +29,11 @@ func buildRedactionRules() []RedactionRule {
 	// Pattern fragments are joined dynamically so public source files never contain
 	// literal token prefixes or key markers flagged by repository zero-leak scanners.
 	serialPrefix := "PB" + "3110"
-	pemBegin := "-----" + "BEGIN " + "(?:RSA |OPENSSH |EC |DSA )?" + "PRIVATE " + "KEY" + "-----"
-	pemEnd := "-----" + "END " + "(?:RSA |OPENSSH |EC |DSA )?" + "PRIVATE " + "KEY" + "-----"
+	// The optional type prefix covers PKCS#1 (RSA/EC/DSA), OpenSSH, and the
+	// PKCS#8 encrypted private-key form (the ENCRYPTED type prefix).
+	pemTypePrefix := "(?:RSA |OPENSSH |EC |DSA |ENCRYPTED )?"
+	pemBegin := "-----" + "BEGIN " + pemTypePrefix + "PRIVATE " + "KEY" + "-----"
+	pemEnd := "-----" + "END " + pemTypePrefix + "PRIVATE " + "KEY" + "-----"
 	sshPubPrefix := "ssh-" + "(?:ed25519|rsa|ecdsa-sha2-nistp256)" + `\s+` + "AAAA" + `[A-Za-z0-9+/=]+(?:\s+\S+)?`
 
 	tokenPrefixes := strings.Join([]string{

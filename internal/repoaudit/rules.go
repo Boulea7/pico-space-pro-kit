@@ -34,9 +34,9 @@ type Rule struct {
 
 // Fragment pieces kept split so the rule source never contains a literal
 // serial/key marker that the repository's own zero-leak scanner would match.
+// The PEM boundary patterns are shared with the streaming redactor in stream.go.
 var (
 	serialPrefix = "PB" + "3110"
-	pemBeginLine = "-----" + "BEGIN " + "(?:RSA |OPENSSH |EC |DSA )?" + "PRIVATE " + "KEY" + "-----"
 )
 
 // DefaultRules returns the canonical extended rule set. The core secret
@@ -53,12 +53,13 @@ func buildDefaultRules() []Rule {
 	rules := make([]Rule, 0, len(cli.DefaultRedactionRules())+6)
 
 	// Line marker for private key material: flags the BEGIN line even when a
-	// block is truncated; the streaming redactor additionally drops whole blocks.
+	// block is truncated; the streaming/whole-document redactors additionally
+	// drop whole blocks. The compiled boundary regex is shared with StreamRedact.
 	rules = append(rules, Rule{
 		ID:          "private_key_marker",
 		Severity:    SeverityHigh,
 		Description: "PEM private key block marker",
-		Re:          regexp.MustCompile(pemBeginLine),
+		Re:          streamPEMBegin,
 		Mask:        "<REDACTED_PRIVATE_KEY>",
 	})
 
@@ -158,10 +159,13 @@ func RedactLine(line string) string {
 	return out
 }
 
-// RedactText redacts a whole input document: the shared cli rules first (which
-// include the multi-line PEM block mask), then the line-oriented extensions.
+// RedactText redacts a whole input document: PEM private-key blocks are
+// collapsed first (including truncated blocks without an END marker, which the
+// cli multi-line rule would leave untouched), then the shared cli rules, then
+// the line-oriented extensions.
 func RedactText(text string) string {
-	out := cli.RedactString(text)
+	out := pemBlockWholeRe.ReplaceAllString(text, "<REDACTED_PRIVATE_KEY>")
+	out = cli.RedactString(out)
 	for _, r := range extendedRuleList {
 		out = r.Re.ReplaceAllString(out, r.Mask)
 	}

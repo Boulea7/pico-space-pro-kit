@@ -26,7 +26,7 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 6. **Android allows one `VpnService`**: keep FlClash TUN alongside rootless `spacepro-sshd` (`:2222`, supports `tcpip-forward` / `ssh -R`) and `tailcat`.
 7. **PICO Connect mic defect**: `audio.mic=false` leaves `changeDefaultMic=true` in `PICO Connect TMP/settings.json`, hardware-muting external USB mics on reconnect -> run `spacepro mac audio-guard install --prefer-mic "<name>" --fix-pico-settings --confirm`.
 8. **PICO OS 6 Spatial Compose `WebView` & `ActionBar` traps**: `SpatialLaunchActivity` keeps `DecorView=View.INVISIBLE`, causing bare Android `WebView` (`AwContents`) to freeze at `visibilityState="hidden"` / `0 FPS` blank pane -> subclass `WebView` (`SpatialVisibleWebView` overriding `getWindowVisibility() = View.VISIBLE`, `onWindowVisibilityChanged(View.VISIBLE)`, `dispatchWindowVisibilityChanged(View.VISIBLE)` + `LAYER_TYPE_HARDWARE` + `onResume()` + `hardwareAccelerated="true"`). Always set `android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"` (or translucent `NoTitleBar`) on `<application>` & `LaunchActivity` to avoid black Android `ActionBar` top-clipping.
-9. **Run the zero-leak gate before every public push**: `spacepro repo audit . --allowlist scripts/repo-audit-allowlist.txt --json` (and `spacepro repo audit --staged` for the index). It exits `1` with `REPO_AUDIT_FINDINGS` and file:line + rule ids + redacted snippets; never bypass it, never paste raw hit lines into logs or chat. Mask ad-hoc logs with `spacepro redact` (stdin→stdout stream). Preview the full ship sequence with `spacepro repo ship --dry-run -m "<message>"`; the plan blocks on audit hits, `bin/`/`authorized_keys`/`ssh_host_*`/`*.apk` paths, company git identity, or missing `go`/`bash`. `repo ship` is plan-only in this revision and is not an MCP tool.
+9. **Run the zero-leak gate before every public push**: `spacepro repo audit . --allowlist scripts/repo-audit-allowlist.txt --json` (and `spacepro repo audit --staged --allowlist scripts/repo-audit-allowlist.txt` for the index; staged paths honor the same allowlist). It exits `1` with `REPO_AUDIT_FINDINGS` and file:line + rule ids + redacted snippets; never bypass it, never paste raw hit lines into logs or chat. Mask ad-hoc logs with `spacepro redact` (stdin→stdout stream; `redact --text ...` without `--json` is also plain text). Preview the full ship sequence with `spacepro repo ship --dry-run -m "<message>"` (ship auto-uses `scripts/repo-audit-allowlist.txt` when present, or pass `--allowlist` explicitly); the plan blocks on audit hits, `bin/`/`authorized_keys`/`ssh_host_*`/`*.apk` paths, company git identity, or missing `go`/`bash`. `repo ship` is plan-only in this revision and is not an MCP tool.
 
 ## Command Groups (`[R]` read-only, `[W]` mutating, `[W!]` confirm required)
 
@@ -56,7 +56,7 @@ spacepro offline tunnel --profile all --mode adb --json
 spacepro xr capture-shot --spatial --out shot.png --json
 spacepro repo audit . --allowlist scripts/repo-audit-allowlist.txt --json
 cat device-log.txt | spacepro redact > device-log.redacted.txt
-spacepro repo ship --dry-run -m "feat(repo): security gate" --json
+spacepro repo ship --dry-run -m "feat(repo): security gate" --allowlist scripts/repo-audit-allowlist.txt --json
 spacepro mcp tools --allow-write --json
 ```
 

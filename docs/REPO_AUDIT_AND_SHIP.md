@@ -25,7 +25,12 @@ spacepro repo audit .
 spacepro repo audit . --json
 
 # Scan only the git index (secrets added with `git add`, even if the worktree changed).
-spacepro repo audit --staged --json
+# The allowlist is applied to staged paths too; pass it whenever the repo ships one.
+spacepro repo audit --staged --allowlist scripts/repo-audit-allowlist.txt
+
+# In --staged mode the optional path scopes the index listing to that directory
+# (a pathspec relative to the git toplevel); without it the whole index is scanned.
+spacepro repo audit ./src --staged --json
 
 # Suppress known intentional fixtures via glob patterns (one per line).
 spacepro repo audit . --allowlist scripts/repo-audit-allowlist.txt
@@ -54,17 +59,25 @@ rule set, and the Envelope layer applies `cli.RedactValue` as a second pass. Exi
 | `2` | Invalid path, unreadable allowlist, or bad arguments |
 | `3` | `--staged` requested but `git` is missing (`GIT_NOT_FOUND`) |
 
-`--staged` invokes only read-only git probes (`rev-parse`, `diff --cached --name-only`,
-`show :<path>`) through the shared `cli.CommandRunner` abstraction; it never mutates the
-index. The working-tree walk skips `.git` (including the worktree `.git` pointer file),
-`node_modules` and `build`, does not follow symlinks, and skips binary files (NUL sniff,
-equivalent to `grep -I`).
+`--staged` invokes only read-only git probes (`rev-parse --show-toplevel`,
+`rev-parse --show-prefix`, `diff --cached --name-only -z` with
+`core.quotePath=false`, a `--diff-filter=U` unmerged check, and streaming
+`show :<path>` blobs) through the shared `cli.CommandRunner` abstraction; it
+never mutates the index. Paths are NUL-delimited and unquoted, so names with
+non-ASCII characters, quotes, backslashes or newlines decode exactly and the
+matching `git show :<path>` always addresses the real index entry. A staged
+blob that cannot be read (or an unmerged/conflicted index) fails the gate with
+a non-zero exit instead of being skipped. Binary blobs (NUL in the first 512
+bytes) are counted as skipped and not rule-scanned, matching `git grep
+--cached -I`. The working-tree walk skips `.git` (including the worktree
+`.git` pointer file), `node_modules` and `build`, does not follow symlinks,
+and skips binary files (NUL sniff, equivalent to `grep -I`).
 
 ### Rule ids
 
 | Rule id | Severity | Matches |
 | :--- | :---: | :--- |
-| `private_key_marker` | high | PEM private-key block begin markers (`BEGIN <type> PRIVATE KEY`) |
+| `private_key_marker` | high | PEM private-key block begin markers of the form `BEGIN <type> PRIVATE KEY` with `<type>` one of `RSA` / `OPENSSH` / `EC` / `DSA` / `ENCRYPTED` (PKCS#8 encrypted blocks), or no type prefix for the bare PKCS#8 form |
 | `ssh_public_key` | high | `ssh-ed25519` / `ssh-rsa` / `ecdsa-...` public key lines |
 | `pico_serial` | high | `PB3110` + 6+ alphanumerics (PICO Space Pro serial prefix) |
 | `bearer_token` | high | `Bearer <credential>` headers |
@@ -98,8 +111,12 @@ and the embedded sshd OpenSSH keepalive protocol constant).
 #!/usr/bin/env bash
 set -euo pipefail
 spacepro repo audit --allowlist scripts/repo-audit-allowlist.txt
-spacepro repo audit --staged
+spacepro repo audit --staged --allowlist scripts/repo-audit-allowlist.txt
 ```
+
+The same `--allowlist` file is honored by the staged scan (patterns match
+toplevel-relative staged paths), so intentional fixtures that are part of the
+index do not fail the hook.
 
 `make audit` runs `scripts/zero-leak-audit.sh`; after `make build` the script uses the
 native Go gate automatically. CI runs the same script in the docs/security job.
@@ -119,17 +136,31 @@ spacepro redact ./capture.log
 some-command | spacepro redact -
 
 # Machine form: Envelope with the redacted document in data.output.
-echo "serial=PB3110<YOUR_SERIAL>" | spacepro redact --json
+# Adjacent quoted fragments concatenate in bash/zsh; the assembled value matches
+# the serial rule while the documented source line itself stays split.
+echo "serial=PB3110""QAFAKE001" | spacepro redact --json
+# -> data.output contains: serial=<REDACTED_SERIAL>
 
 # Inline string (useful from MCP callers whose stdin is empty).
-spacepro redact --text "token=<YOUR_API_TOKEN>" --json
+# Splitting the prefix across adjacent quotes keeps this doc source free of a
+# literal token prefix; bash concatenates the fragments at runtime.
+spacepro redact --text "token=gh""p_QaFakeTokenValue123456" --json
+# -> data.output contains: token=<REDACTED_TOKEN>
+
+# Without --json, --text is a plain-text filter too (stdout is the redacted string).
+spacepro redact --text "serial=PB3110""QAFAKE001"
+# -> serial=<REDACTED_SERIAL>
 ```
 
 In default mode the command writes plain redacted text directly to stdout (no Envelope),
-so it composes with pipes and redirects. The streaming reader is line-oriented but keeps
-PEM block state: a private-key block is replaced wholesale by one `<REDACTED_PRIVATE_KEY>`
-marker and its base64 body lines are suppressed. `--json` reads the full input and returns
-`{source, input_bytes, output_bytes, rules, output}` through the standard Envelope.
+so it composes with pipes and redirects; this applies to stdin/FILE and to `--text` without
+`--json`. The streaming reader is line-oriented but keeps PEM block state: a private-key
+block is replaced wholesale by one `<REDACTED_PRIVATE_KEY>` marker and its base64 body
+lines are suppressed, including a truncated block that never reaches its END marker.
+`--json` reads the full input and returns
+`{source, input_bytes, output_bytes, rules, output}` through the standard Envelope;
+whole-document redaction applies the same PEM block collapse (complete or truncated)
+before the shared rule set.
 
 `redact` is annotated read-only (`safe`) and is exposed as the MCP tool
 `spacepro_redact`; MCP callers pass a file via the `args` array or the `text` flag.
@@ -141,8 +172,10 @@ performs every read-only pre-flight probe and returns the exact change list and 
 commands, but never runs `git commit`, `git push`, or `gh repo create`.
 
 ```bash
+# In this repository ship automatically uses scripts/repo-audit-allowlist.txt
+# when --allowlist is not passed and that file exists; pass it explicitly elsewhere.
 spacepro repo ship --dry-run -m "feat(repo): add zero-leak gate" --json
-spacepro repo ship --dry-run --push --json
+spacepro repo ship --dry-run --allowlist scripts/repo-audit-allowlist.txt --push --json
 spacepro repo ship --dry-run --create-public-repo --name <public-repo-name> --json
 ```
 
@@ -158,7 +191,9 @@ The plan (`data` in the Envelope) contains:
   - basename `authorized_keys` (`SSH_AUTHORIZED_KEYS`),
   - basenames prefixed `ssh_host_` (`SSH_HOST_KEY`),
   - `*.apk` artifacts (`APK_ARTIFACT`).
-- `audit`: the full `repo audit` report (with the optional `--allowlist`).
+- `audit`: the full `repo audit` report. When `--allowlist` is omitted and
+  `<repo_root>/scripts/repo-audit-allowlist.txt` exists, ship uses it
+  automatically; an explicit `--allowlist` overrides the default.
 - `toolchain`: `git`/`go`/`bash` required, `swiftc` and `gh` optional/contextual, via
   `CommandRunner.LookPath`.
 - `planned_steps`: ordered `zero_leak_audit` (executed), `staged_path_guard` (executed),

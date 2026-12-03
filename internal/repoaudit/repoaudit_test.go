@@ -152,6 +152,93 @@ func TestStreamRedactCollapsesPEMBlock(t *testing.T) {
 	}
 }
 
+// pemMarkerSamples assembles every accepted BEGIN/END type prefix from
+// fragments so this test source never contains a literal scanner-matchable
+// key marker.
+func pemMarkerSamples() map[string]struct {
+	begin string
+	end   string
+} {
+	begin := func(prefix string) string {
+		return "-----" + "BEGIN " + prefix + "PRIVATE " + "KEY" + "-----"
+	}
+	end := func(prefix string) string {
+		return "-----" + "END " + prefix + "PRIVATE " + "KEY" + "-----"
+	}
+	return map[string]struct {
+		begin string
+		end   string
+	}{
+		"bare":      {begin(""), end("")},
+		"rsa":       {begin("RSA "), end("RSA ")},
+		"openssh":   {begin("OPENSSH "), end("OPENSSH ")},
+		"ec":        {begin("EC "), end("EC ")},
+		"dsa":       {begin("DSA "), end("DSA ")},
+		"encrypted": {begin("ENCRYPTED "), end("ENCRYPTED ")},
+	}
+}
+
+func TestPrivateKeyMarkerMatchesAllPEMTypePrefixes(t *testing.T) {
+	for name, m := range pemMarkerSamples() {
+		t.Run(name, func(t *testing.T) {
+			hits, scanned, err := ScanReader("key.pem", strings.NewReader(m.begin+"\n"), DefaultRules())
+			if err != nil || !scanned {
+				t.Fatalf("scan failed: hits=%v scanned=%v err=%v", hits, scanned, err)
+			}
+			found := false
+			for _, h := range hits {
+				if h.RuleID == "private_key_marker" {
+					found = true
+				}
+			}
+			if !found {
+				t.Fatalf("expected private_key_marker for %q, got %+v", m.begin, hits)
+			}
+		})
+	}
+}
+
+func TestPEMEncryptedBlockRedactionPaths(t *testing.T) {
+	body := "MIIEoQIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQFAKE"
+	for name, m := range pemMarkerSamples() {
+		t.Run("stream-"+name, func(t *testing.T) {
+			input := m.begin + "\n" + body + "\n" + m.end + "\n"
+			var out bytes.Buffer
+			if err := StreamRedact(strings.NewReader(input), &out); err != nil {
+				t.Fatal(err)
+			}
+			got := out.String()
+			if strings.Contains(got, body) || strings.Contains(got, m.begin) || strings.Contains(got, m.end) {
+				t.Fatalf("stream leaked PEM block for %s:\n%s", name, got)
+			}
+			if strings.Count(got, "<REDACTED_PRIVATE_KEY>") != 1 {
+				t.Fatalf("stream must emit exactly one marker for %s:\n%s", name, got)
+			}
+		})
+		t.Run("text-complete-"+name, func(t *testing.T) {
+			input := m.begin + "\n" + body + "\n" + m.end + "\n"
+			got := RedactText(input)
+			if strings.Contains(got, body) || strings.Contains(got, m.begin) || strings.Contains(got, m.end) {
+				t.Fatalf("RedactText leaked PEM block for %s:\n%s", name, got)
+			}
+			if strings.Count(got, "<REDACTED_PRIVATE_KEY>") != 1 {
+				t.Fatalf("RedactText must collapse complete block to one marker for %s:\n%s", name, got)
+			}
+		})
+		t.Run("text-truncated-"+name, func(t *testing.T) {
+			// No END marker: the whole-document collapse must still suppress to EOF.
+			input := m.begin + "\n" + body + "\n"
+			got := RedactText(input)
+			if strings.Contains(got, body) || strings.Contains(got, m.begin) {
+				t.Fatalf("RedactText leaked truncated PEM block for %s:\n%s", name, got)
+			}
+			if strings.Count(got, "<REDACTED_PRIVATE_KEY>") != 1 {
+				t.Fatalf("RedactText must collapse truncated block to one marker for %s:\n%s", name, got)
+			}
+		})
+	}
+}
+
 func TestScanDirSkipsGeneratedDirsAndBinariesAndAppliesAllowlist(t *testing.T) {
 	s := fakeSamples()
 	root := t.TempDir()
