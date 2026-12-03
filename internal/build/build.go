@@ -4,6 +4,8 @@
 package build
 
 import (
+	crand "crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -154,6 +156,14 @@ func runBuild(cmd *cobra.Command, app *cli.App, opts Options) error {
 		app.Runner = cli.OSRunner{}
 	}
 
+	// Pure flag validation runs before any filesystem/target detection so an
+	// invalid flag always returns its own INVALID_* code, even for a project
+	// directory that contains no build markers.
+	if err := validateBuildOptions(opts); err != nil {
+		return err
+	}
+	tasks := parseTaskList(opts.Tasks)
+
 	projectAbs, err := validateProject(opts.Project)
 	if err != nil {
 		return err
@@ -162,25 +172,23 @@ func runBuild(cmd *cobra.Command, app *cli.App, opts Options) error {
 	if err != nil {
 		return err
 	}
-	if opts.Variant != variantDebug && opts.Variant != variantRelease {
-		return cli.ValidationError("INVALID_VARIANT", fmt.Sprintf("Invalid --variant %q (expected debug|release).", opts.Variant))
-	}
-	if opts.JDK != "" && opts.JDK != "17" && opts.JDK != "21" {
-		return cli.ValidationError("INVALID_JDK", fmt.Sprintf("Invalid --jdk %q (expected 17|21).", opts.JDK))
-	}
-	tasks := parseTaskList(opts.Tasks)
-	if len(tasks) == 0 {
-		return cli.ValidationError("EMPTY_TASKS", "--tasks must contain at least one task (e.g. test,assemble).")
-	}
 
 	cacheDir := resolveCacheDir(app)
 	logDir := strings.TrimSpace(opts.LogDir)
 	if logDir == "" {
 		logDir = filepath.Join(cacheDir, "logs")
-	} else if !filepath.IsAbs(logDir) {
-		logDir, _ = filepath.Abs(logDir)
+	} else {
+		logDir = expandHomePath(logDir)
+		if !filepath.IsAbs(logDir) {
+			logDir, _ = filepath.Abs(logDir)
+		}
 	}
 	lockPath := LockPath(cacheDir, projectAbs)
+
+	// Android unit-test reports live in variant/task-specific directories.
+	// The actual path+modtime snapshot is taken after the lock is acquired,
+	// immediately before stage execution (see below).
+	junitDirs := androidTestReportDirs(tasks, opts.Variant, projectAbs, target)
 
 	resolver := toolchain.NewResolver(app.Runner, app.Getenv)
 	tcReport := resolver.Resolve(ctx)
@@ -220,8 +228,7 @@ func runBuild(cmd *cobra.Command, app *cli.App, opts Options) error {
 	if err := os.MkdirAll(logDir, 0o755); err != nil {
 		return cli.RuntimeError("LOG_DIR_FAILED", fmt.Sprintf("Cannot create log directory %s: %v", logDir, err), err)
 	}
-	logPath := filepath.Join(logDir, fmt.Sprintf("build-%s-%s-%s-%s.log",
-		sanitizeName(filepath.Base(projectAbs)), target, opts.Variant, time.Now().Format("20060102-150405")))
+	logPath := filepath.Join(logDir, buildLogFileName(projectAbs, target, result.Variant, time.Now(), projectHash(projectAbs), randomLogSuffix()))
 	logFile, err := os.Create(logPath)
 	if err != nil {
 		return cli.RuntimeError("LOG_FILE_FAILED", fmt.Sprintf("Cannot create build log %s: %v", logPath, err), err)
@@ -236,6 +243,15 @@ func runBuild(cmd *cobra.Command, app *cli.App, opts Options) error {
 		}
 	}
 
+	// Snapshot TEST-*.xml path+modtime while holding the project lock and
+	// immediately before the stages run; post-build aggregation then counts
+	// only reports created or refreshed by this run.
+	var junitSnapshot map[string]time.Time
+	if len(junitDirs) > 0 {
+		junitSnapshot = SnapshotJUnitReports(junitDirs...)
+	}
+
+	humanColor := app.UseColor()
 	var outputBuilder strings.Builder
 	var failure *stageFailure
 	for i := range plan.stages {
@@ -243,36 +259,39 @@ func runBuild(cmd *cobra.Command, app *cli.App, opts Options) error {
 		rec := StageRecord{Name: st.Name, Command: append([]string(nil), st.Command...), Status: "start"}
 		result.Stages = append(result.Stages, rec)
 		emitPhase(app, phaseEvent{Type: "phase", Phase: "stage", Status: "start", Name: st.Name})
+		humanStageProgress(app, humanColor, "start", st.Name, 0, 0)
 
 		start := time.Now()
-		res, runErr := app.Runner.RunWithEnv(ctx, st.Env, st.Command[0], st.Command[1:]...)
+		run := runPlannedStage(ctx, app, logFile, st)
 		rec.DurationMS = time.Since(start).Milliseconds()
-		rec.ExitCode = res.ExitCode
-		outputBuilder.WriteString(res.Stdout)
-		outputBuilder.WriteString(res.Stderr)
-		writeStageLog(logFile, st, res)
+		rec.ExitCode = run.exitCode
+		outputBuilder.WriteString(run.stdout)
+		outputBuilder.WriteString(run.stderr)
 
-		if runErr != nil || res.ExitCode != 0 {
+		if run.err != nil || run.exitCode != 0 {
 			rec.Status = "failed"
-			rec.Detail = firstNonEmpty(strings.TrimSpace(res.Stderr), strings.TrimSpace(res.Stdout), errText(runErr))
+			rec.Detail = firstNonEmpty(strings.TrimSpace(run.stderr), strings.TrimSpace(run.stdout), errText(run.err))
 			result.Stages[len(result.Stages)-1] = rec
-			failure = &stageFailure{name: st.Name, exitCode: res.ExitCode, output: res.Stdout + "\n" + res.Stderr, err: runErr}
-			emitPhase(app, phaseEvent{Type: "phase", Phase: "stage", Status: "failed", Name: st.Name, ExitCode: res.ExitCode})
+			failure = &stageFailure{name: st.Name, exitCode: run.exitCode, output: run.stdout + "\n" + run.stderr, err: run.err}
+			emitPhase(app, phaseEvent{Type: "phase", Phase: "stage", Status: "failed", Name: st.Name, ExitCode: run.exitCode})
+			humanStageProgress(app, humanColor, "failed", st.Name, rec.DurationMS, run.exitCode)
 			break
 		}
 		rec.Status = "ok"
 		result.Stages[len(result.Stages)-1] = rec
 		emitPhase(app, phaseEvent{Type: "phase", Phase: "stage", Status: "ok", Name: st.Name, DurationMS: rec.DurationMS})
+		humanStageProgress(app, humanColor, "ok", st.Name, rec.DurationMS, 0)
 	}
 	_ = logFile.Close()
 
 	// Collect reports and artifacts regardless of stage outcome so the failure
-	// envelope carries test totals and any produced APKs.
+	// envelope carries test totals and any produced APKs. JUnit aggregation is
+	// scoped to the unit-test task directories of this run and filtered by the
+	// pre-run snapshot, so stale/other-variant reports never decide the verdict.
 	if target == targetAndroid {
-		result.Tests = ScanJUnitReports(
-			filepath.Join(projectAbs, "app", "build", "test-results"),
-			filepath.Join(projectAbs, "build", "test-results"),
-		)
+		if len(junitDirs) > 0 {
+			result.Tests = ScanScopedJUnitReports(junitDirs, junitSnapshot)
+		}
 		result.Artifacts = collectAndroidArtifacts(ctx, app.Runner, tcReport, projectAbs, opts.Variant)
 	} else {
 		result.Artifacts = collectGoArtifacts(plan.goBinary)
@@ -289,9 +308,12 @@ func runBuild(cmd *cobra.Command, app *cli.App, opts Options) error {
 	}
 
 	// A Gradle run can exit 0 while JUnit reports failures (e.g. ignoreFailures).
+	// Test failures are runtime/build failures (exit 1); the machine code
+	// TESTS_FAILED is the stable branch key for agents. Exit 5 stays reserved
+	// for mutual-exclusion/resource conflicts such as APK_HASH_MISMATCH.
 	if result.Tests != nil && result.Tests.Failed+result.Tests.Errors > 0 {
 		result.Status = "failed"
-		buildErr := cli.NewError(cli.ExitConflict, "TESTS_FAILED",
+		buildErr := cli.NewError(cli.ExitRuntime, "TESTS_FAILED",
 			fmt.Sprintf("Tests failed: %d failed, %d errors, %d skipped (log: %s).",
 				result.Tests.Failed, result.Tests.Errors, result.Tests.Skipped, logPath)).
 			WithRemediation("Inspect the JUnit XML reports under build/test-results and the build log tail, fix the failing tests, then re-run `spacepro app build`.")
@@ -300,11 +322,21 @@ func runBuild(cmd *cobra.Command, app *cli.App, opts Options) error {
 	}
 
 	result.Status = "success"
-	result.Summary = fmt.Sprintf("%s %s build succeeded: %d stage(s), %d artifact(s)", target, opts.Variant, len(result.Stages), len(result.Artifacts))
+	result.Summary = fmt.Sprintf("%s%s build succeeded: %d stage(s), %d artifact(s)",
+		target, variantLabel(result.Variant), len(result.Stages), len(result.Artifacts))
 	if result.Tests != nil && result.Tests.Total > 0 {
 		result.Summary += fmt.Sprintf(", tests %d/%d passed", result.Tests.Passed, result.Tests.Total)
 	}
 	return app.WriteResult(cmd, nil, result, buildHumanRenderer(app, result))
+}
+
+// variantLabel renders the " <variant>" suffix for success summaries; Go
+// targets have no Android variant and pass an empty Variant.
+func variantLabel(variant string) string {
+	if strings.TrimSpace(variant) == "" {
+		return ""
+	}
+	return " " + variant
 }
 
 type stageFailure struct {
@@ -316,12 +348,12 @@ type stageFailure struct {
 
 func classifyFailure(target string, f *stageFailure, tests *TestStats, logPath string) *cli.CLIError {
 	if target == targetAndroid && tests != nil && tests.Failed+tests.Errors > 0 {
-		return cli.NewError(cli.ExitConflict, "TESTS_FAILED",
+		return cli.NewError(cli.ExitRuntime, "TESTS_FAILED",
 			fmt.Sprintf("Android tests failed: %d failed, %d errors (log: %s).", tests.Failed, tests.Errors, logPath)).
 			WithRemediation("Inspect the JUnit XML reports and the build log tail; fix the failing tests before shipping the APK.")
 	}
 	if target == targetGo && f.name == "go-test" {
-		return cli.NewError(cli.ExitConflict, "TESTS_FAILED",
+		return cli.NewError(cli.ExitRuntime, "TESTS_FAILED",
 			fmt.Sprintf("Go tests failed in stage %q (exit %d, log: %s).", f.name, f.exitCode, logPath)).
 			WithRemediation("Inspect the Go test output in the build log and fix the failing tests.")
 	}
@@ -335,9 +367,7 @@ func planBuild(app *cli.App, opts Options, projectAbs, target string, tasks []st
 	result := BuildResult{
 		Project:   projectAbs,
 		Target:    target,
-		Variant:   opts.Variant,
 		Tasks:     append([]string(nil), tasks...),
-		JDK:       opts.JDK,
 		Offline:   opts.Offline,
 		CacheDir:  cacheDir,
 		LockPath:  lockPath,
@@ -345,6 +375,12 @@ func planBuild(app *cli.App, opts Options, projectAbs, target string, tasks []st
 		Stages:    []StageRecord{},
 		Artifacts: []Artifact{},
 		Commands:  [][]string{},
+	}
+	if target == targetAndroid {
+		// --variant and --jdk are Android/Gradle-only. Go builds have no
+		// debug/release variant or JDK selection, so do not echo them.
+		result.Variant = opts.Variant
+		result.JDK = opts.JDK
 	}
 	plan := &buildPlan{result: result, logDir: logDir}
 
@@ -453,11 +489,111 @@ func mapAndroidTask(task, variant string) string {
 	}
 }
 
+// validateBuildOptions checks the pure flag values before any filesystem or
+// build-system detection, so bad flags deterministically return INVALID_*.
+func validateBuildOptions(opts Options) error {
+	if strings.TrimSpace(opts.Target) != "" && opts.Target != targetAndroid && opts.Target != targetGo {
+		return cli.ValidationError("INVALID_TARGET", fmt.Sprintf("Invalid --target %q (expected android|go).", opts.Target))
+	}
+	if opts.Variant != variantDebug && opts.Variant != variantRelease {
+		return cli.ValidationError("INVALID_VARIANT", fmt.Sprintf("Invalid --variant %q (expected debug|release).", opts.Variant))
+	}
+	if opts.JDK != "" && opts.JDK != "17" && opts.JDK != "21" {
+		return cli.ValidationError("INVALID_JDK", fmt.Sprintf("Invalid --jdk %q (expected 17|21).", opts.JDK))
+	}
+	if len(parseTaskList(opts.Tasks)) == 0 {
+		return cli.ValidationError("EMPTY_TASKS", "--tasks must contain at least one task (e.g. test,assemble).")
+	}
+	return nil
+}
+
+// expandHomePath expands a leading bare "~" or "~/" to the user's home
+// directory. Interactive shells perform this expansion before exec, but
+// MCP/JSON callers and quoted arguments pass the literal string, so CLI
+// path resolution must handle it itself (matching toolchain discovery).
+func expandHomePath(p string) string {
+	if p == "~" {
+		if h, err := os.UserHomeDir(); err == nil && strings.TrimSpace(h) != "" {
+			return h
+		}
+		if h := os.Getenv("HOME"); strings.TrimSpace(h) != "" {
+			return h
+		}
+		return p
+	}
+	if strings.HasPrefix(p, "~/") {
+		if h, err := os.UserHomeDir(); err == nil && strings.TrimSpace(h) != "" {
+			return filepath.Join(h, p[2:])
+		}
+		if h := os.Getenv("HOME"); strings.TrimSpace(h) != "" {
+			return filepath.Join(h, p[2:])
+		}
+	}
+	return p
+}
+
+// androidTestReportDirs returns the exact Gradle test-result directories for
+// the unit-test tasks implied by this run. Gradle writes each test task's
+// XML to <module>/build/test-results/<TaskName> (and the root project's
+// build/test-results/<TaskName>); sibling variant directories such as
+// testReleaseUnitTest are never included for a debug run. Returns nil when
+// the target is not Android or no requested task maps to a UnitTest task
+// (e.g. assemble/lint-only runs).
+func androidTestReportDirs(tasks []string, variant, projectAbs, target string) []string {
+	if target != targetAndroid {
+		return nil
+	}
+	var dirs []string
+	seen := map[string]bool{}
+	addDir := func(taskDir string) {
+		for _, root := range []string{
+			filepath.Join(projectAbs, "app", "build", "test-results"),
+			filepath.Join(projectAbs, "build", "test-results"),
+		} {
+			d := filepath.Join(root, taskDir)
+			if !seen[d] {
+				seen[d] = true
+				dirs = append(dirs, d)
+			}
+		}
+	}
+	for _, t := range tasks {
+		mapped := mapAndroidTask(t, variant)
+		if strings.Contains(mapped, "UnitTest") {
+			addDir(mapped)
+		}
+	}
+	return dirs
+}
+
+// buildLogFileName builds the per-run log file name. The second-resolution
+// timestamp is disambiguated by the project hash (correlates with the lock
+// and separates same-named projects) and a random suffix (separates two
+// rapid consecutive runs of the same project). variant is omitted for Go.
+func buildLogFileName(projectAbs, target, variant string, now time.Time, projectHash, suffix string) string {
+	parts := []string{"build", sanitizeName(filepath.Base(projectAbs)), target}
+	if strings.TrimSpace(variant) != "" {
+		parts = append(parts, variant)
+	}
+	parts = append(parts, now.Format("20060102-150405"), projectHash, suffix)
+	return strings.Join(parts, "-") + ".log"
+}
+
+// randomLogSuffix returns a 6-char hex random suffix; the nanosecond clock is
+// the fallback if crypto/rand is unavailable.
+func randomLogSuffix() string {
+	b := make([]byte, 3)
+	if _, err := crand.Read(b); err == nil {
+		return hex.EncodeToString(b)
+	}
+	return fmt.Sprintf("%06d", time.Now().UnixNano()%1_000_000)
+}
+
 func validateProject(dir string) (string, error) {
 	if strings.TrimSpace(dir) == "" {
 		return "", cli.ValidationError("PROJECT_REQUIRED", "--project must point at a project directory.")
 	}
-	abs, err := filepath.Abs(dir)
+	abs, err := filepath.Abs(expandHomePath(dir))
 	if err != nil {
 		return "", cli.ValidationError("INVALID_PROJECT_DIR", fmt.Sprintf("Cannot resolve project path %q: %v", dir, err))
 	}
@@ -531,7 +667,7 @@ func parseTaskList(raw string) []string {
 func resolveCacheDir(app *cli.App) string {
 	if app.Getenv != nil {
 		if v := strings.TrimSpace(app.Getenv("SPACEPRO_CACHE_DIR")); v != "" {
-			return v
+			return expandHomePath(v)
 		}
 		if h := strings.TrimSpace(app.Getenv("HOME")); h != "" {
 			return filepath.Join(h, ".cache", "spacepro")
@@ -629,7 +765,11 @@ func writeLogHeader(f *os.File, r *BuildResult) {
 	fmt.Fprintf(f, "# spacepro app build log\n")
 	fmt.Fprintf(f, "# time: %s\n", time.Now().UTC().Format(time.RFC3339))
 	fmt.Fprintf(f, "# project: %s\n", cli.RedactString(r.Project))
-	fmt.Fprintf(f, "# target: %s variant: %s tasks: %s\n", r.Target, r.Variant, strings.Join(r.Tasks, ","))
+	variant := r.Variant
+	if variant == "" {
+		variant = "-"
+	}
+	fmt.Fprintf(f, "# target: %s variant: %s tasks: %s\n", r.Target, variant, strings.Join(r.Tasks, ","))
 	for _, c := range r.Commands {
 		fmt.Fprintf(f, "# command: %s\n", cli.RedactString(strings.Join(c, " ")))
 	}

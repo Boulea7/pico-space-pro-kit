@@ -290,6 +290,64 @@ func TestToolchainResolveExportHuman(t *testing.T) {
 	}
 }
 
+// TestToolchainResolveHumanFullRender exercises the complete human KV/table
+// renderer (the --export early-return branch is covered above).
+func TestToolchainResolveHumanFullRender(t *testing.T) {
+	home, _ := makeResolveFixture(t)
+	runner := cli.NewFakeRunner()
+	runner.Handler = resolveTestHandler
+	app, out, errOut := newResolveTestApp(runner, home)
+	root := cli.NewRootCommand(app)
+	RegisterToolchainCommands(root, app)
+	root.SetArgs([]string{"toolchain", "resolve"})
+	if code := cli.Execute(root, app); code != cli.ExitOK {
+		t.Fatalf("human resolve exit=%d stderr=%s", code, errOut.String())
+	}
+	text := out.String()
+	for _, want := range []string{
+		"Toolchain Resolve",
+		"Host",
+		"adb",
+		"JDKs",
+		"MAJOR",
+		"VERSION",
+		"SOURCE",
+		"HOME",
+		"Android SDK",
+		"Build tools",
+		"Gradle",
+		"Inject the resolved environment",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("human resolve output missing %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "\x1b[") {
+		t.Errorf("color must be disabled for a non-TTY app:\n%s", text)
+	}
+}
+
+// TestToolchainResolveExportHelpUsageNoBacktickPlaceholder guards against
+// pflag treating a backtick fragment in the --export Usage as the flag
+// placeholder name (which rendered the whole eval command in the type column).
+func TestToolchainResolveExportHelpUsageNoBacktickPlaceholder(t *testing.T) {
+	app, out, errOut := newResolveTestApp(cli.NewFakeRunner(), t.TempDir())
+	root := cli.NewRootCommand(app)
+	RegisterToolchainCommands(root, app)
+	root.SetArgs([]string{"toolchain", "resolve", "--help"})
+	if code := cli.Execute(root, app); code != cli.ExitOK {
+		t.Fatalf("resolve --help exit=%d stderr=%s", code, errOut.String())
+	}
+	help := out.String()
+	if strings.Contains(help, "--export eval") {
+		t.Fatalf("backtick fragment leaked into the flag placeholder column:\n%s", help)
+	}
+	if !strings.Contains(help, "--export") ||
+		!strings.Contains(help, "Print eval-able shell export lines only") {
+		t.Fatalf("--export help line missing or mangled:\n%s", help)
+	}
+}
+
 func TestToolchainResolveSchemaAndMCPName(t *testing.T) {
 	app, _, _ := newResolveTestApp(cli.NewFakeRunner(), t.TempDir())
 	root := cli.NewRootCommand(app)

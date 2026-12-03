@@ -30,7 +30,9 @@ func buildHumanRenderer(app *cli.App, r *BuildResult) func(w io.Writer, color bo
 		fmt.Fprintf(w, "%s  %s\n", cli.Badge(badge, color), r.Status)
 		cli.PrintKV(w, "Project", r.Project)
 		cli.PrintKV(w, "Target", r.Target)
-		cli.PrintKV(w, "Variant", r.Variant)
+		if r.Variant != "" {
+			cli.PrintKV(w, "Variant", r.Variant)
+		}
 		cli.PrintKV(w, "Tasks", strings.Join(r.Tasks, ","))
 		if r.JDK != "" {
 			cli.PrintKV(w, "JDK", r.JDK)

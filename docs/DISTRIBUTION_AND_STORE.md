@@ -97,7 +97,7 @@ spacepro app build --project ./your-app --variant debug --jdk 17 --json
 spacepro app build --project ./your-app --variant release --tasks assemble --offline --json
 ```
 
-拿到信封里的 `artifacts[].sha256` 后，可直接与 `shasum -a 256 <apk>` 核对，并把同一摘要交给 `spacepro system verify-apk --package <pkg> --apk <apk> --json` 与头显已安装基包比对；构建失败时信封带 `log_path`/`log_tail`，测试失败返回退出码 `5`（`TESTS_FAILED`），工具链缺失返回 `3`（`TOOLCHAIN_MISSING`）。
+拿到信封里的 `artifacts[].sha256` 后，可直接与 `shasum -a 256 <apk>` 核对，并把同一摘要交给 `spacepro system verify-apk --package <pkg> --apk <apk> --json` 与头显已安装基包比对；构建失败时信封带 `log_path`/`log_tail`，测试失败返回退出码 `1`（`error.code=TESTS_FAILED`，与 `BUILD_FAILED` 同码、按 code 分支），工具链缺失返回 `3`（`TOOLCHAIN_MISSING`）；`system verify-apk` 的 `APK_HASH_MISMATCH` 仍返回 `5`。`--tasks assemble`/`lint` 不采集 JUnit，历史或其他变体的旧报告不会影响本次构建判定。
 
 ---
 

@@ -824,7 +824,10 @@ func newResolveCmd(app *cli.App) *cobra.Command {
 			})
 		},
 	}
-	cmd.Flags().BoolVar(&exportOnly, "export", false, "Print eval-able shell export lines only (for `eval \"$(spacepro toolchain resolve --export)\"`)")
+	// Avoid backticks in Usage: pflag's UnquoteUsage treats the first
+	// backtick fragment as the flag placeholder name, which would render the
+	// whole eval command as the type column in --help.
+	cmd.Flags().BoolVar(&exportOnly, "export", false, "Print eval-able shell export lines only (usage: eval \"$(spacepro toolchain resolve --export)\")")
 	cli.AnnotateReadOnly(cmd)
 	return cmd
 }

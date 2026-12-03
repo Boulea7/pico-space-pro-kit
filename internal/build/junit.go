@@ -2,10 +2,11 @@ package build
 
 import (
 	"encoding/xml"
-	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
+	"time"
 )
 
 // TestStats is the aggregated JUnit test summary returned in BuildResult.
@@ -71,9 +72,11 @@ func statsFromSuites(suites []junitSuite) *TestStats {
 	return stats
 }
 
-// ScanJUnitReports walks the given test-results directories for Gradle
-// TEST-*.xml reports and aggregates them. Unreadable or malformed files are
-// skipped so a stray report cannot fail an otherwise successful build.
+// ScanJUnitReports walks the given test-results directories recursively for
+// Gradle TEST-*.xml reports and aggregates them. Unreadable or malformed
+// files are skipped so a stray report cannot fail an otherwise successful
+// build. Build orchestration uses ScanScopedJUnitReports instead so stale or
+// other-variant reports cannot leak into the current run's verdict.
 func ScanJUnitReports(roots ...string) *TestStats {
 	agg := &TestStats{Reports: []string{}}
 	for _, root := range roots {
@@ -87,46 +90,90 @@ func ScanJUnitReports(roots ...string) *TestStats {
 			if !strings.HasPrefix(d.Name(), "TEST-") || !strings.HasSuffix(d.Name(), ".xml") {
 				return nil
 			}
-			data, readErr := os.ReadFile(path)
-			if readErr != nil {
-				return nil
-			}
-			stats, parseErr := ParseJUnitXML(data)
-			if parseErr != nil {
-				return nil
-			}
-			agg.Total += stats.Total
-			agg.Passed += stats.Passed
-			agg.Failed += stats.Failed
-			agg.Skipped += stats.Skipped
-			agg.Errors += stats.Errors
-			agg.Reports = append(agg.Reports, path)
+			aggregateJUnitFile(agg, path)
 			return nil
 		})
 	}
 	return agg
 }
 
-// readFileTail returns the last maxBytes of a file as a string (best effort).
-func readFileTail(path string, maxBytes int64) string {
-	f, err := os.Open(path)
+// listJUnitReportFiles lists TEST-*.xml files directly inside dir (Gradle
+// writes one flat directory per test task/variant, e.g.
+// test-results/testDebugUnitTest/). It never descends into sibling variant
+// directories.
+func listJUnitReportFiles(dir string) []string {
+	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return ""
+		return nil
 	}
-	defer f.Close()
-	info, err := f.Stat()
-	if err != nil {
-		return ""
+	var out []string
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		name := e.Name()
+		if strings.HasPrefix(name, "TEST-") && strings.HasSuffix(name, ".xml") {
+			out = append(out, filepath.Join(dir, name))
+		}
 	}
-	size := info.Size()
-	start := int64(0)
-	if size > maxBytes {
-		start = size - maxBytes
+	sort.Strings(out)
+	return out
+}
+
+// SnapshotJUnitReports records path -> modification time for the TEST-*.xml
+// reports currently sitting in the given task-specific directories. Call it
+// immediately before executing build stages; post-build aggregation then
+// counts only reports this run created or refreshed.
+func SnapshotJUnitReports(dirs ...string) map[string]time.Time {
+	snapshot := make(map[string]time.Time)
+	for _, dir := range dirs {
+		for _, path := range listJUnitReportFiles(dir) {
+			if info, err := os.Stat(path); err == nil {
+				snapshot[path] = info.ModTime()
+			}
+		}
 	}
-	if _, err := f.Seek(start, io.SeekStart); err != nil {
-		return ""
+	return snapshot
+}
+
+// ScanScopedJUnitReports aggregates TEST-*.xml from the exact task/variant
+// directories implied by this run. When snapshot is non-nil, reports whose
+// path and modtime are unchanged from the pre-run snapshot are skipped, so
+// leftover XML from an earlier run (or a compile failure before tests ran)
+// cannot produce a false TESTS_FAILED.
+func ScanScopedJUnitReports(dirs []string, snapshot map[string]time.Time) *TestStats {
+	agg := &TestStats{Reports: []string{}}
+	for _, dir := range dirs {
+		for _, path := range listJUnitReportFiles(dir) {
+			info, err := os.Stat(path)
+			if err != nil {
+				continue
+			}
+			if snapshot != nil {
+				if old, ok := snapshot[path]; ok && old.Equal(info.ModTime()) {
+					continue
+				}
+			}
+			aggregateJUnitFile(agg, path)
+		}
 	}
-	buf := make([]byte, maxBytes)
-	n, _ := f.Read(buf)
-	return string(buf[:n])
+	return agg
+}
+
+// aggregateJUnitFile parses one report and adds its totals to agg.
+func aggregateJUnitFile(agg *TestStats, path string) {
+	data, readErr := os.ReadFile(path)
+	if readErr != nil {
+		return
+	}
+	stats, parseErr := ParseJUnitXML(data)
+	if parseErr != nil {
+		return
+	}
+	agg.Total += stats.Total
+	agg.Passed += stats.Passed
+	agg.Failed += stats.Failed
+	agg.Skipped += stats.Skipped
+	agg.Errors += stats.Errors
+	agg.Reports = append(agg.Reports, path)
 }

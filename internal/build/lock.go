@@ -9,13 +9,20 @@ import (
 	"syscall"
 )
 
+// projectHash returns the first 8 bytes of the SHA-256 of the absolute
+// project path as 16 hex chars. It correlates lock files and log file names
+// for the same project without exposing the full path.
+func projectHash(projectAbs string) string {
+	sum := sha256.Sum256([]byte(projectAbs))
+	return hex.EncodeToString(sum[:8])
+}
+
 // LockPath returns the per-project build lock path under <cacheDir>/locks.
 // The hash is derived from the absolute project path so parallel agents
 // building the same checkout serialize on one flock while different projects
 // build concurrently.
 func LockPath(cacheDir, projectAbs string) string {
-	sum := sha256.Sum256([]byte(projectAbs))
-	return filepath.Join(cacheDir, "locks", "build-"+hex.EncodeToString(sum[:8])+".lock")
+	return filepath.Join(cacheDir, "locks", "build-"+projectHash(projectAbs)+".lock")
 }
 
 // FileLock is an exclusive advisory flock held for the duration of a build.

@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 	"github.com/Boulea7/pico-space-pro-kit/internal/toolchain"
@@ -33,12 +34,13 @@ const failingJUnit = `<?xml version="1.0" encoding="UTF-8"?>
 </testsuite>`
 
 type buildFixture struct {
-	home    string
-	cache   string
-	project string
-	sdkRoot string
-	apkPath string
-	apkData []byte
+	home     string
+	cache    string
+	project  string
+	sdkRoot  string
+	apkPath  string
+	apkData  []byte
+	junitXML string
 }
 
 func writeTestFile(t *testing.T, path, content string, mode os.FileMode) {
@@ -77,8 +79,10 @@ func newAndroidFixture(t *testing.T, junitXML string, apkData []byte) *buildFixt
 	writeTestFile(t, filepath.Join(fx.project, "gradle/wrapper/gradle-wrapper.properties"),
 		"distributionUrl=https\\://services.gradle.org/distributions/gradle-8.13-bin.zip\n", 0o644)
 
-	// Pre-existing JUnit report (the fake Gradle run does not create files).
-	writeTestFile(t, filepath.Join(fx.project, "app/build/test-results/testDebugUnitTest/TEST-com.example.FooTest.xml"), junitXML, 0o644)
+	// JUnit XML is produced by the fake Gradle run (see writeGradleJUnitReports)
+	// into the variant-specific test-results directory, mirroring real Gradle.
+	// Stale/other-variant reports are added explicitly by regression tests.
+	fx.junitXML = junitXML
 
 	// Pre-existing APK artifact with deterministic bytes.
 	if apkData == nil {
@@ -156,6 +160,7 @@ func (h *buildHarness) handle(_ context.Context, _ []string, name string, args .
 	case base == "aapt2":
 		return cli.CmdResult{Stdout: "package: name='com.example.vibelab' versionCode='1' versionName='0.1.0'\n"}, nil
 	case strings.HasSuffix(name, "gradlew"):
+		h.writeGradleJUnitReports(args)
 		return h.gradle, h.gradleE
 	case base == "go":
 		if h.goFail && containsArg(args, "test") {
@@ -175,6 +180,36 @@ func containsArg(args []string, want string) bool {
 		}
 	}
 	return false
+}
+
+// writeGradleJUnitReports simulates Gradle emitting the fixture JUnit XML into
+// the test-results/<TaskName> directory for every UnitTest task in the argv.
+// Files are created during the (fake) stage run, so the pre-run snapshot sees
+// them as new reports.
+func (h *buildHarness) writeGradleJUnitReports(args []string) {
+	if h.fx == nil || strings.TrimSpace(h.fx.junitXML) == "" {
+		return
+	}
+	for _, a := range args {
+		if !strings.Contains(a, "UnitTest") {
+			continue
+		}
+		reportPath := filepath.Join(h.fx.project, "app", "build", "test-results", a, "TEST-com.example.FooTest.xml")
+		writeTestFile(h.t, reportPath, h.fx.junitXML, 0o644)
+	}
+}
+
+// writeStaleJUnitReport places a TEST-*.xml report with an old modification
+// time, simulating a leftover from a previous build or another variant.
+func writeStaleJUnitReport(t *testing.T, project, taskDir, fileName, xml string) string {
+	t.Helper()
+	path := filepath.Join(project, "app", "build", "test-results", taskDir, fileName)
+	writeTestFile(t, path, xml, 0o644)
+	old := time.Now().Add(-2 * time.Hour)
+	if err := os.Chtimes(path, old, old); err != nil {
+		t.Fatalf("chtimes stale report: %v", err)
+	}
+	return path
 }
 
 func (h *buildHarness) run(args ...string) int {
@@ -427,17 +462,20 @@ func TestAppBuildAndroidSuccessReportsTestsAndAPK(t *testing.T) {
 	}
 }
 
-func TestAppBuildTestFailureMapsToExit5(t *testing.T) {
+func TestAppBuildTestFailureMapsToExit1(t *testing.T) {
 	fx := newAndroidFixture(t, failingJUnit, nil)
 	h := newBuildHarness(t, fx)
 	h.gradle = cli.CmdResult{ExitCode: 1, Stderr: "FAILURE: Build failed with an exception.\n> Task :app:testDebugUnitTest FAILED\n"}
 	code := h.run("--project", fx.project, "--jdk", "17", "--json")
-	if code != cli.ExitConflict {
-		t.Fatalf("test failure should map to exit 5, got %d stderr=%s", code, h.errOut.String())
+	if code != cli.ExitRuntime {
+		t.Fatalf("test failure should map to exit 1 (TESTS_FAILED code), got %d stderr=%s", code, h.errOut.String())
 	}
 	env := decodeBuildEnvelope(t, h)
 	if env.OK || env.Error == nil || env.Error.Code != "TESTS_FAILED" {
 		t.Fatalf("expected TESTS_FAILED envelope, got ok=%v error=%+v", env.OK, env.Error)
+	}
+	if env.Error.Category != cli.CategoryRuntime {
+		t.Fatalf("TESTS_FAILED category should be runtime, got %q", env.Error.Category)
 	}
 	if env.Data.Status != "failed" || env.Data.Tests == nil || env.Data.Tests.Failed != 1 {
 		t.Fatalf("failure result data wrong: %+v tests=%+v", env.Data.Status, env.Data.Tests)
@@ -557,15 +595,15 @@ func TestAppBuildGoSuccess(t *testing.T) {
 	}
 }
 
-func TestAppBuildGoTestFailureExit5(t *testing.T) {
+func TestAppBuildGoTestFailureExit1(t *testing.T) {
 	project, _ := newGoFixture(t)
 	fx := &buildFixture{home: t.TempDir(), cache: t.TempDir(), project: project}
 	h := newBuildHarness(t, fx)
 	h.runner.Binaries["go"] = "/usr/local/bin/go"
 	h.goFail = true
 	code := h.run("--project", project, "--target", "go", "--tasks", "test", "--json")
-	if code != cli.ExitConflict {
-		t.Fatalf("go test failure should exit 5, got %d", code)
+	if code != cli.ExitRuntime {
+		t.Fatalf("go test failure should exit 1, got %d", code)
 	}
 	env := decodeBuildEnvelope(t, h)
 	if env.Error == nil || env.Error.Code != "TESTS_FAILED" {
