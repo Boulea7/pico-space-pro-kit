@@ -129,7 +129,7 @@ export function App() {
     <div className="sp-stage" data-surface={shownSurface} data-light={environment === 'rim' && view === 1 ? 'rim' : 'softbox'}>
       <main className="sp-window" enable-xr style={spatialSurfaceStyle(SPATIAL_TOKENS.elevation.window)}>
         <header className="sp-header">
-          <span className="sp-brand"><Glyph name="layers" />{t.title}</span>
+          <span className="sp-brand"><img src="/icon-spatial.svg" width="25" height="25" alt="" />{t.title}</span>
           <button type="button" className="sp-quiet" aria-label={t.langAria} onClick={() => {
             const next = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
             persistLocale(next)

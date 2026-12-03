@@ -107,7 +107,7 @@ button.sp-danger { color: var(--sp-danger-ink); }
   align-items: center;
 }
 .sp-brand { gap: 10px; color: var(--sp-text-primary); font-weight: var(--sp-weight-strong); }
-.sp-brand .sp-glyph { width: 25px; height: 25px; }
+.sp-brand img { display: block; border-radius: 5px; }
 .sp-intro { margin: 8px 0 0; }
 .sp-material-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sp-environment { position: relative; display: inline-flex; align-items: center; min-width: 0; }
@@ -209,7 +209,7 @@ button.sp-danger { color: var(--sp-danger-ink); }
   --sp-face-light: radial-gradient(ellipse at calc(var(--sp-light-x) + var(--sp-ray-x, 0%)) calc(-58% + var(--sp-ray-y, 0%)), rgb(255 255 255 / .70), transparent 64%), radial-gradient(ellipse at var(--sp-rim-x) 124%, rgb(236 249 245 / .22), transparent 41%);
 }
 .sp-stage .sp-sample-frosted {
-  background: var(--sp-face-light), rgb(245 249 248 / .55);
+  background: var(--sp-face-light), rgb(245 249 248 / .58);
   backdrop-filter: blur(10px) saturate(1.13);
   -webkit-backdrop-filter: blur(10px) saturate(1.13);
 }

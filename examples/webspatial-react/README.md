@@ -50,8 +50,10 @@ pico-cli url launch --manifest-url http://localhost:5173/app.webmanifest
 
 ## 素材与界面参考
 
+标题栏、浏览器标签和 Web 应用清单共用 v0.3.0 原有的蓝色图标。仓库内的 Spatial Compose 与 Controller Tracker 两个原生示例也沿用各自的启动图标。三者都是示例自己的应用标识。[Web 图标](public/icon-spatial.svg) · [Spatial Compose 图标](../spatial-compose-kotlin/app/src/main/res/mipmap-xxxhdpi/ic_spatial_launcher.png) · [Controller Tracker 图标](../controller-tracker-harness/app/src/main/res/mipmap-xxxhdpi/ic_spatial_launcher.png)
+
 照片取自美国国家公园管理局的《Dead Mesquite》，原始素材标为公共领域。本例随包提供 1024 × 768 的 WebP，可在离线运行时使用。照片用于观察玻璃背后的纹理，文档插图则截自实际浏览器预览。[NPS 原图与使用权](https://npgallery.nps.gov/AssetDetail/F44FF828-155D-4519-3E8CDA6F43338416)
 
 两张摄影棚底图由本项目用 Blender Cycles 渲染。纸材、纹理和面积灯均在场景中生成。两张 WebP 随示例提供，采用仓库许可证。[摄影棚柔光](public/studio-environment.webp) · [摄影棚轮廓光](public/studio-environment-rim.webp) · [许可证](../../LICENSE)
 
-线性图标来自 Feather 4.29.2，采用 MIT 许可证。主窗口与悬浮导航的分层参考 Apple 的材质指引，Web 版以 CSS 实现轻微模糊，保留系统减少透明度和减少动效选项。[Feather](https://github.com/feathericons/feather/tree/v4.29.2) · [随包许可证](public/FEATHER-LICENSE.txt) · [Apple Materials](https://developer.apple.com/design/human-interface-guidelines/materials)
+页内功能图标来自 Feather 4.29.2，采用 MIT 许可证。主窗口与悬浮导航的分层参考 Apple 的材质指引，Web 版以 CSS 实现轻微模糊，保留系统减少透明度和减少动效选项。[Feather](https://github.com/feathericons/feather/tree/v4.29.2) · [随包许可证](public/FEATHER-LICENSE.txt) · [Apple Materials](https://developer.apple.com/design/human-interface-guidelines/materials)

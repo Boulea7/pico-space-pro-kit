@@ -186,3 +186,58 @@ test('shareable material scenes retain their controls and accessibility fallback
   assert.ok(await page.getByRole('heading', { name: 'Count display' }).isVisible())
   assert.match(page.url(), /panel=inspector/)
 })
+
+test('the frosted sample caption stays readable on dark, light and photographic backgrounds', async t => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1 })
+  t.after(() => page.close())
+
+  for (const environment of ['black', 'white', 'dunes']) {
+    await page.goto(counterURL + '/?view=materials&environment=' + environment + '&lang=en')
+    if (environment === 'dunes') await page.locator('.sp-landscape').evaluate(image => image.decode())
+    const caption = page.locator('.sp-sample-frosted .sp-sample-label > span')
+    await caption.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    await page.locator('.sp-view-panel').evaluate(element =>
+      Promise.all(element.getAnimations().map(animation => animation.finished)),
+    )
+    const sample = await caption.evaluate(element => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const box = range.getBoundingClientRect()
+      const x = Math.ceil(box.left), y = Math.ceil(box.top)
+      return {
+        foreground: getComputedStyle(element).color.match(/\d+/g).slice(0, 3).map(Number),
+        clip: { x, y, width: Math.floor(box.right) - x, height: Math.floor(box.bottom) - y },
+      }
+    })
+    // Remove the letters without moving them so that their whole text area can be sampled.
+    await caption.evaluate(element => { element.style.visibility = 'hidden' })
+    const background = await page.screenshot({ clip: sample.clip })
+    const ratio = await page.evaluate(async ({ screenshot, foreground }) => {
+      const luminance = (red, green, blue) => {
+        const linear = channel => {
+          const value = channel / 255
+          return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4
+        }
+        return .2126 * linear(red) + .7152 * linear(green) + .0722 * linear(blue)
+      }
+      const image = new Image()
+      image.src = 'data:image/png;base64,' + screenshot
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const context = canvas.getContext('2d')
+      context.drawImage(image, 0, 0)
+      const { data } = context.getImageData(0, 0, image.width, image.height)
+      const ink = luminance(...foreground)
+      let minimum = Infinity
+      for (let i = 0; i < data.length; i += 4) {
+        const paper = luminance(data[i], data[i + 1], data[i + 2])
+        minimum = Math.min(minimum, (Math.max(ink, paper) + .05) / (Math.min(ink, paper) + .05))
+      }
+      return minimum
+    }, { screenshot: background.toString('base64'), foreground: sample.foreground })
+    assert.ok(ratio >= 4.5, environment + ' caption contrast was ' + ratio.toFixed(2))
+  }
+})
