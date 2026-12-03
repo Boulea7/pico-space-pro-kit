@@ -77,19 +77,51 @@ var (
 )
 
 // BuildPackageListShell builds the `pm list packages` shell fragment.
-// thirdParty adds -3 (third-party packages only); filter is a native substring
-// filter passed as pm's positional FILTER argument.
-func BuildPackageListShell(thirdParty bool, filter string) string {
+// thirdParty adds -3 (third-party packages only). The --filter substring is
+// intentionally NOT forwarded to pm: pm's positional filter is case-sensitive,
+// while the command contract promises case-insensitive matching. Filtering is
+// done Go-side in newListCmd after ParsePackageList.
+func BuildPackageListShell(thirdParty bool) string {
 	var b strings.Builder
 	b.WriteString("pm list packages")
 	if thirdParty {
 		b.WriteString(" -3")
 	}
-	if f := strings.TrimSpace(filter); f != "" {
-		b.WriteString(" ")
-		b.WriteString(shellQuote(f))
-	}
 	return b.String()
+}
+
+// ComposeComponent combines an APK badging `launchable-activity` class name
+// (the aapt2 field is an Activity class, never a `pkg/class` component) with
+// the APK package id into a valid Android component. Accepted class shapes:
+//   - already a component (`pkg/Class`): validated and returned verbatim;
+//   - `.RelativeClass`: `pkg` + class (e.g. `pkg/.MainActivity`);
+//   - a dotted fully-qualified class different from pkg (aapt2 common shape,
+//     e.g. `persona.spacepro.platform.LaunchActivity` with
+//     `com.example.persona.spacepro`): `pkg` + "/" + class (no inserted `/.`);
+//   - a short unqualified class (`MainActivity`): `pkg` + "/." + class.
+//
+// It returns "" when the result is not a legal component; callers then mark
+// the launch step as resolved-after-install instead of emitting an empty `-n`.
+func ComposeComponent(pkg, launchClass string) string {
+	class := strings.TrimSpace(launchClass)
+	if class == "" || strings.TrimSpace(pkg) == "" {
+		return ""
+	}
+	var component string
+	switch {
+	case strings.Contains(class, "/"):
+		component = class
+	case strings.HasPrefix(class, "."):
+		component = strings.TrimSpace(pkg) + "/" + class
+	case strings.Contains(class, ".") && class != strings.TrimSpace(pkg):
+		component = strings.TrimSpace(pkg) + "/" + class
+	default:
+		component = strings.TrimSpace(pkg) + "/." + class
+	}
+	if componentValidRe.MatchString(component) {
+		return component
+	}
+	return ""
 }
 
 // ParsePackageList parses `pm list packages` output. It accepts plain lines

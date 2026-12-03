@@ -2,14 +2,17 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 
+	"github.com/Boulea7/pico-space-pro-kit/internal/adb"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 )
 
@@ -31,10 +34,11 @@ type ScreenshotReport struct {
 
 // CrashReport is one FATAL exception or ANR block attributed to the package.
 type CrashReport struct {
-	Kind    string   `json:"kind"` // fatal | anr
-	Package string   `json:"package"`
-	Title   string   `json:"title"`
-	Lines   []string `json:"lines"`
+	Kind      string   `json:"kind"` // fatal | anr
+	Package   string   `json:"package"`
+	Title     string   `json:"title"`
+	Timestamp string   `json:"timestamp,omitempty"` // threadtime prefix, e.g. "12-04 10:00:02.000"
+	Lines     []string `json:"lines"`
 }
 
 // AcceptReport is the structured one-click acceptance report.
@@ -60,6 +64,9 @@ var pngSignature = []byte{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A}
 
 var logcatLineRe = regexp.MustCompile(`^\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3}\s+\d+\s+\d+\s+[VDIWEF]\s+([^:]+):\s?(.*)$`)
 
+// logcatTsPrefixRe captures the threadtime line prefix "MM-DD HH:MM:SS.mmm".
+var logcatTsPrefixRe = regexp.MustCompile(`^(\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3})`)
+
 // logcatMessage splits a threadtime logcat line into tag and message.
 func logcatMessage(line string) (tag, message string) {
 	if m := logcatLineRe.FindStringSubmatch(line); m != nil {
@@ -68,25 +75,89 @@ func logcatMessage(line string) (tag, message string) {
 	return "", line
 }
 
+// parseLogcatTimestamp parses a threadtime prefix ("MM-DD HH:MM:SS.mmm").
+// Threadtime omits the year, so the year is inferred from ref (the pipeline
+// window start); a December timestamp that lands more than a day after ref is
+// treated as a stale line from the previous year (a January acceptance run
+// over a ring buffer that still holds December logs).
+func parseLogcatTimestamp(prefix string, ref time.Time) (time.Time, bool) {
+	m := logcatTsPrefixRe.FindStringSubmatch(prefix)
+	if m == nil {
+		return time.Time{}, false
+	}
+	parts := strings.Fields(m[1]) // ["MM-DD", "HH:MM:SS.mmm"]
+	if len(parts) != 2 {
+		return time.Time{}, false
+	}
+	dateParts := strings.Split(parts[0], "-")
+	clockParts := strings.Split(parts[1], ":")
+	if len(dateParts) != 2 || len(clockParts) != 3 {
+		return time.Time{}, false
+	}
+	month, err1 := strconv.Atoi(dateParts[0])
+	day, err2 := strconv.Atoi(dateParts[1])
+	hour, err3 := strconv.Atoi(clockParts[0])
+	minute, err4 := strconv.Atoi(clockParts[1])
+	secMS := strings.SplitN(clockParts[2], ".", 2)
+	second, err5 := strconv.Atoi(secMS[0])
+	milli := 0
+	if len(secMS) == 2 {
+		milli, _ = strconv.Atoi(secMS[1])
+	}
+	if err1 != nil || err2 != nil || err3 != nil || err4 != nil || err5 != nil {
+		return time.Time{}, false
+	}
+	ts := time.Date(ref.Year(), time.Month(month), day, hour, minute, second, milli*1e6, time.Local)
+	if ts.After(ref.Add(24 * time.Hour)) {
+		ts = ts.AddDate(-1, 0, 0)
+	}
+	return ts, true
+}
+
+// crashBlockWindow returns the raw timestamp prefix and whether the block
+// starting on headerLine falls inside the acceptance window [since, +inf).
+// A zero since disables the bound (pure parser callers). Unparseable
+// timestamps keep the block rather than dropping a real crash on a format
+// variation.
+func crashBlockWindow(headerLine string, since time.Time) (rawTS string, inWindow bool) {
+	m := logcatTsPrefixRe.FindStringSubmatch(headerLine)
+	if m != nil {
+		rawTS = m[1]
+	}
+	if since.IsZero() {
+		return rawTS, true
+	}
+	ts, ok := parseLogcatTimestamp(headerLine, since)
+	if !ok {
+		return rawTS, true
+	}
+	return rawTS, !ts.Before(since)
+}
+
 // ParseCrashReports extracts package-attributed FATAL exceptions and ANR
-// blocks from `logcat -d -v threadtime` output.
-func ParseCrashReports(logcat, pkg string) (fatal []CrashReport, anr []CrashReport) {
+// blocks from `logcat -d -v threadtime` output. When since is non-zero, blocks
+// whose threadtime header predates the acceptance run (stale ring-buffer
+// history from earlier debugging sessions) are discarded so the gate counts
+// only events from this run's time window.
+func ParseCrashReports(logcat, pkg string, since time.Time) (fatal []CrashReport, anr []CrashReport) {
 	fatal = []CrashReport{}
 	anr = []CrashReport{}
 	lines := strings.Split(strings.ReplaceAll(logcat, "\r", ""), "\n")
 
 	for i := 0; i < len(lines); i++ {
+		tsRaw, inWindow := crashBlockWindow(lines[i], since)
 		_, msg := logcatMessage(lines[i])
 		if strings.Contains(msg, "FATAL EXCEPTION") {
 			block := collectFatalBlock(lines, i)
-			if pkg == "" || strings.Contains(strings.Join(block, "\n"), pkg) {
+			if inWindow && (pkg == "" || strings.Contains(strings.Join(block, "\n"), pkg)) {
 				title := strings.TrimSpace(strings.TrimPrefix(msg, "FATAL EXCEPTION"))
 				title = strings.TrimPrefix(title, ":")
 				fatal = append(fatal, CrashReport{
-					Kind:    "fatal",
-					Package: pkg,
-					Title:   firstLine(title),
-					Lines:   capLines(block, 60),
+					Kind:      "fatal",
+					Package:   pkg,
+					Title:     firstLine(title),
+					Timestamp: tsRaw,
+					Lines:     capLines(block, 60),
 				})
 			}
 			i += len(block) - 1
@@ -94,12 +165,15 @@ func ParseCrashReports(logcat, pkg string) (fatal []CrashReport, anr []CrashRepo
 		}
 		if strings.Contains(msg, "ANR in ") && (pkg == "" || strings.Contains(msg, pkg)) {
 			block := collectANRBlock(lines, i)
-			anr = append(anr, CrashReport{
-				Kind:    "anr",
-				Package: pkg,
-				Title:   strings.TrimSpace(msg),
-				Lines:   capLines(block, 40),
-			})
+			if inWindow {
+				anr = append(anr, CrashReport{
+					Kind:      "anr",
+					Package:   pkg,
+					Title:     strings.TrimSpace(msg),
+					Timestamp: tsRaw,
+					Lines:     capLines(block, 40),
+				})
+			}
 			i += len(block) - 1
 		}
 	}
@@ -141,9 +215,10 @@ func isStackTraceContinuation(tag, msg, trimmed string) bool {
 }
 
 // collectANRBlock gathers the ANR header and following ActivityManager detail lines.
+// The collection cap matches capLines(block, 40) and the documented per-block limit.
 func collectANRBlock(lines []string, start int) []string {
 	block := []string{strings.TrimSpace(lines[start])}
-	for j := start + 1; j < len(lines) && len(block) < 20; j++ {
+	for j := start + 1; j < len(lines) && len(block) < 40; j++ {
 		tag, msg := logcatMessage(lines[j])
 		trimmed := strings.TrimSpace(msg)
 		if tag == "ActivityManager" && trimmed != "" {
@@ -175,6 +250,24 @@ func firstLine(s string) string {
 	return strings.TrimSpace(s)
 }
 
+// resolveAcceptComponent resolves the launch component for the accept pipeline.
+// The device's resolve-activity is authoritative (returns a full pkg/class
+// component); when it is empty (fresh APK not installed yet, or no launcher
+// activity), the APK badging launchable-activity class is composed with the
+// APK package via ComposeComponent. It returns "" when neither source yields a
+// legal component; the caller then plans a resolved-after-install step or
+// fails with APP_ACCEPT_NO_ACTIVITY.
+func resolveAcceptComponent(ctx context.Context, client *adb.Client, info APKInfo) (string, error) {
+	component, err := queryLaunchActivity(ctx, client, info.Package)
+	if err != nil {
+		return "", err
+	}
+	if component != "" {
+		return component, nil
+	}
+	return ComposeComponent(info.Package, info.LaunchActivity), nil
+}
+
 func newAcceptCmd(app *cli.App, hooks AppHooks) *cobra.Command {
 	var (
 		wait time.Duration
@@ -189,7 +282,9 @@ func newAcceptCmd(app *cli.App, hooks AppHooks) *cobra.Command {
 			"  3. resolve and `am start -W` the launcher activity (records TotalTime),\n" +
 			"  4. wait --wait (default 8s) for startup,\n" +
 			"  5. `adb exec-out screencap -p` to --shot (default ./spacepro-accept-<pkg>-<unix>.png),\n" +
-			"  6. scan `logcat -d` for the package's FATAL exceptions and ANRs.\n\n" +
+			"  6. scan `logcat -d -v threadtime` for the package's FATAL exceptions and ANRs;\n" +
+			"     only blocks timestamped at/after the launch window start count, so stale crashes\n" +
+			"     left in the persistent ring buffer from earlier sessions are not attributed to this run.\n\n" +
 			"Exits 1 with an APP_ACCEPTANCE_FAILED envelope when the launch fails or crashes/ANRs are found.",
 		Example: "  spacepro app accept ./build/app.apk --wait 8s --shot ./accept.png --confirm --json\n" +
 			"  spacepro app accept ./build/app.apk --dry-run --json",
@@ -236,21 +331,33 @@ func newAcceptCmd(app *cli.App, hooks AppHooks) *cobra.Command {
 			diff := CompareVersions(apkInfo, installed)
 			report.VersionDiff = &diff
 
-			// Resolve the launcher component before planning so the plan is concrete.
-			component, err := queryLaunchActivity(ctx, client, apkInfo.Package)
+			// Resolve the launcher component before planning so the plan is
+			// concrete. Device resolve-activity is authoritative; for a fresh
+			// APK that is not installed yet, compose the APK badging activity
+			// class (aapt2 reports a class name, not a pkg/class component).
+			component, err := resolveAcceptComponent(ctx, client, apkInfo)
 			if err != nil {
 				return err
 			}
-			if component == "" {
-				// Fresh install may not have a resolvable activity yet in the fake/edge case;
-				// the real run re-resolves after install. For planning use the APK badging activity.
-				component = apkInfo.LaunchActivity
-			}
+			componentKnown := component != ""
 
 			installArgs := []string{"install", "-r", apkPath}
 			installLine := plannedArgvLine(client, installArgs...)
-			launchFragment := "am start -W -n " + component
-			launchLine := plannedShellLine(client, launchFragment)
+			var launchLine, launchStepDetail string
+			if componentKnown {
+				// Quote for the device shell (internal classes may contain `$`).
+				launchFragment := "am start -W -n " + shellQuote(component)
+				launchLine = plannedShellLine(client, launchFragment)
+				launchStepDetail = launchLine
+			} else {
+				// No legal component known pre-install (e.g. zip manifest without
+				// a launchable-activity). The confirmed pipeline re-resolves after
+				// install and fails with APP_ACCEPT_NO_ACTIVITY if still unknown;
+				// show that probe instead of a broken `am start -W -n ` line.
+				resolveLine := plannedShellLine(client, "cmd package resolve-activity --brief "+apkInfo.Package)
+				launchLine = resolveLine
+				launchStepDetail = "resolved-after-install: am start -W -n <component from cmd package resolve-activity>; probe: " + resolveLine
+			}
 			shotLine := plannedArgvLine(client, "exec-out", "screencap", "-p") + " > " + shellQuote(shotPath)
 			logcatLine := plannedShellLine(client, "logcat -d -v threadtime")
 			report.PlannedCommands = []string{installLine, launchLine, shotLine, logcatLine}
@@ -259,7 +366,7 @@ func newAcceptCmd(app *cli.App, hooks AppHooks) *cobra.Command {
 			report.Steps = append(report.Steps,
 				AcceptStep{Name: "apk_inspect", Status: "ok", Detail: fmt.Sprintf("%s via %s", apkInfo.Package, apkInfo.Tool)},
 				AcceptStep{Name: "install_replace", Status: "planned", Detail: installLine},
-				AcceptStep{Name: "launch", Status: "planned", Detail: launchLine},
+				AcceptStep{Name: "launch", Status: "planned", Detail: launchStepDetail},
 				AcceptStep{Name: "wait", Status: "planned", Detail: fmt.Sprintf("sleep %s", wait)},
 				AcceptStep{Name: "screenshot", Status: "planned", Detail: shotLine},
 				AcceptStep{Name: "logcat_scan", Status: "planned", Detail: logcatLine},
@@ -290,26 +397,28 @@ func newAcceptCmd(app *cli.App, hooks AppHooks) *cobra.Command {
 			report.Steps[1] = AcceptStep{Name: "install_replace", Status: "ok", Detail: report.InstallOutput}
 
 			// Step 2: re-resolve and launch with -W timing.
-			component, err = queryLaunchActivity(ctx, client, apkInfo.Package)
+			component, err = resolveAcceptComponent(ctx, client, apkInfo)
 			if err != nil {
 				return err
 			}
 			if component == "" {
-				component = apkInfo.LaunchActivity
-			}
-			if component == "" {
-				report.Steps[2] = AcceptStep{Name: "launch", Status: "fail", Detail: "no launcher activity resolved after install"}
+				report.Steps[2] = AcceptStep{Name: "launch", Status: "fail", Detail: "no launcher activity resolved after install and APK badging has no usable launchable-activity"}
 				report.Healthy = false
 				failErr := cli.ValidationError("APP_ACCEPT_NO_ACTIVITY", "No launcher activity resolved for "+apkInfo.Package+" after install.")
 				return app.WriteFailedResult(cmd, devInfo, report, failErr, acceptHumanRenderer(app, report))
 			}
-			launchRes, lerr := client.ShellResult(ctx, "am start -W -n "+component)
+			// Window start for the crash gate: only logcat blocks at/after this
+			// instant belong to this acceptance run.
+			crashSince := hooks.Now()
+			launchFragment := "am start -W -n " + shellQuote(component)
+			launchRes, lerr := client.ShellResult(ctx, launchFragment)
 			timing := ParseAMStartOutput(launchRes.Stdout)
 			report.Launch = &timing
-			if lerr != nil || (timing.Status != "" && !strings.EqualFold(timing.Status, "ok")) {
-				report.Steps[2] = AcceptStep{Name: "launch", Status: "fail", Detail: strings.TrimSpace(launchRes.Stdout)}
+			if lerr != nil || !amStartSucceeded(timing) {
+				launchDetail := firstNonEmpty(timing.Error, strings.TrimSpace(launchRes.Stdout), strings.TrimSpace(launchRes.Stderr))
+				report.Steps[2] = AcceptStep{Name: "launch", Status: "fail", Detail: launchDetail}
 				report.Healthy = false
-				failErr := cli.RuntimeError("APP_ACCEPT_LAUNCH_FAILED", "Acceptance launch failed: "+strings.TrimSpace(launchRes.Stdout), lerr)
+				failErr := cli.RuntimeError("APP_ACCEPT_LAUNCH_FAILED", "Acceptance launch failed: "+launchDetail, lerr)
 				return app.WriteFailedResult(cmd, devInfo, report, failErr, acceptHumanRenderer(app, report))
 			}
 			report.Steps[2] = AcceptStep{Name: "launch", Status: "ok", Detail: fmt.Sprintf("%s cold=%s total=%dms", component, timing.LaunchState, timing.TotalTimeMS)}
@@ -350,10 +459,10 @@ func newAcceptCmd(app *cli.App, hooks AppHooks) *cobra.Command {
 				return app.WriteFailedResult(cmd, devInfo, report, failErr, acceptHumanRenderer(app, report))
 			}
 			report.LogcatBytes = len(logOut)
-			fatals, anrs := ParseCrashReports(logOut, apkInfo.Package)
+			fatals, anrs := ParseCrashReports(logOut, apkInfo.Package, crashSince)
 			report.Crashes = fatals
 			report.ANRs = anrs
-			report.Steps[5] = AcceptStep{Name: "logcat_scan", Status: "ok", Detail: fmt.Sprintf("fatals=%d anrs=%d (logcat %d bytes)", len(fatals), len(anrs), len(logOut))}
+			report.Steps[5] = AcceptStep{Name: "logcat_scan", Status: "ok", Detail: fmt.Sprintf("fatals=%d anrs=%d (logcat %d bytes, window since %s)", len(fatals), len(anrs), len(logOut), crashSince.Format("01-02 15:04:05.000"))}
 
 			report.Healthy = len(fatals) == 0 && len(anrs) == 0
 			if !report.Healthy {

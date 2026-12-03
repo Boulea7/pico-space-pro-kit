@@ -33,7 +33,11 @@ func newInstallCmd(app *cli.App) *cobra.Command {
 		Short: "Validate an APK, compare its version with the installed one, and install it (--replace/--grant-all)",
 		Long: "Inspects the APK with aapt2 or apkanalyzer when available (zip AndroidManifest fallback), " +
 			"compares package/version against the headset, prints the diff and the exact adb command, then " +
-			"installs after --confirm. Use --dry-run to preview without touching the device.",
+			"installs after --confirm. Use --dry-run to preview without touching the device.\n\n" +
+			"Scope: this command accepts a single regular APK with the version-diff/confirm gate. For split " +
+			"APKs, .apks/.xapk bundles, directories of APKs, the 16 KB ELF pre-check, or downgrade installs " +
+			"(`adb install -d`), use `spacepro offline sideload <apk-or-dir...> [--allow-downgrade] " +
+			"[--grant-permissions]`; its --grant-permissions passes the same `adb install -g` as this command's --grant-all.",
 		Example: "  spacepro app install ./build/app.apk --replace --grant-all --dry-run --json\n" +
 			"  spacepro app install ./build/app.apk --replace --confirm",
 		Args: cobra.ExactArgs(1),
@@ -252,7 +256,10 @@ func newLaunchCmd(app *cli.App) *cobra.Command {
 				}
 			}
 
-			shellFragment := "am start -W -n " + component
+			// Quote the component for the device-side /bin/sh: Android internal
+			// class names may contain `$` (e.g. pkg/.Main$Inner), which mksh
+			// would otherwise expand as a variable.
+			shellFragment := "am start -W -n " + shellQuote(component)
 			res := LaunchResult{
 				DryRun:            app.Options.DryRun,
 				Package:           pkg,
@@ -279,8 +286,9 @@ func newLaunchCmd(app *cli.App) *cobra.Command {
 			res.LaunchState = timing.LaunchState
 			res.TotalTimeMS = timing.TotalTimeMS
 			res.WaitTimeMS = timing.WaitTimeMS
-			if timing.Status != "" && !strings.EqualFold(timing.Status, "ok") {
-				failErr := cli.RuntimeError("APP_LAUNCH_FAILED", "am start reported status "+timing.Status+": "+res.Output, nil)
+			if !amStartSucceeded(timing) {
+				detail := firstNonEmpty(timing.Error, res.Output)
+				failErr := cli.RuntimeError("APP_LAUNCH_FAILED", "am start failed: "+detail, nil)
 				return app.WriteFailedResult(cmd, devInfo, res, failErr, func(w io.Writer, color bool) {
 					renderLaunchHuman(app, w, color, res)
 				})
@@ -295,13 +303,16 @@ func newLaunchCmd(app *cli.App) *cobra.Command {
 	return cmd
 }
 
-// AMStartTiming is parsed from `am start -W` output.
+// AMStartTiming is parsed from `am start -W` output. Its JSON tags keep the
+// snake_case Envelope contract shared with LaunchResult (AcceptReport.Launch
+// embeds this type).
 type AMStartTiming struct {
-	Status      string
-	LaunchState string
-	Activity    string
-	TotalTimeMS int64
-	WaitTimeMS  int64
+	Status      string `json:"status,omitempty"`
+	LaunchState string `json:"launch_state,omitempty"`
+	Activity    string `json:"activity,omitempty"`
+	TotalTimeMS int64  `json:"total_time_ms,omitempty"`
+	WaitTimeMS  int64  `json:"wait_time_ms,omitempty"`
+	Error       string `json:"error,omitempty"`
 }
 
 var (
@@ -312,7 +323,17 @@ var (
 	amActRe    = regexpMust(`Activity:\s*(\S+)`)
 )
 
-// ParseAMStartOutput parses `am start -W` stdout.
+// amStartSucceeded reports whether `am start -W` produced a successful Status
+// line. Success is exactly Status=ok (case-insensitive): a missing Status is
+// a failure too, because a failed am invocation (missing activity, permission
+// denied) often prints only an `Error:`/Exception block while adb exits 0.
+func amStartSucceeded(t AMStartTiming) bool {
+	return strings.EqualFold(strings.TrimSpace(t.Status), "ok")
+}
+
+// ParseAMStartOutput parses `am start -W` stdout. When no Status line is
+// present but the output carries an am/Java error marker, the first such line
+// is captured in Error so callers can emit a structured launch failure.
 func ParseAMStartOutput(out string) AMStartTiming {
 	var t AMStartTiming
 	if m := amStatusRe.FindStringSubmatch(out); m != nil {
@@ -330,7 +351,27 @@ func ParseAMStartOutput(out string) AMStartTiming {
 	if m := amActRe.FindStringSubmatch(out); m != nil {
 		t.Activity = m[1]
 	}
+	if t.Status == "" {
+		t.Error = firstAMStartErrorLine(out)
+	}
 	return t
+}
+
+// firstAMStartErrorLine returns the first line that looks like an `am start`
+// failure: an `Error:` prefix, a Java Exception, or a "does not exist" message.
+func firstAMStartErrorLine(out string) string {
+	for _, raw := range strings.Split(strings.ReplaceAll(out, "\r", ""), "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" {
+			continue
+		}
+		low := strings.ToLower(line)
+		if strings.HasPrefix(low, "error:") || strings.Contains(low, "exception") ||
+			strings.Contains(low, "does not exist") {
+			return line
+		}
+	}
+	return ""
 }
 
 func renderLaunch(cmd *cobra.Command, app *cli.App, devInfo *cli.DeviceInfo, res LaunchResult) error {
@@ -652,8 +693,11 @@ type GrantItem struct {
 	Permission    string `json:"permission"`
 	GrantedBefore bool   `json:"granted_before"`
 	Planned       bool   `json:"planned"`
-	GrantedAfter  bool   `json:"granted_after,omitempty"`
-	Output        string `json:"output,omitempty"`
+	// Status is the per-item outcome: planned (dry-run or not attempted yet),
+	// ok (pm grant succeeded), or failed (pm grant errored).
+	Status       string `json:"status"`
+	GrantedAfter bool   `json:"granted_after,omitempty"`
+	Output       string `json:"output,omitempty"`
 }
 
 // GrantResult is the structured payload for `spacepro app grant`.
@@ -712,15 +756,17 @@ func newGrantCmd(app *cli.App) *cobra.Command {
 					Permission:    perm,
 					GrantedBefore: beforeMap[perm],
 					Planned:       true,
+					Status:        "planned",
 				})
 			}
 
 			if app.Options.DryRun {
 				return renderGrant(cmd, app, devInfo, res)
 			}
+			nextGrantCmd := "spacepro app grant " + pkg + " " + strings.Join(perms, " ") + " --confirm"
 			if err := confirmOrPlan(app, false,
 				fmt.Sprintf("grant %d permission(s) to app %s", len(perms), pkg),
-				"spacepro app grant "+pkg+" <perm...> --confirm"); err != nil {
+				nextGrantCmd); err != nil {
 				return err
 			}
 
@@ -728,15 +774,21 @@ func newGrantCmd(app *cli.App) *cobra.Command {
 			for i, perm := range perms {
 				fragment := "pm grant " + pkg + " " + perm
 				runRes, gerr := client.ShellResult(ctx, fragment)
+				combined := strings.TrimSpace(runRes.Stdout + "\n" + runRes.Stderr)
 				res.Grants[i].Output = strings.TrimSpace(runRes.Stdout)
-				ok, msg := ParsePMResult(runRes.Stdout)
+				ok, msg := ParsePMResult(combined)
 				if gerr != nil || !ok {
+					failDetail := firstNonEmpty(runRes.Stderr, runRes.Stdout, msg)
 					firstFail = cli.RuntimeError("APP_GRANT_FAILED",
-						fmt.Sprintf("pm grant %s to %s failed: %s", perm, pkg, firstNonEmpty(runRes.Stderr, runRes.Stdout, msg)), gerr)
-					res.Grants[i].Output = firstNonEmpty(runRes.Stderr, runRes.Stdout, msg)
+						fmt.Sprintf("pm grant %s to %s failed: %s", perm, pkg, failDetail), gerr)
+					res.Grants[i].Planned = false
+					res.Grants[i].Status = "failed"
+					res.Grants[i].Output = failDetail
 					break
 				}
 				res.Grants[i].Planned = false
+				res.Grants[i].Status = "ok"
+				res.Grants[i].GrantedAfter = true
 			}
 			if firstFail != nil {
 				return app.WriteFailedResult(cmd, devInfo, res, firstFail, func(w io.Writer, color bool) {
@@ -768,24 +820,63 @@ func renderGrantHuman(app *cli.App, w io.Writer, color bool, res GrantResult) {
 	title := "Grant Permissions"
 	if res.DryRun {
 		title += " (Dry Run)"
+	} else if res.Applied {
+		title += " (Applied)"
+	} else if hasFailedGrant(res.Grants) {
+		title += " (Partial Failure)"
 	}
 	cli.PrintHeader(w, title, color)
 	cli.PrintKV(w, "Package", res.Package)
 	rows := make([][]string, 0, len(res.Grants))
 	for _, g := range res.Grants {
-		state := "planned"
-		if res.Applied {
-			state = map[bool]string{true: "granted", false: "not-granted"}[g.GrantedAfter]
-		}
-		rows = append(rows, []string{cli.Badge("OK", color), g.Permission, fmt.Sprintf("before=%t", g.GrantedBefore), state})
+		badge, state := grantRowBadgeAndState(g, color)
+		rows = append(rows, []string{badge, g.Permission, fmt.Sprintf("before=%t", g.GrantedBefore), state})
 	}
 	cli.PrintTable(w, []string{"STATE", "PERMISSION", "BEFORE", "AFTER"}, rows)
+	for _, g := range res.Grants {
+		if g.Status == "failed" && strings.TrimSpace(g.Output) != "" {
+			fmt.Fprintf(w, "%s %s: %s\n", cli.Badge("FAIL", color), g.Permission, app.Redact(g.Output))
+		}
+	}
 	if !res.Applied {
 		fmt.Fprintln(w, "Planned commands:")
 		for _, c := range res.PlannedCommands {
 			fmt.Fprintf(w, "  %s\n", app.Redact(c))
 		}
 	}
+}
+
+// grantRowBadgeAndState maps one GrantItem to its table badge and AFTER-state
+// cell. Per-item status matters for batch partial failures: earlier grants
+// succeeded while a later one failed and the loop broke. Successful items carry
+// GrantedAfter from the in-loop result (and are refreshed from dumpsys on the
+// full-success path).
+func grantRowBadgeAndState(g GrantItem, color bool) (badge, state string) {
+	switch g.Status {
+	case "ok":
+		badge = cli.Badge("OK", color)
+		if g.GrantedAfter {
+			state = "granted"
+		} else {
+			state = "not-granted"
+		}
+	case "failed":
+		badge = cli.Badge("FAIL", color)
+		state = "failed"
+	default:
+		badge = cli.Badge("WARN", color)
+		state = "planned"
+	}
+	return badge, state
+}
+
+func hasFailedGrant(grants []GrantItem) bool {
+	for _, g := range grants {
+		if g.Status == "failed" {
+			return true
+		}
+	}
+	return false
 }
 
 // ParsePMResult interprets `pm uninstall` / `pm clear` / `pm grant` output.

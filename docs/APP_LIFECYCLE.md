@@ -35,7 +35,7 @@ adb shell pm list packages -f              # package:/data/app/.../base.apk=com.
 adb shell pm list packages <substr>        # pm 原生子串过滤
 ```
 
-`spacepro app list` 先用 `pm list packages` 取包名，再用**一次** `dumpsys package`（全量约 2.8 MB）解析所有包的版本与时间，避免逐包几十次往返。`--filter` 同时下传给 `pm` 并在 Go 侧做大小写不敏感子串过滤。
+`spacepro app list` 先用 `pm list packages`（`--third-party` 时为 `pm list packages -3`）取包名，再用**一次** `dumpsys package`（全量约 2.8 MB）解析所有包的版本与时间，避免逐包几十次往返。`--filter` **不下传给 `pm`**：`pm list packages <substr>` 的位置参数过滤是大小写敏感的 contains（真机只读核验：`pm list packages spacepro` 有 12 行，`SPACEPRO` / `SpacePro` 均为 0 行），而命令承诺大小写不敏感；因此过滤完全在 Go 侧对包名做 `strings.ToLower` + `Contains`，`filter` 仅用于结果回显（`data.filter` 与人类输出的 Filter 行）。这样 `--filter SpacePro` 与 `--filter spacepro` 结果一致，不会静默空结果。
 
 ### 2.2 版本与安装时间（`dumpsys package <pkg>`）
 
@@ -138,7 +138,9 @@ spacepro app accept ./build/app.apk --wait 8s --shot ./accept.png --dry-run --js
 spacepro app accept ./build/app.apk --wait 8s --shot ./accept.png --confirm --json
 ```
 
-`app accept` 的 JSON `data` 包含：`apk`（主机解析的包名/版本/工具）、`version_diff`（install/upgrade/downgrade/same/unknown）、`steps[]`（apk_inspect / install_replace / launch / wait / screenshot / logcat_scan 的 planned|ok|warn|fail）、`launch.total_time_ms`、`screenshot{path,bytes,png}`、`crashes[]` 与 `anrs[]`（每条含 `title` 与最多 60/40 行日志块）、`healthy`。发现 FATAL/ANR 或启动失败时输出带 `data` 的失败 Envelope 并以退出码 `1 APP_ACCEPTANCE_FAILED` 结束，便于 Agent 直接门控。
+`app accept` 的 JSON `data` 包含：`apk`（主机解析的包名/版本/工具/`launch_activity`）、`version_diff`（install/upgrade/downgrade/same/unknown）、`steps[]`（apk_inspect / install_replace / launch / wait / screenshot / logcat_scan 的 planned|ok|warn|fail；组件无法在安装前确定时 launch 步骤 detail 标注 `resolved-after-install`）、`launch`（`AMStartTiming`，统一 snake_case：`status` / `launch_state` / `activity` / `total_time_ms` / `wait_time_ms` / `error`）、`screenshot{path,bytes,png}`、`crashes[]` 与 `anrs[]`（每条含 `kind`/`package`/`title`/`timestamp`（threadtime 行首前缀 `MM-DD HH:MM:SS.mmm`）与最多 60/40 行日志块）、`healthy`。
+
+崩溃门控有本次运行的时间边界：流水线在 `am start` 前记录窗口起点（注入 `AppHooks.Now`，生产为 `time.Now`），`ParseCrashReports` 解析每个块首行的 threadtime 时间戳（无年份，按窗口年份推断并处理跨年回退），丢弃早于窗口起点的块。因此头显 logcat 环形缓冲里本次验收之前、同一包名的历史 FATAL/ANR（日常调试包频繁崩溃时可能残留）不会被误判为本次验收失败；无法解析时间戳的块保留以免漏掉真实崩溃。发现 FATAL/ANR 或启动失败（含 `am start -W` 只输出 `Error:`/Exception 而无 `Status:` 行的形态）时输出带 `data` 的失败 Envelope 并以退出码 `1 APP_ACCEPTANCE_FAILED` / `APP_ACCEPT_LAUNCH_FAILED` 结束，便于 Agent 直接门控。
 
 ## 4. 测试与安全约定
 
@@ -154,6 +156,22 @@ spacepro app accept ./build/app.apk --wait 8s --shot ./accept.png --confirm --js
 | `3 NO_DEVICE` / `DEVICE_NOT_FOUND` | USB 线仅供电、未授权调试，或多传输（USB + Wi-Fi）并存；用 `--device <serial>` 固定 USB 传输，或先跑 `spacepro doctor`。 |
 | `4 CONFIRMATION_REQUIRED` | 非 TTY 且未加 `--confirm/--yes`；先 `--dry-run` 审阅，再带 `--confirm` 重跑。 |
 | `2 PACKAGE_NOT_INSTALLED` | 包名拼写错误或未对当前 Android 用户安装；`spacepro app list --filter <substr>` 核对。 |
-| 安装返回 `INSTALL_FAILED_VERSION_DOWNGRADE` | 本地 versionCode 低于已装；`version_diff.relation=downgrade` 已提示，需更高版本或手动降级策略。 |
+| 安装返回 `INSTALL_FAILED_VERSION_DOWNGRADE` | 本地 versionCode 低于已装；`version_diff.relation=downgrade` 已提示。`app install` 只做 `adb install -r`、没有 `--allow-downgrade`；需要降级时改用 `spacepro offline sideload <apk> --allow-downgrade`（追加 `-d`），或先 `app uninstall` 再安装。 |
+| 输入是目录 / `.apks` / `.xapk` / split APK | `app install` 与 `app accept` 只接受单个常规 `.apk`，目录或 bundle 会返回 `2 LOCAL_APK_UNREADABLE`；split/bundle、目录批量安装、16 KB ELF 预检与降级请用 `spacepro offline sideload <apk-or-dir...> [--allow-downgrade] [--grant-permissions]`。 |
 | `app accept` 报 `APK_PACKAGE_UNKNOWN` | 主机缺少 aapt2/apkanalyzer 且二进制 manifest 未能解析；安装 Android build-tools 或 `brew install --cask android-commandlinetools`。 |
 | 截图不是 PNG | `exec-out screencap -p` 输出异常时步骤标记 `warn` 并写入 `warnings`；可改用 `spacepro xr capture-shot`。 |
+
+## 6. 相关命令：与 `offline sideload` 的边界
+
+`spacepro app install` / `app accept` 与既有 `spacepro offline sideload`（`internal/offline/offline.go`）都能把 APK 装到头显，但定位不同，按场景选择入口：
+
+| 场景 | 推荐入口 | 说明 |
+| :--- | :--- | :--- |
+| 单个常规 APK，需要主机侧包名/版本解析、与已装版本的 diff、统一 Envelope 与 `--confirm` 门禁 | `spacepro app install <apk> [--replace] [--grant-all]` | 只接受一个 regular `.apk`；`--replace` → `adb install -r`，`--grant-all` → `adb install -g` |
+| 单 APK 的一键验收（安装 → 启动计时 → 等待 → 截图 → 带时间窗的 FATAL/ANR 门控） | `spacepro app accept <apk> [--wait 8s] [--shot out.png]` | 固定 `install -r`，崩溃报告只统计本次运行窗口 |
+| split APK（多文件）、`.apks` / `.xapk` bundle、包含多个 `.apk` 的目录 | `spacepro offline sideload <apk-or-dir...>` | 多文件自动走 `adb install-multiple -r`；bundle 先解包到临时目录 |
+| 安装前 16 KB ELF 页对齐预检（Android 16 / 16 KB page size） | `spacepro offline sideload <apk-or-dir...>` | 默认对每个 APK 跑 `InspectAPK16KELF`，失败返回 `ELF_16K_CHECK_FAILED`；`--skip-elf-check` 可覆盖 |
+| 降级安装（本地 versionCode 更低，需要 `adb install -d`） | `spacepro offline sideload <apk> --allow-downgrade` | `app install` 无对应 flag；版本 diff 的 downgrade note 与本排障表均指向该命令 |
+| 安装时自动授予运行时权限 | 两者等价：`app install --grant-all` 与 `offline sideload --grant-permissions` 都追加 `adb install -g` | 词汇不同，底层参数一致 |
+
+参数词汇对照：`app install --grant-all` ≡ `offline sideload --grant-permissions`（均为 `-g`）；`offline sideload` 的 `-r` 是无条件追加的（单包 `install -r`、多包 `install-multiple -r`），而 `app install` 需要显式 `--replace`。两个入口都支持 `--dry-run` 与 `--confirm`/`--yes`，且都经过 `cli.FakeRunner` 单测覆盖；`app install` 的 Long 帮助与 `LOCAL_APK_UNREADABLE` remediation 也会在遇到目录/bundle/降级场景时给出 `offline sideload` 指引。

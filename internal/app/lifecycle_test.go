@@ -439,3 +439,190 @@ func fragmentIndex(fragments []string, want string) int {
 	}
 	return -1
 }
+
+// TestLaunchErrorOnlyOutputFailsStructured covers the common `am start -W`
+// failure shape: only an `Error: ... does not exist.` line, no Status row, and
+// the FakeRunner returns nil error (mirroring adb shell not propagating the
+// remote am exit code). The command must exit 1 with APP_LAUNCH_FAILED and
+// applied=false instead of a false success.
+func TestLaunchErrorOnlyOutputFailsStructured(t *testing.T) {
+	runner := cli.NewFakeRunner()
+	stubDevice(runner)
+	runner.StubContains("resolve-activity", cli.CmdResult{Stdout: resolveActivityFixture}, nil)
+	runner.StubContains("am start -W", cli.CmdResult{
+		Stdout: "Error: Activity class {com.demo.app/.MainActivity} does not exist.\n",
+	}, nil)
+
+	app, stdout, _ := newAppTestApp(t, runner)
+	code := executeApp(t, app, AppHooks{}, "app", "launch", "com.demo.app",
+		"--device", mockSerial, "--confirm", "--json")
+	if code != cli.ExitRuntime {
+		t.Fatalf("error-only launch expected exit 1, got %d: %s", code, stdout.String())
+	}
+	env := decodeEnvelope(t, stdout)
+	if env.Error == nil || env.Error.Code != "APP_LAUNCH_FAILED" {
+		t.Fatalf("expected APP_LAUNCH_FAILED envelope, got %+v", env.Error)
+	}
+	var data LaunchResult
+	raw, _ := json.Marshal(env.Data)
+	if err := json.Unmarshal(raw, &data); err != nil {
+		t.Fatal(err)
+	}
+	if data.Applied {
+		t.Fatal("failed launch must not be applied")
+	}
+	if data.Status != "" {
+		t.Fatalf("Status should stay empty for error-only output, got %q", data.Status)
+	}
+	if !strings.Contains(data.Output, "does not exist") {
+		t.Fatalf("launch output should carry the am error: %q", data.Output)
+	}
+}
+
+// TestLaunchInternalClassComponentIsShellQuoted verifies Android internal
+// class components containing `$` are single-quoted in the device shell
+// fragment so mksh does not expand `$Inner`.
+func TestLaunchInternalClassComponentIsShellQuoted(t *testing.T) {
+	runner := cli.NewFakeRunner()
+	stubDevice(runner)
+	runner.StubContains("am start -W", cli.CmdResult{Stdout: amStartFixture}, nil)
+
+	app, stdout, _ := newAppTestApp(t, runner)
+	code := executeApp(t, app, AppHooks{}, "app", "launch", "com.demo.app",
+		"--device", mockSerial, "--activity", "com.demo.app/.Main$Inner",
+		"--confirm", "--json")
+	if code != cli.ExitOK {
+		t.Fatalf("internal-class launch expected exit 0, got %d: %s", code, stdout.String())
+	}
+	_, data := decodeAppData[LaunchResult](t, stdout)
+	if data.Activity != "com.demo.app/.Main$Inner" {
+		t.Fatalf("activity echoed wrong: %q", data.Activity)
+	}
+	fragments := shellFragments(runner.Calls())
+	want := "am start -W -n 'com.demo.app/.Main$Inner'"
+	if !containsFragment(fragments, want) {
+		t.Fatalf("expected quoted fragment %q in %v", want, fragments)
+	}
+}
+
+// TestGrantPartialFailurePerItemStatus verifies a batch where the first grant
+// succeeds and the second (a non-runtime permission) fails with a
+// SecurityException: the envelope is APP_GRANT_FAILED exit 1, the first item
+// is status=ok/planned=false and the failed item is status=failed with its
+// output; unattempted items would remain planned.
+func TestGrantPartialFailurePerItemStatus(t *testing.T) {
+	runner := cli.NewFakeRunner()
+	runner.Handler = func(_ context.Context, _ []string, name string, args ...string) (cli.CmdResult, error) {
+		full := name + " " + strings.Join(args, " ")
+		switch {
+		case strings.Contains(full, "devices -l"):
+			return cli.CmdResult{Stdout: devicesOutput}, nil
+		case strings.Contains(full, "pm path"):
+			return cli.CmdResult{Stdout: demoPMPath}, nil
+		case strings.Contains(full, "dumpsys package"):
+			return cli.CmdResult{Stdout: dumpFixtureDemo("false", "1.0.0", 10)}, nil
+		case strings.Contains(full, "pm grant"):
+			if strings.Contains(full, "android.permission.INTERNET") {
+				return cli.CmdResult{Stdout: "java.lang.SecurityException: Permission android.permission.INTERNET is not a changeable permission type\n"}, nil
+			}
+			return cli.CmdResult{}, nil // CAMERA grant silent success
+		default:
+			return cli.CmdResult{ExitCode: 1, Stderr: "unmocked " + full}, fmt.Errorf("unmocked %s", full)
+		}
+	}
+
+	app, stdout, _ := newAppTestApp(t, runner)
+	code := executeApp(t, app, AppHooks{}, "app", "grant", "com.demo.app",
+		"android.permission.CAMERA", "android.permission.INTERNET",
+		"--device", mockSerial, "--confirm", "--json")
+	if code != cli.ExitRuntime {
+		t.Fatalf("partial grant failure expected exit 1, got %d: %s", code, stdout.String())
+	}
+	env := decodeEnvelope(t, stdout)
+	if env.Error == nil || env.Error.Code != "APP_GRANT_FAILED" {
+		t.Fatalf("expected APP_GRANT_FAILED, got %+v", env.Error)
+	}
+	var data GrantResult
+	raw, _ := json.Marshal(env.Data)
+	if err := json.Unmarshal(raw, &data); err != nil {
+		t.Fatal(err)
+	}
+	if data.Applied {
+		t.Fatal("partial failure must not set Applied")
+	}
+	if len(data.Grants) != 2 {
+		t.Fatalf("expected 2 grant items, got %+v", data.Grants)
+	}
+	okItem, failItem := data.Grants[0], data.Grants[1]
+	if okItem.Permission != "android.permission.CAMERA" || okItem.Status != "ok" || okItem.Planned {
+		t.Fatalf("first grant should be ok/not-planned: %+v", okItem)
+	}
+	if failItem.Permission != "android.permission.INTERNET" || failItem.Status != "failed" || failItem.Planned {
+		t.Fatalf("failed grant should be status=failed and not planned: %+v", failItem)
+	}
+	if !strings.Contains(failItem.Output, "SecurityException") {
+		t.Fatalf("failed item should carry the error output: %+v", failItem)
+	}
+	// Snake_case per-item status is present in the raw JSON map.
+	var rawMap map[string]any
+	if err := json.Unmarshal(stdout.Bytes(), &rawMap); err != nil {
+		t.Fatal(err)
+	}
+	dataMap := rawMap["data"].(map[string]any)
+	grantsMap := dataMap["grants"].([]any)
+	second := grantsMap[1].(map[string]any)
+	if second["status"] != "failed" {
+		t.Fatalf("expected snake_case status=failed in raw JSON, got %v", second["status"])
+	}
+}
+
+// TestGrantPartialFailureHumanRender checks the human table renders per-item
+// OK/FAIL badges and the failed item's output instead of hardcoding OK/planned.
+func TestGrantPartialFailureHumanRender(t *testing.T) {
+	res := GrantResult{
+		Package: "com.demo.app",
+		Grants: []GrantItem{
+			{Permission: "android.permission.CAMERA", GrantedBefore: false, Planned: false, Status: "ok", GrantedAfter: true},
+			{Permission: "android.permission.INTERNET", GrantedBefore: true, Planned: false, Status: "failed",
+				Output: "java.lang.SecurityException: not a changeable permission type"},
+			{Permission: "android.permission.RECORD_AUDIO", GrantedBefore: false, Planned: true, Status: "planned"},
+		},
+	}
+	var buf strings.Builder
+	renderGrantHuman(&cli.App{}, &buf, false, res)
+	out := buf.String()
+	for _, want := range []string{
+		"[OK]", "android.permission.CAMERA", "granted",
+		"[FAIL]", "android.permission.INTERNET", "failed", "SecurityException",
+		"[WARN]", "android.permission.RECORD_AUDIO", "planned",
+		"Partial Failure",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("human grant output missing %q\noutput:\n%s", want, out)
+		}
+	}
+}
+
+// TestGrantConfirmationNextCommandIsConcrete asserts the CONFIRMATION_REQUIRED
+// envelope's next_commands is a directly re-runnable command with the real
+// package and permissions instead of the `<perm...>` placeholder.
+func TestGrantConfirmationNextCommandIsConcrete(t *testing.T) {
+	runner := cli.NewFakeRunner()
+	readStubs(runner, "com.demo.app")
+
+	app, stdout, _ := newAppTestApp(t, runner)
+	code := executeApp(t, app, AppHooks{}, "app", "grant", "com.demo.app",
+		"android.permission.CAMERA", "android.permission.INTERNET",
+		"--device", mockSerial, "--json")
+	if code != cli.ExitAuthOrConfirm {
+		t.Fatalf("expected exit 4, got %d: %s", code, stdout.String())
+	}
+	env := decodeEnvelope(t, stdout)
+	if env.Error == nil || env.Error.Code != "CONFIRMATION_REQUIRED" {
+		t.Fatalf("expected CONFIRMATION_REQUIRED, got %+v", env.Error)
+	}
+	want := "spacepro app grant com.demo.app android.permission.CAMERA android.permission.INTERNET --confirm"
+	if len(env.Error.NextCommands) != 1 || env.Error.NextCommands[0] != want {
+		t.Fatalf("next_commands = %v, want [%s]", env.Error.NextCommands, want)
+	}
+}

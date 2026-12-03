@@ -59,8 +59,8 @@ func RegisterAppCommandsWithHooks(root *cobra.Command, app *cli.App, hooks AppHo
 		"app",
 		"Inspect installed packages and run guarded app lifecycle actions (list, info, install, launch, stop, uninstall, clear, grant, accept)",
 		"Rootless Android app lifecycle management for PICO Space Pro (PICO OS 6 / Android 16).\n\n"+
-			"Read-only commands (list, info) are safe for MCP --readonly. Every state-changing action\n"+
-			"prints its planned adb commands with --dry-run and requires --confirm/--yes (or an interactive\ny) before touching the headset.",
+			"Read-only commands (list, info) are safe for MCP --readonly. Every state-changing action "+
+			"prints its planned adb commands with --dry-run and requires --confirm/--yes (or answer y at the interactive [y/N] prompt) before touching the headset.",
 	)
 
 	appCmd.AddCommand(

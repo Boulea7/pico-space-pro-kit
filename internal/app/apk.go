@@ -49,7 +49,8 @@ func InspectAPK(ctx context.Context, runner cli.CommandRunner, apkPath string) (
 		return info, cli.ValidationError("LOCAL_APK_UNREADABLE", "Cannot read APK file: "+apkPath).WithCause(err)
 	}
 	if !st.Mode().IsRegular() {
-		return info, cli.ValidationError("LOCAL_APK_UNREADABLE", "APK path is not a regular file: "+apkPath)
+		return info, cli.ValidationError("LOCAL_APK_UNREADABLE", "APK path is not a regular file: "+apkPath).
+			WithRemediation("`app install` accepts one regular .apk; for a directory of APKs, split APKs, .apks/.xapk bundles, 16 KB ELF pre-checks, or downgrade (-d), use `spacepro offline sideload <apk-or-dir...> [--allow-downgrade] [--grant-permissions]`.")
 	}
 	info.SizeBytes = st.Size()
 
@@ -408,7 +409,7 @@ func CompareVersions(local APKInfo, installed PackageDetail) VersionDiff {
 			diff.Relation = "upgrade"
 		case local.VersionCode < installed.VersionCode:
 			diff.Relation = "downgrade"
-			diff.Note = "Local versionCode is lower than the installed one; adb install -r may reject the downgrade unless -d is used."
+			diff.Note = "Local versionCode is lower than the installed one; `adb install -r` rejects the downgrade unless -d is used. `app install` has no --allow-downgrade flag; use `spacepro offline sideload <apk> --allow-downgrade` (passes -d)."
 		default:
 			diff.Relation = "same"
 		}

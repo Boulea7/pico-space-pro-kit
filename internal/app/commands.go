@@ -20,7 +20,9 @@ func newListCmd(app *cli.App) *cobra.Command {
 		Short: "List installed packages with versionName, versionCode, and install time",
 		Long: "Lists packages from `pm list packages` and enriches each row with version and " +
 			"install/update times parsed from a single `dumpsys package` dump. " +
-			"Use --third-party for `pm list packages -3` and --filter for a case-insensitive name substring.",
+			"Use --third-party for `pm list packages -3` and --filter for a case-insensitive " +
+			"name substring applied locally in Go; the filter is never forwarded to the " +
+			"case-sensitive `pm list packages <filter>` positional argument.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
@@ -29,7 +31,7 @@ func newListCmd(app *cli.App) *cobra.Command {
 				return err
 			}
 
-			shellCmd := BuildPackageListShell(thirdParty, filter)
+			shellCmd := BuildPackageListShell(thirdParty)
 			listOut, err := client.Shell(ctx, shellCmd)
 			if err != nil {
 				return err

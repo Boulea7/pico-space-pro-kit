@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
+
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 )
 
@@ -268,15 +270,76 @@ func TestAppListThirdPartyAndFilter(t *testing.T) {
 	if !data.ThirdParty || data.Filter != "demo" || data.Total != 1 || data.Packages[0].Name != "com.demo.app" {
 		t.Fatalf("filter/third-party result wrong: %+v", data)
 	}
-	fragments := shellFragments(runner.Calls())
-	var listCmd string
-	for _, f := range fragments {
-		if strings.HasPrefix(f, "pm list packages") {
-			listCmd = f
+	listCmd := firstPmListFragment(t, runner.Calls())
+	if listCmd != "pm list packages -3" {
+		t.Fatalf("pm shell must be exactly %q (filter stays Go-side), got %q", "pm list packages -3", listCmd)
+	}
+	if strings.Contains(listCmd, "demo") {
+		t.Fatalf("filter must not be forwarded to pm: %q", listCmd)
+	}
+}
+
+// TestAppListFilterCaseInsensitiveGoSide verifies mixed/upper-case filters
+// match despite pm's own case-sensitive positional filtering: the pm shell
+// carries no filter at all and the Go-side Contains folds case.
+func TestAppListFilterCaseInsensitiveGoSide(t *testing.T) {
+	pkgList := "package:com.example.persona.spacepro\npackage:com.demo.app\npackage:com.other.pkg\n"
+	for _, filter := range []string{"SpacePro", "SPACEPRO", "spacepro"} {
+		runner := cli.NewFakeRunner()
+		stubDevice(runner)
+		runner.StubContains("pm list packages", cli.CmdResult{Stdout: pkgList}, nil)
+		runner.StubContains("dumpsys package", cli.CmdResult{Stdout: dumpFixtureTwo}, nil)
+
+		app, stdout, _ := newAppTestApp(t, runner)
+		code := executeApp(t, app, AppHooks{}, "app", "list", "--device", mockSerial,
+			"--filter", filter, "--json")
+		if code != cli.ExitOK {
+			t.Fatalf("filter %q expected exit 0, got %d: %s", filter, code, stdout.String())
+		}
+		_, data := decodeAppData[ListResult](t, stdout)
+		if data.Total != 1 || len(data.Packages) != 1 || data.Packages[0].Name != "com.example.persona.spacepro" {
+			t.Fatalf("filter %q should match only persona.spacepro case-insensitively: %+v", filter, data)
+		}
+		listCmd := firstPmListFragment(t, runner.Calls())
+		if listCmd != "pm list packages" {
+			t.Fatalf("filter %q must not be passed to pm; pm fragment=%q", filter, listCmd)
 		}
 	}
-	if !strings.Contains(listCmd, "-3") || !strings.Contains(listCmd, "demo") {
-		t.Fatalf("expected pm list packages -3 with filter, got %q", listCmd)
+}
+
+func firstPmListFragment(t *testing.T, calls []cli.RecordedCall) string {
+	t.Helper()
+	for _, f := range shellFragments(calls) {
+		if strings.HasPrefix(f, "pm list packages") {
+			return f
+		}
+	}
+	t.Fatalf("no pm list packages shell fragment in calls: %+v", calls)
+	return ""
+}
+
+// TestAppGroupLongHelpHasNoBrokenYLine guards the user-visible group help
+// against the earlier `(or an interactive\ny)` escaping defect that rendered a
+// stray "y)" line break in `spacepro app --help` and `spacepro schema`.
+func TestAppGroupLongHelpHasNoBrokenYLine(t *testing.T) {
+	runner := cli.NewFakeRunner()
+	app, _, _ := newAppTestApp(t, runner)
+	root := cli.NewRootCommand(app)
+	RegisterAppCommandsWithHooks(root, app, AppHooks{})
+	var appCmd *cobra.Command
+	for _, c := range root.Commands() {
+		if c.Name() == "app" {
+			appCmd = c
+		}
+	}
+	if appCmd == nil {
+		t.Fatal("app command not registered")
+	}
+	if strings.Contains(appCmd.Long, "interactive\ny)") || strings.Contains(appCmd.Long, `interactive\ny`) {
+		t.Fatalf("app Long still contains broken interactive/y escape: %q", appCmd.Long)
+	}
+	if !strings.Contains(appCmd.Long, "[y/N] prompt") {
+		t.Fatalf("app Long should contain the clean [y/N] wording: %q", appCmd.Long)
 	}
 }
 
