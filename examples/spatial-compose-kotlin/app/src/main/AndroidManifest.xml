@@ -6,26 +6,36 @@
         android:required="false"
         android:version="1" />
 
-    <!-- Optional runtime-granted perception permissions on PICO OS 6 / Space Pro (protectionLevel=dangerous): -->
-    <!-- <uses-permission android:name="com.picovr.permission.SPATIAL_DATA" /> -->
-    <!-- <uses-permission android:name="com.picovr.permission.HAND_TRACKING" /> -->
-    <!-- <uses-permission android:name="com.picovr.permission.EYE_TRACKING" /> -->
-    <!-- <uses-permission android:name="com.pico.xrpermission.ETFR" /> -->
+    <!-- Note: When enabling SensePack / TrackingPack inside a Full Space Stage, declare and request
+         com.picovr.permission.SPATIAL_DATA, HAND_TRACKING, EYE_TRACKING, or ETFR at runtime. -->
 
     <application
         android:name=".platform.SpatialApplication"
         android:allowBackup="false"
-        android:label="@string/app_name">
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_spatial_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_spatial_launcher"
+        android:supportsRtl="true">
 
         <!-- Required by PICO Spatial SDK 6.3.4+ when invoking experimental Spatial UI / SensePack APIs -->
         <meta-data
             android:name="pico.spatial.use_experimental_api"
             android:value="1" />
 
+        <!-- PXRC-Package-R1001 3-layer 1024x1024 Spatial 3D Icon + SDF depth masks -->
+        <meta-data
+            android:name="icon.3d.list"
+            android:resource="@array/icon_3d_list" />
+        <meta-data
+            android:name="icon.sdf.list"
+            android:resource="@array/icon_sdf_list" />
+
         <activity
             android:name=".platform.LaunchActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|uiMode|keyboardHidden|navigation|keyboard"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -40,7 +50,7 @@
                 android:value="1" />
             <meta-data
                 android:name="pico.spatial.windowcontainer.defaultsize"
-                android:value="1080x640" />
+                android:value="1120x680" />
             <meta-data
                 android:name="pico.spatial.windowcontainer.defaultsize.unit"
                 android:value="dp" />

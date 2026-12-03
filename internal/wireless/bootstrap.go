@@ -172,8 +172,9 @@ func newBootstrapCmd(app *cli.App) *cobra.Command {
 			}
 			startSSHD := fmt.Sprintf(
 				`chmod 755 '%s' && chmod 600 '%s/authorized_keys'; `+
+					`SETSID_BIN=''; command -v setsid >/dev/null 2>&1 && SETSID_BIN='setsid'; `+
 					`if [ -f '%s/sshd.pid' ]; then old=$(cat '%s/sshd.pid' 2>/dev/null || true); [ -n "$old" ] && kill "$old" >/dev/null 2>&1 || true; rm -f '%s/sshd.pid'; fi; `+
-					`nohup '%s' -listen 0.0.0.0:%d -host-key '%s/ssh_host_ed25519_key' -authorized-keys '%s/authorized_keys' </dev/null >'%s/sshd.log' 2>&1 & echo $! > '%s/sshd.pid'`,
+					`nohup $SETSID_BIN '%s' -listen 0.0.0.0:%d -host-key '%s/ssh_host_ed25519_key' -authorized-keys '%s/authorized_keys' </dev/null >'%s/sshd.log' 2>&1 & echo $! > '%s/sshd.pid'`,
 				remoteSSHDBin, remoteSSHDir,
 				remoteSSHDir, remoteSSHDir, remoteSSHDir,
 				remoteSSHDBin, sshPort, remoteSSHDir, remoteSSHDir, remoteSSHDir, remoteSSHDir,

@@ -101,7 +101,50 @@ func RegisterMCPCommands(root *cobra.Command, app *cli.App, builder RootBuilder)
 	cli.AnnotateReadOnly(serveCmd)
 	cli.AnnotateNoMCP(serveCmd)
 
-	mcpCmd.AddCommand(serveCmd)
+	var listAllowWrite bool
+	toolsCmd := &cobra.Command{
+		Use:   "tools",
+		Short: "List all structured MCP tools exposed by `spacepro mcp serve`",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			srv := &Server{
+				AllowWrite: listAllowWrite,
+				BuildRoot:  builder,
+				Runner:     app.Runner,
+				Getenv:     app.Getenv,
+				Version:    app.Version,
+			}
+			tools, err := srv.listTools()
+			if err != nil {
+				return cli.RuntimeError("MCP_TOOLS_LIST_FAILED", err.Error(), err)
+			}
+			payload := map[string]any{
+				"allow_write": listAllowWrite,
+				"count":       len(tools),
+				"tools":       tools,
+			}
+			return app.WriteResult(cmd, nil, payload, func(w io.Writer, color bool) {
+				mode := "readonly"
+				if listAllowWrite {
+					mode = "allow-write"
+				}
+				cli.PrintHeader(w, fmt.Sprintf("spacepro MCP Tools (%s, %d tools)", mode, len(tools)), color)
+				rows := make([][]string, 0, len(tools))
+				for _, t := range tools {
+					access := "read"
+					if ro, ok := t.Annotations["readOnlyHint"].(bool); ok && !ro {
+						access = "write"
+					}
+					rows = append(rows, []string{t.Name, access, t.Description})
+				}
+				cli.PrintTable(w, []string{"TOOL NAME", "ACCESS", "DESCRIPTION"}, rows)
+			})
+		},
+	}
+	toolsCmd.Flags().BoolVar(&listAllowWrite, "allow-write", false, "Include mutating write tools in the listing")
+	cli.AnnotateReadOnly(toolsCmd)
+	cli.AnnotateNoMCP(toolsCmd)
+
+	mcpCmd.AddCommand(serveCmd, toolsCmd)
 	root.AddCommand(mcpCmd)
 }
 
@@ -189,7 +232,7 @@ func (s *Server) HandleMessage(ctx context.Context, raw []byte) *rpcResponse {
 	case "initialize":
 		ver := s.Version
 		if ver == "" {
-			ver = "0.2.0"
+			ver = "0.3.0"
 		}
 		return &rpcResponse{
 			JSONRPC: "2.0",
@@ -371,7 +414,7 @@ func (s *Server) newCallApp(out, errOut io.Writer) *cli.App {
 	}
 	ver := s.Version
 	if ver == "" {
-		ver = "0.2.0"
+		ver = "0.3.0"
 	}
 	return &cli.App{
 		Runner:      runner,

@@ -465,6 +465,7 @@ export function discoverFiles(targetPaths, options = {}) {
     const ext = path.extname(filePath).toLowerCase();
     const norm = filePath.replace(/\\/g, '/');
     if (base === 'AndroidManifest.xml') return true;
+    if (ext === '.xml' && (base.includes('network_security') || /\/res\/xml\/[^/]+\.xml$/i.test(norm))) return true;
     if (base === 'build.gradle.kts' || base === 'build.gradle') return true;
     if (base === 'manifest.json' || ext === '.webmanifest') return true;
     if (base === 'vibelab.yaml' || base === 'vibelab.yml') return true;

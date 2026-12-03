@@ -44,11 +44,14 @@ describe('spatial-lint CLI integration', () => {
     assert.match(rulesHuman.stdout, /CE-001/);
     assert.match(rulesHuman.stdout, /CE-016/);
     assert.match(rulesHuman.stdout, /SP-PXRC-R1001/);
+    assert.match(rulesHuman.stdout, /SP-ANDROID-003/);
+    assert.match(rulesHuman.stdout, /SP-WEBSPATIAL-001/);
+    assert.match(rulesHuman.stdout, /SP-ANDROID-004/);
 
     const rulesJson = execCli(['--rules', '--json']);
     assert.equal(rulesJson.status, 0);
     const parsed = JSON.parse(rulesJson.stdout);
-    assert.equal(parsed.count, 27);
+    assert.equal(parsed.count, 30);
   });
 
   it('outputs structured JSON and exit code 1 for violating fixtures, and exit code 0 for clean fixtures', () => {

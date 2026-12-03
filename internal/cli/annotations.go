@@ -77,7 +77,7 @@ func IsGroup(cmd *cobra.Command) bool {
 	if cmd.Annotations != nil && cmd.Annotations[AnnotationGroup] == "true" {
 		return true
 	}
-	return cmd.HasAvailableSubCommands()
+	return cmd.RunE == nil && cmd.Run == nil && cmd.HasAvailableSubCommands()
 }
 
 func IsMCPExposed(cmd *cobra.Command) bool {

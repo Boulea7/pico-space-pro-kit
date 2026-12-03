@@ -1,45 +1,57 @@
 ---
 name: spacepro
-description: Operate PICO Space Pro (PICO OS 6 / Android 16) via the static Go `spacepro` Super-CLI — wireless bootstrap, OpenXR/App Functions, 4K HTTP-FLV & guarded scrcpy cast, gaming APKs/HID/UVC, Mac Watch/keepawake, system preflight, and HoloVoice live captions.
+description: Operate PICO Space Pro (B3110 / SM8850P / PICO OS 6 / Android 16) via the static Go `spacepro` Super-CLI & MCP server — wireless WireGuard loopback bridge, macOS CoreAudio mic guard, offline AI/air-gap tunnels & split-APK sideloading, OpenXR/scene-inspector/capture, gaming HID/UVC, NetSight MR, HoloVoice XR, and GazeDrop XR.
 ---
 
-# spacepro Super-CLI
+# spacepro Super-CLI & MCP Reference
 
-Static Go value-add CLI layered over `@picoxr/pico-cli@1.0.0`, `PICO-Intelligent-Plugins`, and `adb` for PICO Space Pro (`B3110`, PICO OS 6, Android 16).
+Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`, `PICO-Intelligent-Plugins`, and `adb` for locked retail PICO Space Pro (`B3110`, `SM8850P`, PICO OS 6, Android 16).
 
-## Machine Contract
+## Machine & MCP Contract
 
 - Pass `--json` (or `SPACEPRO_FORMAT=json`) for single-shot commands; `--ndjson` for streams (`captions`, `mac keepawake`).
 - Envelope: `{ok, schema_version, command, device, data, error{code, category, message, retryable, requires_user_action, remediation, next_commands}}`.
 - Redaction is ON by default (masks serials, LAN/Tailscale IPs, tokens, keys).
-- Preview writes with `--dry-run`; approve high-risk mutations with `--confirm`/`--yes` (non-TTY never hangs — exits `4`).
+- Preview writes with `--dry-run`; approve high-risk writes with `--confirm` / `--yes` (non-TTY never hangs — exits `4`).
 - Exit codes: `0` ok, `1` runtime, `2` validation, `3` offline, `4` auth/confirm, `5` conflict, `6` locked retail.
-- Introspect flags via `spacepro schema [subcmd] --json`, or run `spacepro mcp serve --readonly` for stdio MCP.
+- Introspect flags via `spacepro schema [subcmd] --json`; inspect MCP catalog via `spacepro mcp tools [--allow-write]`; start stdio MCP via `spacepro mcp serve --readonly` (or `--allow-write`). MCP tool names follow `spacepro_<group>_<subcmd>` (hyphens -> underscores).
 
 ## Hard Safety Guardrails
 
-1. Never stop active PICO Connect streaming or run PDC cast takeover concurrently with PICO Connect (`ps_server` mutex).
-2. Never invoke `scrcpy` without `--no-audio` (hijacks `STREAM_MUSIC`); always use `spacepro cast camera`.
-3. Never call OBS `SetVideoSettings` via obs-websocket (macOS OBS 33.0.3 Qt crash); edit profile `basic.ini` while closed.
-4. Never bypass locked bootloaders or Apple Secure Enclave; Watch/1Password audits are strictly read-only.
-5. Android allows one `VpnService`: pair FlClash TUN with rootless `spacepro-sshd` (`:2222`) or `tailcat`.
+1. **Never stop active PICO Connect (`ps_server`)** or run `PDC 1.5.1` cast takeover concurrently with PICO Connect.
+2. **Never bind `adb -s <usb-serial> reverse` while running wireless parity** — it overwrites TCP tunnels to `UsbFfs` and wipes all reverse ports on unplug! Bind ONLY on wireless `127.0.0.1:15555` or use `spacepro-sshd` `ssh -R`.
+3. **Never invoke `scrcpy` without `--no-audio`** (hijacks `STREAM_MUSIC`); always use `spacepro cast camera`.
+4. **Never call OBS `SetVideoSettings` via obs-websocket** (macOS OBS 33.0.3 Qt crash); edit profile `basic.ini` while closed and clear `.sentinel/run_*`.
+5. **Never commit or print secrets**: no tokens, private keys, `tailcat.addr`, real LAN/Tailscale IPs, device serials (`PB3110*`), or company hostnames.
+6. **Android allows one `VpnService`**: keep FlClash TUN alongside rootless `spacepro-sshd` (`:2222`, supports `tcpip-forward` / `ssh -R`) and `tailcat`.
+7. **PICO Connect mic defect**: `audio.mic=false` leaves `changeDefaultMic=true` in `PICO Connect TMP/settings.json`, hardware-muting external USB mics on reconnect -> run `spacepro mac audio-guard install --prefer-mic "<name>" --fix-pico-settings --confirm`.
 
-## Commands (`[R]` read-only, `[W]` mutating, `[W!]` confirm required)
+## Command Groups (`[R]` read-only, `[W]` mutating, `[W!]` confirm required)
 
-- **Core**: `doctor` [R] — ADB, 2.4 vs 5/6GHz Wi-Fi, `pico-cli`, PDC/Connect conflict, VPN, Mac Watch summary.
-- **Wireless**: `wireless <probe-settings|status>` [R] | `bootstrap [--flclash-profile]` [W] | `tls-enable` [W] | `ssh` / `tailcat-shell` / `reverse-tunnel`.
-- **XR**: `xr <openxr-probe|dock-status>` [R] | `app-function <list|run>` [R/W!] | `webspatial-dev` / `perfetto` / `workspace <coding|meeting|focus|recall>` [W].
-- **System**: `system <root-check|sensors|audio-doctor|preflight|support-bundle>` [R] | `phantom-fix` [W!].
-- **Cast**: `cast flv-start --transport <usb|wifi>` [W] (`:3342` 4K FLV + OBS setup) | `camera` [W] (`scrcpy --no-audio`) | `spatial-shot` [W] | `obs-doctor [--strict]` [R] (`.sentinel`, Local Network, 33.0.3 guard, PDC mutex).
-- **Gaming**: `gaming audit` [R] (HID/keylayouts/UVC) | `install [artemis|moonlight|better-xcloud|chiaki-ng|chiaki|alvr|wivrn] [--list] [--dry-run]` [W] (GitHub SHA-256; `artemis`=Apollo/Sunshine, `wivrn`=Linux host only, PXPlay DualSense OTG note) | `controller-check` [R] (DualSense audio hijack, Switch Pro BT SSR/a11y) | `uvc-check` [R] (MS2130 USB3 YUY2 248.8 MB/s vs USB2 MJPEG + Switch 1080p EDID).
-- **Mac**: `mac watch-check` [R] (Watch Auto Unlock, 1Password Watch/`op`, `/etc/pam.d/sudo_local`, iPhone Mirroring) | `keepawake --follow-wear` [W] (`mProximityPositive` -> `caffeinate -diu -t 45`, instant release on doff).
-- **Captions**: `captions <status|speakers>` [R] | `enroll` [W] | `stream [--transport auto|ws|sse]` [R] | `run --provider <demo|openai|doubao|local>` [W] (HoloVoice `:9488`).
+- **Core**: `doctor` [R] — ADB, 2.4 vs 5/6 GHz Wi-Fi, `pico-cli`, PDC/Connect conflict, VPN, Mac Watch summary.
+- **Wireless**: `wireless <probe-settings|status|doctor>` [R] | `bridge-install` [W] (LaunchAgent `tailcat forward --bind=127.0.0.1` + `~/.ssh/config.d/spacepro.conf` with `IdentityAgent none`) | `up [--tunnel-mode adb|ssh-r] [--reverse-ports ...]` [W] | `bootstrap [--flclash-profile]` [W] | `tls-enable` [W] | `ssh` / `tailcat-shell` / `reverse-tunnel`.
+- **Mac Host**: `mac audio-guard <status|audit>` [R] | `mac audio-guard install [--prefer-mic <name>] [--fix-pico-settings]` [W] | `mac audio-guard uninstall` [W!] | `mac watch-check` [R] | `mac keepawake [--follow-wear | status|install|uninstall]` [R/W/W!].
+- **Offline / Air-Gap**: `offline probe` [R] (`B3110` RAM/UFS/FastRPC/OpenCL/NCM/AX88179/exFAT/UVC/GMS-free) | `offline tunnel [--profile all|openlark|persona|buffin|netsight|holovoice|gazedrop] [--mode adb|ssh]` [W] | `offline sideload <apk-or-dir...>` [W] (single & split-APK with 16 KB ELF pre-check).
+- **XR & Capture**: `xr <openxr-probe|dock-status|scene-inspect|a11y-audit|capture-shot|input-probe|soak-test>` [R] | `xr capture-video [--duration 12] [--preview-gif]` [W] | `xr app-function <list|run>` [R/W!] | `xr <webspatial-dev|perfetto|workspace|interact|spatialml|scaffold|emulator>` [R/W] (`webspatial-dev` auto-detects `/app.webmanifest`).
+- **System**: `system <root-check|sensors|audio-doctor|preflight|support-bundle>` [R] | `system phantom-fix` [W!] (`max_phantom_processes=2147483647`).
+- **Cast**: `cast flv-start --transport <usb|wifi>` [W] (`:3342` 4K FLV) | `cast camera` [W] (`scrcpy --no-audio`) | `cast spatial-shot` [W] | `cast obs-doctor [--strict]` [R].
+- **Gaming**: `gaming <audit|controller-check|uvc-check>` [R] | `gaming install [artemis|moonlight|moonlight-xr|better-xcloud|chiaki-ng|chiaki|alvr|wivrn] [--list] [--dry-run]` [W].
+- **Companion Spatial Apps**:
+  - `netdeck <status|discover>` [R] | `netdeck <run|tunnel>` [W] (`Boulea7/netsight-mr` `:9477`)
+  - `captions <status|speakers|stream>` [R] | `captions <run|enroll>` [W] (`Boulea7/holovoice-xr` `:9488`, defaults `--provider local`, requires real PCM for `enroll`)
+  - `gazedrop <status|peers>` [R] | `gazedrop <run|send|tunnel>` [W] (`Boulea7/gazedrop-xr` `:9499`)
+- **Spatial Lint (`tools/spatial-lint`)**: `node tools/spatial-lint/cli.mjs --strict <dir>` — checks `CE-001`–`CE-016`, `SP-*` ergonomics, 16 KB ELF `0x4000`, `PXRC-Package-R1001`, plus `SP-ANDROID-003` (commented perception permissions), `SP-WEBSPATIAL-001` (disallowed `<Ornament>` top anchors), and `SP-ANDROID-004` (release cleartext traffic).
 
 ## Quick Examples
 
 ```bash
 spacepro doctor --json
-spacepro cast flv-start --transport usb --dry-run --json
-spacepro gaming install artemis wivrn --dry-run --json
-spacepro captions run --provider demo --ndjson --max-events 10
+spacepro wireless doctor --json
+spacepro mac audio-guard audit --prefer-mic "BOYA" --json
+spacepro offline probe --json
+spacepro offline tunnel --profile all --mode adb --json
+spacepro xr capture-shot --spatial --out shot.png --json
+spacepro mcp tools --allow-write --json
 ```
+
+For full beginner-friendly zero-to-hero onboarding and 6-app auto-provisioning, read `skills/spacepro-zero-to-hero/SKILL.md` and `docs/PITFALLS_AND_HARDWARE_BUGS.md`.

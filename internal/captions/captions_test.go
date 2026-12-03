@@ -391,17 +391,53 @@ func TestCaptionsDryRunDoesNotPatchAndTypoExits2AndEnrollRedacts(t *testing.T) {
 		t.Fatalf("expected PATCH /api/v1/config NOT to be called under --dry-run")
 	}
 
-	// 2. Human enroll output redacts private IPv4 in endpoint URL.
+	// 2. Human enroll output redacts private IPv4 in endpoint URL (requires --capture-mic or --pcm-file).
 	syntheticLAN := "http://" + "192." + "168.10.25:9488"
 	app2, out2, _ := newTestApp(runner, nil)
 	root2 := cli.NewRootCommand(app2)
 	RegisterCaptionsCommands(root2, app2)
-	root2.SetArgs([]string{"captions", "enroll", "--url", syntheticLAN, "--dry-run"})
+	root2.SetArgs([]string{"captions", "enroll", "--url", syntheticLAN, "--capture-mic", "--dry-run"})
 	if code := cli.Execute(root2, app2); code != cli.ExitOK {
 		t.Fatalf("expected exit 0, got %d; out=%s", code, out2.String())
 	}
 	if strings.Contains(out2.String(), "192."+"168.10.25") {
 		t.Fatalf("expected private IP redacted from human enroll output: %s", out2.String())
+	}
+
+	// 2b. Enroll without --pcm-file and without --capture-mic MUST fail with ExitValidation (2) & REAL_PCM_REQUIRED.
+	appNoPCM, outNoPCM, _ := newTestApp(runner, nil)
+	rootNoPCM := cli.NewRootCommand(appNoPCM)
+	RegisterCaptionsCommands(rootNoPCM, appNoPCM)
+	rootNoPCM.SetArgs([]string{"captions", "enroll", "--json"})
+	if code := cli.Execute(rootNoPCM, appNoPCM); code != cli.ExitValidation {
+		t.Fatalf("expected ExitValidation(2) when neither --pcm-file nor --capture-mic given, got %d; out=%s", code, outNoPCM.String())
+	}
+	if !strings.Contains(outNoPCM.String(), "REAL_PCM_REQUIRED") {
+		t.Fatalf("expected REAL_PCM_REQUIRED error: %s", outNoPCM.String())
+	}
+
+	// 2c. Default provider for `captions run` is `local` (not `demo`), and discoverDaemonBinary finds ../holovoice-xr/engine/holovoice-daemon.
+	fakeStat := func(p string) (os.FileInfo, error) {
+		if p == "../holovoice-xr/engine/holovoice-daemon" {
+			return os.Stat(os.Args[0])
+		}
+		return nil, os.ErrNotExist
+	}
+	appDef, outDef, _ := newTestApp(runner, nil)
+	rootDef := cli.NewRootCommand(appDef)
+	RegisterCaptionsCommandsWithHooks(rootDef, appDef, Hooks{StatFile: fakeStat})
+	rootDef.SetArgs([]string{"captions", "run", "--dry-run", "--json"})
+	if code := cli.Execute(rootDef, appDef); code != cli.ExitOK {
+		t.Fatalf("expected exit 0 for default captions run --dry-run, got %d; out=%s", code, outDef.String())
+	}
+	var runEnv struct {
+		Data RunPlanResult `json:"data"`
+	}
+	if err := json.Unmarshal(outDef.Bytes(), &runEnv); err != nil {
+		t.Fatal(err)
+	}
+	if runEnv.Data.Provider != "local" || runEnv.Data.DaemonBinary != "../holovoice-xr/engine/holovoice-daemon" {
+		t.Fatalf("expected default provider=local and sibling engine binary, got %+v", runEnv.Data)
 	}
 
 	// 3. Unknown subcommand typo returns ExitValidation (2) + JSON UNKNOWN_COMMAND.

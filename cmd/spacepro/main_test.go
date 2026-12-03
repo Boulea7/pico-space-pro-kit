@@ -28,6 +28,7 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 	expectedTop := []string{
 		"doctor", "wireless", "xr", "system",
 		"cast", "gaming", "mac", "captions",
+		"netdeck", "gazedrop", "offline",
 		"schema", "skill", "mcp",
 	}
 	foundTop := map[string]bool{}
@@ -61,6 +62,9 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"doctor",
 		"wireless probe-settings",
 		"wireless bootstrap",
+		"wireless bridge-install",
+		"wireless up",
+		"wireless doctor",
 		"wireless tls-enable",
 		"wireless status",
 		"wireless ssh",
@@ -73,6 +77,16 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"xr perfetto",
 		"xr workspace",
 		"xr dock-status",
+		"xr scene-inspect",
+		"xr a11y-audit",
+		"xr capture-shot",
+		"xr capture-video",
+		"xr input-probe",
+		"xr soak-test",
+		"xr interact",
+		"xr spatialml",
+		"xr scaffold",
+		"xr emulator",
 		"system root-check",
 		"system sensors",
 		"system phantom-fix",
@@ -89,17 +103,93 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"gaming uvc-check",
 		"mac watch-check",
 		"mac keepawake",
+		"mac keepawake status",
+		"mac keepawake install",
+		"mac keepawake uninstall",
+		"mac audio-guard status",
+		"mac audio-guard audit",
+		"mac audio-guard install",
+		"mac audio-guard uninstall",
 		"captions run",
 		"captions status",
 		"captions speakers",
 		"captions enroll",
 		"captions stream",
+		"netdeck run",
+		"netdeck status",
+		"netdeck discover",
+		"netdeck tunnel",
+		"gazedrop run",
+		"gazedrop status",
+		"gazedrop peers",
+		"gazedrop send",
+		"gazedrop tunnel",
+		"offline probe",
+		"offline tunnel",
+		"offline sideload",
 		"schema",
 		"skill export",
 		"mcp serve",
+		"mcp tools",
 	} {
 		if !paths[mustExist] {
 			t.Fatalf("expected command %q registered in unified spacepro schema, got: %v", mustExist, paths)
+		}
+	}
+
+	// Verify MCP exposure for all new v0.3.0 read/write tools and group persistent --url propagation.
+	mcpTools := map[string]schema.CommandSpec{}
+	for _, c := range env.Data.Commands {
+		if c.MCPExposed {
+			mcpTools[c.MCPToolName] = c
+		}
+	}
+	for _, wantMCP := range []string{
+		"spacepro_mac_audio_guard_status",
+		"spacepro_mac_audio_guard_audit",
+		"spacepro_mac_audio_guard_install",
+		"spacepro_mac_audio_guard_uninstall",
+		"spacepro_mac_keepawake_status",
+		"spacepro_mac_keepawake_install",
+		"spacepro_mac_keepawake_uninstall",
+		"spacepro_wireless_bridge_install",
+		"spacepro_wireless_up",
+		"spacepro_wireless_doctor",
+		"spacepro_netdeck_run",
+		"spacepro_netdeck_status",
+		"spacepro_netdeck_discover",
+		"spacepro_netdeck_tunnel",
+		"spacepro_gazedrop_run",
+		"spacepro_gazedrop_status",
+		"spacepro_gazedrop_peers",
+		"spacepro_gazedrop_send",
+		"spacepro_gazedrop_tunnel",
+		"spacepro_offline_probe",
+		"spacepro_offline_tunnel",
+		"spacepro_offline_sideload",
+		"spacepro_xr_scene_inspect",
+		"spacepro_xr_a11y_audit",
+		"spacepro_xr_capture_shot",
+		"spacepro_xr_capture_video",
+		"spacepro_xr_input_probe",
+		"spacepro_xr_soak_test",
+		"spacepro_xr_interact",
+		"spacepro_xr_spatialml",
+		"spacepro_xr_scaffold",
+		"spacepro_xr_emulator",
+		"spacepro_captions_status",
+		"spacepro_captions_speakers",
+		"spacepro_captions_enroll",
+		"spacepro_captions_run",
+	} {
+		if _, ok := mcpTools[wantMCP]; !ok {
+			t.Fatalf("expected MCP tool %q exposed in spacepro mcp", wantMCP)
+		}
+	}
+	for _, urlTool := range []string{"spacepro_captions_status", "spacepro_netdeck_status", "spacepro_gazedrop_status"} {
+		props, _ := mcpTools[urlTool].InputSchema["properties"].(map[string]any)
+		if _, ok := props["url"]; !ok {
+			t.Fatalf("expected inherited --url flag in MCP InputSchema for %s, got %+v", urlTool, props)
 		}
 	}
 }

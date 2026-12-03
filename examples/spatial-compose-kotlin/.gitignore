@@ -1,0 +1,10 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+
+# Override root *.png ignore so PXRC-Package-R1001 3-layer spatial icons are tracked in git
+!app/src/main/res/drawable/*.png
+!app/src/main/res/mipmap-xxxhdpi/*.png

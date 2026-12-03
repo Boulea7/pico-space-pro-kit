@@ -1,0 +1,344 @@
+# PICO Space Pro 实战缺陷库与硬件/系统/SDK 避坑全集 (Field Defects & Pitfalls Registry)
+
+> **适用设备与基线**：零售量产锁机版 **PICO Space Pro**（机型 `B3110` / 代号 `swan` / Qualcomm `SM8850P` / 16 GB LPDDR5X / Android 16 SDK 36 / Linux `6.12.58` / PICO OS `6.3.0`）配合 macOS / Linux / Windows 开发机与 AI Coding Agent。  
+> **安全与脱敏声明**：本文全部命令、配置与日志均已脱敏，不含真实 Token、私钥、`tailcat.addr`、设备序列号、个人局域网 IP（统一使用 `<headset-ip>` / `<serial>` 占位符）或任何非公开内部信息。
+
+---
+
+## 快速排障总览（症状 -> 根因 -> 一键修复）
+
+| 序号 | 典型症状 | 根因定位 | 立即可用修复 |
+| :---: | :--- | :--- | :--- |
+| **1** | 每次重连 PICO Connect，Mac 外接 USB 麦克风被静默静音且默认输入跳回 `PICO 虚拟麦克风` | `PICO Connect TMP/settings.json` 中 `audio.mic=false` 时仍残留 `changeDefaultMic=true`，`ps_server` 重连时强制写入 CoreAudio `mute=1` 并抢占默认输入 | 关掉「自动切换默认麦克风」+ 安装零轮询事件驱动守护 `spacepro mac audio-guard install` |
+| **2** | 拔掉 USB-C 线后，所有局域网/无线 `adb reverse` 端口（`:3333`/`:18660`/`:19514`/`:9477`/`:9488`/`:9499`）瞬间全部失效 | 对 USB 串口执行 `adb -s <serial> reverse` 覆盖了无线 TCP `adbd` 反向监听，将其改写为 `UsbFfs` 传输层 | **禁止**在 USB 通道上重复绑定 `reverse`；只绑定无线 TCP `127.0.0.1:15555`，或改用支持 `tcpip-forward` 的 `spacepro-sshd` `ssh -R` |
+| **3** | macOS 上 Electron / IDE / 沙盒终端直连 `<headset-ip>` 报 `No route to host`，且系统设置「本地网络」里根本看不到该 App | 未签名或缺少 `NSLocalNetworkUsageDescription` 的进程被 macOS Local Network 隐私墙静默拦截 | 改走互信 WireGuard P2P `tailcat` 回环映射 `127.0.0.1:{15555,12222,13342}`（局域网实测 UDP 直连 `~6.96 ms`） |
+| **4** | `tailcat`、`spacepro-sshd`、Termux 后台服务跑几分钟就无故被杀（`SIGKILL`） | Android 16 `ActivityManager` Phantom Process Killer 默认上限仅 `32` 个子进程 | 执行 `spacepro system phantom-fix --confirm` 将 `max_phantom_processes` 设为 `2147483647` |
+| **5** | 脚本/Agent 执行 `ssh spacepro` 卡死在身份认证或弹窗等待 | `~/.ssh/config` 全局 1Password `IdentityAgent` 接管了非交互式 SSH | 在 `~/.ssh/config.d/spacepro.conf` 为 `spacepro` 显式配置 `IdentityAgent none` + `UseKeychain yes` |
+| **6** | 无线串流 / 4K 投屏每隔约 60 秒规律卡顿，或速率跌到 `137–258 Mbps` | 路由器双频合一降级至 2.4 GHz、DFS 雷达退避，或 macOS `AWDL` 周期跳频至 5 GHz 信道 `149` 扫描 | 锁定独立 5/6 GHz 非 DFS SSID；路由器对齐信道 `149`（区域允许时）或串流期间暂停 AWDL |
+| **7** | 在 Space Pro 上跑 `sherpa-onnx` 离线语音直接闪退 `SIGILL`（Signal 4） | Snapdragon 8 Elite (`SM8850P`) + Android 16 触发旧版 ONNX Runtime (`<=1.23.2`) SME1/SME2 非法指令探测 Bug（`k2-fsa/sherpa-onnx#3490`） | 升级至 **ONNX Runtime `>=1.24.4`** / `sherpa-onnx-static-link-onnxruntime-2.0.3.aar`（`v2.0.3` 静态链接、16 KB 对齐） |
+| **8** | APK 侧载/商店审核报错 `ELF alignment` 或翻译模块离线无响应 | Android 16 强制 16 KB ELF 对齐（`0x4000`）+ 国行量产固件无 GMS（Google ML Kit Translate 离线失效） | `abiFilters = ["arm64-v8a"]` + `useLegacyPackaging = false` + `spacepro system preflight`；改用 GMS-free 离线栈（`HY-MT1.5-1.8B` + `sherpa-onnx`） |
+| **9** | MS2130 USB-C 采集卡黑屏或跌成 USB 2.0 MJPEG 高延迟 | 未关 PS5 HDCP、供电/插拔顺序错误，或平价 MS2130 采集棒 USB-C SuperSpeed 差分线单面连通 | 关 HDCP；先供 PD 电再接 HDMI 后插计算盒；若退化为 `480M` 拔下 **将 USB-C 插头旋转 180° 重插** |
+| **10** | 改了 WebSpatial `app.webmanifest` 窗口尺寸或 `baseplate_visibility` 却完全不生效 | `SpaceWebAppRuntime` (`com.picoxr.webapp.runtime`) 对同源 Manifest 做了激进缓存 | 强制停止 `com.picoxr.webapp.runtime` 进程后重新 `pico-cli url launch`，并在 `chrome://inspect` 中调试 `com.picoxr.webapp.*` 目标 |
+
+---
+
+## 一、PICO Connect / `ps_server` 软硬件缺陷报告与音频避坑
+
+### 1.1 官方级缺陷报告：`ps_server` 在麦克风关闭时仍硬件静音外部 USB 麦克风并劫持默认输入
+
+#### 故障现象（已真机 + macOS CoreAudio 复现）
+在 macOS 上使用 PICO Connect 串流桌面时，即便用户已在 PICO Connect 设置中明确**关闭头显麦克风**（`"mic": false`），只要头显发生一次 USB 重插、无线重连、休眠唤醒或 `ps_server` 会话重建，macOS 音频子系统会立刻发生两项破坏性副作用：
+1. **默认输入设备被强行劫持**：CoreAudio 全局属性 `kAudioHardwarePropertyDefaultInputDevice` 被 `ps_server` 强行切回 **`PICO 虚拟麦克风`（PICO Virtual Microphone）**；
+2. **外部 USB 麦克风被底层硬件静音**：用户正在使用的桌面外接 USB 麦克风（例如 **BOYA CastMic S60** 等独立 USB 麦）的 CoreAudio 输入通道静音属性 **`kAudioDevicePropertyMute` 被写入 `1`（硬件静音）**，导致飞书/Zoom 会议、语音转写与桌面录音瞬间无声，甚至用户手动把系统默认输入切回 USB 麦后仍然没有声音（直到重新插拔或取消底层静音）！
+
+#### 根因定位（配置文件实证）
+检查 macOS 配置文件 `~/Library/Application Support/PICO Connect TMP/settings.json`，其 `audio` 对象在关闭麦克风后呈现如下状态：
+
+```json
+{
+  "audio": {
+    "mic": false,
+    "volume": 80,
+    "output": "hmd",
+    "latency": 30,
+    "changeDefaultMic": true,
+    "micDenoise": true,
+    "desktopSpatialAudioEnabled": true
+  }
+}
+```
+
+- 关闭「启用头显麦克风」只把 `audio.mic` 置为 `false`，但**未联动关闭** `audio.changeDefaultMic`（依然保留为 `true`）；
+- `ps_server` 在会话重连回调中仅判断 `changeDefaultMic == true`，直接执行默认输入切换与原输入设备静音，造成「明明关了 PICO 麦，外部专业 USB 麦却反复被静音+抢走焦点」的严重干扰。
+
+#### 向 PICO 工程团队提交的正式修复建议（Official Fix Request）
+> **Component**: PICO Connect macOS (`ps_server`) Audio Router  
+> **Repro**: Set `audio.mic = false` in PICO Connect with an external USB microphone (e.g., BOYA CastMic S60) set as macOS Default Input. Reconnect Space Pro via USB or Wi-Fi.  
+> **Actual**: `ps_server` honors stale `audio.changeDefaultMic = true`, flips macOS `kAudioHardwarePropertyDefaultInputDevice` to `PICO 虚拟麦克风`, and writes `kAudioDevicePropertyMute = 1` on the user's external USB input device.  
+> **Expected / Suggested Fix**:
+> 1. Gate default-input switching strictly behind `audio.mic == true && audio.changeDefaultMic == true` (when `audio.mic == false`, treat `changeDefaultMic` as inactive and do not touch CoreAudio input routing);
+> 2. **Never** mutate `kAudioDevicePropertyMute` on unrelated third-party CoreAudio input devices when switching default input;
+> 3. When the user turns off PICO mic in UI, automatically uncheck/disable "自动切换默认麦克风" (`changeDefaultMic: false`).
+
+#### 立即可用的双重缓解方案
+1. **修改 PICO Connect 设置**：在 PICO Connect 界面关闭「自动切换默认麦克风」，或在退出 PICO Connect 后将 `~/Library/Application Support/PICO Connect TMP/settings.json` 中的 `"changeDefaultMic"` 改为 `false`（注意软件更新或重置设置时可能还原，建议叠加第 2 步兜底）。
+2. **安装零轮询 CoreAudio 事件驱动守护进程（`spacepro mac audio-guard`）**：
+   - `spacepro mac audio-guard` 内置原生 Swift CoreAudio 监听守护进程（用户级 `LaunchAgent`），通过注册 **`AudioObjectAddPropertyListenerBlock`** 监听 `kAudioHardwarePropertyDefaultInputDevice` 与目标 USB 麦的 `kAudioDevicePropertyMute` 事件（**0% 常驻轮询开销**）。
+   - 一旦检测到默认输入被切往 `PICO 虚拟麦克风` 或偏好 USB 麦被写入 `mute=1`，毫秒级自动恢复默认输入并解除 `mute=0`。
+
+```bash
+# 1. 只读审计 PICO Connect settings.json (changeDefaultMic) 与当前 CoreAudio 默认输入/静音状态
+#    对应 MCP 工具：spacepro_mac_audio_guard_audit
+spacepro mac audio-guard audit --prefer-mic "BOYA"
+
+# 2. 一步自动修正 settings.json (changeDefaultMic=false) 并安装零轮询用户级 LaunchAgent
+#    对应 MCP 工具：spacepro_mac_audio_guard_install
+spacepro mac audio-guard install --prefer-mic "BOYA" --fix-pico-settings --confirm
+
+# 3. 检查守护状态与恢复日志（MCP：spacepro_mac_audio_guard_status）
+spacepro mac audio-guard status
+```
+
+---
+
+### 1.2 社区高频音频陷阱（PICO Connect 麦延迟累积 / AirPods HFP 单声道塌陷 / `scrcpy` 劫持）
+
+1. **PICO Connect 麦克风延迟持续累积（`r/PicoXR` 高频报告 & `fz6m` 100 ms Audio Sink 根因）**
+   - **症状**：在 VRChat / SteamVR 串流中切换世界或加载过场后，头显麦克风回传延迟从几十毫秒逐步累积至 **1–5 秒**。
+   - **根因**：社区逆向定位到 `fz6m` 100 ms 音频 Sink 缓冲排空机制缺陷——当应用在场景切换期间释放并重新打开 `PicoStreamingMicrophone` 采集流时，底层未及时冲刷旧缓冲队列导致延迟阶梯式叠加。
+   - **开源缓解与绕过手段**：
+     - 直接使用社区验证工具 **[`Kill11/PicoStreamingMicrophoneKeeper`](https://github.com/Kill11/PicoStreamingMicrophoneKeeper)** 持续保活采集通道，阻止 `PicoStreamingMicrophone` 在过场时进入 idle 并重开；
+     - 出现累积后在宿主侧重启 PICO Connect 音频通道或重新连接会话即可立即清零缓冲；
+     - 在桌面办公场景下，优先直接用独立 USB 麦克风 + `spacepro mac audio-guard`，完全避开 `PicoStreamingMicrophone`。
+   - **延伸（Windows 桌面 HDR 发灰/过曝修复）**：Windows 端使用 PICO Connect 串流开启 HDR 的桌面显示器若出现色调映射发灰或严重过曝，可配合开源补丁 **[`wliked69/PICO-Desktop-HDR-Fix`](https://github.com/wliked69/PICO-Desktop-HDR-Fix)** 修正。
+2. **AirPods / 蓝牙耳机 HFP 单声道音质塌陷**
+   - **症状**：佩戴 AirPods 连接 Mac 或头显时，只要任意 App（会议软件、语音输入、浏览器 WebRTC、HoloVoice 麦克风）打开了蓝牙麦克风，整个耳机立体声瞬间劣化为模糊的 **16 kHz 单声道通话音质（HFP / SCO Profile）**。
+   - **根治原则**：在 macOS 始终将**输入设备**锁定为独立 USB 麦或本机麦（借助 `spacepro mac audio-guard`），让蓝牙耳机仅作 **A2DP 纯输出**；在头显侧跑语音/字幕 App 时使用头显自带阵列麦（`AudioSource.UNPROCESSED` / `CAMCORDER`）或 USB-C 声卡麦，勿使用蓝牙耳麦输入。
+3. **`scrcpy` 缺失 `--no-audio` 劫持 `STREAM_MUSIC` 导致头显无声**
+   - **症状**：用 `scrcpy` 抓取头显画面后拔线或退出，头显外放扬声器完全没声音，音量条正常却静音。
+   - **根因**：默认开启音频转发的 `scrcpy` 会将头显 `STREAM_MUSIC` 路由切到 `remote_submix` 且异常断开时未释放。
+   - **硬性铁律**：**永远不要运行不带 `--no-audio` 的 `scrcpy`**！统一用 `spacepro cast camera`（硬编码 `--no-audio`）。若已误触发，用 `spacepro system audio-doctor` 或 `adb shell dumpsys audio | grep -A15 "STREAM_MUSIC"` 检查路由与 `Muted` 状态。
+
+---
+
+## 二、有线/无线对等化与 ADB Reverse / 网络核心坑点
+
+### 2.1 `UsbFfs` Reverse 覆盖 Bug（拔掉 USB 线后所有反向隧道瞬间蒸发）
+
+#### 现象与根因
+当你的 Mac 同时连着头显的**无线 ADB**（例如 `127.0.0.1:15555`）与 **USB-C 有线 ADB**（`<usb-serial>`）时，如果自动化脚本先在无线端口执行了 `adb -s 127.0.0.1:15555 reverse tcp:3333 tcp:3333`，随后又对 USB 串口执行了一次 `adb -s <usb-serial> reverse tcp:3333 tcp:3333`：
+- 头显端 `adbd` 内部维护的是**按远端监听端口为键**的全局反向隧道表；
+- 后执行的 USB `reverse` 会把同端口隧道的底层传输句柄从无线 TCP 套接字**静默覆盖为 `UsbFfs`**；
+- 表面上一切正常，但**只要你拔掉 USB 线，内核关闭 `UsbFfs` 描述符，头显内所有反向隧道（OpenLark `:3333/:8081`、Persona `:18660/:18662`、Buffin `:19514`、NetSight `:9477`、HoloVoice `:9488`、GazeDrop `:9499`）瞬间全部清空！**
+
+#### 验证与根治方案
+1. **检查现有隧道传输类型**：
+   ```bash
+   adb -s 127.0.0.1:15555 reverse --list
+   ```
+   正常无线隧道应显示为 `host-<N> tcp:<port> tcp:<port>`；一旦看到 **`UsbFfs`**，说明拔线必断。
+2. **铁律一（ADB 路线）**：处于无线工作模式时，**严禁**对 USB `<serial>` 执行 `adb reverse`；只对无线目标 `127.0.0.1:15555` 绑定反向端口（可由 `spacepro wireless up` / `spacepro offline tunnel` 统一托管）。
+3. **铁律二（彻底解耦 `adbd`）**：升级部署本仓库支持 **`tcpip-forward` 与 `cancel-tcpip-forward`** 的静态 `spacepro-sshd`（`/data/local/tmp/spacepro-sshd`），直接用标准 **`ssh -R`** 建立反向端口转发：
+   ```bash
+   # 完全绕开 adbd 与 UsbFfs，支持 USB 任意插拔零中断
+   ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 \
+     -R 127.0.0.1:3333:127.0.0.1:3333 \
+     -R 127.0.0.1:8081:127.0.0.1:8081 \
+     -R 127.0.0.1:18660:127.0.0.1:18660 \
+     -R 127.0.0.1:18662:127.0.0.1:18662 \
+     -R 127.0.0.1:19514:127.0.0.1:19514 \
+     -R 127.0.0.1:9477:127.0.0.1:9477 \
+     -R 127.0.0.1:9488:127.0.0.1:9488 \
+     -R 127.0.0.1:9499:127.0.0.1:9499 \
+     spacepro
+   ```
+
+---
+
+### 2.2 macOS Local Network 隐私墙静默拦截（`No route to host`）与 `tailcat` 回环架构
+
+#### 现象与根因
+在较新 macOS（Sequoia / Tahoe）上，未签名、二次签名或通过 Electron/IDE 子进程启动的工具，只要 `Info.plist` 缺少 `NSLocalNetworkUsageDescription`，尝试连接局域网 RFC 1918 IP（`<headset-ip>`）时会被内核静默拒绝并报 **`No route to host`（`EHOSTUNREACH`）**——而且更坑的是，**该进程甚至不会出现在「系统设置 → 隐私与安全性 → 本地网络」列表里**，用户无处手动勾选放行。
+
+#### 终极解法：互信 `tailcat` WireGuard P2P 回环映射（实测 `~6.96 ms` 局域网直连）
+macOS 永远放行 `127.0.0.1` 回环地址。通过在头显端运行纯用户态 WireGuard `tailcat serve`（零 `VpnService` 占用，可与 FlClash TUN 同时在线）、在 Mac 端以用户级 LaunchAgent 运行 `tailcat forward --bind=127.0.0.1`，所有工具（`adb`、`ssh`、`pico-cli`、`OBS`、`ffmpeg`、任意 AI Agent 沙盒终端）都统一访问本机回环端口：
+
+| 本机回环端口 | 远端头显端口 | 用途 |
+| :---: | :---: | :--- |
+| `127.0.0.1:15555` | `5555` | 无线 TCP ADB（`adb connect 127.0.0.1:15555` + `pico-cli --device 127.0.0.1:15555`） |
+| `127.0.0.1:12222` | `2222` | 静态 Ed25519 `spacepro-sshd`（含 `ssh -R` 反向隧道） |
+| `127.0.0.1:13342` | `3342` | 原生 4K HTTP-FLV 投屏接口（`/api/cast_initiative` + `/test.flv?abr_pts=-800`） |
+
+核心命令架构（**切勿**将真实 `tailcat.addr` 提交进任何仓库，仅存于 `~/.config/spacepro/tailcat.addr` 权限 `600`）：
+```bash
+# 一键安装并启动本机回环桥接 LaunchAgent + ~/.ssh/config.d/spacepro.conf
+spacepro wireless bridge-install --confirm
+spacepro wireless up --confirm
+spacepro wireless doctor
+```
+> 实测同局域网下 `tailcat` 自动走 UDP P2P 直连，往返延迟仅 **`~6.96 ms`**，跨网段时自动穿透 NAT，且彻底免疫 macOS Local Network 拦截。更多 4 层持久化原理见 [`docs/WIRELESS_AND_NETWORKING.md`](WIRELESS_AND_NETWORKING.md)。
+
+---
+
+### 2.3 Android 16 Phantom Process Killer（幽灵进程强杀）
+
+- **症状**：头显后台运行的 `tailcat`、`spacepro-sshd`、`Termux` / `proot-distro`、本地 Python/Node 守护进程会在数分钟内收到内核 `SIGKILL (Signal 9)`。
+- **根因**：Android 12–16 `ActivityManager` 默认限制全局派生幽灵子进程不超过 `32` 个。
+- **修复**：
+  ```bash
+  spacepro system phantom-fix --confirm
+  # 等价底层命令：
+  # adb shell "/system/bin/device_config set_sync_disabled_for_tests persistent"
+  # adb shell "/system/bin/device_config put activity_manager max_phantom_processes 2147483647"
+  # adb shell "settings put global settings_enable_monitor_phantom_procs false"
+  ```
+- **提醒**：系统大版本 OTA 后可能重置该标志，升级后运行 `spacepro doctor` 复核。
+
+---
+
+### 2.4 OpenSSH `10-1password.conf` 全局 `IdentityAgent` 阻断非交互式 `ssh spacepro`
+
+- **症状**：Mac 装了 1Password SSH Agent（常见于 `~/.ssh/config` 或 `/etc/ssh/ssh_config.d/10-1password.conf` 里的全局 `IdentityAgent`）后，后台脚本、LaunchAgent 或 AI Agent 执行 `ssh -T spacepro` 时会卡死在等待弹窗授权或直接报 `agent refused operation`。
+- **修复**：为 `spacepro` 写独立的 `~/.ssh/config.d/spacepro.conf`（在 `Include config.d/*.conf` 位于全局 `IdentityAgent` 之前，或显式覆盖）：
+  ```sshconfig
+  Host spacepro
+      HostName 127.0.0.1
+      Port 12222
+      User shell
+      IdentityFile ~/.ssh/id_ed25519
+      IdentitiesOnly yes
+      IdentityAgent none
+      UseKeychain yes
+      StrictHostKeyChecking accept-new
+      ServerAliveInterval 15
+      ServerAliveCountMax 3
+  ```
+- `spacepro wireless bridge-install` 会自动生成并校验该片段，确保非交互式脚本与 Agent 零阻塞直连。
+
+---
+
+### 2.5 路由器双频合一降级、DFS 雷达断流与 macOS AWDL 信道 149 的 60 秒周期卡顿
+
+1. **双频/三频合一（Band Steering）隐形降速**：
+   - 实机多次观测到路由器在信号轻微抖动时将 Space Pro 从 **5 GHz（`2401 Mbps` 160 MHz / Wi-Fi 6E/7）** 静默踢回 **2.4 GHz（`137–258 Mbps`）**。
+   - 一旦叠加 PICO Connect 多屏串流 + 4K HTTP-FLV（~15 Mbps）+ 局域网语音/设备发现，立刻出现马赛克、花屏和延迟暴涨。
+   - **解法**：路由器拆分独立 `5G` / `6G` SSID（关闭 Smart Connect / Band Steering），让头显**仅记住 5/6 GHz SSID**；用 `spacepro doctor` 或 `spacepro wireless status` 随时验收链路频段与协商速率。
+2. **DFS 信道雷达退避掉线**：
+   - 5 GHz 信道 `52–144` 属于 DFS（动态频率选择）信道，遇到气象/机场雷达脉冲会强制静默 60 秒并迁移信道，导致串流直接断线。
+   - **解法**：将 5 GHz 路由器手动锁在非 DFS 信道（低段 `36–48` 或高段 `149–161`，视所在国家法规而定），或优先使用 6 GHz（Wi-Fi 6E/7）。
+3. **macOS AWDL 信道 `149` 的 60 秒规律微卡顿**：
+   - **根因**：macOS 的 **AWDL（Apple Wireless Direct Link）** 为 AirDrop、AirPlay、Sidecar、Handoff 与 Apple Watch 解锁服务，每隔约 **60 秒**会短暂把 Mac 的 Wi-Fi 射频切离当前工作信道，跳去社交信道（5 GHz **Channel 149** 或 **Channel 44**）扫描附近设备，造成持续几十到数百毫秒的周期性丢包/帧抖动（在 PICO Connect、Artemis/Moonlight、4K FLV 录屏中极为明显）。
+   - **两级解法**：
+     - **零副作用首选**：若所在区域允许，直接将 5 GHz 路由器固定在 **Channel 149**（或 44）——此时 AWDL 扫描无需离开工作信道，卡顿消失且保留 AirDrop / Watch 解锁；
+     - **临时强控方案**：仅在游戏/录屏等低延迟窗口期关闭 AWDL（`sudo ifconfig awdl0 down`），结束后立即恢复（`sudo ifconfig awdl0 up`）。**警告**：禁用 `awdl0` 期间，AirDrop、Sidecar、通用控制与 **Apple Watch 自动解锁 Mac** 都会暂时不可用！
+
+---
+
+## 三、硬件、SDK 与外设扩展避坑全集
+
+### 3.1 新手零门槛：如何开启开发者模式与 ADB（有线 + 无线）
+
+刚拿到 PICO Space Pro 的非技术用户，按以下 4 步即可交给 AI Agent 接管：
+
+1. **开启开发者选项**：戴上头显，打开 **设置 → 通用 → 关于本机**，连续点击 **软件版本号（OS 版本）7 次**，直到提示「已处于开发者模式」。
+2. **开启 USB 调试**：返回 **设置 → 通用 → 开发者选项**，打开 **USB 调试**。
+3. **首次信任连接**：用全功能 USB-C 数据线（支持 USB 3.0/数据，**勿用纯充电线**）将 Space Pro 外置计算盒连接至 Mac/PC。戴上头显，在弹出的「允许 USB 调试吗？」窗口勾选 **一律允许使用这台计算机进行调试** 并点击确定。
+4. **切入全无线模式（二选一）**：
+   - **最快 3 秒方案（推荐）**：插着 USB 运行 `spacepro wireless bridge-install --confirm && spacepro wireless up --confirm`（或 `make wireless-bootstrap`），完成后拔线即可永久无线开发；
+   - **纯无线免线配对**：若 PICO OS 6 设置页折叠了原生 Android「无线调试」入口，可在已连接一次 ADB 时运行 `spacepro wireless probe-settings --launch` 唤起隐藏 AOSP `WirelessDebuggingFragment`，点击「使用配对码配对设备」，再在电脑端执行 `adb pair <headset-ip>:<pair-port>`。
+
+---
+
+### 3.2 Snapdragon 8 Elite (`SM8850P`) + Android 16：`sherpa-onnx` `SIGILL` 崩溃（`#3490`）
+
+- **症状**：在 Space Pro（高通 `SM8850P` / 第三代 Oryon 核 + Android 16）上集成离线语音识别/VAD/声纹库 `sherpa-onnx`（以及部分使用旧版 ONNX Runtime `<=1.23.2` 的 AAR/Flutter 包）时，模型初始化瞬间硬崩溃并抛出 **`SIGILL`（Signal 4, Illegal Instruction）**。
+- **根因**：见上游议题 [`k2-fsa/sherpa-onnx#3490`](https://github.com/k2-fsa/sherpa-onnx/issues/3490)。Android 16 限制了非特权进程读取 `ro.hardware.chipname` 等底层属性，导致旧版 ONNX Runtime 在 Snapdragon 8 Elite 上误判并执行了硬件/内核不兼容的 SME1/SME2 向量指令。
+- **唯一稳妥修复**：
+  1. 升级 ONNX Runtime 至 **`>= 1.24.4`**；
+  2. 对 `sherpa-onnx` 直接采用官方静态链接包 **`sherpa-onnx-static-link-onnxruntime-2.0.3.aar`**（`v2.0.3` 已静态内嵌 ORT `>= 1.24.4` 且原生满足 16 KB ELF 页对齐）；
+  3. Gradle 中过滤仅打包 `arm64-v8a`（`ndk { abiFilters += listOf("arm64-v8a") }`），避免无关 ABI 膨胀与对齐失败。
+
+---
+
+### 3.3 Android 16 16 KB ELF 页对齐 (`0x4000`) 与国行 GMS-Free 陷阱
+
+1. **16 KB ELF 页对齐红线（`0x4000`）**：
+   - Android 16、PICO Vibe Lab（`Validate-VibeLabApk.py`）与 PICO Store 强校验 APK 内**每一个** `lib/arm64-v8a/*.so` 的 ELF64 `PT_LOAD` 段对齐必须为 `0x4000`（16384 字节），且原生库必须未压缩页对齐存储（`packaging.jniLibs.useLegacyPackaging = false`，配合 AGP `8.5+` 与 NDK `r27+`）。
+   - 发布前务必用 `spacepro system preflight --apk <app.apk>`、`zipalign -c -P 16 4 <app.apk>` 与 `node tools/spatial-lint/cli.mjs` 自动验收。
+2. **国行量产固件 GMS-Free（无 Google Play 服务）陷阱**：
+   - 中国大陆零售版 PICO Space Pro 不预装 Google Mobile Services（GMS）。
+   - **踩坑黑名单**：`Google ML Kit Translate`、`ML Kit Text/Face (bundled-via-Play)`、`Play Services Location`、`Play Integrity` 在离线或无 GMS 环境下会静默挂起、模型下载永久失败或抛 `ApiException`。
+   - **正确替代**：全程采用 **100% GMS-Free 端侧开源栈**——语音用 `sherpa-onnx v2.0.3`（`ten-vad` + `x-asr-480ms` + `SenseVoiceSmall` + `3dspeaker CAM++`），离线翻译/文本用 `HY-MT1.5-1.8B` / `llama.cpp` / `LiteRT-LM`，视觉追踪用 PICO 原生 `SpatialML`（`SecureMR` / `RelaxMR`）与 OpenXR 扩展。详见 [`docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`](OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md)。
+
+---
+
+### 3.4 USB-C 外设扩展与电源管理深度避坑
+
+#### 1. USB-C PD 扩展坞 Fast Role Swap（FRS）与 80% 桌面长插电池保养
+- **PD 3.0 Fast Role Swap（FRS）陷阱**：大量廉价 USB-C PD 扩展坞不支持 PD 3.0 FRS。一旦你在接有 UVC 采集卡、外置 NVMe 硬盘或手柄的扩展坞上插拔墙插电源，VBUS 会断电几十毫秒，直接导致 USB 总线复位、画面黑屏或硬盘脏卸载。**选购建议**：确认扩展坞标称支持 PD 3.0 **FRS**，或使用稳定电源不中途热插拔供电口。
+- **7000 mAh / 54.32 Wh 外置计算盒防鼓包**：Space Pro 外置计算盒含高密度锂电池（390 g）。长期连着大功率 PD 充电器桌面开发/串流时，电池长期处于 **100% 满电 + 持续发热**状态是锂电鼓包的头号诱因。
+  - **实践建议**：有线桌面开发优先配合带开关/定时上限的 PD 电源或手动在 **50%–80%** 区间循环充放，避免 7×24 小时 100% 高温浮充；放进收纳盒长期存放前将电量留在 ~50–60%。
+
+#### 2. MS2130 USB-C UVC 采集卡避坑（`YUY2` vs `MJPEG`、海备思插拔顺序、180° 翻转与 HDCP）
+真机内核已确认启用 `CONFIG_USB_VIDEO_CLASS=y` + `android.hardware.usb.host`。实战外接海备思（Hagibis）等 MS2130 采集卡/采集线有四条关键规律：
+1. **USB 3.0 `YUY2` vs USB 2.0 `MJPEG`**：
+   - 成功协商为 **USB 3.0 SuperSpeed（`5000M`）** 时，MS2130 可输出无压缩 **`YUY2` 1080p60**（带宽 `~248.8 MB/s`，延迟最低、字迹无压缩涂抹）；
+   - 一旦掉速到 **USB 2.0（`480M`）**，只能回落为有损 **`MJPEG` 1080p60**（画面发糊且解码延迟增大）。随时运行 `spacepro gaming uvc-check` 核查当前协商速率。
+2. **插拔顺序**：带 PD 100W 穿透供电的 Hagibis 类采集棒，推荐先接 **PD 电源** -> 再接 **HDMI 信号源** -> 最后接入 **Space Pro 计算盒 USB-C 口**，防止冷启动欠压枚举失败。
+3. **180° USB-C 翻转技巧**：部分平价 MS2130 采集棒/双头转接线的 USB-C 端子未做完整双向 Mux 切换，SuperSpeed 差分对仅在**单面 CC 方向**导通！如果遇到识别不到视频流或卡死在 USB 2.0 `480M`，**拔下 USB-C 插头旋转 180° 反面重插**，往往立刻恢复 USB 3.0 `5000M` `YUY2`！
+4. **必须关闭 HDCP**：PS5 必须在 **设置 → 系统 → HDMI → 启用 HDCP** 中关闭 HDCP；Netflix / Apple TV 等受 HDCP 保护的流媒体在免驱 UVC 采集卡上均会输出黑屏（Nintendo Switch 输出 1080p 时一般无需额外改 HDCP，若遇黑屏请在主机设置中把电视分辨率手动锁定 `1080p` 而非自动）。
+
+#### 3. `RTL9210B` exFAT NVMe 外置固态 vs 机身内部 UFS 存储
+- 真机内核已内置 `CONFIG_EXFAT_FS=y`，可直接读写 exFAT 格式外置 USB-C SSD。
+- **主控选型**：优先选择 **Realtek `RTL9210B`** 桥接盒（低待机功耗、发热低、对移动设备 USB-C 供电电流友好），避开满载功耗和发热偏高的老款 `JMS583` / `ASM2362`。
+- **分层存放原则**：Android 外部 USB 存储走 FUSE/SAF 权限层，随机读延迟显著高于机身内部高速 UFS（256 GB 版实测可用余量 ~**183 GB**）。因此：
+  - **机身内部 UFS**：存放热路径文件——`sherpa-onnx` / `llama.cpp` / `HY-MT1.5-1.8B` 模型权重、SQLite 数据库与活跃代码仓库；
+  - **`RTL9210B` exFAT NVMe**：存放冷路径大体积媒体——4K/8K 180° 空间视频、离线电影库、游戏 ROM、模型备份与离线 APK 仓库。
+
+#### 4. `DP_IN0` / `DP_IN1` 有线输入 vs 为什么普通笔记本 HDMI 扩展坞**不能**做视频输入
+- 虽然 `SensorTest getcaminfo` 显示 Space Pro 相机 HAL 暴露了 `DP_IN0` / `DP_IN1` 通道（支持 `2880×1080` 至 `11520×2160`），这是面向**官方 PICO 互联扩展坞（Dock）**的专用有线视频接收管线（内含 DisplayPort/HDMI 接收端 Rx 芯片与专有握手协议）。
+- **常见误区**：买一个普通 MacBook/笔记本用的「USB-C 转 HDMI 扩展坞」，把 PS5 或 Mac 的 HDMI 线反向插进去——**绝对不会出画面！** 因为笔记本扩展坞里的芯片是 **DisplayPort Alt-Mode 发送端（Host Tx -> HDMI Sink）**，硬件方向是单向往外输出的，无法把外部 HDMI 信号灌回 Space Pro。
+- **正确路径**：第三方免驱直连一律选 **HDMI -> USB-C UVC 采集卡（MS2130 等）**；需要原生 4K/HDR10 无压缩切换接入或 DP-PCVR，则使用**官方 PICO 互联扩展坞**（可在 [`https://www.picoxr.com/cn/software/pico-connect`](https://www.picoxr.com/cn/software/pico-connect) **拉至页面最底部**报名拓展坞公测——注意该入口会生成与个人账号绑定的专属飞书问卷链接，请自行填写，切勿公开转发个人专属链接）。
+
+#### 5. 首发周创作者实测物理边界与 Day-1 OS/硬件已知小坑
+1. **390 g 外置计算主机散热红线（影视飓风 `BV1Sv1CzTEX6` 实测）**：
+   - Space Pro 的 390 g 外置计算主机内置主动散热风扇，**切勿将其塞入密闭紧身衣袋/背包内长时间满载运行**，否则进出风口受阻会直接触发高温降频甚至**过热自动关机**！移动使用时请改用透气腰夹、外挂收纳袋或敞口放置于桌面。
+2. **4.2 mm 100 Gbps 聚合光纤线头显端固定设计（影视飓风 `BV1Sv1CzTEX6`）**：
+   - 该 10 芯聚合光纤线在**头显本体侧为不可插拔固定连接**（仅计算主机侧可插拔），日常穿戴与收纳切忌硬折、拉扯线根或小半径死弯，避免光纤微裂导致整机返修。
+3. **跨应用拖拽暂缺（影视飓风 `BV1Sv1CzTEX6`）与替代方案**：
+   - PICO OS 6 首发版本在部分应用之间暂不支持原生跨 App 拖拽传文件/内容；跨设备与跨 Agent 传文件/代码上下文可直接使用本生态开源的 **[`Boulea7/gazedrop-xr`](https://github.com/Boulea7/gazedrop-xr)**（Kiroshi 对视锁定局域网快传与 `.agctx.json` 上下文胶囊）。
+4. **低电量刷新率/PWM 滚动条纹（路遇兔 `BV19Bk6zoEFz`）**：
+   - 首发买家实测电量过低时，Micro-OLED 偶发静默降刷或 PWM 滚动条纹干扰；细字阅读/编码场景建议保持电量 `>20%`（或桌面接入稳压 PD，同时遵守 3.4 节防 100% 满电高温久充建议）。
+5. **躺姿误触侧边旋钮（小白测评）**：
+   - 仰卧在床或航空座椅靠枕使用时，枕头边缘容易挤压/误触头显侧边旋钮触发菜单或音量跳变；躺姿观影建议留出侧边避让空间或配合软质颈枕。
+6. **`PICO-Intelligent-Plugins#10`（`screencap --spatial` 仅限 OS 6 机型）**：
+   - `pico-cli capture screenshot --spatial` / `adb exec-out screencap --spatial` 依赖 PICO OS 6 空间合成代理接口，在旧款非 OS 6 头显（如 PICO 4 / 4 Ultra 旧系统）上执行会直接失败——跨机型脚本务必保留 `adb exec-out screencap -p` 自动回退（`spacepro xr capture-shot --fallback-adb` 已内置）。
+7. **三区服务割裂（`cn` / `row` / `us`）与中文开发者论坛迁移**：
+   - PICO 账号体系、开发者平台、商店审核与 Vibe Lab CLI 严格按 **`cn`（中国大陆）/ `row`（海外）/ `us`（北美）** 三区分隔（例如 `pico-release-cli-cn` 面向中国区，美国区暂不支持 Vibe Lab；国行版无 GMS）。
+   - **原中文开发者社区论坛已下线迁移**：旧域名 `developer-cn.pico-interactive.com/community/` 已关停，官方技术工单与社区讨论统一迁至 **PICO Freshdesk 开发者支持门户**、**GitHub 官方组织 [`Pico-Developer/*`](https://github.com/Pico-Developer)** 以及 **[`bbs.picoxr.com`](https://bbs.picoxr.com/)**。
+
+#### 6. 光学镜片保护与眼动追踪精度：官方磁吸近视镜片 vs 戴框架眼镜
+- **常见硬坑**：佩戴普通框架眼镜直接卡进 Space Pro 仓内，极易划伤昂贵的曲面贴合 EP4500 Pancake 镜片，还会因镜框反光/偏心导致 4 路红外眼动相机（`OV02C1B`）追踪漂移或 ETAF 对焦不稳定。
+- **官方软件、配件与公测入口（Official Software, Accessories & Public Beta Links）**：
+  - **PICO Connect（PICO 互联）官方下载**：[`https://www.picoxr.com/cn/software/pico-connect`](https://www.picoxr.com/cn/software/pico-connect)
+  - **PICO 互联扩展坞 / DP-PCVR 公测报名**：打开 [`https://www.picoxr.com/cn/software/pico-connect`](https://www.picoxr.com/cn/software/pico-connect) **拉至页面最底部** 进入公测登记（系统将打开绑定个人账号的专属飞书问卷链接，请本人自行填写、勿公开分享个人链接）
+  - **官方磁吸近视镜片（¥599）**：京东 [`https://item.jd.com/10238802000353.html`](https://item.jd.com/10238802000353.html)（强烈推荐近视开发者选配，兼顾镜片防刮与眼动/ETAF 稳定性）
+
+---
+
+### 3.5 投屏录屏（禁光流法 / 虚拟摄像头镜像回声）、OBS `33.0.3`、PDC 互斥与 WebSpatial 避坑
+
+1. **投屏与会议分享三大高发坑（Day-1 实测定型）**：
+   - **禁止使用光流法插帧（「不要光流法」）**：对空间代码、终端和 UI 小字画面施加光流补帧（Optical-Flow Interpolation）会在文字边缘与滚动列表中产生严重畸变与拖影果冻效应；**务必直接使用头显原生 `3840×2160 @ 30fps` HTTP-FLV**（`http://127.0.0.1:13342/test.flv?abr_pts=-800` 或局域网 Wi-Fi `http://<headset-ip>:3342/test.flv?abr_pts=-800`）或原始帧 `spatial-cast`，关闭任何光流补帧滤镜。
+   - **禁用 `OBS Virtual Camera` 作为参会摄像头（`<480p` 糊字 + 水平镜像）**：飞书/Zoom/腾讯会议会对普通虚拟摄像头执行低码率人像压缩（文字糊成 `~360p–540p`）且默认开启本地自视镜像导致文字左右反置。**唯一高清方案**：用 OBS 原生 4K 画布接收 `:3342` HTTP-FLV（USB 或无线 `tailcat` `127.0.0.1:13342`），弹出 Retina **`投影 - 预览`** 窗口（`OpenVideoMixProjector`），在会议软件里走 **共享窗口（屏幕内容编码 SCC、取消流畅模式）**，文字锐利 1:1 且零镜像。
+   - **消除会议双声道回声**：向会议共享 OBS 投影窗口时，务必在 OBS 混音器**静音该 HTTP-FLV 视频源**并取消会议软件「共享音频」，人声独立走桌面 USB 麦（配合 `spacepro mac audio-guard`），彻底避免回声啸叫。
+2. **OBS `33.0.3` macOS `SetVideoSettings` 崩溃与 `.sentinel` 锁文件**：
+   - 在 macOS OBS `33.0.3` 上，通过 `obs-websocket` 调用 `SetVideoSettings` 会触发 Qt 跨线程 **`QBasicTimer::start` 断言崩溃**。修改画布/帧率必须先关闭 OBS 再编辑对应 Profile 的 `basic.ini`。
+   - OBS `33.0.3` **不识别**旧参数 `--disable-shutdown-check`；若崩溃恢复弹窗阻断自动化启动，直接清理 `~/Library/Application Support/obs-studio/.sentinel/run_*` 锁文件即可。运行 `spacepro cast obs-doctor --strict` 可自动体检以上全部项。
+3. **`PICO Connect` vs `PICO Developer Center (PDC 1.5.1)` 串流互斥**：
+   - 两者底层争抢同一套桌面/投屏会话句柄（`ps_server`）。开启 PDC 投屏或串流前必须彻底退出 PICO Connect；反之若用户正在用 PICO Connect 看桌面虚拟屏，**严禁**调用 `pico_connect.stop_streaming` 或拉起 PDC 接管（`spacepro xr app-function` 与 `spacepro doctor` 均已内置互斥保护）。
+4. **WebSpatial Manifest 缓存强制刷新与 `com.picoxr.webapp.*` DevTools 目标**：
+   - **Manifest 缓存坑**：修改 `app.webmanifest`（如 `xr_main_scene` 初始宽高、`baseplate_visibility: "hidden"` 或图标）后，直接刷新网页往往看不到窗口形态变化，因为 `SpaceWebAppRuntime` 缓存了同源 Manifest。修复方法：执行 `adb shell am force-stop com.picoxr.webapp.runtime`（必要时连同 `com.picoxr.webappservice`），再重新运行 `pico-cli url launch --manifest-url ...`（或 `spacepro xr webspatial-dev`）。
+   - **DevTools 正确目标**：局域网 HTTP 调试前需先广播开启调试开关：
+     ```bash
+     adb shell am broadcast -p com.picoxr.webappservice \
+       -a com.picoxr.webappservice.action.TOGGLE_DEBUG_MODE --ez enable true
+     ```
+     随后在桌面 Chrome 打开 `chrome://inspect/#devices`，务必选择 **`com.picoxr.webapp.*`** 进程下的 WebSpatial 空间视图（**不要**误选普通 2D PICO Browser 页面）。
+   - **WebSpatial `<Ornament>` 锚点限制（`SP-WEBSPATIAL-001`）**：PICO OS 6 WebSpatial 中 `<Ornament>` / `<sui-ornament>` 严禁使用 `top` / `topFront` / `topBack` 顶部锚点（应改用 `bottom` 单胶囊装饰条或 `left` 侧边纵轨，详见 [`docs/VISIONOS_MIGRATION_AND_PITFALLS.md`](VISIONOS_MIGRATION_AND_PITFALLS.md)）。
+   - **WebSpatial SDK 四个高频真实 Open Issues 避坑（`webspatial/webspatial-sdk`）**：
+     1. **`#1340`（`z=0` 平面遮挡 / Z-Fighting）**：空间子元素若严格停留在 `z = 0`，易与容器底板发生深度冲突或被意外裁剪遮挡；所有需要独立层叠或交互的空间元素应显式设置正向 Z 偏移（`--xr-back` / `translateZ >= 1px` 或 `>= 4dp`）；
+     2. **`#1325`（Volume `webmanifest` 尺寸边界）**：`xr_main_scene.type = "volume"` 在 `app.webmanifest` 中的 `default_size` / `resizability` 宽高深单位混用或超限易导致体积窗异常回退；务必严格按规范写齐 `width` / `height` / `depth` 并配合强制关闭 `com.picoxr.webapp.runtime` 清缓存后验证；
+     3. **`#1286`（Radix UI `createPortal` 逃逸空间层）**：Radix UI / shadcn 的 Dialog、Popover、Tooltip 默认通过 `ReactDOM.createPortal(..., document.body)` 挂载到顶层，会脱离当前元素的 WebSpatial 3D 变换与 Z 深度上下文导致弹窗被遮挡或位置错乱；修复方法是将 `Portal` 的 `container` 属性显式指向当前空间面板容器 Ref，或改用独立 WebSpatial `Subwindow`（`initScene`）；
+     4. **`#1209`（Tailwind CSS 破坏透明玻璃窗）**：Tailwind 默认样式或页面根节点误加 `bg-white` / `bg-slate-950` 不透明背景类会盖死 `--xr-background-material: translucent/thin`；务必确保 `html, body, #root { background: transparent !important; }` 且 `app.webmanifest` 启用 `"baseplate_visibility": "hidden"`。
+   - **Android 权限与明文流量红线（`SP-ANDROID-003` / `SP-ANDROID-004`）**：`tools/spatial-lint` 会自动拦截 `AndroidManifest.xml` 中被注释掉且与 `vibelab.yaml` 冲突的 PICO 感知权限（`SP-ANDROID-003`），以及 Release 构建在 RFC 1918 / 回环地址之外开启全局 `cleartextTrafficPermitted="true"` 的安全风险（`SP-ANDROID-004`）。
+
+---
+
+## 延伸阅读与关联指南
+
+- 4 层无线持久化完整教程：[`docs/WIRELESS_AND_NETWORKING.md`](WIRELESS_AND_NETWORKING.md)
+- 纯离线 AI / 语音 / 无路由 Air-Gap 工作流：[`docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`](OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md)
+- 社区实战与超越 Vision Pro 生态索引：[`docs/COMMUNITY_PLAYBOOK_AND_ECOSYSTEM.md`](COMMUNITY_PLAYBOOK_AND_ECOSYSTEM.md)
+- 打包、16 KB 对齐、Vibe Lab 与商店红线：[`docs/DISTRIBUTION_AND_STORE.md`](DISTRIBUTION_AND_STORE.md)
+- Mac × Apple Watch × 1Password 免摘机无绕过工作流：[`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md)

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Optional runtime-granted perception permissions on PICO OS 6 / Space Pro (protectionLevel=dangerous) -->
+    <uses-permission android:name="com.picovr.permission.SPATIAL_DATA" />
+    <uses-permission android:name="com.picovr.permission.HAND_TRACKING" />
+    <uses-permission android:name="com.picovr.permission.EYE_TRACKING" />
+    <uses-permission android:name="com.pico.xrpermission.ETFR" />
+
+    <!-- Optional Bluetooth query for controller battery level fallback on Android 12+ -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_CONNECT"
+        android:usesPermissionFlags="neverForLocation" />
+
+    <uses-feature
+        android:name="android.hardware.vr.headtracking"
+        android:required="false"
+        android:version="1" />
+
+    <!-- Allow resolving system PICO Motion Tracker 5-second calibration app on Android 11+ -->
+    <queries>
+        <package android:name="com.picovr.motiontracker" />
+        <package android:name="com.bytedance.pico.motiontracker" />
+        <package android:name="com.pico.motiontracker" />
+        <package android:name="com.picovr.bodytracking" />
+        <intent>
+            <action android:name="com.picovr.motiontracker.ACTION_CALIBRATE" />
+        </intent>
+        <intent>
+            <action android:name="pxr.intent.action.MOTION_TRACKER_CALIB" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".platform.SpatialApplication"
+        android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_spatial_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_spatial_launcher"
+        android:supportsRtl="true">
+
+        <!-- Required by PICO Spatial SDK 6.3.4+ when invoking Full Space Stage and TrackingPack APIs -->
+        <meta-data
+            android:name="pico.spatial.use_experimental_api"
+            android:value="1" />
+
+        <meta-data
+            android:name="icon.3d.list"
+            android:resource="@array/icon_3d_list" />
+
+        <activity
+            android:name=".platform.LaunchActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|uiMode|keyboardHidden|navigation|keyboard"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <meta-data
+                android:name="pico.spatial.windowcontainer.id"
+                android:value="TrackerHarnessDeck" />
+            <!-- 1 = Form.Planar (Shared Space HUD entry with 1-pinch Full Space Stage promotion) -->
+            <meta-data
+                android:name="pico.spatial.windowcontainer.style"
+                android:value="1" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.defaultsize"
+                android:value="1280x780" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.defaultsize.unit"
+                android:value="dp" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.worldscaletype"
+                android:value="1" />
+            <meta-data
+                android:name="pico.spatial.windowcontainer.materialbackground"
+                android:value="1" />
+        </activity>
+    </application>
+</manifest>

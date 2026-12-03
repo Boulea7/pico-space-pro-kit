@@ -23,15 +23,23 @@ var embeddedSSHDBinary []byte
 
 // RegisterWirelessCommands attaches the `spacepro wireless` command tree.
 func RegisterWirelessCommands(root *cobra.Command, app *cli.App) {
+	RegisterWirelessCommandsWithHooks(root, app, defaultHooks)
+}
+
+// RegisterWirelessCommandsWithHooks registers wireless commands with injectable test hooks.
+func RegisterWirelessCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Hooks) {
 	wirelessCmd := cli.NewGroupCommand(
 		"wireless",
-		"Untethered Wi-Fi ADB, Wireless Debugging TLS, rootless SSH, tailcat, and reverse tunnels",
-		"Manage 4-layer locked-retail wireless control on PICO Space Pro (PICO OS 6 / Android 16): hidden Settings probes, 3-second USB bootstrap, TLS ADB, spacepro-sshd (:2222), rootless tailcat, and outbound reverse tunnels.",
+		"Untethered Wi-Fi ADB, Wireless Debugging TLS, rootless SSH, tailcat LaunchAgent bridge, and reverse tunnels",
+		"Manage 4-layer locked-retail wireless control on PICO Space Pro (PICO OS 6 / Android 16): hidden Settings probes, 3-second USB bootstrap, persistent LaunchAgent tailcat bridge (`bridge-install`/`up`/`doctor`), TLS ADB, spacepro-sshd (:2222 with tcpip-forward), and reverse tunnels.",
 	)
 
 	wirelessCmd.AddCommand(
 		newProbeSettingsCmd(app),
 		newBootstrapCmd(app),
+		newBridgeInstallCmd(app, hooks),
+		newUpCmd(app, hooks),
+		newDoctorCmd(app, hooks),
 		newTLSEnableCmd(app),
 		newStatusCmd(app),
 		newSSHCmd(app),
@@ -55,6 +63,14 @@ func validateFlClashProfile(path string) error {
 				fmt.Sprintf("Refusing to push %q: contains desktop filesystem path %q (must be self-contained for Android).", path, forbidden),
 			).WithRemediation("Sanitize desktop paths out of the YAML profile before syncing to PICO Space Pro.")
 		}
+	}
+	// Guard against accidentally syncing PEM private keys or unredacted desktop tokens inside YAML.
+	pemMarker := "-----" + "BEGIN "
+	if strings.Contains(content, pemMarker) && strings.Contains(content, "PRIVATE KEY-----") {
+		return cli.ValidationError(
+			"FLCLASH_SECRET_FORBIDDEN",
+			fmt.Sprintf("Refusing to push %q: contains embedded private key material.", path),
+		).WithRemediation("Remove embedded private keys from the FlClash profile before syncing.")
 	}
 	return nil
 }

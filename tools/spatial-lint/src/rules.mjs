@@ -315,6 +315,39 @@ export const RULES = {
     remediation:
       'Rebuild native libraries for arm64-v8a with NDK r27+ and linker flag -Wl,-z,max-page-size=16384.',
   },
+  'SP-ANDROID-003': {
+    id: 'SP-ANDROID-003',
+    title: 'Commented-out PICO perception permission conflicts with vibelab.yaml',
+    defaultSeverity: 'error',
+    category: 'android',
+    platforms: ['android'],
+    description:
+      'Commenting out PICO perception permissions (SPATIAL_DATA, EYE_TRACKING, HAND_TRACKING, SCENE_UNDERSTANDING, CAMERA, RECORD_AUDIO) in AndroidManifest.xml while vibelab.yaml declares those spatial capabilities causes silent runtime permission failures or store review rejection.',
+    remediation:
+      'Uncomment the required <uses-permission> declaration in AndroidManifest.xml or remove the unused capability from vibelab.yaml so both descriptors match.',
+  },
+  'SP-WEBSPATIAL-001': {
+    id: 'SP-WEBSPATIAL-001',
+    title: 'WebSpatial <Ornament> uses disallowed top / topFront / topBack anchor',
+    defaultSeverity: 'error',
+    category: 'ergonomics',
+    platforms: ['webspatial'],
+    description:
+      'PICO OS 6 WebSpatial reserves the top window edge for system chrome and status bars; placing <Ornament> / <sui-ornament> at top, topFront, or topBack collides with system UI and is disallowed.',
+    remediation:
+      'Anchor WebSpatial ornaments to bottom, bottomLeading, bottomTrailing, leading, or trailing instead of top/topFront/topBack.',
+  },
+  'SP-ANDROID-004': {
+    id: 'SP-ANDROID-004',
+    title: 'Release cleartextTrafficPermitted="true" outside RFC1918 / loopback',
+    defaultSeverity: 'error',
+    category: 'android',
+    platforms: ['android'],
+    description:
+      'Enabling cleartext HTTP globally (base-config or AndroidManifest usesCleartextTraffic="true") or for public non-RFC1918 domains in release builds exposes production traffic to interception.',
+    remediation:
+      'Remove android:usesCleartextTraffic="true" and scope cleartextTrafficPermitted="true" in network_security_config.xml strictly to loopback (127.0.0.1 / localhost) or RFC1918 LAN targets (or <debug-overrides>).',
+  },
 };
 
 export const RULE_IDS = Object.keys(RULES);

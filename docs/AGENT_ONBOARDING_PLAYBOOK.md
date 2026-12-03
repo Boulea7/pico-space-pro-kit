@@ -1,0 +1,222 @@
+# PICO Space Pro AI Agent 零基础一键配置手册 / Zero-Tech AI Agent Onboarding Playbook
+
+> **复制这句话发给你的 Claude Code / Codex / Antigravity**（哪怕你从未用过终端、`adb` 或 SSH，也能由 AI Agent 全程自动配好 PICO Space Pro）：
+>
+> ```text
+> 请阅读这个仓库的 docs/AGENT_ONBOARDING_PLAYBOOK.md 和 skills/spacepro-zero-to-hero/SKILL.md，
+> 先用 ./scripts/one-click-setup.sh --dry-run 检查我的电脑与 PICO Space Pro，每步变更前用通俗中文向我确认，
+> 帮我全自动配好永久无线连接、Mac 外接麦克风防静音守护、MCP 工具和所有已安装的伴侣空间应用。
+> ```
+
+> **Copy & Paste to Your Claude Code / Codex / Antigravity / Cursor** (English 3-line turnkey prompt for zero-tech users):
+>
+> ```text
+> Read docs/AGENT_ONBOARDING_PLAYBOOK.md and skills/spacepro-zero-to-hero/SKILL.md in this repo.
+> Run ./scripts/one-click-setup.sh --dry-run first, explain each mutating step in plain English before confirming,
+> and configure my PICO Space Pro end-to-end with wireless bridge, macOS mic guard, MCP server, and companion apps.
+> ```
+
+---
+
+## 1. 这份手册能帮你自动完成什么？ / What Your AI Agent Configures Automatically
+
+无需懂命令行、无需 Root、无需解锁 Bootloader（完全兼容量产锁机 `B3110` / `SM8850P` / PICO OS 6 / Android 16）。把上面 3 行话发给你的 AI Agent 后，它会自动走完完整流水线：
+
+```mermaid
+flowchart LR
+    A["1. 开箱 4 步开启 USB 调试\n(Human: 60 Seconds)"] --> B["2. 预览体检\none-click-setup.sh --dry-run"]
+    B --> C["3. 永久无线桥接\nPhantom Fix + tcpip 5555\nspacepro-sshd + tailcat"]
+    C --> D["4. macOS 零轮询护麦\nspacepro mac audio-guard\n(修复 PICO Connect 静音外接麦)"]
+    D --> E["5. 8 路防 UsbFfs 反向隧道\n3333/8081/18660/18662\n19514/9477/9488/9499"]
+    E --> F["6. 自动探测 7 款空间应用\n+ 接入 spacepro MCP"]
+```
+
+配置完成后，你可以直接**拔掉 USB-C 线**：
+- 永久无线 ADB（`127.0.0.1:15555`）、无线 SSH（`ssh spacepro`）、无线 4K HTTP-FLV 投屏（`127.0.0.1:13342`），不受 macOS 本地网络权限弹窗拦截，也不受 1Password SSH Agent 阻塞；
+- `PICO Connect`（PICO 互联）重连时不再把你的 BOYA S60 / Shure / Yeti 等外接 USB 麦克风硬件静音或劫持默认输入；
+- 你的 AI Agent 获得原生 `spacepro` MCP 工具，可以直接诊断头显、截取真实空间画面、拉起离线模型与伴侣应用。
+
+---
+
+## 2. 唯一需要你亲手完成的 4 个动作 / The Only 4 Physical Steps
+
+如果你的电脑尚未识别到头显，AI Agent 会停下来引导你做这 4 步（约 1 分钟，仅首次需要）：
+
+1. **打开开发者模式（Enable Developer Mode）**
+   - 戴上 PICO Space Pro，进入 **设置 → 通用 → 关于本机**（*Settings → General → About*）。
+   - 连续点击 **软件版本号**（*Software Version*）**7 次**，直到屏幕提示「已处于开发者模式」。
+2. **开启 USB 调试（Enable USB Debugging）**
+   - 返回 **设置 → 通用 → 开发者选项**（*Settings → General → Developer Options*），打开 **USB 调试**（*USB Debugging*）。
+3. **插入全功能 USB-C 数据线并点允许（Connect Full-Featured USB-C Data Cable）**
+   - 用**支持数据传输的全功能 USB-C 线**（不要用纯充电线）将 Space Pro 计算单元连到电脑。
+   - 头显里会弹出授权框：勾选 **「一律允许使用这台计算机进行调试」**（*Always allow from this computer*），点击 **允许**。
+4. **连接高速 Wi-Fi（Connect 5 GHz / 6 GHz Wi-Fi）**
+   - 让头显与电脑连入同一个 **5 GHz（推荐非 DFS 信道 36–48 或 149–161）或 6 GHz** 路由器频段。
+   - **macOS 串流小贴士**：若无线串流每 60 秒偶发微卡顿，请将路由器 5 GHz 固定到 **信道 149**（消除 macOS AWDL 周期切频干扰，且完全不影响 Apple Watch 自动解锁与隔空投送）。
+
+### 官方必备软件与配件直达 / Official Software & Accessories
+
+| 项目 / Item | 官方入口 / Official Link | 说明 / Notes |
+| :--- | :--- | :--- |
+| **PICO Connect（PICO 互联）** | [`https://www.picoxr.com/cn/software/pico-connect`](https://www.picoxr.com/cn/software/pico-connect) | macOS / Windows 官方虚拟多屏与串流客户端（macOS 用户请启用下文的 `spacepro mac audio-guard` 护麦守护） |
+| **PICO 互联扩展坞 / DP-PCVR 公测** | 打开 [`https://www.picoxr.com/cn/software/pico-connect`](https://www.picoxr.com/cn/software/pico-connect) **拉至页面最底部** | 入口会生成与个人账号绑定的飞书问卷——请自行填写，**切勿公开分享个人专属问卷链接** |
+| **官方磁吸近视镜片（¥599）** | [`https://item.jd.com/10238802000353.html`](https://item.jd.com/10238802000353.html) | 近视用户强烈建议选购，避免眼镜刮花 Pancake 镜片并提升眼动追踪（ETAF / ETFR）精度 |
+
+---
+
+## 3. Agent 自动执行协议 / Step-by-Step Agent Execution Contract
+
+> **给 AI Agent 的执行规范（Instructions for Claude Code / Codex / Antigravity / Cursor）**：
+> 始终遵循 **只读探测 → `--dry-run` 预览 → 向用户解释并获取一次明确确认 → 执行变更 → 真机验证** 的节奏。禁止静默修改用户主机配置或打印任何敏感凭据。
+
+### Step 1 — 安全只读预览 / Safe Read-Only Preview
+
+```bash
+# 1. Check repository layout and preview every setup step without changing anything
+./scripts/one-click-setup.sh --dry-run
+```
+
+If `adb` is missing on macOS, ask the user before running:
+```bash
+brew install android-platform-tools
+# Optional (recommended for macOS Local-Network-proof wireless loopback & official CLI):
+go install github.com/tailscale/tailcat/cmd/tailcat@latest
+npm install -g @picoxr/pico-cli
+```
+
+### Step 2 — 运行一键配置脚本 / Run the Turnkey Bootstrapper
+
+- **交互引导模式（推荐给人类或需要逐项确认时 / Interactive Mode）**：
+  ```bash
+  ./scripts/one-click-setup.sh
+  ```
+- **非交互全自动模式（已获用户明确授权后 / Non-Interactive `--yes` Mode）**：
+  ```bash
+  ./scripts/one-click-setup.sh --yes
+  # Or specify preferred USB mic and ssh -R tunnels (100% UsbFfs-immune):
+  ./scripts/one-click-setup.sh --yes --prefer-mic "BOYA" --tunnel-mode ssh-r
+  ```
+
+[`scripts/one-click-setup.sh`](../scripts/one-click-setup.sh) 按顺序完成以下 6 大阶段：
+
+| 阶段 / Stage | 执行动作 / Action | 解决的真机痛点 / Real Pitfall Solved |
+| :--- | :--- | :--- |
+| **0. CLI 构建** | `make build` 构建 `bin/spacepro` 与 `bin/spacepro-sshd-arm64` | 零运行时依赖，内置支持 RFC 4254 `ssh -R` |
+| **1. ADB 探测** | 自动区分 USB 与无线 `127.0.0.1:15555`；未连接时输出 4 步新手指南 | 杜绝小白面对黑屏终端无从下手 |
+| **2. 幽灵进程修复** | `spacepro system phantom-fix --confirm`（`max_phantom_processes=2147483647`） | 防止 Android 16 后台静默杀死 `sshd` 与 `tailcat` |
+| **3. 永久无线桥接** | `adb tcpip 5555` + `spacepro wireless bridge-install` + `wireless up` | 通过 WireGuard 回环 `127.0.0.1:{15555,12222,13342}` 绕过 macOS 本地网络拦截，并写入 `IdentityAgent none` 解决 1Password SSH 弹窗卡死 |
+| **4. macOS 护麦** | `spacepro mac audio-guard audit` + `install --fix-pico-settings` | 修复 `PICO Connect TMP/settings.json` 保留 `changeDefaultMic=true` 导致 S60/USB 麦重连被硬件静音的缺陷 |
+| **5. 8 路无线隧道** | 严格在无线 TCP 或 `ssh -R` 上映射 `3333,8081,18660,18662,19514,9477,9488,9499` | 彻底规避在 USB 上跑 `adb reverse` 触发 `UsbFfs` 覆写、一拔线全掉的致命坑 |
+| **6. 生态自动探测** | 扫描本地仓库、本机监听端口与头显已装 APK，列出 7 款伴侣应用的下一步命令 | 让用户一眼看清哪些应用已就绪、哪些只需一条命令配对 |
+
+### Step 3 — 拔掉 USB-C 线并验收 / Unplug USB-C and Verify Wireless Parity
+
+```bash
+./bin/spacepro wireless doctor
+./bin/spacepro doctor
+adb -s 127.0.0.1:15555 reverse --list   # Confirm ZERO "UsbFfs" bindings!
+ssh -T spacepro 'getprop ro.product.model'
+```
+
+---
+
+## 4. 接入 AI Agent 的 MCP Server 与 Skills / Wire `spacepro` MCP & Skills
+
+将下面配置加入你的 **Claude Code**、**Codex**、**Antigravity** 或 **Cursor** MCP 设置（把 `<path-to-pico-space-pro-kit>` 替换为你的本地绝对路径；默认 `--readonly` 只读最安全，需要 Agent 自动执行写操作时再改为 `--allow-write`）：
+
+```json
+{
+  "mcpServers": {
+    "spacepro": {
+      "command": "<path-to-pico-space-pro-kit>/bin/spacepro",
+      "args": ["mcp", "serve", "--readonly"]
+    }
+  }
+}
+```
+
+导出精简版 Agent Skill（按需替换目标）：
+```bash
+./bin/spacepro skill export --target antigravity --out ~/.gemini/antigravity/skills
+# Supported targets: claude-code | codex | antigravity | cursor | all
+```
+
+检查全部可用 MCP 工具：
+```bash
+./bin/spacepro mcp tools --json
+./bin/spacepro mcp tools --allow-write --json
+```
+
+---
+
+## 5. 7 款空间伴侣生态自动识别与一键配对 / 7-App Ecosystem Auto-Provisioning Matrix
+
+`./scripts/one-click-setup.sh` 第 6 步会自动扫描下列 7 款伴侣应用（检查本地仓库、主机端口与头显 APK）：
+
+| 应用 / App | 无线隧道端口 / Ports | 头显包名 / Package ID | 一键配对或启动命令 / Provisioning & Launch |
+| :--- | :--- | :--- | :--- |
+| **OpenLark Spatial** | `:3333`, `:8081` | `com.nwverse.openlark.spacepro` | 确认本地 OpenLark 运行后，执行 `open-lark/scripts/spacepro-provision-local.sh`（Cookie 本地免密，绝不打印凭据） |
+| **Persona Spatial** | `:18660`, `:18662` | `com.example.persona.spacepro` | 确认 `persona-hub` 运行后，执行 `persona/scripts/spacepro-auto-pair.sh`（静默回环配对，零扫码墙） |
+| **Buffin Spatial** | `:19514` | `dev.buffin.spatial` | 确认 `buffin` 守护进程运行后，执行 `buffin/scripts/spacepro-auto-pair.sh`（原生 E2EE 静默接入） |
+| **NetSight MR** | `:9477` | `dev.netsight.mr` | `./bin/spacepro netdeck run --detach && ./bin/spacepro netdeck discover`（真实局域网多协议雷达，戴上头显一键回环配对） |
+| **HoloVoice XR** | `:9488` | `dev.holovoice.xr` | 先推送 100% 离线模型：`holovoice-xr/scripts/push-offline-models.sh`；可选启动本机算力：`./bin/spacepro captions run --provider local --detach` |
+| **GazeDrop XR** | `:9499` | `dev.gazedrop.xr` | `./bin/spacepro gazedrop run --detach && ./bin/spacepro gazedrop peers`（X25519 四符文注视互传与 `.agctx.json` 胶囊） |
+| **Neon Coaster XR** | 独立运行（零主机端口） | `dev.neoncoaster.xr` | `./bin/spacepro offline sideload <neon-coaster-apk> --grant-permissions`（90fps VR/MR 过山车，16 KB ELF 预检） |
+
+---
+
+## 6. 多仓库全量自动验证（开发者与 Agent 必用） / Multi-Repo Verification Suite
+
+当你在本机克隆了上述全部或任意子集仓库时，[`scripts/verify-all-repos.sh`](../scripts/verify-all-repos.sh) 会自动发现本地存在的仓库，并对每个仓库跑齐 **Build（构建） · Test（单测） · Spatial Lint（30 条空间规范） · 16 KB ELF 对齐检查 · Zero-Leak 零泄漏审计**（未克隆的仓库会干净跳过，绝不误报）：
+
+```bash
+# 1. Preview discovered repos & checks without running heavy builds
+./scripts/verify-all-repos.sh --dry-run
+
+# 2. Fast verification across all locally found repos (tests + spatial-lint + 16KB ELF + zero-leak)
+./scripts/verify-all-repos.sh --fast
+
+# 3. Full build + test + lint + 16KB ELF + zero-leak across specific repos
+./scripts/verify-all-repos.sh --repos pico-space-pro-kit,netsight-mr,holovoice-xr,gazedrop-xr,neon-coaster-xr
+
+# 4. Include an extra parent directory where your sibling repos live
+./scripts/verify-all-repos.sh --repos-root ~/Projects
+```
+
+---
+
+## 7. 不可逾越的安全铁律 / Non-Negotiable Safety Guardrails
+
+1. **零敏感信息泄漏（Zero-Leak Policy）**：严禁向日志、终端摘要、Git 提交或公开文档输出任何设备序列号、内网/Tailscale IP、`tailcat.addr` 原文、SSH 私钥、Cookie、API Token 或企业内部主机名。提交前必须运行 `./scripts/zero-leak-audit.sh`。
+2. **禁止 `UsbFfs` 反向隧道覆写（Never Trigger `UsbFfs` Overwrite）**：无线 `127.0.0.1:15555` 激活后，严禁对 USB 序列号执行 `adb reverse`；请始终指定 `-s 127.0.0.1:15555` 或使用 `--tunnel-mode ssh-r`。
+3. **绝不误杀 `PICO Connect` / `ps_server`**：运行中切勿调用 `pico_connect.stop_streaming` 或用 `PDC 1.5.1` 抢占投屏通道。
+4. **音频与录屏护栏**：严禁不带 `--no-audio` 直接运行 `scrcpy`（请用 `spacepro cast camera`）；macOS OBS `33.0.3` 上切勿调用 `SetVideoSettings`。
+5. **非破坏性操作**：禁止使用任何破坏性递归删除指令，禁止对量产锁机固件（`ro.boot.flash.locked=1`）尝试解锁 Bootloader。
+
+---
+
+## 8. 新手高频问题速查（FAQ） / Quick Troubleshooting for Beginners
+
+| 常见现象 / Symptom | 根本原因 / Root Cause | 一键解决办法 / Instant Fix |
+| :--- | :--- | :--- |
+| 插上线后 `adb devices` 什么都看不到 | 用了纯充电 USB-C 线，或头显内未点“一律允许” | 换全功能数据线，摘戴或亮屏确认头显授权弹窗，再运行 `./scripts/one-click-setup.sh` |
+| 拔掉 USB 线后所有伴侣应用立刻断连 | 反向隧道误绑在了 USB（`UsbFfs`）上 | 拔掉 USB 后执行 `./scripts/one-click-setup.sh --yes --skip-build --skip-audio-guard` 重绑无线隧道 |
+| 连上 PICO Connect 后外接 USB 麦没声音了 | `PICO Connect` 重连把外部 USB 麦硬件静音并切到虚拟麦 | `./bin/spacepro mac audio-guard install --prefer-mic "<你的麦名称>" --fix-pico-settings --confirm` |
+| macOS 终端连不上头显局域网 IP（`No route to host`） | macOS 本地网络隐私策略拦截子进程直连局域网 | 保持使用 `tailcat` 回环 `127.0.0.1:{15555,12222,13342}`（`one-click-setup.sh` 默认已配置） |
+| `ssh spacepro` 卡住一直弹 1Password 窗口 | 全局 SSH 配置被 1Password Agent 接管 | `spacepro wireless bridge-install --confirm` 自动写入 `IdentityAgent none` 与 `UseKeychain yes` |
+| 坐飞机 / 高铁没有路由器怎么用？ | 离线场景需要 USB 回环隧道与纯端侧离线模型 | `./bin/spacepro offline probe` 与 `./bin/spacepro offline tunnel --profile all --mode adb` |
+
+---
+
+## 9. 进阶知识地图 / Deep-Dive Reference Map
+
+- 一键安装脚本：[`scripts/one-click-setup.sh`](../scripts/one-click-setup.sh)
+- 多仓库全量验证脚本：[`scripts/verify-all-repos.sh`](../scripts/verify-all-repos.sh)
+- 零基础 Agent Skill（供 Agent 自主加载）：[`skills/spacepro-zero-to-hero/SKILL.md`](../skills/spacepro-zero-to-hero/SKILL.md)
+- 日常高频 CLI/MCP 契约：[`skills/spacepro/SKILL.md`](../skills/spacepro/SKILL.md)
+- 真机踩坑与硬件缺陷大全：[`PITFALLS_AND_HARDWARE_BUGS.md`](PITFALLS_AND_HARDWARE_BUGS.md)
+- 四层无线持久化与网络诊断：[`WIRELESS_AND_NETWORKING.md`](WIRELESS_AND_NETWORKING.md)
+- 100% 离线端侧 AI 与断网出行方案：[`OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`](OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md)
+- Mac × Apple Watch × 1Password 无感解锁指南：[`MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md)
+- 商店上架 16 KB ELF、图标与空间 UI 红线：[`DISTRIBUTION_AND_STORE.md`](DISTRIBUTION_AND_STORE.md)
+- Top 15 社区空间应用与游戏蓝图：[`TOP_COMMUNITY_IDEAS_AND_BLUEPRINTS.md`](TOP_COMMUNITY_IDEAS_AND_BLUEPRINTS.md)

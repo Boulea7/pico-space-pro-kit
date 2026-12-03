@@ -1,0 +1,32 @@
+{
+  "name": "PICO Space Pro · WebSpatial 2.0 空间模板",
+  "short_name": "SpaceReact",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "transparent",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon-spatial.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "xr_main_scene": {
+    "type": "window",
+    "default_size": {
+      "width": 1120,
+      "height": 720
+    },
+    "resizability": {
+      "min_width": 760,
+      "max_width": 1600,
+      "min_height": 540,
+      "max_height": 1080
+    },
+    "world_scaling": "dynamic",
+    "world_alignment": "gravityAligned",
+    "baseplate_visibility": "hidden"
+  }
+}

@@ -5,10 +5,12 @@
 }
 
 html,
-body {
+body,
+#root {
   margin: 0;
   min-height: 100%;
   background: transparent;
+  --xr-background-material: transparent;
   color: var(--sp-text-primary);
   font-family: var(--sp-font-family);
   font-size: var(--sp-font-body);
@@ -17,12 +19,45 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Soft ambient backdrop only when previewing outside WebSpatial runtime */
-body[data-spatial="false"] {
+/* Soft ambient backdrop only when previewing outside PICO OS 6 WebSpatial runtime */
+body[data-spatial='false'] {
   background:
     radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.22), rgba(15, 23, 42, 0) 42%),
     radial-gradient(circle at 82% 84%, rgba(52, 211, 153, 0.16), rgba(15, 23, 42, 0) 46%),
     rgba(10, 15, 28, 0.92);
+}
+
+@keyframes spSpringEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes spOrnamentRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 18px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+
+@keyframes spModalSpring {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
 .sp-stage {
@@ -30,14 +65,16 @@ body[data-spatial="false"] {
   max-width: 1120px;
   margin: 0 auto;
   padding: var(--sp-pad-window);
-  padding-bottom: 116px;
+  padding-bottom: 124px;
   display: grid;
   grid-template-columns: var(--sp-rail-width) minmax(0, 1fr);
   gap: var(--sp-section-gap);
   align-items: start;
+  background: transparent;
+  --xr-background-material: transparent;
 }
 
-/* 1. Collapsed Leading Vertical Rail (visionOS -> PICO OS 6 chrome evacuation) */
+/* 1. Collapsed Leading Vertical Rail (<= 3 primary views, >= 60px hits, >= 16px gaps) */
 .sp-rail {
   position: sticky;
   top: var(--sp-pad-window);
@@ -52,7 +89,7 @@ body[data-spatial="false"] {
   backdrop-filter: blur(var(--sp-glass-blur));
   -webkit-backdrop-filter: blur(var(--sp-glass-blur));
   box-shadow: var(--sp-glass-shadow);
-  --xr-background-material: translucent;
+  --xr-background-material: transparent;
   --xr-back: var(--sp-z-rail);
 }
 
@@ -64,7 +101,7 @@ body[data-spatial="false"] {
   gap: 4px;
   min-width: var(--sp-hit-min);
   min-height: var(--sp-hit-min);
-  padding: 8px;
+  padding: 8px 10px;
   border-radius: var(--sp-radius-pill);
   border: 1px solid transparent;
   background: transparent;
@@ -73,7 +110,11 @@ body[data-spatial="false"] {
   font-size: var(--sp-font-meta);
   font-weight: var(--sp-weight-body);
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background-color var(--sp-spring-snappy),
+    border-color var(--sp-spring-snappy),
+    color var(--sp-spring-snappy),
+    box-shadow var(--sp-spring-settle);
 }
 
 .sp-rail-btn svg {
@@ -83,23 +124,24 @@ body[data-spatial="false"] {
 }
 
 .sp-rail-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
   border-color: var(--sp-glass-border);
   color: var(--sp-text-primary);
 }
 
-.sp-rail-btn[aria-current="page"] {
+.sp-rail-btn[aria-current='page'] {
   background: var(--sp-accent-surface);
   color: var(--sp-accent-ink);
   border-color: var(--sp-accent-border);
   font-weight: var(--sp-weight-strong);
+  box-shadow: 0 8px 22px rgba(56, 189, 248, 0.24);
 }
 
 /* 2. Single Primary Cloud Crystal Window */
 .sp-window {
   display: flex;
   flex-direction: column;
-  min-height: 540px;
+  min-height: 556px;
   gap: var(--sp-section-gap);
   padding: var(--sp-pad-window);
   border-radius: var(--sp-radius-window);
@@ -108,7 +150,7 @@ body[data-spatial="false"] {
   backdrop-filter: blur(var(--sp-glass-blur));
   -webkit-backdrop-filter: blur(var(--sp-glass-blur));
   box-shadow: var(--sp-glass-shadow);
-  --xr-background-material: translucent;
+  --xr-background-material: transparent;
   --xr-back: var(--sp-z-window);
 }
 
@@ -146,6 +188,10 @@ body[data-spatial="false"] {
   gap: var(--sp-section-gap);
 }
 
+.sp-view-panel {
+  animation: spSpringEnter var(--sp-spring-enter) both;
+}
+
 .sp-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -160,8 +206,11 @@ body[data-spatial="false"] {
   border-radius: var(--sp-radius-panel);
   background: var(--sp-glass-specular), var(--sp-glass-surface);
   border: 1px solid var(--sp-glass-border);
-  --xr-background-material: translucent;
+  --xr-background-material: transparent;
   --xr-back: var(--sp-z-card);
+  transition:
+    border-color var(--sp-spring-settle),
+    box-shadow var(--sp-spring-settle);
 }
 
 .sp-card h2 {
@@ -234,12 +283,20 @@ body[data-spatial="false"] {
   font-size: var(--sp-font-body);
   font-weight: var(--sp-weight-strong);
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition:
+    background-color var(--sp-spring-snappy),
+    border-color var(--sp-spring-snappy),
+    box-shadow var(--sp-spring-settle),
+    transform var(--sp-spring-snappy);
 }
 
 .sp-btn:hover {
   background: rgba(56, 74, 108, 0.78);
   border-color: var(--sp-glass-border-focus);
+}
+
+.sp-btn:active {
+  transform: scale(0.985);
 }
 
 .sp-btn:focus-visible,
@@ -272,11 +329,12 @@ body[data-spatial="false"] {
 /* 3D Reality Container */
 .sp-reality-stage {
   width: 100%;
-  height: 240px;
+  height: 248px;
   border-radius: var(--sp-radius-control);
   border: 1px solid var(--sp-glass-border);
-  background: rgba(14, 21, 36, 0.45);
+  background: rgba(14, 21, 36, 0.42);
   overflow: hidden;
+  --xr-background-material: transparent;
 }
 
 /* Token Specification Grid (shared column anchors per CE-003) */
@@ -289,7 +347,7 @@ body[data-spatial="false"] {
 .sp-token-head,
 .sp-token-row {
   display: grid;
-  grid-template-columns: minmax(180px, 1.2fr) minmax(110px, 0.7fr) minmax(200px, 1.5fr);
+  grid-template-columns: minmax(210px, 1.35fr) minmax(120px, 0.75fr) minmax(220px, 1.6fr);
   gap: var(--sp-gap-min);
   align-items: center;
   text-align: left;
@@ -306,7 +364,7 @@ body[data-spatial="false"] {
 .sp-token-row {
   border-radius: var(--sp-radius-control);
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(196, 222, 255, 0.12);
+  border: 1px solid rgba(196, 222, 255, 0.14);
   font-size: var(--sp-font-meta);
 }
 
@@ -315,13 +373,49 @@ body[data-spatial="false"] {
   color: #bae6fd;
 }
 
-/* 3. Single Compact Bottom Pill Ornament */
-.sp-ornament-wrap {
+/* 3. Native WebSpatial 2.0 Bottom <Ornament attachmentAnchor="bottom" contentAlignment="back"> */
+.sp-ornament-anchor {
   position: fixed;
+  z-index: 20;
+  background: transparent;
+  --xr-background-material: transparent;
+  transition:
+    opacity var(--sp-spring-settle),
+    transform var(--sp-spring-enter);
+}
+
+.sp-ornament-anchor--bottom {
   left: 50%;
   bottom: 22px;
-  transform: translateX(-50%);
-  z-index: 20;
+  transform: translate3d(-50%, 0, 0);
+  animation: spOrnamentRise var(--sp-spring-enter) both;
+}
+
+.sp-ornament-anchor--bottomLeading {
+  left: 28px;
+  bottom: 22px;
+}
+
+.sp-ornament-anchor--bottomTrailing {
+  right: 28px;
+  bottom: 22px;
+}
+
+.sp-ornament-anchor--leading {
+  left: 20px;
+  top: 50%;
+  transform: translate3d(0, -50%, 0);
+}
+
+.sp-ornament-anchor--trailing {
+  right: 20px;
+  top: 50%;
+  transform: translate3d(0, -50%, 0);
+}
+
+.sp-ornament-anchor.is-hidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .sp-ornament {
@@ -335,8 +429,15 @@ body[data-spatial="false"] {
   backdrop-filter: blur(var(--sp-glass-blur));
   -webkit-backdrop-filter: blur(var(--sp-glass-blur));
   box-shadow: var(--sp-glass-shadow);
-  --xr-background-material: translucent;
+  --xr-background-material: transparent;
   --xr-back: var(--sp-z-ornament);
+}
+
+.sp-ornament-status {
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sp-pill-btn {
@@ -354,12 +455,25 @@ body[data-spatial="false"] {
   font-size: var(--sp-font-meta);
   font-weight: var(--sp-weight-strong);
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition:
+    background-color var(--sp-spring-snappy),
+    border-color var(--sp-spring-snappy),
+    transform var(--sp-spring-snappy);
 }
 
 .sp-pill-btn:hover {
   background: rgba(255, 255, 255, 0.18);
   border-color: var(--sp-glass-border-focus);
+}
+
+.sp-pill-btn:active {
+  transform: scale(0.985);
+}
+
+.sp-pill-btn.accent {
+  background: var(--sp-accent-soft);
+  border-color: var(--sp-accent-border);
+  color: #e0f2fe;
 }
 
 /* 4. Inspector Modal (complete CE-011 open -> action -> dismiss lifecycle) */
@@ -384,8 +498,9 @@ body[data-spatial="false"] {
   background: var(--sp-glass-specular), var(--sp-glass-elevated);
   border: 1px solid var(--sp-glass-border-focus);
   box-shadow: var(--sp-glass-shadow);
-  --xr-background-material: translucent;
+  --xr-background-material: transparent;
   --xr-back: var(--sp-z-modal);
+  animation: spModalSpring var(--sp-spring-enter) both;
 }
 
 .sp-modal-title {
@@ -416,11 +531,14 @@ body[data-spatial="false"] {
 .sp-detached-shell {
   min-height: 100vh;
   padding: var(--sp-pad-window);
+  padding-bottom: 112px;
   display: flex;
   flex-direction: column;
+  background: transparent;
+  --xr-background-material: transparent;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .sp-stage {
     grid-template-columns: 1fr;
   }
@@ -429,5 +547,25 @@ body[data-spatial="false"] {
     position: static;
     flex-direction: row;
     justify-content: center;
+  }
+
+  .sp-ornament-status {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-view-panel,
+  .sp-ornament-anchor--bottom,
+  .sp-modal {
+    animation: none;
+  }
+
+  .sp-btn,
+  .sp-rail-btn,
+  .sp-pill-btn,
+  .sp-card,
+  .sp-ornament-anchor {
+    transition: none;
   }
 }

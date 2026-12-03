@@ -153,3 +153,26 @@ func TestMCPServeStdioBothFramings(t *testing.T) {
 		t.Fatalf("expected 2 JSON-RPC responses, got %d: %s", len(lines), out.String())
 	}
 }
+
+func TestMCPToolsSubcommandListsReadOnlyAndAllowWrite(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	app := &cli.App{
+		Runner:      cli.NewFakeRunner(),
+		In:          strings.NewReader(""),
+		Out:         &stdout,
+		ErrOut:      &stderr,
+		Getenv:      func(string) string { return "" },
+		IsStdinTTY:  func() bool { return false },
+		IsStdoutTTY: func() bool { return false },
+		Version:     "0.3.0",
+	}
+	root := buildMCPTestRoot(app)
+	RegisterMCPCommands(root, app, buildMCPTestRoot)
+	root.SetArgs([]string{"mcp", "tools", "--allow-write", "--json"})
+	if code := cli.Execute(root, app); code != cli.ExitOK {
+		t.Fatalf("mcp tools exit=%d out=%s", code, stdout.String())
+	}
+	if !strings.Contains(stdout.String(), "spacepro_wireless_doctor") || !strings.Contains(stdout.String(), "spacepro_wireless_up") {
+		t.Fatalf("expected new wireless MCP tools listed: %s", stdout.String())
+	}
+}

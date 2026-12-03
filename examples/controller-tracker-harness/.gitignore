@@ -1,0 +1,11 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Ensure PXRC-Package-R1001 3-layer spatial launcher PNG icons are tracked despite root *.png ignore
+!app/src/main/res/drawable-nodpi/*.png
+!app/src/main/res/mipmap-xxxhdpi/*.png

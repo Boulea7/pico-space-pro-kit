@@ -151,7 +151,7 @@ func RegisterCaptionsCommandsWithHooks(root *cobra.Command, app *cli.App, hooks 
 	root.AddCommand(captionsCmd)
 }
 
-// Wire types aligned with HoloVoice XR v1 contract (`:9488`, #40 & #42).
+// Wire types aligned with HoloVoice XR v1 contract (`:9488`).
 
 type Anchor struct {
 	AzimuthDeg   float64 `json:"azimuth_deg"`
@@ -244,13 +244,13 @@ type StatusResult struct {
 func validateProvider(p string) (string, error) {
 	norm := strings.ToLower(strings.TrimSpace(p))
 	switch norm {
-	case "demo", "openai", "doubao", "local":
+	case "local", "openai", "doubao", "deepgram", "demo":
 		return norm, nil
 	default:
 		return "", cli.ValidationError(
 			"INVALID_PROVIDER",
-			fmt.Sprintf("Unsupported --provider %q (expected demo, openai, doubao, or local).", p),
-		).WithRemediation("Use --provider demo for zero-key multi-speaker captions, or openai/doubao/local.")
+			fmt.Sprintf("Unsupported --provider %q (expected local, openai, doubao, or deepgram).", p),
+		).WithRemediation("Use --provider local (on-device/Mac sherpa-onnx/whisper worker) or cloud openai/doubao/deepgram.")
 	}
 }
 
@@ -267,8 +267,8 @@ func checkProviderCredentials(app *cli.App, provider string) error {
 			return cli.AuthError(
 				"MISSING_PROVIDER_CREDENTIALS",
 				"Provider 'openai' requires OPENAI_API_KEY in the environment.",
-				"Export OPENAI_API_KEY (never hardcode keys) or run with `--provider demo`.",
-				"spacepro captions run --provider demo",
+				"Export OPENAI_API_KEY (never hardcode keys) or run with `--provider local`.",
+				"spacepro captions run --provider local",
 			)
 		}
 	case "doubao":
@@ -278,8 +278,17 @@ func checkProviderCredentials(app *cli.App, provider string) error {
 			return cli.AuthError(
 				"MISSING_PROVIDER_CREDENTIALS",
 				"Provider 'doubao' requires DOUBAO_API_KEY (or DOUBAO_APP_KEY + DOUBAO_ACCESS_KEY) in the environment.",
-				"Export Volcengine Doubao credentials via env vars or run with `--provider demo`.",
-				"spacepro captions run --provider demo",
+				"Export Volcengine Doubao credentials via env vars or run with `--provider local`.",
+				"spacepro captions run --provider local",
+			)
+		}
+	case "deepgram":
+		if getenv("DEEPGRAM_API_KEY") == "" {
+			return cli.AuthError(
+				"MISSING_PROVIDER_CREDENTIALS",
+				"Provider 'deepgram' requires DEEPGRAM_API_KEY in the environment.",
+				"Export DEEPGRAM_API_KEY or run with `--provider local`.",
+				"spacepro captions run --provider local",
 			)
 		}
 	}
@@ -300,11 +309,13 @@ func discoverDaemonBinary(app *cli.App, hooks Hooks, explicit string) string {
 	}
 	home := hooks.homeDir()
 	candidates := []string{
+		"../holovoice-xr/engine/holovoice-daemon",
 		"../holovoice-xr/engine/bin/holovoice-daemon",
 		"../holovoice-xr/bin/holovoice-daemon",
 	}
 	if home != "" {
 		candidates = append(candidates,
+			filepath.Join(home, "Developer", "Personal", "holovoice-xr", "engine", "holovoice-daemon"),
 			filepath.Join(home, "Developer", "Personal", "holovoice-xr", "engine", "bin", "holovoice-daemon"),
 			filepath.Join(home, "Developer", "Personal", "holovoice-xr", "bin", "holovoice-daemon"),
 		)
@@ -374,10 +385,10 @@ func newStatusCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Co
 
 			health, err := fetchHealth(ctx, hooks.httpClient(), u)
 			if err != nil {
-				res.Hint = "HoloVoice daemon is not reachable. Start it with: spacepro captions run --provider demo"
+				res.Hint = "HoloVoice daemon is not reachable. Start it with: spacepro captions run --provider local --detach"
 				if requireRunning {
 					return cli.OfflineError("HOLOVOICE_UNREACHABLE", fmt.Sprintf("HoloVoice daemon at %s is unreachable: %v", u, err)).
-						WithRemediation("Run `spacepro captions run --provider demo` or start `holovoice-daemon --listen :9488`.")
+						WithRemediation("Run `spacepro captions run --provider local --detach` or start `holovoice-daemon --provider local --listen :9488`.")
 				}
 			} else {
 				res.Reachable = true
@@ -396,7 +407,7 @@ func newStatusCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Co
 					cli.PrintKV(w, "WS / SSE Paths", fmt.Sprintf("%s | %s", res.Health.WSPath, res.Health.SSEPath))
 					if len(res.ProvidersReady) > 0 {
 						parts := make([]string, 0, len(res.ProvidersReady))
-						for _, p := range []string{"demo", "openai", "doubao", "local"} {
+						for _, p := range []string{"local", "openai", "doubao", "deepgram"} {
 							if ready, ok := res.ProvidersReady[p]; ok {
 								state := "env-needed"
 								if ready {
@@ -443,7 +454,7 @@ func newSpeakersCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.
 			resp, err := hooks.httpClient().Do(req)
 			if err != nil {
 				return cli.OfflineError("HOLOVOICE_UNREACHABLE", fmt.Sprintf("Failed to connect to HoloVoice daemon at %s: %v", u, err)).
-					WithRemediation("Start the daemon with `spacepro captions run --provider demo`.")
+					WithRemediation("Start the daemon with `spacepro captions run --provider local --detach`.")
 			}
 			defer resp.Body.Close()
 			if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -497,7 +508,9 @@ type EnrollResult struct {
 	Role       string   `json:"role"`
 	DurationMS int      `json:"duration_ms"`
 	SampleRate int      `json:"sample_rate_hz"`
+	AudioSrc   string   `json:"audio_source"` // pcm_file | live_mic
 	HasPCM     bool     `json:"has_pcm"`
+	PCMBytes   int      `json:"pcm_bytes,omitempty"`
 	Speaker    *Speaker `json:"speaker,omitempty"`
 }
 
@@ -508,12 +521,14 @@ func newEnrollCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Co
 		role       string
 		durationMS int
 		pcmFile    string
+		captureMic bool
+		micDevice  string
 		sampleRate int
 	)
 
 	cmd := &cobra.Command{
 		Use:   "enroll",
-		Short: "Enroll a 3-second voiceprint profile (Self or Interlocutor) in HoloVoice daemon",
+		Short: "Enroll a real 3-second voiceprint profile (Self or Interlocutor) from --pcm-file or live --capture-mic",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			role = strings.ToLower(strings.TrimSpace(role))
 			if role != "self" && role != "interlocutor" {
@@ -521,6 +536,14 @@ func newEnrollCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Co
 			}
 			if durationMS < 500 || durationMS > 30000 {
 				return cli.ValidationError("INVALID_DURATION", "Expected --duration-ms between 500 and 30000.")
+			}
+
+			hasPCMFile := strings.TrimSpace(pcmFile) != ""
+			if !hasPCMFile && !captureMic {
+				return cli.ValidationError(
+					"REAL_PCM_REQUIRED",
+					"Real voiceprint enrollment requires real audio input: pass --pcm-file <raw-pcm16-mono.pcm> or --capture-mic (synthetic/empty enrollment is disabled).",
+				).WithRemediation("Record a live 3s voiceprint with `spacepro captions enroll --capture-mic` or supply `--pcm-file <path>`.")
 			}
 
 			u := resolveURL()
@@ -532,14 +555,29 @@ func newEnrollCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Co
 				"sample_rate_hz": sampleRate,
 			}
 
+			audioSrc := "live_mic"
 			hasPCM := false
-			if strings.TrimSpace(pcmFile) != "" {
+			pcmBytes := 0
+			if hasPCMFile {
+				audioSrc = "pcm_file"
 				raw, err := os.ReadFile(pcmFile)
 				if err != nil {
 					return cli.ValidationError("PCM_FILE_READ_ERROR", fmt.Sprintf("Failed to read --pcm-file %q: %v", pcmFile, err))
 				}
+				if len(raw) == 0 {
+					return cli.ValidationError("EMPTY_PCM_FILE", fmt.Sprintf("--pcm-file %q is empty; provide real 16-bit PCM audio samples.", pcmFile))
+				}
 				bodyMap["pcm_b64"] = base64.StdEncoding.EncodeToString(raw)
 				hasPCM = true
+				pcmBytes = len(raw)
+			} else if !app.Options.DryRun {
+				raw, err := captureMicPCM16(cmd.Context(), app.Runner, durationMS, sampleRate, micDevice)
+				if err != nil {
+					return err
+				}
+				bodyMap["pcm_b64"] = base64.StdEncoding.EncodeToString(raw)
+				hasPCM = true
+				pcmBytes = len(raw)
 			}
 
 			res := EnrollResult{
@@ -550,7 +588,9 @@ func newEnrollCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Co
 				Role:       role,
 				DurationMS: durationMS,
 				SampleRate: sampleRate,
+				AudioSrc:   audioSrc,
 				HasPCM:     hasPCM,
+				PCMBytes:   pcmBytes,
 			}
 
 			if !app.Options.DryRun {
@@ -563,7 +603,7 @@ func newEnrollCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Co
 				resp, err := hooks.httpClient().Do(req)
 				if err != nil {
 					return cli.OfflineError("HOLOVOICE_UNREACHABLE", fmt.Sprintf("Failed to reach HoloVoice daemon at %s: %v", u, err)).
-						WithRemediation("Start the daemon with `spacepro captions run --provider demo`.")
+						WithRemediation("Start the daemon with `spacepro captions run --provider local --detach`.")
 				}
 				defer resp.Body.Close()
 				if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -584,7 +624,7 @@ func newEnrollCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Co
 				cli.PrintHeader(w, "HoloVoice Speaker Voiceprint Enrollment", color)
 				cli.PrintKV(w, "Endpoint", app.Redact(res.URL+"/api/v1/speakers/enroll"))
 				cli.PrintKV(w, "Speaker", fmt.Sprintf("%s (%s, role=%s)", res.Name, res.SpeakerID, res.Role))
-				cli.PrintKV(w, "Audio Window", fmt.Sprintf("%dms @ %dHz (pcm_attached=%v)", res.DurationMS, res.SampleRate, res.HasPCM))
+				cli.PrintKV(w, "Audio Input", fmt.Sprintf("%s · %dms @ %dHz (%d bytes)", res.AudioSrc, res.DurationMS, res.SampleRate, res.PCMBytes))
 				if res.DryRun {
 					cli.PrintKV(w, "Status", "dry-run (not submitted)")
 				} else if res.Speaker != nil {
@@ -598,10 +638,37 @@ func newEnrollCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Co
 	cmd.Flags().StringVar(&name, "name", "Me", "Display name for enrolled speaker")
 	cmd.Flags().StringVar(&role, "role", "self", "Speaker role: self or interlocutor")
 	cmd.Flags().IntVar(&durationMS, "duration-ms", 3000, "Voiceprint enrollment window in milliseconds")
-	cmd.Flags().StringVar(&pcmFile, "pcm-file", "", "Optional raw PCM16 LE mono audio file to upload as pcm_b64")
+	cmd.Flags().StringVar(&pcmFile, "pcm-file", "", "Raw PCM16 LE mono audio file to upload as pcm_b64 (required unless --capture-mic)")
+	cmd.Flags().BoolVar(&captureMic, "capture-mic", false, "Capture real live microphone PCM16 audio via ffmpeg/rec for enrollment")
+	cmd.Flags().StringVar(&micDevice, "mic-device", ":default", "Audio capture input identifier for ffmpeg avfoundation (default :default)")
 	cmd.Flags().IntVar(&sampleRate, "sample-rate", 16000, "PCM sample rate in Hz")
 	cli.AnnotateMutating(cmd, false)
 	return cmd
+}
+
+func captureMicPCM16(ctx context.Context, runner cli.CommandRunner, durationMS, sampleRate int, micDevice string) ([]byte, error) {
+	secStr := fmt.Sprintf("%.2f", float64(durationMS)/1000.0)
+	if _, err := runner.LookPath("ffmpeg"); err == nil {
+		tmp, err := os.CreateTemp("", "spacepro-enroll-*.pcm")
+		if err != nil {
+			return nil, cli.RuntimeError("TEMP_PCM_FAILED", "Failed creating temp PCM file.", err)
+		}
+		tmpPath := tmp.Name()
+		_ = tmp.Close()
+		defer os.Remove(tmpPath)
+
+		res, rerr := runner.Run(ctx, "ffmpeg", "-y", "-f", "avfoundation", "-i", micDevice, "-t", secStr, "-ac", "1", "-ar", fmt.Sprintf("%d", sampleRate), "-f", "s16le", tmpPath)
+		if rerr != nil {
+			return nil, cli.RuntimeError("MIC_CAPTURE_FAILED", fmt.Sprintf("Failed to capture live microphone audio via ffmpeg: %s", strings.TrimSpace(res.Stderr)), rerr)
+		}
+		data, rerr := os.ReadFile(tmpPath)
+		if rerr != nil || len(data) == 0 {
+			return nil, cli.RuntimeError("MIC_CAPTURE_EMPTY", "Microphone capture produced 0 bytes of PCM audio.", rerr)
+		}
+		return data, nil
+	}
+	return nil, cli.OfflineError("MIC_RECORDER_NOT_FOUND", "Live --capture-mic requires `ffmpeg` in PATH.").
+		WithRemediation("Install ffmpeg (`brew install ffmpeg`) or supply a recorded raw PCM16 file with `--pcm-file`.")
 }
 
 type streamOptions struct {
@@ -637,7 +704,7 @@ func newStreamCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Co
 	}
 
 	cmd.Flags().StringVar(&opts.Transport, "transport", "auto", "Stream transport: auto (WS with SSE fallback), ws, or sse")
-	cmd.Flags().StringVar(&opts.Provider, "provider", "", "Optional ASR provider switch before streaming (demo|openai|doubao|local)")
+	cmd.Flags().StringVar(&opts.Provider, "provider", "", "Optional ASR provider switch before streaming (local|openai|doubao|deepgram)")
 	cmd.Flags().BoolVar(&opts.FinalOnly, "final-only", false, "Emit only finalized captions (skip caption.partial hypotheses)")
 	cmd.Flags().StringVar(&opts.Speaker, "speaker", "", "Filter captions to a specific speaker_id")
 	cmd.Flags().IntVar(&opts.MaxEvents, "max-events", 0, "Stop cleanly after emitting N matching events (0 = stream until EOF/Ctrl-C)")
@@ -653,6 +720,7 @@ type RunPlanResult struct {
 	SSEURL        string   `json:"sse_url"`
 	Listen        string   `json:"listen"`
 	NoHTTP        bool     `json:"no_http"`
+	Detached      bool     `json:"detached"`
 	DaemonBinary  string   `json:"daemon_binary,omitempty"`
 	DaemonArgs    []string `json:"daemon_args"`
 	AlreadyUp     bool     `json:"already_running"`
@@ -665,7 +733,7 @@ func newRunCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Comma
 		listen       string
 		daemonBin    string
 		noHTTP       bool
-		demoInterval string
+		detach       bool
 		transport    string
 		finalOnly    bool
 		speaker      string
@@ -675,7 +743,7 @@ func newRunCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Comma
 
 	cmd := &cobra.Command{
 		Use:   "run",
-		Short: "Discover or launch holovoice-daemon (--provider demo|openai|doubao|local) and stream live captions",
+		Short: "Discover or launch holovoice-daemon (--provider local|openai|doubao|deepgram) and stream or detach",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			p, err := validateProvider(provider)
@@ -705,9 +773,6 @@ func newRunCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Comma
 			if noHTTP {
 				daemonArgs = append(daemonArgs, "--no-http", "--ndjson")
 			}
-			if provider == "demo" && strings.TrimSpace(demoInterval) != "" {
-				daemonArgs = append(daemonArgs, "--demo-interval", demoInterval)
-			}
 
 			alreadyUp := false
 			if !noHTTP && !forceSpawn {
@@ -715,6 +780,8 @@ func newRunCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Comma
 					alreadyUp = true
 				}
 			}
+
+			effectiveDetach := detach || (!noHTTP && app.Format() == "json")
 
 			if app.Options.DryRun {
 				plan := RunPlanResult{
@@ -724,6 +791,7 @@ func newRunCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Comma
 					SSEURL:       u + "/api/v1/events",
 					Listen:       listen,
 					NoHTTP:       noHTTP,
+					Detached:     effectiveDetach,
 					DaemonBinary: bin,
 					DaemonArgs:   daemonArgs,
 					AlreadyUp:    alreadyUp,
@@ -747,17 +815,33 @@ func newRunCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Comma
 				if bin == "" {
 					return cli.OfflineError(
 						"HOLOVOICE_DAEMON_NOT_FOUND",
-						"holovoice-daemon is not running and binary was not found in PATH or HOLOVOICE_BIN.",
-					).WithRemediation("Build `holovoice-daemon` from `Boulea7/holovoice-xr` (`go build -o bin/holovoice-daemon ./cmd/holovoice-daemon`) or set HOLOVOICE_BIN / --daemon-bin.")
+						"holovoice-daemon is not running and binary was not found in PATH, HOLOVOICE_BIN, or ../holovoice-xr/engine/holovoice-daemon.",
+					).WithRemediation("Build `holovoice-daemon` from `Boulea7/holovoice-xr` (`cd engine && go build -o holovoice-daemon ./cmd/holovoice-daemon`) or set HOLOVOICE_BIN / --daemon-bin.")
 				}
-				proc, serr := hooks.spawnDaemon(ctx, bin, daemonArgs)
+				var proc DaemonProcess
+				var serr error
+				if effectiveDetach && hooks.SpawnDaemon == nil {
+					dcmd := exec.Command(bin, daemonArgs...)
+					dcmd.Stdin = nil
+					dcmd.Stdout = io.Discard
+					dcmd.Stderr = io.Discard
+					serr = dcmd.Start()
+					if serr == nil {
+						go func() { _ = dcmd.Wait() }()
+						proc = &osDaemonProcess{cmd: dcmd}
+					}
+				} else {
+					proc, serr = hooks.spawnDaemon(ctx, bin, daemonArgs)
+				}
 				if serr != nil {
 					return cli.RuntimeError("HOLOVOICE_LAUNCH_FAILED", fmt.Sprintf("Failed to launch %s: %v", bin, serr), serr)
 				}
 				spawned = proc
-				defer func() {
-					_ = spawned.Stop()
-				}()
+				if !effectiveDetach {
+					defer func() {
+						_ = spawned.Stop()
+					}()
+				}
 
 				// Pure stdio NDJSON mode (`--no-http --ndjson`).
 				if noHTTP {
@@ -783,8 +867,31 @@ func newRunCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Comma
 					}
 				}
 				if !ready {
+					if spawned != nil {
+						_ = spawned.Stop()
+					}
 					return cli.OfflineError("HOLOVOICE_START_TIMEOUT", fmt.Sprintf("Launched %s but %s/api/v1/health did not become ready within 5s.", bin, u))
 				}
+			}
+
+			if effectiveDetach {
+				plan := RunPlanResult{
+					Provider:     provider,
+					URL:          u,
+					WSURL:        httpToWSURL(u) + "/ws/captions",
+					SSEURL:       u + "/api/v1/events",
+					Listen:       listen,
+					NoHTTP:       noHTTP,
+					Detached:     true,
+					DaemonBinary: bin,
+					DaemonArgs:   daemonArgs,
+					AlreadyUp:    alreadyUp,
+				}
+				return app.WriteResult(cmd, nil, plan, func(w io.Writer, color bool) {
+					cli.PrintHeader(w, "HoloVoice XR Daemon Running", color)
+					cli.PrintKV(w, "Provider", plan.Provider)
+					cli.PrintKV(w, "URL", app.Redact(plan.URL))
+				})
 			}
 
 			return streamCaptions(ctx, app, hooks, streamOptions{
@@ -798,18 +905,17 @@ func newRunCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Comma
 		},
 	}
 
-	cmd.Flags().StringVar(&provider, "provider", "demo", "ASR provider: demo, openai, doubao, or local")
+	cmd.Flags().StringVar(&provider, "provider", "local", "ASR provider: local, openai, doubao, or deepgram")
 	cmd.Flags().StringVar(&listen, "listen", ":9488", "Listen address passed to holovoice-daemon")
 	cmd.Flags().StringVar(&daemonBin, "daemon-bin", "", "Explicit path to holovoice-daemon binary")
 	cmd.Flags().BoolVar(&noHTTP, "no-http", false, "Run holovoice-daemon in pure stdio NDJSON mode without HTTP server")
-	cmd.Flags().StringVar(&demoInterval, "demo-interval", "1400ms", "Demo utterance cadence when --provider demo")
+	cmd.Flags().BoolVar(&detach, "detach", false, "Start holovoice-daemon detached and return once /api/v1/health is ready (default in --json/MCP mode)")
 	cmd.Flags().StringVar(&transport, "transport", "auto", "Stream transport: auto (WS -> SSE fallback), ws, or sse")
 	cmd.Flags().BoolVar(&finalOnly, "final-only", false, "Show only caption.final utterances")
 	cmd.Flags().StringVar(&speaker, "speaker", "", "Filter captions by speaker_id")
 	cmd.Flags().IntVar(&maxEvents, "max-events", 0, "Stop cleanly after N emitted events (0 = unlimited)")
 	cmd.Flags().BoolVar(&forceSpawn, "force-spawn", false, "Spawn a new daemon even if one is reachable on --url")
 	cli.AnnotateMutating(cmd, false)
-	cli.AnnotateNoMCP(cmd)
 	return cmd
 }
 
@@ -858,7 +964,7 @@ func streamCaptions(ctx context.Context, app *cli.App, hooks Hooks, opts streamO
 	if err := streamViaSSE(ctx, app, hooks, opts); err != nil && ctx.Err() == nil {
 		return cli.OfflineError("SSE_CAPTIONS_FAILED", fmt.Sprintf("SSE stream %s/api/v1/events failed: %v", opts.BaseURL, err)).
 			WithCause(err).
-			WithRemediation("Start the daemon with `spacepro captions run --provider demo`.")
+			WithRemediation("Start the daemon with `spacepro captions run --provider local --detach`.")
 	}
 	return nil
 }

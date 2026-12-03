@@ -147,6 +147,26 @@ func buildCommandSpec(c *cobra.Command, path string) CommandSpec {
 	}
 
 	localFlags := collectFlags(c.Flags(), false)
+	// Also include intermediate group persistent flags (e.g. `--url` on captions/netdeck/gazedrop)
+	// while excluding root global flags already modeled on Document.GlobalFlags / MCP envelope.
+	rootFlagNames := map[string]bool{}
+	if r := c.Root(); r != nil {
+		r.PersistentFlags().VisitAll(func(f *pflag.Flag) {
+			rootFlagNames[f.Name] = true
+		})
+	}
+	seenFlag := map[string]bool{}
+	for _, f := range localFlags {
+		seenFlag[f.Name] = true
+	}
+	for p := c.Parent(); p != nil && p != c.Root(); p = p.Parent() {
+		for _, pf := range collectFlags(p.PersistentFlags(), false) {
+			if !rootFlagNames[pf.Name] && !seenFlag[pf.Name] {
+				seenFlag[pf.Name] = true
+				localFlags = append(localFlags, pf)
+			}
+		}
+	}
 	takesArgs := strings.Contains(c.Use, "<") || strings.Contains(c.Use, "[")
 
 	props := map[string]any{

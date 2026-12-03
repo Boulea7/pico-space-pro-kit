@@ -1,3 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SpacePro Compose Starter</string>
+    <string name="app_name">SpacePro 空间旗舰模板</string>
+    <string name="tab_workspace">空间台</string>
+    <string name="tab_tokens">人因规范</string>
+    <string name="tab_multiwin">多窗立体</string>
+    <string name="heading_workspace">云晶空间工作台</string>
+    <string name="heading_tokens">云晶人因设计令牌</string>
+    <string name="heading_multiwin">平面与体积多窗协同</string>
+    <string name="subtitle_spec">PICO Spatial Compose 6.3.4 · TabBar + Subwindow + Augment · ≥60dp 热区 · 零悬停震动</string>
+    <string name="action_commit_pinch">捏合提交</string>
+    <string name="action_play_audio_cue">空间音效</string>
+    <string name="action_open_inspector">侧窗检视</string>
+    <string name="action_close_inspector">关闭侧窗</string>
+    <string name="action_reset_counter">重置计数</string>
+    <string name="inspector_title">Subwindow 空间检视侧窗</string>
+    <string name="volumetric_title">Volumetric 立体伴随容器</string>
+    <string name="status_ready">共享空间已就绪 · 云晶玻璃</string>
 </resources>

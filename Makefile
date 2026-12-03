@@ -1,7 +1,7 @@
 .PHONY: all build build-spacepro build-sshd build-all build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit clean
 
 BIN_DIR := bin
-VERSION ?= 0.2.0
+VERSION ?= 0.3.0
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
 all: build

@@ -5,7 +5,12 @@ export { analyzeManifest, isWebAppManifest } from './analyzers/manifest.mjs';
 export { analyzeCss } from './analyzers/css.mjs';
 export { analyzeWebFile } from './analyzers/web.mjs';
 export { analyzeKotlin } from './analyzers/kotlin.mjs';
-export { analyzeAndroidManifest, analyzeGradle } from './analyzers/android.mjs';
+export {
+  analyzeAndroidManifest,
+  analyzeGradle,
+  analyzeNetworkSecurityConfig,
+  isLoopbackOrRFC1918Host,
+} from './analyzers/android.mjs';
 export {
   analyzeElf16kAlignment,
   analyzePxrcIconBackground,

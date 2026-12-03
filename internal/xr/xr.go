@@ -10,8 +10,8 @@ import (
 func RegisterXRCommands(root *cobra.Command, app *cli.App) {
 	xrCmd := cli.NewGroupCommand(
 		"xr",
-		"OpenXR runtime probes, safe-tiered App Functions, WebSpatial dev, Perfetto, workspace presets, and dock status",
-		"Developer and spatial workflow commands for PICO Space Pro (PICO OS 6 / OpenXR / WebSpatial M138 / WorldSpace / DP_IN dock).",
+		"OpenXR/input probes, App Functions, WebSpatial dev, Perfetto, workspace presets, scene-inspector, a11y, spatial capture, soak-test, and pico-cli wrappers",
+		"Developer and spatial workflow commands for PICO Space Pro (PICO OS 6 / OpenXR / WebSpatial M138 / WorldSpace / DP_IN dock / Scene Inspector / A11Y / 4K VR Demo Capture).",
 	)
 
 	xrCmd.AddCommand(
@@ -21,6 +21,16 @@ func RegisterXRCommands(root *cobra.Command, app *cli.App) {
 		newPerfettoCmd(app),
 		newWorkspaceCmd(app),
 		newDockStatusCmd(app),
+		newSceneInspectCmd(app),
+		newA11yAuditCmd(app),
+		newCaptureShotCmd(app),
+		newCaptureVideoCmd(app),
+		newInputProbeCmd(app),
+		newSoakTestCmd(app),
+		newInteractCmd(app),
+		newSpatialMLCmd(app),
+		newScaffoldCmd(app),
+		newEmulatorCmd(app),
 	)
 
 	root.AddCommand(xrCmd)

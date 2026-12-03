@@ -70,11 +70,15 @@ func (c *osCaffeinateController) Active() bool {
 	return c.cmd != nil
 }
 
-// Hooks allows deterministic offline testing of macOS audits and keepawake loops.
+// Hooks allows deterministic offline testing of macOS audits, audio-guard, and keepawake loops.
 type Hooks struct {
 	GOOS             string
 	HomeDir          func() string
+	UID              func() int
 	ReadFile         func(path string) ([]byte, error)
+	WriteFile        func(path string, data []byte, perm os.FileMode) error
+	MkdirAll         func(path string, perm os.FileMode) error
+	RemoveFile       func(path string) error
 	PathExists       func(path string) bool
 	NewAssertionCtrl func() AssertionController
 	Sleep            func(ctx context.Context, d time.Duration) error
@@ -98,11 +102,39 @@ func (h Hooks) homeDir() string {
 	return d
 }
 
+func (h Hooks) uid() int {
+	if h.UID != nil {
+		return h.UID()
+	}
+	return os.Getuid()
+}
+
 func (h Hooks) readFile(path string) ([]byte, error) {
 	if h.ReadFile != nil {
 		return h.ReadFile(path)
 	}
 	return os.ReadFile(path)
+}
+
+func (h Hooks) writeFile(path string, data []byte, perm os.FileMode) error {
+	if h.WriteFile != nil {
+		return h.WriteFile(path, data, perm)
+	}
+	return os.WriteFile(path, data, perm)
+}
+
+func (h Hooks) mkdirAll(path string, perm os.FileMode) error {
+	if h.MkdirAll != nil {
+		return h.MkdirAll(path, perm)
+	}
+	return os.MkdirAll(path, perm)
+}
+
+func (h Hooks) removeFile(path string) error {
+	if h.RemoveFile != nil {
+		return h.RemoveFile(path)
+	}
+	return os.Remove(path)
 }
 
 func (h Hooks) pathExists(path string) bool {
@@ -150,13 +182,14 @@ func RegisterMacCommands(root *cobra.Command, app *cli.App) {
 func RegisterMacCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Hooks) {
 	macCmd := cli.NewGroupCommand(
 		"mac",
-		"macOS Apple Watch / 1Password / PAM read-only unlock audit and wear-state caffeinate keepawake",
+		"macOS CoreAudio mic guard (anti-PICO Virtual Mic hijack/mute), Apple Watch / 1Password / PAM unlock audit, and wear-state keepawake",
 		"",
 	)
 
 	macCmd.AddCommand(
 		newWatchCheckCmd(app, hooks),
 		newKeepAwakeCmd(app, hooks),
+		newAudioGuardCmd(app, hooks),
 	)
 
 	root.AddCommand(macCmd)
@@ -555,5 +588,6 @@ func newKeepAwakeCmd(app *cli.App, hooks Hooks) *cobra.Command {
 	cmd.Flags().IntVar(&maxTicks, "max-ticks", 0, "Stop cleanly after N poll ticks (0 = run until interrupted)")
 	cli.AnnotateMutating(cmd, false)
 	cli.AnnotateNoMCP(cmd)
+	attachKeepAwakeServiceSubcommands(cmd, app, hooks)
 	return cmd
 }

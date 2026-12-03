@@ -77,7 +77,7 @@ func NewApp() *App {
 		Getenv:      os.Getenv,
 		IsStdinTTY:  func() bool { return isFileTTY(os.Stdin) },
 		IsStdoutTTY: func() bool { return isFileTTY(os.Stdout) },
-		Version:     "0.2.0",
+		Version:     "0.3.0",
 	}
 }
 

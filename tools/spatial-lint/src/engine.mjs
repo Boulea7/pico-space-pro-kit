@@ -5,7 +5,7 @@ import { applySuppressions, discoverFiles } from './utils.mjs';
 import { analyzeManifest } from './analyzers/manifest.mjs';
 import { analyzeCss } from './analyzers/css.mjs';
 import { analyzeWebFile } from './analyzers/web.mjs';
-import { analyzeAndroidManifest, analyzeGradle } from './analyzers/android.mjs';
+import { analyzeAndroidManifest, analyzeGradle, analyzeNetworkSecurityConfig } from './analyzers/android.mjs';
 import { analyzeKotlin } from './analyzers/kotlin.mjs';
 import {
   analyzeElf16kAlignment,
@@ -38,6 +38,8 @@ export function lintSource(filePath, source, options = {}) {
 
   if (base === 'AndroidManifest.xml') {
     findings = analyzeAndroidManifest(filePath, source, options);
+  } else if (ext === '.xml' && (base.includes('network_security') || source.includes('<network-security-config'))) {
+    findings = analyzeNetworkSecurityConfig(filePath, source);
   } else if (base === 'build.gradle.kts' || base === 'build.gradle') {
     findings = analyzeGradle(filePath, source);
   } else if (base === 'manifest.json' || ext === '.webmanifest') {

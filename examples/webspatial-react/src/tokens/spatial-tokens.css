@@ -2,13 +2,14 @@
  * PICO OS 6 Cloud Crystal & visionOS -> PICO Space Pro Spatial Ergonomics Tokens
  *
  * Copy this token sheet directly into any WebSpatial React 2.0 app to guarantee:
+ * - Transparent spatial baseplate (--xr-background-material: transparent + app.webmanifest hidden)
  * - >= 60px eye-gaze + pinch hit targets (--sp-hit-min)
  * - >= 16px interactive control spacing (--sp-gap-min)
  * - >= 24px destructive action separation (--sp-destructive-gap)
  * - Calibrated Cloud Crystal frosted glass (zero opaque #fff/#000 slabs, CE-001)
  * - Concentric radii (window = panel + padding)
  * - Calm arm's-length typography (>= 17px body Medium+, >= 14px metadata, CE-002)
- * - Zero hover-spam layout shifts (SP-ERG-003)
+ * - Smooth spring curves without layout-shifting hover spam (SP-ERG-003)
  */
 
 :root {
@@ -21,7 +22,7 @@
   --sp-section-gap: 24px;
   --sp-pad-window: 24px;
   --sp-pad-card: 20px;
-  --sp-rail-width: 84px;
+  --sp-rail-width: 88px;
 
   /* 2. Concentric Radii (outer = inner + inset) */
   --sp-radius-window: 32px;
@@ -29,32 +30,32 @@
   --sp-radius-control: 16px;
   --sp-radius-pill: 999px;
 
-  /* 3. Cloud Crystal Calibrated Frosted Glass */
+  /* 3. Cloud Crystal Calibrated Transparent Base + Frosted Glass */
   --xr-background-material: transparent;
-  --sp-glass-window: rgba(20, 27, 42, 0.62);
-  --sp-glass-surface: rgba(28, 38, 58, 0.52);
-  --sp-glass-elevated: rgba(38, 52, 78, 0.66);
-  --sp-glass-pill: rgba(22, 31, 49, 0.74);
-  --sp-glass-border: rgba(196, 222, 255, 0.22);
-  --sp-glass-border-focus: rgba(186, 230, 253, 0.56);
+  --sp-glass-window: rgba(20, 27, 42, 0.58);
+  --sp-glass-surface: rgba(28, 38, 58, 0.48);
+  --sp-glass-elevated: rgba(36, 50, 76, 0.66);
+  --sp-glass-pill: rgba(22, 31, 49, 0.72);
+  --sp-glass-border: rgba(196, 222, 255, 0.24);
+  --sp-glass-border-focus: rgba(186, 230, 253, 0.58);
   --sp-glass-specular: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0.02) 42%,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.03) 44%,
     rgba(255, 255, 255, 0) 100%
   );
   --sp-glass-blur: 28px;
-  --sp-glass-shadow: 0 20px 56px rgba(4, 9, 20, 0.36);
+  --sp-glass-shadow: 0 20px 56px rgba(4, 9, 20, 0.34);
 
   /* 4. Semantic Foreground & High-Contrast Action Tokens (CE-014) */
   --sp-text-primary: rgba(244, 248, 255, 0.96);
-  --sp-text-secondary: rgba(203, 217, 240, 0.82);
-  --sp-text-muted: rgba(168, 187, 217, 0.74);
+  --sp-text-secondary: rgba(203, 217, 240, 0.84);
+  --sp-text-muted: rgba(168, 187, 217, 0.76);
 
   --sp-accent-surface: #e0f2fe;
   --sp-accent-ink: #082f49;
   --sp-accent-soft: rgba(56, 189, 248, 0.22);
-  --sp-accent-border: rgba(125, 211, 252, 0.52);
+  --sp-accent-border: rgba(125, 211, 252, 0.56);
 
   --sp-ok-surface: rgba(52, 211, 153, 0.2);
   --sp-ok-ink: #6ee7b7;
@@ -64,21 +65,28 @@
   --sp-danger-ink: #fecdd3;
 
   /* 5. Calm Spatial Typography Scale (Medium 500+ avoids micro-OLED shimmer) */
-  --sp-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Segoe UI", Roboto, sans-serif;
+  --sp-font-family:
+    'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', -apple-system, BlinkMacSystemFont,
+    'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
   --sp-font-display: 26px;
   --sp-font-title: 20px;
   --sp-font-body: 17px;
   --sp-font-meta: 14px;
   --sp-weight-body: 500;
   --sp-weight-strong: 600;
-  --sp-leading-body: 1.5;
+  --sp-leading-body: 1.54;
 
-  /* 6. Z-Axis Spatial Elevation (WebSpatial --xr-back units) */
-  --sp-z-window: 0;
-  --sp-z-rail: 28;
+  /* 6. Z-Axis Spatial Elevation (positive --xr-back avoids WebSpatial #1340 z=0 clipping) */
+  --sp-z-window: 8;
   --sp-z-card: 22;
+  --sp-z-rail: 28;
   --sp-z-ornament: 38;
-  --sp-z-modal: 54;
+  --sp-z-modal: 56;
+
+  /* 7. Smooth Cloud Crystal Spring Motion */
+  --sp-spring-enter: 340ms cubic-bezier(0.22, 1.18, 0.36, 1);
+  --sp-spring-snappy: 240ms cubic-bezier(0.2, 1.12, 0.32, 1);
+  --sp-spring-settle: 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Reusable spatial helper utilities */

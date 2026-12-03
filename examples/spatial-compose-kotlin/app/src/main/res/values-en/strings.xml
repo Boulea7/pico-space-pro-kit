@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SpacePro Compose Flagship</string>
+    <string name="tab_workspace">Home</string>
+    <string name="tab_tokens">Tokens</string>
+    <string name="tab_multiwin">3D Multi</string>
+    <string name="heading_workspace">Cloud Crystal Spatial Workspace</string>
+    <string name="heading_tokens">Spatial Ergonomics Tokens</string>
+    <string name="heading_multiwin">Planar + Volumetric Multi-Window</string>
+    <string name="subtitle_spec">PICO Spatial Compose 6.3.4 · TabBar + Subwindow + Augment · >=60dp hits · Zero Hover Buzz</string>
+    <string name="action_commit_pinch">Commit Pinch</string>
+    <string name="action_play_audio_cue">Audio Cue</string>
+    <string name="action_open_inspector">Inspector</string>
+    <string name="action_close_inspector">Close</string>
+    <string name="action_reset_counter">Reset Counter</string>
+    <string name="inspector_title">Subwindow Spatial Inspector</string>
+    <string name="volumetric_title">Volumetric Companion Container</string>
+    <string name="status_ready">Ready in Shared Space · Cloud Crystal</string>
+</resources>

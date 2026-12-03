@@ -9,14 +9,21 @@ __pycache__/
 *.bin
 *-arm64
 *.apk
+*.aar
 *.log
 *.png
 *.jpg
+*.mp4
+*.onnx
+*.gguf
 
 # Keys, local overrides & OS metadata
 authorized_keys
 ssh_host_*
+tailcat.addr
+tailcat.private.json
 *.key
+*.pem
 *.pub
 .env
 .DS_Store

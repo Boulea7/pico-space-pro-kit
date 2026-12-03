@@ -14,7 +14,8 @@
 | **连接线缆** | 未公布 | 定制聚合光纤线（10 路 10Gbps，聚合带宽 **100Gbps**，线径 4.2mm，链路时延 **< 0.01ms / 10 微秒**） | [PICO 官网概览](https://www.picoxr.com/cn/products/pico-space-pro) · [映维网](https://news.nweon.com/144478) |
 | **显示与光学** | 约 4000 PPI Micro-OLED，平均 ~40 PPD、中心 > 45 PPD | 双 **1.35 英寸 Micro-OLED**，单眼 **3840 × 3552**（3875 PPI），默认 90Hz；两片式曲面贴合 Pancake（EP4500 树脂），**平均 40 PPD、中心 > 45 PPD**（映维网引用为 45.82 PPD），视场角 **105° × 85°**；面板峰值 9000 nits（入眼默认 120 / 最高 150 nits，95% DCI-P3） | [PICO 官网参数页](https://www.picoxr.com/cn/products/pico-space-pro/specs) · [映维网](https://news.nweon.com/144478) |
 | **VST 透视与对焦** | 宣传系统感知延迟 **~12ms** | **VST 光子到光子端到端延迟 < 10ms**（官方测试称常规光照约 8ms、极暗约 10ms）；新增 **ETAF 眼动对焦透视**（TLens 压电镜片，单次对焦响应 ~1ms、整体链路 < 40ms） | [PICO 官网概览](https://www.picoxr.com/cn/products/pico-space-pro) · [映维网](https://news.nweon.com/144478) |
-| **PCVR 与外设接入** | 仅提及兼容 PCVR 串流 | **无线/有线串流**：Wi-Fi 6E/7（2×2 MIMO），PICO 互联支持单眼 5184×5184（Legend+ 渲染档位），H.264 无线最高 600Mbps / USB 有线最高 1000Mbps；支持眼动数据驱动的 DFR / Quad Views。<br>**DP-PCVR**：官方与发布会披露**正在推进 DisplayPort 直连 PCVR 适配**（DP 传无压缩画面 + USB 传追踪数据，保留 VST 透视），搭配选配互联扩展坞（Dock）支持 DP / HDMI / USB-C（4K / HDR10）切换接入 PC、PS5、Switch 等 | [映维网](https://news.nweon.com/144478) · [智东西](https://zhidx.com/p/616496.html) · [IT之家/凤凰网](https://tech.ifeng.com/c/8yWw34jmihz) |
+| **PCVR 与外设接入** | 仅提及兼容 PCVR 串流 | **无线/有线串流**：Wi-Fi 6E/7（2×2 MIMO），PICO 互联支持单眼 5184×5184（Legend+ 渲染档位），H.264 无线最高 600Mbps / USB 有线最高 1000Mbps；支持眼动数据驱动的 DFR / Quad Views。<br>**DP-PCVR 与扩展坞**：官方披露正在推进 DisplayPort 直连 PCVR 适配（DP 传无压缩画面 + USB 传追踪数据，保留 VST 透视），搭配预计 **2027 年初**推出的选配 PICO 互联扩展坞（Dock）支持 DP / HDMI / USB-C（4K / HDR10）切换接入 PC、PS5、Switch 等；同步推出 **Smartype** 空间输入键盘与 6DoF 空间手柄 / 体感追踪器生态 | [映维网](https://news.nweon.com/144478) · [智东西](https://zhidx.com/p/616496.html) · [IT之家/凤凰网](https://tech.ifeng.com/c/8yWw34jmihz) |
+| **系统设计语言与 AI 生态** | 预览 PICO OS 6 空间多任务架构 | **Cloud Crystal（云晶）** 自适应环境光玻璃设计语言；官方宣布开放 **300+ 系统级 App Functions**（本仓库真机实测通过 `pico-cli app-function list` 检出 14 包共 **294 项**）；内置豆包多模态系统交互、**Seedance Space**（180°/沉浸 AI 视频生成）与 **PICO Story** 空间内容生态 | [PICO 官网概览](https://www.picoxr.com/cn/products/pico-space-pro) · [智东西](https://zhidx.com/p/616496.html) |
 | **售价与发售** | 仅预告 2026 年底发布、启动全球抢先体验计划 | 中国大陆 2026-12-02 开售：**16GB+256GB 定价 ¥15,999**（前五日限量首发价 **¥13,499**），**16GB+512GB 定价 ¥17,499**（首发价 **¥14,999**）；企业版 ¥25,000 / ¥26,000；**2027 年起陆续登陆海外市场** | [Road to VR](https://roadtovr.com/pico-space-pro-launch-date-specs-price/) · [映维网](https://news.nweon.com/144478) |
 
 > **证据边界提示**：
@@ -72,3 +73,14 @@
 - Kotlin Spatial SDK 官方示例：`WelcomeSpace` · `SpatialUI` · `SpatialMesh` · `SpatialML` · `Physics` · `Animation` · `SpatialAudio` · `SpatialVideo`（均在 `https://github.com/Pico-Developer/PICO-Spatial-SDK-Sample-*`）
 - SpatialML & WebXR：`https://github.com/Pico-Developer/pySpatialML` · `https://github.com/Pico-Developer/awesome-webxr-development`
 - WebSpatial：`https://webspatial.dev/` · `https://github.com/webspatial/webspatial-sdk` · `@webspatial/react-sdk@2.0.0` · `@webspatial/core-sdk@2.0.0` · `@picoxr/pico-cli@1.0.0`
+
+---
+
+## 五、官方软件、配件与公测入口（Official Software, Accessories & Public Beta Links）
+
+| 项目 | 官方公开入口 | 使用与安全说明 |
+| :--- | :--- | :--- |
+| **PICO Connect（PICO 互联）官方下载** | [`https://www.picoxr.com/cn/software/pico-connect`](https://www.picoxr.com/cn/software/pico-connect) | 支持 macOS / Windows 多虚拟屏与有线/无线 PCVR 串流；macOS 用户建议同步配置 `spacepro mac audio-guard` 防止重连时硬件静音外接 USB 麦克风 |
+| **PICO 互联扩展坞 / DP-PCVR 公测报名** | 打开 [`https://www.picoxr.com/cn/software/pico-connect`](https://www.picoxr.com/cn/software/pico-connect) 并**拉至页面最底部** | 底部提供「拓展坞公测」公开入口，点击后会生成**绑定个人账号的专属飞书问卷链接**——请务必由本人通过官网入口自行填写，**切勿将个人专属问卷链接公开传播** |
+| **官方磁吸近视镜片（¥599）** | 京东 [`https://item.jd.com/10238802000353.html`](https://item.jd.com/10238802000353.html) | 强烈建议近视用户优先配磁吸镜片，避免框架眼镜镜片摩擦曲面 Pancake 光学面，同时显著提升 4 路红外眼动追踪（`OV02C1B` / ETFR / ETAF）稳定性与 FOV 贴合度 |
+

@@ -7,10 +7,11 @@ set -euo pipefail
 #
 # Usage:
 #   ./scripts/install-gaming-apks.sh --list
-#   ./scripts/install-gaming-apks.sh [--dry-run] [--artemis] [--moonlight] [--better-xcloud] [--chiaki-ng] [--chiaki] [--alvr] [--wivrn]
+#   ./scripts/install-gaming-apks.sh [--dry-run] [--artemis] [--moonlight-xr] [--moonlight] [--better-xcloud] [--chiaki-ng] [--chiaki] [--alvr] [--wivrn]
 #
 # Targets & Host Compatibility:
 #   --artemis        ClassicOldSong/moonlight-android (Artemis; Host: Windows Apollo / macOS Sunshine)
+#   --moonlight-xr   Gilleece/moonlight-android-xr (OpenXR native Moonlight + real-time 2D-to-3D stereo)
 #   --moonlight      moonlight-stream/moonlight-android (Vanilla Moonlight; Host: Sunshine / Apollo)
 #   --better-xcloud  redphx/better-xcloud-android (Xbox Cloud Gaming + Xbox Remote Play)
 #   --chiaki-ng      SalamiTheMan/chiaki-ng-android-extended (PS5/PS4 Remote Play extended fork)
@@ -71,6 +72,10 @@ while [[ $# -gt 0 ]]; do
       TARGETS+=("artemis")
       shift
       ;;
+    --moonlight-xr|--moonlight-android-xr)
+      TARGETS+=("moonlight-xr")
+      shift
+      ;;
     --moonlight)
       TARGETS+=("moonlight")
       shift
@@ -124,6 +129,8 @@ print_catalog() {
 === Verified Open-Source Gaming / Streaming APK Targets ===
   --artemis        ClassicOldSong/moonlight-android
                    Host: Windows Apollo / macOS Sunshine (virtual display & ultra-low-latency fork)
+  --moonlight-xr   Gilleece/moonlight-android-xr
+                   Host: Windows / macOS / Linux (OpenXR native + real-time 2D-to-3D stereo)
   --moonlight      moonlight-stream/moonlight-android
                    Host: Windows / macOS / Linux (Sunshine / Apollo)
   --better-xcloud  redphx/better-xcloud-android
@@ -258,6 +265,12 @@ process_target() {
       pattern='(artemis|app)-nonRoot(_game)?(-arm64-v8a)?-(pre-)?release\.apk$'
       allow_pre="0"
       host_note="Host: Windows Apollo / macOS Sunshine"
+      ;;
+    moonlight-xr)
+      repo="Gilleece/moonlight-android-xr"
+      pattern='moonlight_XR.*\.apk$'
+      allow_pre="0"
+      host_note="Host: Windows / macOS / Linux (OpenXR native + real-time 2D-to-3D stereo)"
       ;;
     moonlight)
       repo="moonlight-stream/moonlight-android"

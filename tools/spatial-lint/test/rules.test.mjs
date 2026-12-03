@@ -113,13 +113,16 @@ describe('Rule Catalog Completeness', () => {
       'SP-ERG-003',
       'SP-ANDROID-001',
       'SP-ANDROID-002',
+      'SP-ANDROID-003',
+      'SP-ANDROID-004',
+      'SP-WEBSPATIAL-001',
       'SP-PXRC-R1001',
       'SP-VIBELAB-001',
       'SP-ELF-16K',
     ]) {
       assert.ok(RULES[id], `Missing catalog entry for ${id}`);
     }
-    assert.equal(RULE_IDS.length, 27);
+    assert.equal(RULE_IDS.length, 30);
   });
 });
 
@@ -659,6 +662,111 @@ describe('visionOS -> PICO OS 6 Spatial Ergonomics & Platform Rules (SP-*)', () 
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it('SP-ANDROID-003 flags commented-out PICO perception permissions conflicting with vibelab.yaml', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'spatial-lint-sp003-'));
+    try {
+      const manifestDir = path.join(tmpDir, 'app', 'src', 'main');
+      fs.mkdirSync(manifestDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpDir, 'vibelab.yaml'),
+        'build:\n  features:\n    - eye_tracking\n    - hand_tracking\n    - mixed_reality\n',
+      );
+      const manifestPath = path.join(manifestDir, 'AndroidManifest.xml');
+      const manifest = `
+        <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+          <uses-feature android:name="android.hardware.vr.headtracking" android:required="false" android:version="1" />
+          <!-- <uses-permission android:name="com.picovr.permission.EYE_TRACKING" /> -->
+          <!-- <uses-permission android:name="com.picovr.permission.SPATIAL_DATA" /> -->
+          <uses-permission android:name="com.picovr.permission.HAND_TRACKING" />
+          <application android:name=".SpatialApplication">
+            <meta-data android:name="pico.spatial.use_experimental_api" android:value="1" />
+          </application>
+        </manifest>
+      `;
+      fs.writeFileSync(manifestPath, manifest);
+      const findings = lintSource(manifestPath, manifest).filter(f => f.ruleId === 'SP-ANDROID-003');
+      assert.equal(findings.length, 2);
+      assert.match(findings[0].message, /EYE_TRACKING/);
+      assert.match(findings[1].message, /SPATIAL_DATA/);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('SP-WEBSPATIAL-001 flags disallowed WebSpatial <Ornament> top/topFront/topBack anchors', () => {
+    const badTsx = `
+      export const Hud = () => (
+        <div>
+          <Ornament anchor="top">Top Bar</Ornament>
+          <Ornament contentAlignment="topFront">Front</Ornament>
+          <sui-ornament position="topBack"></sui-ornament>
+          <Ornament anchor="bottom">Allowed Bottom</Ornament>
+          <Ornament anchor="leading">Allowed Leading</Ornament>
+        </div>
+      );
+    `;
+    const findings = lintSource('Hud.tsx', badTsx).filter(f => f.ruleId === 'SP-WEBSPATIAL-001');
+    assert.equal(findings.length, 3);
+  });
+
+  it('SP-ANDROID-004 flags release cleartextTrafficPermitted="true" outside RFC1918/loopback while allowing loopback & RFC1918', () => {
+    const lanHost = ['192', '168', '1', '50'].join('.');
+    const emuHost = ['10', '0', '2', '2'].join('.');
+    const badNetSec = `
+      <network-security-config>
+        <base-config cleartextTrafficPermitted="true" />
+        <domain-config cleartextTrafficPermitted="true">
+          <domain includeSubdomains="true">api.example.com</domain>
+        </domain-config>
+        <debug-overrides>
+          <domain-config cleartextTrafficPermitted="true">
+            <domain>staging.example.com</domain>
+          </domain-config>
+        </debug-overrides>
+      </network-security-config>
+    `;
+    const badFindings = lintSource('app/src/main/res/xml/network_security_config.xml', badNetSec).filter(
+      f => f.ruleId === 'SP-ANDROID-004',
+    );
+    assert.equal(badFindings.length, 2);
+
+    const goodNetSec = `
+      <network-security-config>
+        <base-config cleartextTrafficPermitted="false" />
+        <domain-config cleartextTrafficPermitted="true">
+          <domain includeSubdomains="false">127.0.0.1</domain>
+          <domain includeSubdomains="false">localhost</domain>
+          <domain includeSubdomains="false">${lanHost}</domain>
+          <domain includeSubdomains="false">${emuHost}</domain>
+        </domain-config>
+      </network-security-config>
+    `;
+    assert.equal(
+      lintSource('app/src/main/res/xml/network_security_config.xml', goodNetSec).filter(
+        f => f.ruleId === 'SP-ANDROID-004',
+      ).length,
+      0,
+    );
+
+    const badManifest = `
+      <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+        <application android:usesCleartextTraffic="true" />
+      </manifest>
+    `;
+    assert.equal(
+      lintSource('app/src/main/AndroidManifest.xml', badManifest, { checkAssetFiles: false }).filter(
+        f => f.ruleId === 'SP-ANDROID-004',
+      ).length,
+      1,
+    );
+    assert.equal(
+      lintSource('app/src/debug/AndroidManifest.xml', badManifest, { checkAssetFiles: false }).filter(
+        f => f.ruleId === 'SP-ANDROID-004',
+      ).length,
+      0,
+    );
   });
 
   it('honors inline spatial-lint-disable-next-line and file-wide suppressions', () => {

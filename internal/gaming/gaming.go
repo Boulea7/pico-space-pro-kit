@@ -95,6 +95,15 @@ func Catalog() []APKTarget {
 			Notes:        "Low-latency Moonlight fork with virtual display & ultra-low-latency decoding (pair with Apollo on Windows or Sunshine on macOS).",
 		},
 		{
+			ID:           "moonlight-xr",
+			Name:         "Moonlight Android XR (OpenXR 3D Stereo)",
+			Repo:         "Gilleece/moonlight-android-xr",
+			AssetPattern: `(?i)moonlight_XR.*\.apk$`,
+			HostCompat:   "Windows / macOS / Linux (Sunshine / Apollo — OpenXR native + real-time 2D-to-3D stereo)",
+			Category:     "pc-streaming",
+			Notes:        "OpenXR-native Moonlight client for XR headsets with real-time 2D-to-3D stereo depth conversion (alias: moonlight-android-xr).",
+		},
+		{
 			ID:           "moonlight",
 			Name:         "Moonlight Android (Vanilla)",
 			Repo:         "moonlight-stream/moonlight-android",
@@ -155,6 +164,9 @@ func Catalog() []APKTarget {
 
 func lookupTarget(id string) (APKTarget, bool) {
 	norm := strings.ToLower(strings.TrimSpace(id))
+	if norm == "moonlight-android-xr" {
+		norm = "moonlight-xr"
+	}
 	for _, t := range Catalog() {
 		if t.ID == norm {
 			return t, true
@@ -355,7 +367,7 @@ func newInstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
 	)
 
 	cmd := &cobra.Command{
-		Use:   "install [artemis|moonlight|better-xcloud|chiaki-ng|chiaki|alvr|wivrn|pxplay...]",
+		Use:   "install [artemis|moonlight-xr|moonlight|better-xcloud|chiaki-ng|chiaki|alvr|wivrn|pxplay...]",
 		Short: "Fetch official GitHub Release gaming APKs with --dry-run, host tags, SHA-256 verification, and PXPlay DualSense guide",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -395,7 +407,7 @@ func newInstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
 					if !ok {
 						return cli.ValidationError(
 							"UNKNOWN_GAMING_TARGET",
-							fmt.Sprintf("Unknown gaming target %q. Valid targets: artemis, moonlight, better-xcloud, chiaki-ng, chiaki, alvr, wivrn (or pxplay for guide).", raw),
+							fmt.Sprintf("Unknown gaming target %q. Valid targets: artemis, moonlight-xr (moonlight-android-xr), moonlight, better-xcloud, chiaki-ng, chiaki, alvr, wivrn (or pxplay for guide).", raw),
 						).WithNextCommands("spacepro gaming install --list")
 					}
 					if !seen[t.ID] {

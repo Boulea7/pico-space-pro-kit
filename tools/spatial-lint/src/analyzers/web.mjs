@@ -647,5 +647,30 @@ export function analyzeWebFile(filePath, source, options = {}) {
     );
   }
 
+  // 15. SP-WEBSPATIAL-001: WebSpatial <Ornament> / <sui-ornament> disallowed top / topFront / topBack anchors
+  const ornamentTagRegex = /<(?:Ornament|sui-ornament)\b([^>]*)>/gi;
+  let om;
+  while ((om = ornamentTagRegex.exec(cleaned)) !== null) {
+    const attrs = om[1];
+    const disallowedAnchorRe =
+      /\b(?:anchor|position|contentAlignment|attachmentAnchor|placement|edge)\s*=\s*(?:\{\s*)?(?:["'`](top|topFront|topBack|top-front|top-back|top_front|top_back)["'`]|[A-Za-z0-9_.]+\.(top|topFront|topBack)\b)/i;
+    const am = disallowedAnchorRe.exec(attrs);
+    if (am) {
+      const badAnchor = am[1] || am[2];
+      const loc = indexToLineCol(cleaned, om.index);
+      findings.push(
+        createFinding({
+          ruleId: 'SP-WEBSPATIAL-001',
+          severity: 'error',
+          file: filePath,
+          line: loc.line,
+          column: loc.column,
+          message: `WebSpatial <Ornament> anchor "${badAnchor}" is disallowed on PICO OS 6 (top/topFront/topBack collide with system chrome); use bottom, bottomLeading, bottomTrailing, leading, or trailing.`,
+          snippet: getLineText(source, loc.line),
+        }),
+      );
+    }
+  }
+
   return findings;
 }

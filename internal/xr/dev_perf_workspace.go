@@ -22,14 +22,29 @@ import (
 
 // WebSpatialDevResult is the structured payload for `spacepro xr webspatial-dev`.
 type WebSpatialDevResult struct {
-	DryRun      bool     `json:"dry_run,omitempty"`
-	Dir         string   `json:"dir"`
-	Port        int      `json:"port"`
-	ManifestURL string   `json:"manifest_url"`
-	Reversed    bool     `json:"reversed"`
-	Launched    bool     `json:"launched"`
-	Served      bool     `json:"served"`
-	Commands    []string `json:"commands"`
+	DryRun             bool     `json:"dry_run,omitempty"`
+	Dir                string   `json:"dir"`
+	Port               int      `json:"port"`
+	ManifestPath       string   `json:"manifest_path"`
+	ManifestAutoDetect bool     `json:"manifest_auto_detected"`
+	ManifestURL        string   `json:"manifest_url"`
+	Reversed           bool     `json:"reversed"`
+	Launched           bool     `json:"launched"`
+	Served             bool     `json:"served"`
+	Commands           []string `json:"commands"`
+}
+
+func detectWebSpatialManifest(absDir string) string {
+	candidates := []string{"app.webmanifest", "manifest.webmanifest", "manifest.json"}
+	searchDirs := []string{absDir, filepath.Join(absDir, "public"), filepath.Join(absDir, "dist")}
+	for _, base := range searchDirs {
+		for _, name := range candidates {
+			if st, err := os.Stat(filepath.Join(base, name)); err == nil && !st.IsDir() {
+				return "/" + name
+			}
+		}
+	}
+	return "/app.webmanifest"
 }
 
 func newWebSpatialDevCmd(app *cli.App) *cobra.Command {
@@ -42,14 +57,11 @@ func newWebSpatialDevCmd(app *cli.App) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "webspatial-dev",
-		Short: "Serve a local WebSpatial app over `adb reverse` and launch via `pico-cli url launch`",
+		Short: "Serve a local WebSpatial app over `adb reverse` and launch via `pico-cli url launch` (auto-detects /app.webmanifest vs /manifest.json)",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
 			if port < 1024 || port > 65535 {
 				return cli.ValidationError("INVALID_PORT", fmt.Sprintf("Invalid --port %d (must be 1024..65535).", port))
-			}
-			if !strings.HasPrefix(manifest, "/") {
-				manifest = "/" + manifest
 			}
 			absDir, err := filepath.Abs(dir)
 			if err != nil {
@@ -62,6 +74,16 @@ func newWebSpatialDevCmd(app *cli.App) *cobra.Command {
 				}
 			}
 
+			autoDetected := false
+			resolvedManifest := strings.TrimSpace(manifest)
+			if resolvedManifest == "" || strings.EqualFold(resolvedManifest, "auto") {
+				resolvedManifest = detectWebSpatialManifest(absDir)
+				autoDetected = true
+			}
+			if !strings.HasPrefix(resolvedManifest, "/") {
+				resolvedManifest = "/" + resolvedManifest
+			}
+
 			client, dev, err := adb.NewClient(app.Runner, app.DeviceSerial()).ResolveClient(ctx)
 			if err != nil {
 				return err
@@ -69,7 +91,7 @@ func newWebSpatialDevCmd(app *cli.App) *cobra.Command {
 			devInfo := adb.ToDeviceInfo(dev, "")
 			app.SetLastDevice(devInfo)
 
-			manifestURL := fmt.Sprintf("http://localhost:%d%s", port, manifest)
+			manifestURL := fmt.Sprintf("http://localhost:%d%s", port, resolvedManifest)
 			cmds := []string{
 				fmt.Sprintf("adb reverse tcp:%d tcp:%d", port, port),
 			}
@@ -78,11 +100,13 @@ func newWebSpatialDevCmd(app *cli.App) *cobra.Command {
 			}
 
 			res := WebSpatialDevResult{
-				DryRun:      app.Options.DryRun,
-				Dir:         absDir,
-				Port:        port,
-				ManifestURL: manifestURL,
-				Commands:    cmds,
+				DryRun:             app.Options.DryRun,
+				Dir:                absDir,
+				Port:               port,
+				ManifestPath:       resolvedManifest,
+				ManifestAutoDetect: autoDetected,
+				ManifestURL:        manifestURL,
+				Commands:           cmds,
 			}
 
 			if app.Options.DryRun {
@@ -147,7 +171,7 @@ func newWebSpatialDevCmd(app *cli.App) *cobra.Command {
 
 	cmd.Flags().StringVar(&dir, "dir", "examples/webxr-webspatial", "Local static directory to serve")
 	cmd.Flags().IntVar(&port, "port", 8080, "Local and reversed headset localhost port")
-	cmd.Flags().StringVar(&manifest, "manifest", "/manifest.json", "Manifest path relative to server root")
+	cmd.Flags().StringVar(&manifest, "manifest", "", "Manifest path relative to server root (auto-detects /app.webmanifest, /manifest.webmanifest, or /manifest.json if omitted)")
 	cmd.Flags().BoolVar(&launch, "launch", true, "Launch manifest URL on headset via pico-cli")
 	cmd.Flags().BoolVar(&noServe, "no-serve", false, "Only configure adb reverse and launch (reuse existing Vite/HTTP dev server)")
 	cli.AnnotateMutating(cmd, false)

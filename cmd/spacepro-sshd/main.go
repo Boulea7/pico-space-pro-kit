@@ -1,6 +1,7 @@
 // Command spacepro-sshd runs a rootless Ed25519 SSH server on Android 16 (PICO OS 6).
 // It binds an unprivileged TCP port as the ADB shell user and provides PTY shells,
-// remote command execution, and local TCP forwarding without device root.
+// remote command execution, local TCP forwarding (direct-tcpip), and wireless reverse
+// TCP forwarding (tcpip-forward / forwarded-tcpip) without device root.
 package main
 
 import (
@@ -17,6 +18,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -39,6 +41,7 @@ func main() {
 	hostKeyPath := flag.String("host-key", "/data/local/tmp/.spacepro-ssh/ssh_host_ed25519_key", "Path to persistent Ed25519 host key")
 	authKeysPath := flag.String("authorized-keys", "/data/local/tmp/.spacepro-ssh/authorized_keys", "Path to OpenSSH authorized_keys")
 	shellPath := flag.String("shell", "/system/bin/sh", "Default shell executable")
+	allowGateway := flag.Bool("gateway-ports", false, "Allow tcpip-forward reverse tunnels to bind non-loopback interfaces")
 	flag.Parse()
 
 	signer, err := loadOrCreateHostKey(*hostKeyPath)
@@ -83,7 +86,7 @@ func main() {
 			log.Printf("accept error: %v", err)
 			continue
 		}
-		go handleConn(conn, cfg, *shellPath)
+		go handleConn(conn, cfg, *shellPath, *allowGateway)
 	}
 }
 
@@ -140,16 +143,18 @@ func loadAuthorizedKeys(path string) ([]ssh.PublicKey, error) {
 	return keys, nil
 }
 
-func handleConn(raw net.Conn, cfg *ssh.ServerConfig, shellPath string) {
+func handleConn(raw net.Conn, cfg *ssh.ServerConfig, shellPath string, allowGateway bool) {
 	defer raw.Close()
 	sconn, chans, reqs, err := ssh.NewServerConn(raw, cfg)
 	if err != nil {
 		log.Printf("handshake failed from %s: %v", raw.RemoteAddr(), err)
 		return
 	}
+	forwards := newForwardRegistry()
+	defer forwards.CloseAll()
 	defer sconn.Close()
 
-	go ssh.DiscardRequests(reqs)
+	go handleGlobalRequests(sconn, reqs, forwards, allowGateway)
 
 	for newCh := range chans {
 		switch newCh.ChannelType() {
@@ -165,6 +170,244 @@ func handleConn(raw net.Conn, cfg *ssh.ServerConfig, shellPath string) {
 			_ = newCh.Reject(ssh.UnknownChannelType, "unsupported channel type")
 		}
 	}
+}
+
+type tcpipForwardMsg struct {
+	BindAddr string
+	BindPort uint32
+}
+
+type forwardedTCPIPMsg struct {
+	ConnectedAddr string
+	ConnectedPort uint32
+	OriginAddr    string
+	OriginPort    uint32
+}
+
+type forwardKey struct {
+	bindAddr string
+	port     uint32
+}
+
+type forwardRegistry struct {
+	mu        sync.Mutex
+	closed    bool
+	listeners map[forwardKey]net.Listener
+}
+
+func newForwardRegistry() *forwardRegistry {
+	return &forwardRegistry{
+		listeners: make(map[forwardKey]net.Listener),
+	}
+}
+
+func (r *forwardRegistry) Add(key forwardKey, ln net.Listener) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed {
+		return false
+	}
+	if _, exists := r.listeners[key]; exists {
+		return false
+	}
+	r.listeners[key] = ln
+	return true
+}
+
+func (r *forwardRegistry) Remove(bindAddr string, port uint32) (net.Listener, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	key := forwardKey{bindAddr: bindAddr, port: port}
+	if ln, ok := r.listeners[key]; ok {
+		delete(r.listeners, key)
+		return ln, true
+	}
+	// Fallback match when client cancels with normalized loopback alias.
+	norm := normalizeLoopbackAlias(bindAddr)
+	for k, ln := range r.listeners {
+		if k.port == port && normalizeLoopbackAlias(k.bindAddr) == norm {
+			delete(r.listeners, k)
+			return ln, true
+		}
+	}
+	return nil, false
+}
+
+func (r *forwardRegistry) DeleteIfMatch(key forwardKey, ln net.Listener) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if cur, ok := r.listeners[key]; ok && cur == ln {
+		delete(r.listeners, key)
+	}
+}
+
+func (r *forwardRegistry) CloseAll() {
+	r.mu.Lock()
+	r.closed = true
+	toClose := make([]net.Listener, 0, len(r.listeners))
+	for k, ln := range r.listeners {
+		toClose = append(toClose, ln)
+		delete(r.listeners, k)
+	}
+	r.mu.Unlock()
+
+	for _, ln := range toClose {
+		_ = ln.Close()
+	}
+}
+
+func normalizeLoopbackAlias(addr string) string {
+	switch strings.TrimSpace(strings.ToLower(addr)) {
+	case "", "localhost", "127.0.0.1", "0.0.0.0":
+		return "127.0.0.1"
+	case "::1", "::":
+		return "::1"
+	default:
+		return strings.TrimSpace(addr)
+	}
+}
+
+func resolveForwardBindHost(requested string, allowGateway bool) string {
+	trimmed := strings.TrimSpace(requested)
+	if allowGateway {
+		if trimmed == "" {
+			return "0.0.0.0"
+		}
+		return trimmed
+	}
+	switch strings.ToLower(trimmed) {
+	case "", "localhost", "127.0.0.1", "0.0.0.0":
+		return "127.0.0.1"
+	case "::1", "::":
+		return "::1"
+	default:
+		if ip := net.ParseIP(trimmed); ip != nil && ip.IsLoopback() {
+			return trimmed
+		}
+		return "127.0.0.1"
+	}
+}
+
+func handleGlobalRequests(sconn *ssh.ServerConn, reqs <-chan *ssh.Request, forwards *forwardRegistry, allowGateway bool) {
+	for req := range reqs {
+		switch req.Type {
+		case "tcpip-forward":
+			var msg tcpipForwardMsg
+			if err := ssh.Unmarshal(req.Payload, &msg); err != nil {
+				replyIfNeeded(req, false)
+				continue
+			}
+			if msg.BindPort > 65535 {
+				replyIfNeeded(req, false)
+				continue
+			}
+			listenHost := resolveForwardBindHost(msg.BindAddr, allowGateway)
+			ln, err := net.Listen("tcp", net.JoinHostPort(listenHost, strconv.FormatUint(uint64(msg.BindPort), 10)))
+			if err != nil {
+				log.Printf("tcpip-forward listen %s:%d failed: %v", listenHost, msg.BindPort, err)
+				replyIfNeeded(req, false)
+				continue
+			}
+			tcpAddr, ok := ln.Addr().(*net.TCPAddr)
+			if !ok {
+				_ = ln.Close()
+				replyIfNeeded(req, false)
+				continue
+			}
+			actualPort := uint32(tcpAddr.Port)
+			key := forwardKey{bindAddr: msg.BindAddr, port: actualPort}
+			if !forwards.Add(key, ln) {
+				_ = ln.Close()
+				replyIfNeeded(req, false)
+				continue
+			}
+			if req.WantReply {
+				if msg.BindPort == 0 {
+					replyPayload := ssh.Marshal(struct{ Port uint32 }{Port: actualPort})
+					_ = req.Reply(true, replyPayload)
+				} else {
+					_ = req.Reply(true, nil)
+				}
+			}
+			log.Printf("tcpip-forward active: %s -> %s (requested=%q:%d)", sconn.RemoteAddr(), ln.Addr(), msg.BindAddr, msg.BindPort)
+			go acceptForwardedLoop(sconn, ln, key, forwards)
+
+		case "cancel-tcpip-forward":
+			var msg tcpipForwardMsg
+			if err := ssh.Unmarshal(req.Payload, &msg); err != nil {
+				replyIfNeeded(req, false)
+				continue
+			}
+			ln, ok := forwards.Remove(msg.BindAddr, msg.BindPort)
+			if !ok {
+				replyIfNeeded(req, false)
+				continue
+			}
+			_ = ln.Close()
+			log.Printf("cancel-tcpip-forward closed %q:%d for %s", msg.BindAddr, msg.BindPort, sconn.RemoteAddr())
+			replyIfNeeded(req, true)
+
+		case "keepalive@openssh.com":
+			replyIfNeeded(req, true)
+
+		default:
+			replyIfNeeded(req, false)
+		}
+	}
+}
+
+func acceptForwardedLoop(sconn *ssh.ServerConn, ln net.Listener, key forwardKey, forwards *forwardRegistry) {
+	defer forwards.DeleteIfMatch(key, ln)
+	for {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		go handleForwardedTCPIP(sconn, conn, key.bindAddr, key.port)
+	}
+}
+
+func handleForwardedTCPIP(sconn *ssh.ServerConn, localConn net.Conn, connectedAddr string, connectedPort uint32) {
+	defer localConn.Close()
+
+	originAddr := "127.0.0.1"
+	var originPort uint32
+	if host, portStr, err := net.SplitHostPort(localConn.RemoteAddr().String()); err == nil {
+		originAddr = host
+		if p, perr := strconv.ParseUint(portStr, 10, 32); perr == nil {
+			originPort = uint32(p)
+		}
+	}
+
+	payload := ssh.Marshal(&forwardedTCPIPMsg{
+		ConnectedAddr: connectedAddr,
+		ConnectedPort: connectedPort,
+		OriginAddr:    originAddr,
+		OriginPort:    originPort,
+	})
+	ch, chReqs, err := sconn.OpenChannel("forwarded-tcpip", payload)
+	if err != nil {
+		log.Printf("forwarded-tcpip open failed for %q:%d: %v", connectedAddr, connectedPort, err)
+		return
+	}
+	go ssh.DiscardRequests(chReqs)
+
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		_, _ = io.Copy(ch, localConn)
+		_ = ch.CloseWrite()
+	}()
+	go func() {
+		defer wg.Done()
+		_, _ = io.Copy(localConn, ch)
+		if tc, ok := localConn.(*net.TCPConn); ok {
+			_ = tc.CloseWrite()
+		}
+	}()
+	wg.Wait()
+	_ = ch.Close()
 }
 
 func handleSession(ch ssh.Channel, reqs <-chan *ssh.Request, shellPath string) {

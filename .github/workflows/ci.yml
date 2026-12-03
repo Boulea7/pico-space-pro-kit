@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  go-test-and-build:
+    name: Go Vet, Race Tests & Cross-Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+
+      - name: Go vet
+        run: go vet ./...
+
+      - name: Go race tests
+        run: go test -v -race ./...
+
+      - name: Build host spacepro and static arm64 spacepro-sshd
+        run: |
+          mkdir -p bin
+          go build -trimpath -o bin/spacepro ./cmd/spacepro
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/spacepro-sshd-arm64 ./cmd/spacepro-sshd
+          ./bin/spacepro schema --json > /dev/null
+          ./bin/spacepro mcp tools --allow-write --json > /dev/null
+
+  spatial-lint:
+    name: Spatial UI Linter & Examples Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run spatial-lint unit tests
+        run: npm --prefix tools/spatial-lint test
+
+      - name: Strict lint examples
+        run: node tools/spatial-lint/cli.mjs --strict examples/
+
+  docs-scripts-and-audit:
+    name: Docs Link Check, Script Syntax & Zero-Leak Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bash script syntax check
+        run: |
+          set -e
+          for s in scripts/*.sh; do
+            bash -n "$s"
+          done
+
+      - name: Python script syntax check
+        run: python3 -B -m py_compile examples/spatialml-litert/inspect_litert_pipeline.py
+
+      - name: Zero-leak security audit
+        run: ./scripts/zero-leak-audit.sh
+
+      - name: Verify local Markdown links in README, docs/, and skills/
+        run: |
+          python3 - << 'EOF'
+          import os
+          import re
+          import sys
+          from pathlib import Path
+          from urllib.parse import unquote
+
+          root = Path(".").resolve()
+          md_files = [root / "README.md"]
+          md_files += sorted((root / "docs").glob("*.md"))
+          md_files += sorted((root / "skills").rglob("*.md"))
+
+          link_re = re.compile(r'\[[^\]]*\]\(([^)]+)\)')
+          code_fence_re = re.compile(r'^\s*(`{3,}|~{3,})')
+
+          errors = []
+          checked = 0
+
+          for md in md_files:
+              if not md.exists():
+                  continue
+              in_fence = False
+              fence_marker = ""
+              for lineno, line in enumerate(md.read_text(encoding="utf-8").splitlines(), 1):
+                  m = code_fence_re.match(line)
+                  if m:
+                      marker = m.group(1)[0]
+                      if not in_fence:
+                          in_fence = True
+                          fence_marker = marker
+                      elif marker == fence_marker:
+                          in_fence = False
+                      continue
+                  if in_fence:
+                      continue
+                  # Strip inline code spans so code examples aren't misparsed as links.
+                  cleaned = re.sub(r'`[^`]*`', '', line)
+                  for match in link_re.finditer(cleaned):
+                      raw = match.group(1).strip().split()[0]
+                      if not raw or raw.startswith(("http://", "https://", "mailto:", "#")):
+                          continue
+                      path_part = unquote(raw.split("#", 1)[0].split("?", 1)[0])
+                      if not path_part:
+                          continue
+                      checked += 1
+                      target = (md.parent / path_part).resolve()
+                      if not target.exists():
+                          rel = md.relative_to(root)
+                          errors.append(f"{rel}:{lineno} -> broken link: {raw}")
+
+          print(f"Checked {checked} local Markdown links across {len(md_files)} files.")
+          if errors:
+              for e in errors:
+                  print(f"[LINK ERROR] {e}", file=sys.stderr)
+              sys.exit(1)
+          print("All local Markdown links resolved cleanly.")
+          EOF
