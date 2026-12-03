@@ -166,3 +166,28 @@ func TestDisplayStreamOverlappingIntervalsAndResets(t *testing.T) {
 		t.Fatal("reused an encoder binding across a scoped stop/start")
 	}
 }
+
+func TestDisplayStreamUnknownWhenOnlyOneSourceIsReadable(t *testing.T) {
+	now := time.Date(2025, 6, 7, 8, 9, 45, 0, time.UTC)
+	displays := []checkedDisplay{{Number: 1, cgID: 1}, {Number: 2, cgID: 2}, {Number: 3, cgID: 3}}
+	for _, tc := range []struct{ dir, file, line string }{
+		{filepath.Join("PICO Connect TMP", "logs"), "pico_connect_sdk.log", `NotifyReceiveEvent: receive event StartDisplayStreamingRequest, {}, json_str={"request_id":"fixture","streaming_params":[{"display_id":"1"}]}`},
+		{filepath.Join("PICO Streaming Service", "swan"), "ps_server.log", "[20|0xff]video_stream_encoder.cpp:70 OnFrame: {display_id=1}, this= 0xab"},
+	} {
+		home := t.TempDir()
+		dir := filepath.Join(home, "Library", "Application Support", tc.dir)
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, tc.file), []byte("[2025-06-07 08:09:44.000] "+tc.line+"\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		r := inspectDisplayStreams(t.Context(), home, now, displays)
+		if !r.SDK.recognized && !r.Encoder.recognized {
+			t.Fatal("fixture did not produce a readable source")
+		}
+		if got := r.Displays[2].Evidence; got != "unknown" {
+			t.Errorf("one log source is unavailable, unmatched screen evidence = %q", got)
+		}
+	}
+}

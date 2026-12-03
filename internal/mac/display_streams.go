@@ -179,9 +179,10 @@ func (r *streamReport) summarize(displays []checkedDisplay, events []streamEvent
 		d.token = event.token
 		d.observe(event, now)
 	}
+	bothSourcesRead := r.SDK.Status == "read" && r.SDK.recognized && r.Encoder.Status == "read" && r.Encoder.recognized
 	for i := range r.Displays {
 		d := &r.Displays[i]
-		d.Evidence = d.classify(now, r.SDK.recognized || r.Encoder.recognized)
+		d.Evidence = d.classify(now, bothSourcesRead)
 		if d.Evidence == "recent_encoder_frames" {
 			r.RecentEncoderCount++
 		}
@@ -229,7 +230,7 @@ func (d *displayStream) observe(e streamEvent, now time.Time) {
 	d.activity = e.at
 }
 
-func (d displayStream) classify(now time.Time, sawKnownFormat bool) string {
+func (d displayStream) classify(now time.Time, bothSourcesRead bool) string {
 	switch {
 	case d.closed():
 		return "last_control_" + d.Control
@@ -241,7 +242,7 @@ func (d displayStream) classify(now time.Time, sawKnownFormat bool) string {
 		return "historical_only"
 	case !d.activity.IsZero():
 		return "last_observation_only"
-	case sawKnownFormat:
+	case bothSourcesRead:
 		return "not_observed_in_readable_tail"
 	default:
 		return "unknown"
