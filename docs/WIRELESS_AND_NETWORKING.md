@@ -207,6 +207,8 @@ spacepro wireless flclash probe --port 7890 --json
 
 **核对普通 Android 应用。** 在有 `INTERNET` 权限的普通应用中，分别用 `InetAddress.getAllByName` 和 `HttpsURLConnection` 访问同一公开主机，记录系统是否提供 HTTP 代理、TLS 验证以及 HTTP 状态。部分应用会采用 VPN 发布的系统代理，域名由代理处理。此时网页可以加载，依赖系统解析的 UDP 或原生客户端仍可能失败。复核 PICO 互联时还应确认应用排除项已保存，并检查原来的接收会话能否继续工作。[Android 网络接口](https://developer.android.com/reference/android/net/Network) · [Android VPN 的 HTTP 代理](https://developer.android.com/reference/android/net/VpnService.Builder#setHttpProxy(android.net.ProxyInfo))
 
+这台头显给后台测试应用的生效限制为 `APP_BACKGROUND`。同一 UID 在后台调用系统 DNS，三个公开域名全部解析失败。显式向 VPN 解析器发 UDP 得到 `EPERM`，TCP 查询仍有应答。随后只启动该应用的标准短时前台服务，生效限制变为 `NONE`，三个域名均解析成功，三条 HTTPS 证书也全部通过。同一商店主机经 VPN 解析器和底层 Wi-Fi 均取得 IPv4 结果。这次对照使用相同的 DNS 和代理配置。复现时可先看目标 UID 的 `dumpsys netpolicy`，并记录取样时应用处于后台、前台服务或前台界面。[Android 短时前台服务](https://developer.android.com/develop/background-work/services/fgs/service-types#short-service)
+
 **空间窗口关闭后恢复 VPN。** 在一台 Space Pro 上观察到 PICO 的空间窗口管理器关闭 FlClash 主窗口，Android 随后以 `STOP APP` 终止了同一个包的进程和 VPN 前台服务，回环代理拒绝连接。日志能确认关窗后的处理顺序，未记录发起者。设备已选好配置且用户已授予 VPN 权限时，可调用 FlClash 0.9.5 自带的 `START` 动作。此次恢复后，头显代理接受 CONNECT，远端 HTTPS 返回 200。[FlClash 官方启动动作](https://github.com/concord-net/FlClash/blob/v0.9.5/README.md#usage) · [Android 停止前台服务应用的行为](https://developer.android.com/develop/background-work/services/fgs/handle-user-stopping)
 
 有线与无线 ADB 同时在线时，在两个命令中指定同一条连接。将 `USB_SERIAL` 换成 `adb devices` 列出的有线序列号。
