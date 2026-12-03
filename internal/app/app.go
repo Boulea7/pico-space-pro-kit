@@ -55,13 +55,7 @@ func RegisterAppCommands(root *cobra.Command, app *cli.App) {
 func RegisterAppCommandsWithHooks(root *cobra.Command, app *cli.App, hooks AppHooks) {
 	hooks = hooks.withDefaults()
 
-	appCmd := cli.NewGroupCommand(
-		"app",
-		"Inspect installed packages and run guarded app lifecycle actions (list, info, install, launch, stop, uninstall, clear, grant, accept)",
-		"Rootless Android app lifecycle management for PICO Space Pro (PICO OS 6 / Android 16).\n\n"+
-			"Read-only commands (list, info) are safe for MCP --readonly. Every state-changing action "+
-			"prints its planned adb commands with --dry-run and requires --confirm/--yes (or answer y at the interactive [y/N] prompt) before touching the headset.",
-	)
+	appCmd := appGroup(root)
 
 	appCmd.AddCommand(
 		newListCmd(app),
@@ -75,7 +69,20 @@ func RegisterAppCommandsWithHooks(root *cobra.Command, app *cli.App, hooks AppHo
 		newAcceptCmd(app, hooks),
 	)
 
-	root.AddCommand(appCmd)
+}
+
+// appGroup returns the shared `spacepro app` group, creating it on first use.
+// Several packages attach leaves to this group, so registration must not add a
+// second top-level `app` command.
+func appGroup(root *cobra.Command) *cobra.Command {
+	for _, c := range root.Commands() {
+		if c.Name() == "app" {
+			return c
+		}
+	}
+	g := cli.NewGroupCommand("app", "Build, install and manage PICO Space Pro apps", "Application tools for PICO Space Pro: reproducible Android/Go builds with toolchain discovery, JUnit stats and artifact hashes, plus rootless install/launch/stop/uninstall/clear/grant lifecycle actions. Read-only commands are safe for MCP --readonly; every headset write supports --dry-run and requires --confirm/--yes (or answer y at the interactive [y/N] prompt).")
+	root.AddCommand(g)
+	return g
 }
 
 // packageNameRe validates Android package IDs (e.g. com.example.app).
