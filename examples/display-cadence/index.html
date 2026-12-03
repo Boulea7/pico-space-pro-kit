@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>三屏卡顿复测</title>
+<style>
+  :root { color-scheme:light; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:#202a34; background:#fafbfc; }
+  * { box-sizing:border-box; }
+  body { margin:0; --ink:#365e9b; --wash:#eaf0f8; }
+  body[data-screen="2"] { --ink:#356b58; --wash:#e8f1ec; }
+  body[data-screen="3"] { --ink:#855877; --wash:#f3ebf0; }
+  main { width:min(100%,55rem); margin:clamp(1rem,5vh,4rem) auto; padding:1rem clamp(1rem,4vw,2.75rem); }
+  header,.screen-picker,.actions { display:flex; align-items:center; gap:.65rem; flex-wrap:wrap; }
+  header { justify-content:space-between; }
+  h1,h2,p,dl,dd { margin:0; }
+  h1 { font-size:clamp(1.28rem,3vw,1.75rem); font-weight:650; letter-spacing:-.035em; }
+  .hint,.mode,.screen-picker,dt,.notes { color:#50606f; font-size:.88rem; line-height:1.6; }
+  .hint { margin:.5rem 0 1.5rem; }
+  select,button { min-width:60px; min-height:60px; border:0; border-radius:.75rem; background:#edf0f3; color:#243745; font:inherit; font-size:.96rem; padding:.5rem .9rem; }
+  button,select { cursor:pointer; }
+  button:focus-visible,select:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
+  button:hover,select:hover { filter:brightness(.96); }
+  button.primary { background:var(--ink); color:white; }
+  .card { padding-block:.75rem; }
+  .tag { display:inline-flex; align-items:center; gap:.55rem; padding:.27rem .75rem .3rem; border-radius:2rem; color:var(--ink); background:var(--wash); font-weight:650; }
+  .tag::before { content:""; width:.58rem; height:.58rem; border-radius:50%; background:currentColor; }
+  .clock-label { margin:1.3rem 0 .15rem; }
+  .digits { font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; }
+  .clock { display:block; white-space:nowrap; font-size:clamp(1.8rem,7vw,4.7rem); font-weight:550; line-height:1.12; letter-spacing:-.07em; }
+  .rail { height:1.15rem; margin:1.7rem 0; background:var(--wash); border-radius:1rem; }
+  .runner { width:calc(100% - 2.4rem); height:100%; will-change:transform; }
+  .runner::before { display:block; width:2.4rem; height:100%; border-radius:1rem; background:var(--ink); content:""; }
+  dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); gap:1rem; }
+  dd { margin-top:.15rem; font-size:clamp(1.1rem,3vw,1.6rem); }
+  .mode { margin-top:1.15rem; }
+  .actions { margin:1rem 0; }
+  h2 { font-size:1rem; font-weight:650; }
+  ol { margin:.35rem 0 0; padding-left:1.5rem; line-height:1.65; }
+  .marks { margin-top:1.25rem; }
+  @media (max-height:650px) {
+    main { margin-block:0; padding-top:.7rem; }
+    .hint { margin:.25rem 0 .65rem; }
+    .card { padding-block:.5rem; }
+    .clock-label { margin:.5rem 0 0; }
+    .rail { margin:.75rem 0; height:.9rem; }
+    .mode { margin-top:.5rem; }
+    .actions { margin:.65rem 0; }
+  }
+</style>
+<body data-screen="1">
+<main>
+  <header><h1>三屏卡顿复测</h1><label class="screen-picker">本窗口编号
+    <select id="screen"><option value="1">屏幕 1</option><option value="2">屏幕 2</option><option value="3">屏幕 3</option></select>
+  </label></header>
+  <p class="hint">在三个独立窗口分别打开本文件，选择编号，再手动放到对应屏幕。</p>
+  <section class="card" aria-label="源端动态测试卡">
+    <span class="tag" id="badge">屏幕 1</span>
+    <p class="clock-label notes">Mac 本地时间</p><time class="clock digits" id="clock">--:--:--.---</time>
+    <div class="rail" aria-hidden="true"><div class="runner" id="runner"></div></div>
+    <dl>
+      <div><dt>本窗口帧序号</dt><dd class="digits" id="frame">0</dd></div>
+      <div><dt>最近回调间隔</dt><dd class="digits" id="last">—</dd></div>
+      <div><dt>最大可见间隔<span id="origin"></span></dt><dd class="digits" id="longest">—</dd></div>
+    </dl>
+    <p class="mode" id="mode" role="status">正在采样</p>
+  </section>
+  <div class="actions">
+    <button class="primary" id="mark" type="button">标记刚才的卡顿</button>
+    <button id="pause" type="button" aria-pressed="false">暂停采样</button>
+  </div>
+  <p class="notes">间隔来自浏览器回调，隐藏和暂停时段已排除。未聚焦的可见窗口也可能降频。看到卡顿时按下标记，记录本机时间。切换编号会重置帧数与间隔。</p>
+  <section class="marks" aria-live="polite"><h2>手动标记<span id="count"></span></h2><p class="notes" id="empty">尚无标记</p><ol id="marks"></ol></section>
+  <noscript>请启用 JavaScript 以运行动态测试卡。</noscript>
+</main>
+<script>
+  "use strict";
+  const byId = id => document.getElementById(id);
+  const picker = byId("screen"), clock = byId("clock"), runner = byId("runner");
+  const frame = byId("frame"), last = byId("last"), longest = byId("longest");
+  const pause = byId("pause"), mode = byId("mode"), marks = byId("marks");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let number = 0, lastTime = null, maximum = 0, scheduled = null;
+  let lastFocus = null;
+  let paused = false, hiddenAt = document.hidden ? performance.now() : null;
+  let hiddenMs = 0, markCount = 0;
+
+  function localTime(wall) {
+    const date = new Date(wall);
+    const hhmmss = [date.getHours(), date.getMinutes(), date.getSeconds()]
+      .map(n => String(n).padStart(2, "0")).join(":");
+    return hhmmss + "." + String(date.getMilliseconds()).padStart(3, "0");
+  }
+
+  function tick(timestamp) {
+    scheduled = null;
+    if (document.hidden || paused) return;
+    const focused = document.hasFocus();
+    if (lastTime !== null) {
+      const gap = timestamp - lastTime;
+      if (gap > maximum) {
+        maximum = gap;
+        byId("origin").textContent = " · " + (focused !== lastFocus ? "焦点切换" : focused ? "聚焦" : "未聚焦");
+      }
+      last.textContent = gap.toFixed(1) + " ms";
+      longest.textContent = maximum.toFixed(1) + " ms";
+    }
+    lastTime = timestamp;
+    lastFocus = focused;
+    number += 1;
+    frame.textContent = String(number);
+    const wall = Date.now();
+    clock.textContent = localTime(wall);
+    const period = reducedMotion.matches ? 10000 : 4000;
+    const position = (1 - Math.cos(2 * Math.PI * (wall % period) / period)) * 50;
+    runner.style.transform = "translateX(" + position.toFixed(3) + "%)";
+    scheduled = requestAnimationFrame(tick);
+  }
+
+  function showState() {
+    const state = document.hidden ? "窗口已隐藏" : paused ? "已手动暂停"
+      : document.hasFocus() ? "正在采样 · 可见且聚焦" : "正在采样 · 可见未聚焦";
+    mode.textContent = state + (hiddenMs >= 100 ? " · 已排除隐藏 " + (hiddenMs / 1000).toFixed(1) + " 秒" : "");
+  }
+  window.addEventListener("focus", showState);
+  window.addEventListener("blur", showState);
+
+  function sync() {
+    if (scheduled !== null) cancelAnimationFrame(scheduled);
+    scheduled = null;
+    lastTime = lastFocus = null;
+    last.textContent = "—";
+    pause.textContent = paused ? "继续采样" : "暂停采样";
+    pause.setAttribute("aria-pressed", String(paused));
+    showState();
+    if (!document.hidden && !paused) scheduled = requestAnimationFrame(tick);
+  }
+
+  picker.addEventListener("change", () => {
+    document.body.dataset.screen = picker.value;
+    byId("badge").textContent = "屏幕 " + picker.value;
+    number = maximum = 0;
+    frame.textContent = "0";
+    longest.textContent = "—";
+    byId("origin").textContent = "";
+    sync();
+  });
+  pause.addEventListener("click", () => { paused = !paused; sync(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && hiddenAt === null) hiddenAt = performance.now();
+    if (!document.hidden && hiddenAt !== null) {
+      hiddenMs += performance.now() - hiddenAt;
+      hiddenAt = null;
+    }
+    sync();
+  });
+  byId("mark").addEventListener("click", () => {
+    const li = document.createElement("li");
+    const state = paused ? "暂停中" : "最近回调 " + last.textContent;
+    li.textContent = localTime(Date.now()) + " · 屏幕 " + picker.value + " · 帧 " + number + " · " + state;
+    marks.prepend(li);
+    if (marks.children.length > 5) marks.lastElementChild.remove();
+    byId("empty").hidden = true;
+    markCount += 1;
+    byId("count").textContent = "（" + markCount + (markCount > 5 ? "，显示最近 5 次" : "") + "）";
+  });
+  sync();
+</script>
+</body>
+</html>
