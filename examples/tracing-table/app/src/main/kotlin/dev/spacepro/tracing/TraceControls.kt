@@ -235,7 +235,7 @@ private fun OverlayAdjustments(
             Slider(value = value.coerceIn(bounds.start, bounds.endInclusive), onValueChange = change,
                 valueRange = bounds, colors = SliderDefaults.sliderColors(trackColor = Color(0xFFBACDC2),
                     progressColor = Jade, progressHighColor = Ink, thumbColor = Color.White, thumbHighColor = Color.White),
-                modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 56.dp)
+                modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 60.dp)
                     .semantics { contentDescription = active.title })
         }
         TraceButton("＋", { change(value + 1f) }, enabled = value < bounds.endInclusive,

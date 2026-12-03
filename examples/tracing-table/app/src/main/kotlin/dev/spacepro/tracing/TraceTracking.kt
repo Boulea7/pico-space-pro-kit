@@ -36,6 +36,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 private data class HeadSample(val data: HMDTrackingData, val observedAt: Long)
 private data class RoomSurface(val basis: List<V3>, val faces: List<PlanePatch>)
 private val LocalBasis = listOf(V3(0f, 0f, 0f), V3(1f, 0f, 0f), V3(0f, 1f, 0f), V3(0f, 0f, 1f))
+// The PICO plane provider is process-wide. Let the previous stage finish stopping it before starting another.
+private val planeProviderLock = Mutex()
 
 internal class TraceTracking {
     var target by mutableStateOf<SurfaceHit?>(null)
@@ -46,7 +48,6 @@ internal class TraceTracking {
     var message by mutableStateOf("正在启动平面跟踪")
         private set
 
-    private val runLock = Mutex()
     private val room = mutableMapOf<String, RoomSurface>()
     private var faces: List<PlanePatch> = emptyList()
     private var sampledAt: Long? = null
@@ -97,7 +98,7 @@ internal class TraceTracking {
     }
 
     suspend fun run() = withContext(Dispatchers.Main.immediate) {
-        runLock.withLock {
+        planeProviderLock.withLock {
             loseTracking("正在启动平面跟踪")
             try {
                 collectRoom()
