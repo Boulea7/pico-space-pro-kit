@@ -21,7 +21,7 @@ spacepro cast sample-check --sample receiver.mkv --audio-track 2 --require-audio
 | `frames`、`picture_changes_per_second` | 第一个视频轨跳过封面图，解码后缩小到 160×90。Y、U、V 三平面中有一项相邻平均差达到 1 个 8 位色阶，且展示时间戳前进，才计一次画面变化。分母为首尾视频展示时间之差，包含停顿。小字闪光、压缩噪声、插帧或无关动画均可能影响结果，故用已知测试图。 |
 | `repeated_pts`、`backwards_pts`、`longest_pts_gap_seconds` | 分别表示重复、回退的解码展示时间戳和相邻时间戳的最长间隔。重复或回退会使检查失败。FLV/H.264 的正常 B 帧解码顺序重排另由解码器处理。 |
 | `longest_unchanged_seconds` | 跨多个重复画面连续未见变化的最长时间，也计入视频提前停下、录制继续写入其他轨道的尾部。静帧、达到 1 秒的冻结或长包间隔会使检查失败。 |
-| `audio.status`、`longest_quiet_or_missing_seconds` | 默认分析第一条音轨，`--audio-track` 从 1 起计。按约 100 毫秒算全通道 RMS，门槛为 −50 dBFS，可区分无音轨、整段低于门槛、间歇或提前结束。加 `--require-audio` 时还须有可测信号，期间达到 1 秒的安静或中断会使检查失败。真人正常停顿也可能触发，连续测试音最适合这一项。 |
+| `audio.status`、`longest_quiet_or_missing_seconds` | 默认分析第一条音轨，`--audio-track` 从 1 起计。以约 100 毫秒为一块计算全通道 RMS，门槛为 −50 dBFS，同时逐采样检测静音起止。时长依据展示时间和实际样本数计算，可区分无音轨、整段低于门槛、传输间歇或提前结束。加 `--require-audio` 时还须有可测信号，期间达到 1 秒的安静或中断会使检查失败。真人正常停顿也可能触发，连续测试音最适合这一项。 |
 
 `ok=true` 和 `sample_meets_thresholds` 说明本地文件满足上述数值条件。`receiver_observation=not_observed` 表示输入文件来自哪一端、是否是头显真实视野、麦克风身份和人声可懂度仍待现场核实。`flv-start` 只确认设备返回了成功业务码，`flv-check` 只确认收到第一个完整编码视频包。[FFmpeg 展示时间处理](https://ffmpeg.org/ffmpeg.html) · [FFmpeg 图像差异与音量计算](https://ffmpeg.org/ffmpeg-filters.html)
 

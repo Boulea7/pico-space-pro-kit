@@ -19,12 +19,12 @@ import (
 
 const (
 	// Only standalone media demuxers may open the selected local file.
-	sampleFormats     = "flv,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,mpegts,avi"
-	sampleFrameLimit  = 4096
-	motionThreshold   = 1.0 // Mean 8-bit difference in any Y, U or V plane.
-	audioThresholdDB  = -50.0
-	audioBlockSeconds = 0.1
-	stallSeconds      = 1.0
+	sampleFormats    = "flv,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,mpegts,avi"
+	sampleFrameLimit = 4096
+	motionThreshold  = 1.0 // Mean 8-bit difference in any Y, U or V plane.
+	audioThresholdDB = -50.0
+	audioRate        = 48000
+	stallSeconds     = 1.0
 )
 
 type sampleVideo struct {
@@ -200,8 +200,12 @@ func (r *sampleReport) analyze(ctx context.Context, runner cli.CommandRunner, pa
 	r.Audio.Status = "track_missing"
 	if audio >= 0 {
 		r.Audio.Status = "decode_unconfirmed"
-		// Fixed blocks allow a long quiet section or early termination to be counted.
-		metrics, err := decode(audio, "-af", "aresample=48000,asetnsamples=n=4800:p=0,astats=metadata=1:reset=1:measure_perchannel=none:measure_overall=RMS_level,ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file=-")
+		// RMS classifies blocks. Sample-level silence boundaries also catch a full
+		// second of silence that starts and ends inside two otherwise active blocks.
+		const audioFilter = "aresample=48000,asetnsamples=n=4800:p=0,ametadata=mode=delete," +
+			"silencedetect=noise=-50dB:duration=0.1," +
+			"astats=metadata=1:reset=1:measure_perchannel=none:measure_overall=RMS_level+Number_of_samples,ametadata=mode=print:file=-"
+		metrics, err := decode(audio, "-af", audioFilter)
 		if err != nil {
 			return cli.RuntimeError("CAST_AUDIO_DECODE", "Could not decode the selected audio track.", err)
 		}
@@ -219,7 +223,7 @@ func (r *sampleReport) analyze(ctx context.Context, runner cli.CommandRunner, pa
 		end = max(end, frames[len(frames)-1].at)
 	}
 	if len(blocks) > 0 {
-		end = max(end, blocks[len(blocks)-1].at+audioBlockSeconds)
+		end = max(end, blocks[len(blocks)-1].at+blocks[len(blocks)-1].duration)
 	}
 	r.Observed = rounded(min(float64(r.Window), end))
 	r.Video.measure(frames, r.Observed)
@@ -255,8 +259,9 @@ func (r *sampleReport) analyze(ctx context.Context, runner cli.CommandRunner, pa
 }
 
 type measurement struct {
-	at, value float64
-	fields    int
+	at, value, duration      float64
+	silenceStart, silenceEnd *float64
+	fields                   int
 }
 
 func readMeasurements(output string, audio bool) ([]measurement, error) {
@@ -272,7 +277,8 @@ func readMeasurements(output string, audio bool) ([]measurement, error) {
 			continue
 		}
 		key, raw, ok := strings.Cut(line, "=")
-		isAudio := key == "lavfi.astats.Overall.RMS_level"
+		isAudio := key == "lavfi.astats.Overall.RMS_level" || key == "lavfi.astats.Overall.Number_of_samples" ||
+			key == "lavfi.silence_start" || key == "lavfi.silence_end"
 		isVideo := key == "lavfi.signalstats.YDIF" || key == "lavfi.signalstats.UDIF" || key == "lavfi.signalstats.VDIF"
 		if !ok || len(frames) == 0 || !(audio && isAudio || !audio && isVideo) {
 			continue
@@ -282,14 +288,34 @@ func readMeasurements(output string, audio bool) ([]measurement, error) {
 			return nil, fmt.Errorf("invalid decoded frame measurement")
 		}
 		f := &frames[len(frames)-1]
-		f.fields++
-		if audio || n > f.value {
-			f.value = n
+		// Silence events carry their own source timestamps, independently of
+		// the output block on which FFmpeg attaches that metadata.
+		switch key {
+		case "lavfi.silence_start", "lavfi.silence_end":
+			if math.IsInf(n, 0) {
+				return nil, fmt.Errorf("invalid silence timestamp")
+			}
+			if key == "lavfi.silence_start" {
+				f.silenceStart = &n
+			} else {
+				f.silenceEnd = &n
+			}
+		case "lavfi.astats.Overall.Number_of_samples":
+			if n < 1 || n > 4800 {
+				return nil, fmt.Errorf("invalid audio block sample count")
+			}
+			f.duration = n / audioRate
+			f.fields++
+		default:
+			f.fields++
+			if audio || n > f.value {
+				f.value = n
+			}
 		}
 	}
 	expected := 3
 	if audio {
-		expected = 1
+		expected = 2
 	}
 	for _, f := range frames {
 		if f.fields != expected {
@@ -333,17 +359,29 @@ func (v *sampleVideo) measure(frames []measurement, end float64) {
 func (a *sampleAudio) measure(blocks []measurement, end float64) {
 	a.Status = "below_threshold"
 	lastActive := 0.0
+	var openSilence *float64
 	for _, b := range blocks {
-		if b.at+audioBlockSeconds <= 0 || b.at >= end {
+		if b.at+b.duration <= 0 || b.at >= end {
 			continue
 		}
 		a.Blocks++
+		if b.silenceStart != nil {
+			openSilence = b.silenceStart
+		}
+		if b.silenceEnd != nil && openSilence != nil {
+			a.LongestQuiet = max(a.LongestQuiet, min(end, *b.silenceEnd)-max(0, *openSilence))
+			openSilence = nil
+		}
 		if b.value < audioThresholdDB {
 			continue
 		}
 		a.Active++
 		a.LongestQuiet = max(a.LongestQuiet, b.at-lastActive)
-		lastActive = max(lastActive, b.at+audioBlockSeconds)
+		lastActive = max(lastActive, b.at+b.duration)
+	}
+	// FFmpeg can reach EOF during silence without emitting a silence_end event.
+	if openSilence != nil {
+		a.LongestQuiet = max(a.LongestQuiet, end-max(0, *openSilence))
 	}
 	a.LongestQuiet = rounded(max(a.LongestQuiet, end-lastActive))
 	if a.Active > 0 {

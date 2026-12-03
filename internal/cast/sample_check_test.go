@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -90,7 +91,11 @@ func TestSampleCheckDecodedMedia(t *testing.T) {
 		{"video-stopped", "testsrc2=s=128x72:r=30:d=1", tone, nil, "video_stall", "signal_present"},
 		{"missing-audio", moving, "", nil, "audio_requirement_unsatisfied", "track_missing"},
 		{"muted", moving, "anullsrc=r=48000:cl=mono:d=3", nil, "audio_requirement_unsatisfied", "below_threshold"},
-		{"deleted-audio", moving, tone, []string{"-af", "aselect='not(between(t,0.5,2))'"}, "audio_requirement_unsatisfied", "signal_with_gaps"},
+		{"deleted-audio", moving, tone, []string{"-bsf:a", "noise=amount=0:drop='between(pts*tb,0.5,2)'"}, "audio_requirement_unsatisfied", "signal_with_gaps"},
+		{"missing-exact-second", moving, tone, []string{"-af", "asetnsamples=n=480:p=0", "-bsf:a", "noise=amount=0:drop='gte(pts*tb,0.53)*lt(pts*tb,1.53)'"}, "audio_requirement_unsatisfied", "signal_with_gaps"},
+		{"silent-exact-second", moving, tone, []string{"-af", "aeval='if(between(t,0.535,1.535),0,val(0))'"}, "audio_requirement_unsatisfied", "signal_with_gaps"},
+		{"shorter-silence", moving, tone, []string{"-af", "aeval='if(between(t,0.535,1.485),0,val(0))'"}, "sample_meets_thresholds", "signal_present"},
+		{"trailing-silence", moving, tone, []string{"-af", "aeval='if(gte(t,1.955),0,val(0))'"}, "audio_requirement_unsatisfied", "signal_with_gaps"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := filepath.Join(t.TempDir(), "generated.mkv")
@@ -102,6 +107,14 @@ func TestSampleCheckDecodedMedia(t *testing.T) {
 			args = append(args, "-c:v", "ffv1", "-threads", "1", "-c:a", "pcm_s16le", p)
 			if data, err := exec.Command("ffmpeg", args...).CombinedOutput(); err != nil {
 				t.Fatalf("generate fixture: %v %s", err, data)
+			}
+			switch tc.name {
+			case "deleted-audio":
+				checkFixtureAudioGap(t, p, 1.49, 1.50)
+			case "missing-exact-second":
+				checkFixtureAudioGap(t, p, 0.999, 1.001)
+			case "silent-exact-second":
+				checkFixtureAudioGap(t, p, 0, 0.002)
 			}
 			app, out, _ := newTestApp(cli.NewFakeRunner())
 			app.Runner = cli.OSRunner{}
@@ -137,6 +150,10 @@ func TestSampleCheckDecodedMedia(t *testing.T) {
 				if v.Changes != 44 {
 					t.Errorf("expected 44 changes: %+v", v)
 				}
+			case "missing-exact-second", "silent-exact-second":
+				if a.LongestQuiet < 1 || a.LongestQuiet > 1.001 {
+					t.Errorf("expected one second without sound: %+v", a)
+				}
 			case "deleted-audio":
 				if a.LongestQuiet < 1.4 {
 					t.Errorf("missing audio gap: %+v", a)
@@ -165,5 +182,30 @@ func TestSampleCheckRejectsInvalidInputsBeforeOpeningFiles(t *testing.T) {
 		if code := cli.Execute(root, app); code != cli.ExitValidation || len(runner.Calls()) != 0 {
 			t.Fatalf("arguments %v opened an input or returned exit %d", args, code)
 		}
+	}
+}
+
+// Check container packet times separately from the decoder under test. Some
+// FFmpeg builds let all PCM packets through an aselect-based fixture.
+func checkFixtureAudioGap(t *testing.T, path string, low, high float64) {
+	t.Helper()
+	out, err := exec.Command("ffprobe", "-v", "error", "-select_streams", "a:0",
+		"-show_entries", "packet=pts_time,duration_time", "-of", "csv=p=0", path).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lastEnd, longest := 0.0, 0.0
+	for row := range strings.SplitSeq(strings.TrimSpace(string(out)), "\n") {
+		pts, duration, ok := strings.Cut(row, ",")
+		start, ptsErr := strconv.ParseFloat(pts, 64)
+		length, durErr := strconv.ParseFloat(duration, 64)
+		if !ok || ptsErr != nil || durErr != nil || length <= 0 {
+			t.Fatalf("invalid fixture packet timings: %q", row)
+		}
+		longest = max(longest, start-lastEnd)
+		lastEnd = start + length
+	}
+	if lastEnd < 2.99 || longest < low || longest > high {
+		t.Fatalf("invalid fixture: last audio ends at %.4fs, largest packet gap %.4fs, expected %.4f–%.4fs", lastEnd, longest, low, high)
 	}
 }
