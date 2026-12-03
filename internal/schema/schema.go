@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -20,6 +21,7 @@ type FlagSpec struct {
 	Default   string `json:"default,omitempty"`
 	Usage     string `json:"usage"`
 	Global    bool   `json:"global,omitempty"`
+	Required  bool   `json:"required,omitempty"`
 }
 
 // CommandSpec describes a runnable leaf subcommand for `spacepro schema` and `spacepro mcp serve`.
@@ -35,6 +37,7 @@ type CommandSpec struct {
 	SafetyTier      string         `json:"safety_tier"`
 	MCPExposed      bool           `json:"mcp_exposed"`
 	TakesArgs       bool           `json:"takes_args"`
+	MCPTimeoutSec   int            `json:"mcp_timeout_sec,omitempty"`
 	Flags           []FlagSpec     `json:"flags"`
 	InputSchema     map[string]any `json:"input_schema"`
 }
@@ -130,6 +133,49 @@ func matchesFilter(path, filter string) bool {
 	return p == f || strings.HasPrefix(p, f+" ")
 }
 
+// useDeclaresPositionalArgs reports whether a Cobra Use string declares
+// positional arguments. Placeholder tokens that belong to a flag value
+// (e.g. the "<local.yaml>" in "stage --profile <local.yaml>") are ignored;
+// only bare placeholders outside a flag's value position count as positionals.
+func useDeclaresPositionalArgs(use string) bool {
+	tokens := strings.Fields(use)
+	for i := 1; i < len(tokens); i++ { // skip the command name token
+		tok := tokens[i]
+		if strings.HasPrefix(tok, "-") {
+			// Inline value placeholder: "--profile=<local.yaml>".
+			if eq := strings.IndexByte(tok, '='); eq >= 0 && isPlaceholderToken(tok[eq+1:]) {
+				continue
+			}
+			// A separate placeholder immediately after a flag is its value.
+			if i+1 < len(tokens) && isPlaceholderToken(tokens[i+1]) {
+				i++
+			}
+			continue
+		}
+		if isPlaceholderToken(tok) {
+			return true
+		}
+	}
+	return false
+}
+
+func isPlaceholderToken(tok string) bool {
+	return strings.HasPrefix(tok, "<") || strings.HasPrefix(tok, "[")
+}
+
+// flagIsRequired reports whether Cobra's MarkFlagRequired annotation marks f required.
+func flagIsRequired(f *pflag.Flag) bool {
+	if f.Annotations == nil {
+		return false
+	}
+	for _, v := range f.Annotations[cobra.BashCompOneRequiredFlag] {
+		if v == "true" {
+			return true
+		}
+	}
+	return false
+}
+
 func buildCommandSpec(c *cobra.Command, path string) CommandSpec {
 	mutating := cli.IsMutating(c)
 	reqConfirm := cli.RequiresConfirm(c)
@@ -144,6 +190,12 @@ func buildCommandSpec(c *cobra.Command, path string) CommandSpec {
 	}
 	if c.Annotations != nil && c.Annotations[cli.AnnotationSafetyTier] != "" {
 		tier = c.Annotations[cli.AnnotationSafetyTier]
+	}
+	mcpTimeoutSec := 0
+	if raw := strings.TrimSpace(c.Annotations[cli.AnnotationMCPTimeout]); raw != "" {
+		if secs, err := strconv.Atoi(raw); err == nil && secs > 0 {
+			mcpTimeoutSec = secs
+		}
 	}
 
 	localFlags := collectFlags(c.Flags(), false)
@@ -167,7 +219,7 @@ func buildCommandSpec(c *cobra.Command, path string) CommandSpec {
 			}
 		}
 	}
-	takesArgs := strings.Contains(c.Use, "<") || strings.Contains(c.Use, "[")
+	takesArgs := useDeclaresPositionalArgs(c.Use)
 
 	props := map[string]any{
 		"device": map[string]any{
@@ -192,8 +244,21 @@ func buildCommandSpec(c *cobra.Command, path string) CommandSpec {
 			"description": "Positional arguments matching command usage: " + c.Use,
 		}
 	}
+	var required []string
 	for _, f := range localFlags {
 		props[f.Name] = flagToJSONSchema(f)
+		if f.Required {
+			required = append(required, f.Name)
+		}
+	}
+
+	inputSchema := map[string]any{
+		"type":                 "object",
+		"properties":           props,
+		"additionalProperties": false,
+	}
+	if len(required) > 0 {
+		inputSchema["required"] = required
 	}
 
 	return CommandSpec{
@@ -208,12 +273,9 @@ func buildCommandSpec(c *cobra.Command, path string) CommandSpec {
 		SafetyTier:      tier,
 		MCPExposed:      cli.IsMCPExposed(c),
 		TakesArgs:       takesArgs,
+		MCPTimeoutSec:   mcpTimeoutSec,
 		Flags:           localFlags,
-		InputSchema: map[string]any{
-			"type":                 "object",
-			"properties":           props,
-			"additionalProperties": false,
-		},
+		InputSchema:     inputSchema,
 	}
 }
 
@@ -233,6 +295,7 @@ func collectFlags(fs *pflag.FlagSet, global bool) []FlagSpec {
 			Default:   f.DefValue,
 			Usage:     f.Usage,
 			Global:    global,
+			Required:  flagIsRequired(f),
 		})
 	})
 	return out

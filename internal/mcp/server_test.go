@@ -154,6 +154,55 @@ func TestMCPServeStdioBothFramings(t *testing.T) {
 	}
 }
 
+func TestMCPFlclashStageInputSchemaContract(t *testing.T) {
+	srv := &Server{
+		AllowWrite: true,
+		BuildRoot:  buildMCPTestRoot,
+		Runner:     cli.NewFakeRunner(),
+		Version:    "test",
+	}
+	tools, err := srv.listTools()
+	if err != nil {
+		t.Fatalf("listTools: %v", err)
+	}
+	var stage *mcpTool
+	for i := range tools {
+		if tools[i].Name == "spacepro_wireless_flclash_stage" {
+			stage = &tools[i]
+		}
+	}
+	if stage == nil {
+		t.Fatal("spacepro_wireless_flclash_stage must be listed under --allow-write")
+	}
+	props, ok := stage.InputSchema["properties"].(map[string]any)
+	if !ok {
+		t.Fatalf("inputSchema properties missing: %+v", stage.InputSchema)
+	}
+	if _, phantom := props["args"]; phantom {
+		t.Fatalf("stage tool must not advertise phantom args: %+v", props)
+	}
+	if _, ok := props["profile"]; !ok {
+		t.Fatalf("stage tool must advertise profile flag: %+v", props)
+	}
+	required, ok := stage.InputSchema["required"].([]string)
+	if !ok || len(required) != 1 || required[0] != "profile" {
+		t.Fatalf("stage inputSchema required = %v, want [profile]", stage.InputSchema["required"])
+	}
+
+	// The same tool is absent from the default read-only catalog because it
+	// is mutating.
+	ro := &Server{BuildRoot: buildMCPTestRoot, Runner: cli.NewFakeRunner(), Version: "test"}
+	roTools, err := ro.listTools()
+	if err != nil {
+		t.Fatalf("readonly listTools: %v", err)
+	}
+	for _, tool := range roTools {
+		if tool.Name == "spacepro_wireless_flclash_stage" {
+			t.Fatal("mutating flclash stage must not appear in readonly catalog")
+		}
+	}
+}
+
 func TestMCPToolsSubcommandListsReadOnlyAndAllowWrite(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	app := &cli.App{

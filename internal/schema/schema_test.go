@@ -89,6 +89,86 @@ func TestSchemaJSONAndSubcommandFilter(t *testing.T) {
 	}
 }
 
+func TestBuildCommandSpecFlagPlaceholderAndRequired(t *testing.T) {
+	app := &cli.App{
+		Out:    &bytes.Buffer{},
+		ErrOut: &bytes.Buffer{},
+		Getenv: func(string) string { return "" },
+	}
+	root := cli.NewRootCommand(app)
+
+	// The reviewed flclash stage shape: a flag value placeholder inside Use
+	// plus MarkFlagRequired and cobra.NoArgs must not invent an args property.
+	stage := &cobra.Command{
+		Use:   "stage --profile <local.yaml>",
+		Short: "Stage a profile",
+		Args:  cobra.NoArgs,
+		RunE:  func(cmd *cobra.Command, _ []string) error { return nil },
+	}
+	stage.Flags().String("profile", "", "Local YAML path")
+	if err := stage.MarkFlagRequired("profile"); err != nil {
+		t.Fatal(err)
+	}
+	cli.AnnotateMutating(stage, true)
+	root.AddCommand(stage)
+
+	spec := buildCommandSpec(stage, "wireless flclash stage")
+	if spec.TakesArgs {
+		t.Fatalf("flag value placeholder must not imply positional args: %+v", spec.InputSchema)
+	}
+	props := spec.InputSchema["properties"].(map[string]any)
+	if _, ok := props["args"]; ok {
+		t.Fatalf("phantom args property emitted for flag placeholder: %+v", spec.InputSchema)
+	}
+	required, _ := spec.InputSchema["required"].([]string)
+	if len(required) != 1 || required[0] != "profile" {
+		t.Fatalf("required = %v, want [profile]", spec.InputSchema["required"])
+	}
+	var flagSpec *FlagSpec
+	for i := range spec.Flags {
+		if spec.Flags[i].Name == "profile" {
+			flagSpec = &spec.Flags[i]
+		}
+	}
+	if flagSpec == nil || !flagSpec.Required {
+		t.Fatalf("profile FlagSpec.Required not propagated: %+v", spec.Flags)
+	}
+
+	// A genuine positional placeholder still advertises args.
+	sideload := &cobra.Command{
+		Use:   "sideload <apk-or-dir...>",
+		Short: "Sideload APKs",
+		Args:  cobra.NoArgs,
+		RunE:  func(cmd *cobra.Command, _ []string) error { return nil },
+	}
+	cli.AnnotateMutating(sideload, true)
+	root.AddCommand(sideload)
+	posSpec := buildCommandSpec(sideload, "offline sideload")
+	if !posSpec.TakesArgs {
+		t.Fatal("real positional placeholder must set TakesArgs")
+	}
+	if _, ok := posSpec.InputSchema["properties"].(map[string]any)["args"]; !ok {
+		t.Fatal("args property missing for positional command")
+	}
+	if req, ok := posSpec.InputSchema["required"]; ok {
+		t.Fatalf("positional-only command must not emit required flags: %v", req)
+	}
+
+	// Inline "--flag=<placeholder>" form is also a flag value.
+	inline := &cobra.Command{
+		Use:   "run --target=<function-name>",
+		Short: "Run a function",
+		RunE:  func(cmd *cobra.Command, _ []string) error { return nil },
+	}
+	inline.Flags().String("target", "", "Function target")
+	cli.AnnotateReadOnly(inline)
+	root.AddCommand(inline)
+	inlineSpec := buildCommandSpec(inline, "xr app-function run")
+	if inlineSpec.TakesArgs {
+		t.Fatalf("inline flag placeholder must not imply positional args: %+v", inlineSpec.InputSchema)
+	}
+}
+
 func TestSkillExportAllTargetsAndValidation(t *testing.T) {
 	outDir := t.TempDir()
 	var stdout, stderr bytes.Buffer
