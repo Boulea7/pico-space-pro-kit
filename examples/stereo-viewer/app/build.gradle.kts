@@ -12,8 +12,8 @@ android {
         applicationId = "dev.spacepro.stereoviewer"
         minSdk = 35
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.2.1"
         testInstrumentationRunner = "dev.spacepro.stereoviewer.MediaTestRunner"
 
         ndk { abiFilters.add("arm64-v8a") }

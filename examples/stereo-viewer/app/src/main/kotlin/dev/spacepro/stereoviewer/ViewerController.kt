@@ -22,6 +22,7 @@ class ViewerController(private val context: Context) {
     var frame by mutableStateOf<Bitmap?>(null); private set
     var title by mutableStateOf(""); private set
     var loading by mutableStateOf(false); private set
+    var preparingModel by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
     var isVideo by mutableStateOf(false); private set
     var playing by mutableStateOf(false); private set
@@ -37,7 +38,9 @@ class ViewerController(private val context: Context) {
     private var host: ViewerActivity? = null
     private var visible = false
     private var ready = false
+    private var waitingForFirstFrame = false
     private var selectedUri: Uri? = null
+    private val playbackSize = PlaybackSize()
     private var anchorMs = 0L
     private var anchorTime = 0L
     private var lastDelivery = 0L
@@ -48,45 +51,72 @@ class ViewerController(private val context: Context) {
     private val nextFrame = Runnable { render() }
     // Only the worker touches the decoder, grayscale map or inference runtime.
     private var media: MediaInput? = null
+    private var streaming: StreamingVideo? = null
+    private var useRandomAccess = false
     private var externalMap: Bitmap? = null
-    private var model: MonocularDepth? = null
-    private var depthAtMs = Long.MIN_VALUE
-    private var lastDepth: FloatArray? = null
+    private var frameDepth: FrameDepth? = null
 
     fun attach(activity: ViewerActivity) { host = activity }
 
+    internal fun hasSelection() = selectedUri != null
+
     fun resume(activity: ViewerActivity) {
         if (host !== activity) return
+        enterPlayback()
+    }
+
+    internal fun enterPlayback() {
         visible = true
         anchorTime = SystemClock.elapsedRealtime()
+        if (ready) prepareCurrentModel()
         if (selectedUri == null) useSample(false) else render()
     }
 
     fun pause(activity: ViewerActivity) {
         if (host !== activity) return
+        leavePlayback()
+    }
+
+    internal fun leavePlayback() {
         anchorMs = mediaTime()
         visible = false
+        preparingModel = false
         invalidateFrames()
+        worker.post {
+            closeStreaming()
+            frameDepth?.reset()
+        }
     }
 
     fun detach(activity: ViewerActivity) {
         if (host !== activity) return
         host = null
         if (!activity.isFinishing) return
+        releasePlayback()
+    }
+
+    internal fun releasePlayback() {
         sourceVersion++
         invalidateFrames()
         ready = false
+        visible = false
+        waitingForFirstFrame = false
         selectedUri = null
+        preparingModel = false
         playing = false
         frame = null
         worker.post {
+            closeStreaming()
             media?.close()
             media = null
             externalMap?.recycle()
             externalMap = null
-            model?.close()
-            model = null
-            lastDepth = null
+            try {
+                frameDepth?.close()
+            } catch (_: IllegalStateException) {
+                android.util.Log.w("ParallaxStudio", "Depth worker could not finish closing.")
+            }
+            frameDepth = null
         }
     }
 
@@ -114,6 +144,9 @@ class ViewerController(private val context: Context) {
         selectedUri = uri
         ready = false
         loading = true
+        waitingForFirstFrame = true
+        preparingModel = false
+        playbackSize.reset()
         error = null
         frame = null
         playing = false
@@ -124,12 +157,13 @@ class ViewerController(private val context: Context) {
         depthMode = if (depthMode == DepthMode.MAP) DepthMode.QUICK else depthMode
         title = displayName.orEmpty()
         worker.post {
+            closeStreaming()
+            useRandomAccess = false
             media?.close()
             media = null
             externalMap?.recycle()
             externalMap = null
-            lastDepth = null
-            depthAtMs = Long.MIN_VALUE
+            frameDepth?.reset()
             if (version != sourceVersion) return@post
             try {
                 val source = openMedia(context, uri, videoHint)
@@ -146,6 +180,7 @@ class ViewerController(private val context: Context) {
                         positionMs = 0L
                         anchorMs = 0L
                         anchorTime = SystemClock.elapsedRealtime()
+                        prepareCurrentModel()
                         render()
                     }
                 }
@@ -203,11 +238,30 @@ class ViewerController(private val context: Context) {
 
     fun selectDepthMode(value: DepthMode) {
         if ((value == DepthMode.MODEL && !modelAvailable) || (value == DepthMode.MAP && !hasMap)) return
+        if (value == depthMode) {
+            updateFrame()
+            return
+        }
+        val time = mediaTime()
+        if (value != DepthMode.MODEL) worker.post { frameDepth?.reset() }
         error = null
         depthMode = value
+        anchorMs = time
+        anchorTime = SystemClock.elapsedRealtime()
+        prepareCurrentModel()
         updateFrame()
     }
-    fun setDepthStrength(value: Float) { strength = value.coerceIn(0f, 1f); updateFrame() }
+    fun setDepthStrength(value: Float) {
+        val previous = strength
+        val time = mediaTime()
+        strength = value.coerceIn(0f, 1f)
+        if (depthMode == DepthMode.MODEL && (previous == 0f || strength == 0f)) {
+            anchorMs = time
+            anchorTime = SystemClock.elapsedRealtime()
+            prepareCurrentModel()
+        }
+        updateFrame()
+    }
     fun swapEyes() { swapped = !swapped; updateFrame() }
     fun togglePreviewPair() { previewPair = !previewPair }
 
@@ -216,6 +270,8 @@ class ViewerController(private val context: Context) {
         anchorMs = if (!playing && positionMs >= durationMs) 0L else positionMs
         anchorTime = SystemClock.elapsedRealtime()
         playing = !playing
+        waitingForFirstFrame = playing
+        prepareCurrentModel()
         updateFrame()
     }
 
@@ -223,14 +279,23 @@ class ViewerController(private val context: Context) {
         if (!ready || !isVideo) return
         anchorMs = positionMs.coerceIn(0L, durationMs)
         anchorTime = SystemClock.elapsedRealtime()
-        worker.post { lastDepth = null }
-        updateFrame()
+        waitingForFirstFrame = true
+        prepareCurrentModel()
+        worker.post {
+            frameDepth?.reset()
+            closeStreaming()
+        }
+        updateFrame(exact = true)
     }
 
     private fun mediaTime(): Long {
         if (!isVideo) return 0
-        val elapsed = if (visible && playing) SystemClock.elapsedRealtime() - anchorTime else 0L
+        val elapsed = if (visible && playing && !preparingModel && !waitingForFirstFrame) SystemClock.elapsedRealtime() - anchorTime else 0L
         return (anchorMs + elapsed).coerceIn(0, durationMs)
+    }
+
+    private fun prepareCurrentModel() {
+        preparingModel = ready && depthMode == DepthMode.MODEL && strength > 0f
     }
 
     private fun invalidateFrames() {
@@ -240,11 +305,14 @@ class ViewerController(private val context: Context) {
         fps = 0f
     }
 
-    private fun updateFrame() { invalidateFrames(); render() }
+    private fun updateFrame(exact: Boolean = false) { invalidateFrames(); render(exact) }
 
-    private fun render() {
+    private fun render(exact: Boolean = false) {
         if (!ready || !visible) return
         val version = ++frameVersion
+        val uri = selectedUri ?: return
+        val continuous = isVideo && playing && !exact
+        val videoEdge = if (continuous) playbackSize.edge else VIDEO_EDGE
         val time = mediaTime()
         val mode = depthMode
         val scale = strength
@@ -254,7 +322,7 @@ class ViewerController(private val context: Context) {
             if (version != frameVersion) return@post
             val source = media ?: return@post
             try {
-                val input = source.frame(time, if (source.video) VIDEO_EDGE else PHOTO_EDGE)
+                val input = readFrame(source, uri, time, continuous, videoEdge)
                 val result = try {
                     val w = input.width
                     val h = input.height
@@ -263,7 +331,10 @@ class ViewerController(private val context: Context) {
                     val depth = if (scale <= 0f) null else when (mode) {
                         DepthMode.QUICK -> null
                         DepthMode.MAP -> grayscale(externalMap ?: error("No depth image"), w, h)
-                        DepthMode.MODEL -> inferredDepth(input, time)
+                        DepthMode.MODEL -> {
+                            val depthWorker = frameDepth ?: FrameDepth(context).also { frameDepth = it }
+                            depthWorker.forFrame(input, time, source.video)
+                        }
                     }
                     if (version != frameVersion) throw CancellationException()
                     val pair = StereoConverter.convert(pixels, w, h, scale, swap, depth)
@@ -278,12 +349,28 @@ class ViewerController(private val context: Context) {
                         frame = result
                         positionMs = time
                         val now = SystemClock.elapsedRealtime()
+                        val starting = preparingModel || waitingForFirstFrame
+                        if (starting) {
+                            preparingModel = false
+                            waitingForFirstFrame = false
+                            anchorMs = time
+                            anchorTime = now
+                        }
+                        if (continuous && !starting) {
+                            playbackSize.record(now - started)
+                            if (videoEdge != playbackSize.edge && mode == DepthMode.MODEL && scale > 0f) {
+                                anchorMs = time
+                                anchorTime = now
+                                prepareCurrentModel()
+                            }
+                        }
                         if (lastDelivery > 0 && playing) {
                             val rate = 1000f / max(1L, now - lastDelivery)
                             fps = if (fps == 0f) rate else .75f * fps + .25f * rate
                         }
                         lastDelivery = now
-                        if (playing && time < durationMs) main.postDelayed(nextFrame, (42 - (now - started)).coerceAtLeast(1))
+                        val delay = if (starting) 42L else (42 - (now - started)).coerceAtLeast(1)
+                        if (playing && time < durationMs) main.postDelayed(nextFrame, delay)
                         else if (time >= durationMs) playing = false
                     }
                 }
@@ -293,6 +380,8 @@ class ViewerController(private val context: Context) {
                 main.post {
                     if (version == frameVersion) {
                         playing = false
+                        preparingModel = false
+                        waitingForFirstFrame = false
                         error = when (mode) {
                             DepthMode.MODEL -> text("设备未完成模型推理。可以切换至快速模式。", "Model inference failed on this device. Try Fast mode.")
                             else -> text("无法读取这一帧。请重新选择文件。", "This frame could not be decoded. Reopen the file.")
@@ -303,12 +392,25 @@ class ViewerController(private val context: Context) {
         }
     }
 
-    private fun inferredDepth(input: Bitmap, time: Long): FloatArray {
-        val cached = lastDepth
-        // Reuse a nearby video depth estimate; every output still samples the current color frame.
-        if (cached != null && cached.size == input.width * input.height && time >= depthAtMs && time - depthAtMs < 120) return cached
-        val runner = model ?: MonocularDepth(context).also { model = it }
-        return runner.estimate(input).also { lastDepth = it; depthAtMs = time }
+    private fun readFrame(source: MediaInput, uri: Uri, time: Long, continuous: Boolean, videoEdge: Int): Bitmap {
+        if (!source.video) return source.frame(time, PHOTO_EDGE)
+        if (continuous && !useRandomAccess) {
+            try {
+                val decoder = streaming ?: openStreamingVideo(context, uri).also { streaming = it }
+                return decoder.frame(time, videoEdge)
+            } catch (_: Exception) {
+                // Documents and codecs that cannot expose readable YUV frames can still use the platform retriever.
+                closeStreaming()
+                useRandomAccess = true
+            }
+        }
+        return source.frame(time, videoEdge)
+    }
+
+    private fun closeStreaming() {
+        val previous = streaming
+        streaming = null
+        previous?.close()
     }
 
     private fun grayscale(image: Bitmap, width: Int, height: Int): FloatArray {

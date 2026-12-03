@@ -1,6 +1,7 @@
 package dev.spacepro.stereoviewer
 
 import android.app.Application
+import android.content.ContentResolver
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
@@ -9,6 +10,9 @@ import com.pico.spatial.ui.foundation.dsl.DefaultWindowContainer
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
 import com.pico.spatial.ui.foundation.dsl.launch
 import com.pico.spatial.ui.platform.stub.SpatialLaunchActivity
+
+internal fun shouldOpenViewIntent(action: String?, scheme: String?, restoring: Boolean, hasSelection: Boolean): Boolean =
+    action == Intent.ACTION_VIEW && scheme == ContentResolver.SCHEME_CONTENT && (!restoring || !hasSelection)
 
 class ViewerApplication : Application() {
     lateinit var viewer: ViewerController
@@ -37,7 +41,7 @@ class ViewerActivity : SpatialLaunchActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         viewer.attach(this)
-        if (savedInstanceState == null) acceptViewIntent(intent)
+        acceptViewIntent(intent, restoring = savedInstanceState != null)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -46,9 +50,9 @@ class ViewerActivity : SpatialLaunchActivity() {
         acceptViewIntent(intent)
     }
 
-    private fun acceptViewIntent(intent: Intent?) {
+    private fun acceptViewIntent(intent: Intent?, restoring: Boolean = false) {
         val uri = intent?.data ?: return
-        if (intent.action == Intent.ACTION_VIEW && uri.scheme == "content") viewer.open(uri)
+        if (shouldOpenViewIntent(intent.action, uri.scheme, restoring, viewer.hasSelection())) viewer.open(uri)
     }
 
     internal fun pickMedia() = mediaPicker.launch(arrayOf("image/*", "video/*"))

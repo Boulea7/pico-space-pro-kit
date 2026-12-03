@@ -28,6 +28,7 @@ def check(path):
 
 
 def prepare(folder, local):
+    folder = folder.resolve()
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / NAME
     if check(target):
@@ -35,26 +36,26 @@ def prepare(folder, local):
     if local and not check(local):
         raise ValueError("Local model does not match the pinned MiDaS release.")
 
-    with tempfile.NamedTemporaryFile(dir=folder, delete=False) as temporary:
-        staging = Path(temporary.name)
-        try:
-            with (local.open("rb") if local else urlopen(URL, timeout=60)) as source:
-                remaining = SIZE
-                while remaining:
-                    block = source.read(min(remaining, 1024 * 1024))
-                    if not block:
-                        raise ValueError("Incomplete MiDaS model.")
-                    temporary.write(block)
-                    remaining -= len(block)
-                if source.read(1):
-                    raise ValueError("MiDaS model exceeds the pinned length.")
-            temporary.flush()
-            if not check(staging):
-                raise ValueError("MiDaS model checksum differs from the pinned release.")
-        except BaseException:
-            staging.unlink(missing_ok=True)
-            raise
-    os.replace(staging, target)
+    # A killed download can leave a partial file. Gradle collects only the target directory.
+    temporary = tempfile.NamedTemporaryFile(dir=folder.parent, prefix=".midas-", suffix=".part", delete=False)
+    staging = Path(temporary.name)
+    try:
+        with temporary, (local.open("rb") if local else urlopen(URL, timeout=60)) as source:
+            remaining = SIZE
+            while remaining:
+                block = source.read(min(remaining, 1024 * 1024))
+                if not block:
+                    raise ValueError("Incomplete MiDaS model.")
+                temporary.write(block)
+                remaining -= len(block)
+            if source.read(1):
+                raise ValueError("MiDaS model exceeds the pinned length.")
+        if not check(staging):
+            raise ValueError("MiDaS model checksum differs from the pinned release.")
+        os.replace(staging, target)
+    except BaseException:
+        staging.unlink(missing_ok=True)
+        raise
 
 
 if __name__ == "__main__":

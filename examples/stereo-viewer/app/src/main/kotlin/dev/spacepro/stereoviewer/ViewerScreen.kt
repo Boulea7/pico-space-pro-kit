@@ -126,7 +126,12 @@ private fun Projection(state: ViewerController, zh: Boolean, modifier: Modifier)
             val label = if (state.previewPair) zh.label("左右眼对照", "Left and right views") else zh.label("立体画面", "Stereo image")
             StereoSurface(state.frame, Modifier.fillMaxSize().semantics { contentDescription = label }, previewPair = state.previewPair)
         } else {
-            Text(if (state.loading) zh.label("正在读取画面…", "Opening media…") else zh.label("选择照片或视频", "Choose a photo or video"),
+            val prompt = when {
+                state.preparingModel -> zh.label("正在准备立体画面…", "Preparing the stereo image…")
+                state.loading -> zh.label("正在读取画面…", "Opening media…")
+                else -> zh.label("选择照片或视频", "Choose a photo or video")
+            }
+            Text(prompt,
                 color = Secondary, fontSize = 19.sp)
         }
     }
@@ -137,7 +142,11 @@ private fun ViewerCaption(state: ViewerController, zh: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(state.title.ifBlank { zh.label("预览", "Preview") }, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
-        val method = if (state.strength == 0f) zh.label("原图", "Original") else modeLabel(state.depthMode, zh)
+        val method = when {
+            state.preparingModel -> zh.label("正在准备模型…", "Preparing the depth model…")
+            state.strength == 0f -> zh.label("原图", "Original")
+            else -> modeLabel(state.depthMode, zh)
+        }
         val info = mutableListOf(method)
         if (state.isVideo && state.fps.isFinite() && state.fps > 0f && state.playing) {
             info += if (zh) String.format(Locale.ROOT, "转换 %.1f 帧/秒", state.fps)

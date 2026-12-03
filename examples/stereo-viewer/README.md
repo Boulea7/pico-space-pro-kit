@@ -16,7 +16,7 @@
 | MiDaS 模型 | 在设备上运行 MiDaS Small 256。模型估计相对深度；开销随芯片和输入而变化。视频会在动态帧上重新估计，并短暂复用邻近的深度。 |
 | 灰度深度图 | 为当前照片选择另一张相同宽高比且已经对齐的灰度图。白色代表近，黑色代表远。可以用自己制作的标定图检查左右眼位移。 |
 
-转换器按深度对每个像素重投影，近处内容覆盖远处内容。遮挡后露出的区域向相邻背景取样。完整左右眼视差在最大强度时限于单眼画宽的 2%。透明图片保留 Alpha 通道。照片处理尺寸上限为每眼长边 1024 像素，视频为 640 像素。视频按源时间取帧，处理过慢时会跳过过时帧。界面上的转换帧率指应用实际产出的新画面数量；头显显示合成时序需要另外测量。
+转换器按深度对每个像素重投影，近处内容覆盖远处内容。遮挡后露出的区域向相邻背景取样。完整左右眼视差在最大强度时限于单眼画宽的 2%。透明图片保留 Alpha 通道。照片处理尺寸上限为每眼长边 1024 像素。0.2.1 连续解码视频，播放时从每眼长边 384 像素开始，按实际处理时间在 256–640 像素间调整，暂停时恢复较高分辨率。首次切换到 MiDaS 会显示模型准备状态，首帧就绪后才开始走播放时钟。界面中的转换帧率按应用实际发布的新画面计数。
 
 逐眼输出使用 PICO Spatial SDK 6.3.4 的 `StereoImage(ImageBitmap, TextureLayout.SideBySide)`。系统将合成图的左、右半幅分别送往对应眼睛。应用仅读取通过系统文件选择器授予访问权的本地媒体，以及内置样片。Android 包名为 `dev.spacepro.stereoviewer`。[PICO StereoImage](https://developer.picoxr.com/spatial-api/6.3.4/spatialui/design/com.pico.spatial.ui.design.stereoImage/-stereo-image.html) · [PICO 空间视频维度模式](https://developer.picoxr.com/document/spatial-sdk/use-video-material/)
 
@@ -41,5 +41,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w dev.spacepro.stereoviewer.test/dev.spacepro.stereoviewer.MediaTestRunner
 ```
+
+在一台 PICO Space Pro 上，用正式播放控制器播放内置 480 × 270、24 fps 样片，立体强度保持默认 0.45。2.681 秒的采样中发布 62 帧，其中 61 帧内容不同，相邻发布间隔的中位数为 43.11 毫秒，95 分位为 58.73 毫秒。按 61 个发布间隔计算为 22.75 帧/秒。60 帧的每眼尺寸为 384 × 216，其余两帧为 320 × 180。该后台测试没有测量头显合成器或佩戴时的呈现帧率。
 
 体验层的完整验收还包括系统文件选择器、佩戴时的双眼融合、控制器操作和不同视频的持续帧率。该应用为共享空间独立作品，使用其自己的资源、转换代码及图标。
