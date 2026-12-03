@@ -50,7 +50,7 @@
 | 口碑 | 中国区 91% 推荐/114 评；Meta 4.5/5（106 评，VRDB 58 条评论）；新品榜 No.2；官方 B 站上线视频（62 秒，抓取时 5744 播放/121 赞/48 评） | 无商店发布；JVM 23 测试 + 14 androidTest；真机后台数据见 2.4；佩戴融合未验收 | 目标把竞品差评做成公开回归用例与 issue 闭环；评论→GitHub issue→版本说明 | `SC:13`、`SC:43`、`SC:65`；`OA19:446`；`README.md:45-53`；`SC:215`、`OA19:313` |
 | 版本/迭代 | v1.1.6（versionCode 29，2026-11-20）；2026-10-15 上架后约 5 周 6 版，开发者高频修复 | 0.3.0（versionCode 4）；0.2.1 真机测量、0.3.0 有声版模拟器 14 测试 | Slice-0（2–3 周）→ v0.1（6–10 周）→ v0.2（3–6 月）；T51 骨架待授权建仓 | `SC:36`；`app/build.gradle.kts:15-16`；`RK:113`；`MB:57` |
 | 兼容机型 | PICO Space Pro、4 Ultra、4 Pro、4、Neo3；手柄 + 手势标签；Meta 端 Quest 2/Pro/3/3S（VRDB） | 目标 PICO OS 6 / compileSdk 35 / minSdk 35 / 仅 arm64-v8a；在 Space Pro（SM8850P）后台测试通过 | 同目标机矩阵；16KB 对齐、R1001 图标、arm64；真机格式/热稳矩阵 | `SC:38`、`SC:42`；`app/build.gradle.kts:9-19`；`RK:81`；`CM:81` |
-| 包体/体积 | 商店标注约 540 MB（565,885,954 字节）；拉取 base.apk 565,951,513 字节；其中 GeckoView `libxul.so` 约 154 MB、影院 atlas/ASTC 与 HRTF 占大头 | 调试示例 APK（含 33.5 MB MiDaS 权重与 3 段小样片）；模型随 APK、运行期离线 | 轻量优先：不内置 Gecko（用系统 WebView 或不做网页源）、影院用轻量 Compose/Spatial + 少量 CC0 资产，不塞数百 MB ASTC | `SC:37`；`D2D:8`、`D2D:10`、`D2D:43`；`MODEL.md:7`；`D2D:204`、`RK:112` |
+| 包体/体积 | 商店标注约 540 MB（565,885,954 字节）；拉取 base.apk 565,951,513 字节；其中 GeckoView `libxul.so` 约 154 MB、影院 atlas/ASTC 与 HRTF 占大头 | 调试示例 APK（含 33,507,904 字节 MiDaS 权重、2 段各 4 秒原创运动样片 `res/raw/sample_motion.webm` 与 `res/raw/sample_sync.mp4`，另含 1 张 NPS 公共领域照片 `res/raw/sample_photo.webp`；`README.md:3` 原文即「两段……原创运动样片」）；模型随 APK、运行期离线 | 轻量优先：不内置 Gecko（用系统 WebView 或不做网页源）、影院用轻量 Compose/Spatial + 少量 CC0 资产，不塞数百 MB ASTC | `SC:37`；`D2D:8`、`D2D:10`、`D2D:43`；`MODEL.md:7`；`README.md:3`、`art/README.md`；`D2D:204`、`RK:112` |
 | UI 语言 | 18 种语言（简繁中、英、日、韩、德、法、俄等） | 中英双语**跟随系统语言**（系统中文显中文，否则英文），界面文案为代码内双语；应用名有 `values-zh-rCN` 中文资源 | 中英双语为基线（参赛/矩阵规范），架构上预留多语；NAS 表单必须唤起中文 IME | `SC:37`、`SC:50`；`ViewerScreen.kt:58`、`ViewerController.kt:144-146`；`res/values-zh-rCN/strings.xml:2`；`CM:69` |
 | 隐私承诺 | 官方承诺无账号、无数据分析、无崩溃报告、无广告；除用户自加服务器外数据不离头显；服务器密码加密存储，移除服务器/卸载即删 | 无任何网络权限（Manifest 无 `uses-permission`）；模型离线；仅 SAF/content 访问用户选择的媒体 | 无账号/无分析/无广告写进隐私页；服务器密码 AndroidKeyStore 加密；网络权限按源模块最小申请 | `SC:53`；`AndroidManifest.xml:2-73`（全文无权限声明）；`CM:69` |
 
@@ -154,7 +154,7 @@ Meta Quest 端约 68% 5 星 / 20% 4 星 / 6% 3 星 / 4% 2 星 / 3% 1 星，4.5/5
 
 ## 5. 许可证干净积木核验
 
-核验依据：`RK:228-256` 的逐仓许可表（W30 已逐仓/官方页核验）、`D2D` 模型与运行时许可表、`tracespace-SPEC.md:540-548` 的依赖许可范式，以及本次任务对六个自有应用仓根 LICENSE 的逐个读取。结论：**OpenStereo-XR 可以做到主仓全宽松许可，LGPL/CDDL/专有组件以独立模块 + 未修改依赖 + 声明方式隔离；GPL/AGPL/CC-NC 不进分发物。**
+核验依据：`RK:228-256` 的逐仓许可表（W30 已逐仓/官方页核验）、`D2D` 模型与运行时许可表、`tracespace-SPEC.md:540-548` 的依赖许可范式，以及本次任务对六个自有应用仓根 LICENSE 的逐个读取（GazeDrop / HoloVoice / NetSight / Neon Coaster / Meme Museum 五个根 LICENSE 均为 MIT，版权行逐字核对；WordSpace 本地仓根 LICENSE 缺失，见 5.1 末行）。结论：**OpenStereo-XR 可以做到主仓全宽松许可，LGPL/CDDL/专有组件以独立模块 + 未修改依赖 + 声明方式隔离；GPL/AGPL/CC-NC 不进分发物。**
 
 ### 5.1 可直接使用/衍生的干净积木
 
@@ -182,7 +182,7 @@ Meta Quest 端约 68% 5 星 / 20% 4 星 / 6% 3 星 / 4% 2 星 / 3% 1 星，4.5/5
 | `Pico-Developer/PICO-Spatial-SDK-Sample-SpatialVideo` 等官方样例 | 180/360、4K/8K SBS 播放参考 | 样例 LICENSE 为 Apache-2.0（Copyright 2026 PICO）（`RK:253`；`D2D:129`） | 可参考/复用样例代码并保留 NOTICE |
 | iw3（`nagadomi/nunif`） | `spacepro stereo convert` 离线后端参照/封装 | 仓库 MIT（`D2D:142`） | 注意其 Windows/PyAV wheel 可能捆绑 GPL 版 FFmpeg；我们只封装或在 Mac/主机侧独立环境调用，不把二进制塞进 APK |
 | 自有矩阵仓 GazeDrop / HoloVoice / NetSight / Neon Coaster / Meme Museum | 投送、诊断、字幕联动、图标/打包工具链 | 本次逐个读取各仓根 `LICENSE`：五个仓均为 **MIT**（版权行分别为 GazeDrop XR Contributors；Boulea7 and HoloVoice XR Contributors；NetSight MR Contributors；Neon Coaster XR Contributors；Meme Museum: Blob Restorer contributors）；`RK:277` 同结论 | 跨仓只走协议/Intent/HTTP 契约，不 vendoring 代码；若复用代码按 MIT 保留声明 |
-| WordSpace（`wordspace-xr`） | Spatial Compose 壳/多窗模式参照 | `docs/SPEC.md:6` 声明 Apache-2.0、仓 `Boulea7/wordspace-xr`；**本次在本地工作仓根未见到 LICENSE 文件（仅 `third_party/ECDICT/LICENSE`，ECDICT 为 MIT 词库）** | 引用其模式不拷代码；若要 vendoring 先要求补根 LICENSE（待补/以 GitHub 仓为准） |
+| WordSpace（`wordspace-xr`） | Spatial Compose 壳/多窗模式参照 | `docs/SPEC.md:6` 声明 Apache-2.0、仓 `Boulea7/wordspace-xr`；**本次在本地工作仓根未见到 LICENSE 文件（仅 `third_party/ECDICT/LICENSE`，ECDICT 为 MIT 词库）** | 引用其模式不拷代码；若要 vendoring 先要求补根 LICENSE。2026-12-04 只读核对：本地 `wordspace-xr` 是 git 仓但无 remote，`Boulea7/wordspace-xr` GitHub 坐标经 API 查询返回 404（公开仓尚未建立/推送），根 LICENSE 待建仓时补齐（本文 7.3 第 6 项同列） |
 | 素材资产（影院环境/图标/音效/字体） | `os-cinema`/UI | 只用 `pico-asset-library` 已核许可的 CC0/宽松资产（Poly Haven、Kenney、Quaternius、ambientCG、Khronos 样例等）或全部原创（`RK:269`） | 逐件登记许可与哈希；禁止使用 DR/MOON/Skybox 等任何商业场景美术与图标 |
 
 ### 5.2 红线：禁止拷入 OpenStereo-XR 主仓的来源
@@ -275,7 +275,7 @@ Meta Quest 端约 68% 5 星 / 20% 4 星 / 6% 3 星 / 4% 2 星 / 3% 1 星，4.5/5
 ### 7.3 待实测/待补清单（本文不做推测性填充）
 
 1. **DR 在 Space Pro 上的真实转换表现**：转换分辨率、深度率、丢帧、视差档位、眼序正确性、4K120/AV1/HDR/杜比视界/PGS 解码、5 分钟试用触发逻辑、¥59.9 IAP 购买与 Entitlement 流程——需同片源佩戴 A/B（`D2D:255`、`SC:256`）。
-2. **PS 0.3.0 佩戴验收**：双眼融合、控制器拖条、扬声器延迟、30 分钟 soak；设备上已装的 0.2.1 落后源码 0.3.0（`README.md:53`；`OA19:307`）。
+2. **PS 0.3.0 佩戴验收**：双眼融合、控制器拖条、扬声器延迟、30 分钟 soak 均未做（`README.md:53` 自列体验层验收待补）。设备装机版本以 2026-12-04 只读 `adb dumpsys package` 复核为准：`dev.spacepro.stereoviewer` 已装 **0.3.0 / versionCode 4**（当日 03:49 更新；`OA19:446`、`OA19:464` 记 APK=源码=装机包三方哈希一致）；更早的接管审计快照曾记录机上为 0.2.1 / versionCode 3（`GAPS_games-clones.md:127`）。`README.md:45` 的 62 帧 / 2.681 s / 22.75 fps 基准明确采自 0.2.1 的正式播放控制器，其固定 42 ms 节拍在 0.3.0 `ViewerController.kt:507` 未变；0.3.0 有声版模拟器的 57 对时钟数据见 `README.md:47`。
 3. **B3110 深度基准**：ZipDepth/DA V2 Small/DA3-SMALL/MiDaS 在 LiteRT GPU 与 ORT-QNN 的 P50/P95、后端名、功耗、热降频；PS 记录的 MiDaS GPU 108–166 ms 口径需用统一基准复核（`OA19:464`；`D2D:109`）。
 4. **MV-HEVC 硬解/多视图**在 PICO OS 6 + SM8850P 的 MediaCodec 行为；PICO VideoMaterial 文档正文为前端渲染，布局枚举以 SDK 实际 API 为准（`D2D:293`）。
 5. **edgepad 图结构与 Nightfall MIT/GPL 关系**、QAI DA3 配方 checkpoint 身份、Depth Pro 商用许可、MNN/NCNN/NNAPI 路线、Reddit/酷安/BBS 最新评价补采（`D2D:293`、`D2D:151`）。
@@ -321,3 +321,5 @@ Meta Quest 端约 68% 5 星 / 20% 4 星 / 6% 3 星 / 4% 2 星 / 3% 1 星，4.5/5
 - PICO 官方 B 站上线视频：https://www.bilibili.com/video/BV1GWJk6xENT/
 
 **方法学备注**：商店定量数据以当日 `_ROUTER_DATA` 嵌入字段与评论接口分布为准；评论主题来自全量/差评样本归纳，不披露用户昵称；外部 URL 经独立事实核查代理逐一 HTTP/API 核验（约 30 个做正文级比对，无死链/编造 URL，见 `D2D:267`）。本文不构成对任何商业产品的法律或质量结论；涉及上架、收费、商标与真机验收的事项以用户授权后的实测与法务动作准。
+
+**2026-12-04 接管怀疑论复核记录**：对第 1 节十条承重结论逐条回源并复跑只读核验——重解析当日商店嵌入 JSON 与 110 条评论原始留档（星级分布 80/14/10/5/5、推荐率 91%、≤3 星恰 19 条、关键引语逐字命中）；对已留档的 Depthray APK 解包模型重算 SHA-256（四个前缀与 `D2D:38-41` 全一致，其中三个与 moonlight 公开资产同哈希）；逐个读取六个矩阵仓根 LICENSE（五个 MIT 版权行逐字相符，WordSpace 根 LICENSE 确缺）；只读 `adb dumpsys package` 复核机上 Parallax Studio 为 0.3.0/versionCode 4、Depthray 为 1.1.6/versionCode 29；经 GitHub API 复核 moonlight/ZipDepth/immivio/nightfall/nunif/Alist/jellyfin/DA/MiDaS 的许可与星标，并对第 8 节 19 个外部 URL 做状态检查（17 个 200；Meta 页对裸 curl 返回 400、nunif 网页返回 429 限流，均为反爬/限流，其内容已由 `SC`/`D2D` 的渲染与 API 核验记录支撑）。本轮就地更正 4 处：PS 样片数量（2 段运动样片 + 1 张照片，非「3 段小样片」）、7.3 第 2 项机上 PS 版本时点（当前为 0.3.0/vc4，0.2.1/vc3 是更早快照，62 帧基准采自 0.2.1 控制器）、第 5 节开头六仓 LICENSE 表述、WordSpace GitHub 坐标当前 404/本地无 remote。未新增「待实测」项：第 7.3 节清单已覆盖全部需真机窗口或法务动作的未决事项。

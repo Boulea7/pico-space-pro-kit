@@ -24,7 +24,7 @@
 ### 1.2 裁决规则
 
 1. **P0 一票否决**：任一镜头出现未闭环 P0（核心循环在真机不成立、Release 含假数据/Demo 路由、环回控制面无鉴权且可跨站调用、证据伪造或旧 head 图冒充、密钥泄漏），无论评分多高，PR 不得合并、Release 不得发出。
-2. **P1 闭环或豁免**：P1 必须进入第 4 节台账，状态为 `verified`（修复 commit + 回归测试 + 复审）或 `waived`（owner 书面接受 + 跟进 issue + 必要时实验门/功能开关）。豁免不得写进 PR 叙述冒充「已验收」（`docs/handoff/AGENT_LESSONS.md:70`）。
+2. **P1 闭环或豁免**：P1 必须进入第 4 节台账，状态为 `verified`（修复 commit + 回归测试 + 复审）或 `waived`（owner 书面接受 + 跟进 issue + 必要时实验门/功能开关）。豁免不得写进 PR 叙述冒充「已验收」：head 无实机证据时必须显式声明「代码与测试交付，真机验收待补」、开跟进 issue 并加实验门，由 owner 书面接受（`docs/handoff/reviews/README.md:111`）；公开能力声明须对应可复现命令与实测记录（`docs/handoff/AGENT_LESSONS.md:95`）。
 3. **评分门槛**：PR 合并要求九镜头评审全部完成、每镜头 ≥ 6/10 且无 P0；Release 要求九镜头均分 ≥ 8.0 且每镜头 ≥ 7/10（评分锚点见 3.5）。
 4. **exact head 原则**：签核只对精确 head SHA 有效；签核后新提交必须重新复审受影响镜头（`docs/handoff/AGENT_LESSONS.md:90`）。APK 验收构建必须来自被评审 head，SHA-256 不一致不得签收（`docs/handoff/AGENT_LESSONS.md:95`）。
 5. **设备不可用的降级路径**：head 无实机证据的空间/视觉头条功能，不得在 PR 描述声称「已验收」；必须显式声明「代码与测试交付，真机验收待补」、开跟进 issue、给功能加实验门，并由 owner 书面接受（`docs/handoff/reviews/README.md:111`）。这是豁免，不是通过。
@@ -70,7 +70,7 @@
 | --- | --- | --- | --- | --- | --- |
 | P1 | 双目沉浸核心场景持续帧率：游戏/交互 **≥ 72 fps**（PICO 正式游戏线）；媒体类/ Early Access ≥ 60；冲刺目标 **90 fps**（设备默认 90Hz 模式） | 性能敏感 PR 须有 head 同树分段采样；桌面帧率只能作开发期参考 | 核心场景每路线/每场景 ≥ 3min 连续数据，p50/p95 与均值达标 | `spacepro xr perfetto`（`internal/xr/dev_perf_workspace.go:206-213`）或渲染循环时间戳；记录页面可见性/焦点，避免 hidden 样本污染 | 平台线 `docs/compliance/README.md:38,298`；90Hz 面板 `docs/DOCK_AND_DISPLAY_GUIDE.md:3`；72–90 为 Neon 设计目标且自承无头显测量 `neon-coaster-xr/README.md:73,210`；每场景 3min 采样 `docs/handoff/GAPS_games-clones.md:115` |
 | P2 | 帧时间分位：**p95 ≤ 13.9ms**（72Hz 帧预算 1000/72≈13.89ms，由刷新率预算推导）；冲 90Hz 场景 **p95 ≤ 11.1ms**；p99 与最大值一并记录 | 报 p50/p95/p99/max 原始序列 | p95 达标且无 >50ms 尖峰成串（桌面 QA 曾以「0 个 >50ms」为口径，`docs/handoff/GAPS_games-clones.md:107`） | 连续采帧计数/渲染时间戳；「两帧 hash 不同」不能证明流畅，须用时间戳或播放器统计（`docs/handoff/AGENT_LESSONS.md:61`）；原始 JSON 绑定构建哈希/日期/设备/命令（`docs/handoff/AGENT_LESSONS.md:63`） | 阈值换算为本门工程口径，**设备实测校准待实测**；桌面 p95 16.7–16.8ms@60fps 不可替代头显 `docs/handoff/GAPS_games-clones.md:107-108` |
-| P3 | 内存：30min soak 的 PSS 首末增长 **≤ 10%** 且曲线无持续单调上升；峰值 PSS 入证据 | soak JSON 的 `pss_growth_pct` 自动判定（`internal/xr/inspect_capture.go:733`） | 同左 + 每应用声明峰值 PSS 预算 | `spacepro xr soak-test` 自带 `dumpsys meminfo` TOTAL PSS 采样（`internal/xr/inspect_capture.go:682,604-617`） | 增长门为本门可自动执行口径；「峰值内存预算」为团队缺口项 `docs/handoff/GAPS_games-clones.md:259` |
+| P3 | 内存：30min soak 的 PSS 首末增长 **≤ 10%** 且曲线无持续单调上升；峰值 PSS 入证据（≤10% 门限为本门工程口径，尚无真机基线，**待实测校准**） | soak JSON 自动输出 `pss_growth_pct`（计算 `internal/xr/inspect_capture.go:733`、JSON 字段 `:599`）；但 CLI 的 `Passed` 只判 PID 存活/重启与 FATAL/ANR（`:698-716`），**未内置 ≤10% 阈值断言**，该门由评审按样本序列判定 | 同左 + 每应用声明峰值 PSS 预算 | `spacepro xr soak-test` 自带 `dumpsys meminfo` TOTAL PSS 采样（`internal/xr/inspect_capture.go:682,604-617`），机器可读 JSON 走全局 `--json` | 增长百分比是工具已实现的自动采集口径；≤10% 判定与 CLI 阈值断言待补；「峰值内存预算」为团队缺口项 `docs/handoff/GAPS_games-clones.md:259` |
 | P4 | 含端侧模型/多窗应用的内存红线：Shared Space 活跃多窗下应用 RSS **≤ 2.5–3.0 GB**（系统可用 MemAvailable 仅约 4.25GB）；轻载单应用 ≤ 3.2–3.5GB；独占 Full Space ≤ 4.5–5.0GB；严禁依赖 zRAM 换页 | 模型相关 PR 必测 | 必须 | `/proc/meminfo`、`dumpsys meminfo`、模型加载前后 PSS 差分 | `docs/SM8850P_OFFLINE_BENCHMARKS.md:19,31,38,51-53` |
 | P5 | 包体与二进制基线：仅 `arm64-v8a`；APK 内 `.so` 16KB 页对齐（`zipalign -c -P 16`）；APK ≤ 3GB；release 非 debuggable | CI 含 16KB/ABI 检查（`scripts/verify-all-repos.sh` 的 `16kb` 检查） | `apksigner verify` + `zipalign` + `aapt2 dump badging` 全过 | 命令见 5.3；spatial-lint `SP-ELF-16K`（`tools/spatial-lint/src/rules.mjs:308`）；kit preflight 已实现对齐/图标预检（`docs/compliance/README.md:193`） | `docs/compliance/README.md:58,66,67,271` |
 
@@ -79,7 +79,7 @@
 | 编号 | 指标 | 阈值/要求 | 来源与反例 |
 | --- | --- | --- | --- |
 | U1 | 首次运行可成功 | 陌生用户**无文档、无外部指令**完成核心任务（3 分钟测试）；首跑不得要求跑开发者脚本/ADB 推模型/手输裸环回后被强制升级 HTTPS | 方法 `docs/handoff/GAPS_own-apps.md:382`；反例 HoloVoice 模型需 `scripts/push-offline-models.sh`（`docs/handoff/reviews/README.md:77`）、NetSight 首跑隧道无引导（同 :77）、HoloVoice 模型不入库致审核不可复现（`docs/compliance/README.md:18`） |
-| U2 | 简体中文默认 | locale 解析顺序固定为「应用持久化偏好 → 原生/系统语言 → **默认 zh-CN**」；默认 `res/values/strings.xml` 必须是简中（不是英文兜底）；应用内语言切换并持久化，Web `lang` 与原生联动 | 规范 `docs/handoff/reviews/README.md:87`；反例 kit 三旗舰三种默认策略（`docs/handoff/reviews/kit-1.md:53-61`）、HoloVoice 默认英文（`docs/handoff/GAPS_ideas-ecosystem.md:166` 附近证据节）、persona 非确定性默认（`docs/handoff/reviews/README.md:47`）；正面 HoloVoice zh/en key parity 163/163、NetSight 中文默认（`docs/handoff/reviews/README.md:48`） |
+| U2 | 简体中文默认 | locale 解析顺序固定为「应用持久化偏好 → 原生/系统语言 → **默认 zh-CN**」；默认 `res/values/strings.xml` 必须是简中（不是英文兜底）；应用内语言切换并持久化，Web `lang` 与原生联动 | 规范 `docs/handoff/reviews/README.md:87`；反例 kit 三旗舰三种默认策略（`docs/handoff/reviews/kit-1.md:53-61`）、HoloVoice 默认英文（2026-12-04 在评审 head `4b3400c` 只读复核：`holovoice-xr/android/app/src/main/res/values/strings.xml:6-12` 默认值为英文，简中仅在 `holovoice-xr/android/app/src/main/res/values-zh-rCN/strings.xml:6-8`；缺口证据 `docs/handoff/GAPS_ideas-ecosystem.md:158`、整改项 `:164`）、persona 非确定性默认（`docs/handoff/reviews/README.md:47`）；正面 HoloVoice zh/en key parity 163/163（2026-12-04 复核两套 `strings.xml` 各 163 个 `<string name>`，口径见 `docs/handoff/reviews/README.md:48`）、NetSight 中文默认（`docs/handoff/reviews/README.md:48`） |
 | U3 | 触控/凝视目标尺寸 | PICO 主控件 `min-width/min-height ≥ 60dp/60px`；Web 可点目标地板 ≥ 48px（主控件 56–60px）；相邻控件间距 ≥ 16dp，破坏性动作间距 ≥ 24dp | lint 规则 `tools/spatial-lint/src/rules.mjs:231-248`（SP-ERG-001/002，含 1.75m gaze+pinch 误触依据）；token 锚点 `examples/spatial-compose-kotlin/app/src/main/kotlin/com/example/spacepro/tokens/SpatialTokens.kt:33-35`（`HitMin=60.dp`、`GapMin=16.dp`、`DestructiveGap=24.dp`）；`holovoice-xr/android/app/src/main/kotlin/dev/holovoice/xr/ui/HoloVoiceTheme.kt:45-46`（`HitMin = 60.dp`）；反例 44px/44dp 多处（`docs/handoff/reviews/README.md:59`） |
 | U4 | gaze/hover 可见反馈 | 每个可交互控件在 gaze/hover 时有明确可见态（填充/描边/缩放/光标）；凝视选择有落点预览与命中容差；禁止无预览的长时间静止硬门（如 4 秒静止确认） | 反例 netsight 文字按钮 gaze hover 不可见（`docs/handoff/reviews/README.md:61`）、neon 宣称凝视+捏合实为射线选择且 HUD 无容差（同 :61）、GazeDrop 4 秒静止硬门无落点预览（同 :61）；真机命中率为【待实测】项 |
 | U5 | Back 导航成栈 | 每个子页面有 `BackHandler`/返回映射；PICO 手柄 Y/B 在子页面返回上一级，**不得直接退出应用** | 规范与反例 `docs/handoff/reviews/README.md:60,86`（netsight-B4 等 6 仓同类） |
@@ -94,20 +94,20 @@
 | --- | --- | --- | --- |
 | V1 | 玻璃必须是**带真实 alpha 与模糊语义**的材质（SDK blur / `backgroundMaterial` / CSS `backdrop-filter`），单一清晰表面层级；禁止 `0xFF…` 全不透明色使用 Glass 命名 | token alpha 单测：所有 `Glass*` 颜色 alpha < 0xFF 或显式标注为实底阅读面；CI 跑 spatial-lint `--strict` | CE-001 `tools/spatial-lint/src/rules.mjs:22-30`；token alpha 单测建议 `docs/handoff/reviews/README.md:84`。**现存矛盾（2026-12-04 只读仍在）**：`examples/spatial-compose-kotlin/app/src/main/kotlin/com/example/spacepro/tokens/SpatialTokens.kt:49` `GlassSurface = Color(0xFFF1F2EF)` 全不透明，而同文件 `:27` 注释承诺「zero opaque #fff/#000 slabs」、`:99-101` `spatialGlassSurface` 默认填充该值；M10 将其列为存活 P1（`docs/handoff/GAPS_games-clones.md:256`；kit 评审 M7 见 `docs/handoff/reviews/kit-1.md`）。CSS 侧 `examples/webspatial-react/src/tokens/spatial-tokens.css:15-22`：窗口面 `rgba(254,254,253,.98)` 近不透明、pill `rgba(223,231,227,.60)` + `--sp-glass-blur: 16px`，方向正确但需与 v1 对齐 |
 | V2 | **无实黑边/黑描边**；玻璃边缘用反光透明边框或 mask 渐变反光边；深色场景上的主按钮不得是无边框透明样式 | 逐屏看图 + lint CE-014；边框/描边像素抽查 | 视觉检查项 `docs/handoff/AGENT_LESSONS.md:79`；玻璃规范内容「无黑描边、反光透明边框」`docs/handoff/GAPS_own-apps.md:379`；CE-014 `tools/spatial-lint/src/rules.mjs:171-173` |
-| V3 | 同心圆角几何与字号阶梯：窗口 32dp → 面板 22dp → 控件 16dp；正文 ≥ 17sp Medium(500+)，元数据 ≥ 14/15sp | token 常量 + lint CE-002 | `SpatialTokens.kt:44-47` 与 `:30-31` 注释；`tools/spatial-lint/src/rules.mjs:41-44` |
+| V3 | 同心圆角几何与字号阶梯：窗口 32dp → 面板 22dp → 控件 16dp；正文 ≥ 17sp Medium(500+)，元数据 ≥ 14/15sp | token 常量 + lint CE-002 | `examples/spatial-compose-kotlin/app/src/main/kotlin/com/example/spacepro/tokens/SpatialTokens.kt:42-44`（`RadiusWindow/Panel/Control=32/22/16.dp`）、`:82-84`（`BodySize=17.sp`、`MetaSize=15.sp`、`BodyWeight=Medium`）与头注释 `:28-29`；`tools/spatial-lint/src/rules.mjs:41`（CE-002 remediation：正文 ≥17、元数据 ≥14、Medium 500+） |
 | V4 | 文字对比度正文 ≥ 4.5:1（含玻璃/字幕上文字）；明暗双主题 | 对比度计算/真机截图目检；字幕类必须实测 | `docs/handoff/reviews/README.md:85`；正面修复案例 HoloVoice 字幕对比度 1.1→14.3（`docs/handoff/GAPS_ideas-ecosystem.md:164,276`） |
 | V5 | 视觉验收必须**实际看图**：无黑边、反光透明边、柔和打光、对比度、文字溢出、遮挡、缺图标、空字段、占位数据、调试控件、错误 locale；先做一屏高保真标杆同框比较再批量 | 评审记录含查看过的图片路径与结论；静态 lint 通过不等于 UI 合格 | `docs/handoff/AGENT_LESSONS.md:79-80` |
-| V6 | 商店素材规格：图标 1024×1024（Space Pro 须 R1001 三层 `icon_bg/icon_fg2/icon_fg3`，切圆内无半透明像素、分层图禁手画阴影）；宽幅海报/详情截图 2560×1440（截图 4–7 张、单张 ≤2MB）；视频 ≤3 个、1080p/1440p、单个 ≤100MB | 资产尺寸/体积机检 + spatial-lint `SP-VIBELAB-001` | `docs/compliance/README.md:82-89`；`tools/spatial-lint/src/rules.mjs:297-305` |
+| V6 | 商店素材规格：图标 1024×1024（Space Pro 须 R1001 三层 `icon_bg/icon_fg2/icon_fg3`，切圆内无半透明像素、分层图禁手画阴影）；宽幅海报/详情截图 2560×1440（截图 4–7 张、单张 ≤2MB）；视频 ≤3 个、1080p/1440p、单个 ≤100MB | 资产尺寸/体积机检 + spatial-lint `SP-VIBELAB-001` | `docs/compliance/README.md:82-89`（R1001 三层与像素/阴影口径）；lint `SP-PXRC-R1001`（`tools/spatial-lint/src/rules.mjs:285-295`，切圆 alpha===255、禁烘焙阴影）与 `SP-VIBELAB-001`（`tools/spatial-lint/src/rules.mjs:297-305`，1024 图标/2560×1440 海报尺寸）；R1001 图标像素与 16KB 预检另在 `internal/system/preflight.go`（`docs/compliance/README.md:193`） |
 
 ### 2.6 L6 无障碍与舒适
 
 | 编号 | 要求 | 判据 | 来源 |
 | --- | --- | --- | --- |
 | A1 | 文本/控件对比度达 WCAG AA 4.5:1（大字 3:1），焦点环在明暗主题均可见 | 对比度脚本 + 真机焦点遍历截图 | `docs/handoff/reviews/README.md:85`；多仓对比度/focus ring 次要项归纳 `docs/handoff/reviews/README.md:62` |
-| A2 | 语义树完整：可交互控件有 contentDescription/语义标签；可用 `spacepro xr a11y-audit` 与 `spacepro xr interact query/act` 检查 | 命令输出留档；`a11y-audit` 定义 `internal/xr/inspect_capture.go:154`；`interact` 语义驱动 `internal/xr/inspect_capture.go:796-846` | kit CLI 能力清单 `docs/handoff/GAPS_games-clones.md:274` |
+| A2 | 语义树完整：可交互控件有 contentDescription/语义标签；可用 `spacepro xr a11y-audit` 与 `spacepro xr interact --mode query/act` 检查 | 命令输出留档；`a11y-audit` 定义 `internal/xr/inspect_capture.go:154`；`interact` 语义驱动 `internal/xr/inspect_capture.go:796-846`（子命令经 `--mode` 选择，默认 query） | kit CLI 能力清单 `docs/handoff/GAPS_games-clones.md:274` |
 | A3 | LiveRegion 单一播报源，避免同一控件双重播报；状态变化有播报 | 真机开无障碍播报走查（代码层测试不能闭环） | kit-D4 双重播报待真机树确认 `docs/handoff/reviews/README.md:62,86` |
 | A4 | 触控尺寸/间距/Back 同 U3/U5；权限拒绝有替代操作路径（如眼动拒绝回退手柄+名称列表） | 拒绝权限后完整走一遍主流程 | GazeDrop 权限回退做法 `docs/compliance/README.md:17`；PXRC 权限最小化与按需申请 `docs/compliance/README.md:72` |
-| A5 | 舒适与晕动：提供暗角/舒适模式/坐姿/瞬移等选项并实测；记录佩戴主观反馈（SSQ 或等价问卷）与双眼融合/透视质量 | 设备窗口 20–45min 佩戴记录；校准数据（字号/观看距离/面板高度/凝视防抖）入 `CALIBRATION_RECORD.md`（待建模板） | 舒适选项未实测 `docs/handoff/GAPS_games-clones.md:110,467`；三份标准交付物缺口 `docs/handoff/GAPS_own-apps.md:375,381` |
+| A5 | 舒适与晕动：提供暗角/舒适模式/坐姿/瞬移等选项并实测；记录佩戴主观反馈（SSQ 或等价问卷）与双眼融合/透视质量 | 设备窗口 20–45min 佩戴记录；校准数据（字号/观看距离/面板高度/凝视防抖）入 `CALIBRATION_RECORD.md`（待建模板） | 舒适选项未实测 `docs/handoff/GAPS_games-clones.md:110,467`；三份标准交付物缺口 `docs/handoff/GAPS_own-apps.md:375,380` |
 | A6 | 无障碍不仅靠代码/桌面测试：关键播报、焦点、gaze 命中必须真机树确认，未确认项标【待实测】 | 评审报告区分已核实/待核实 | `docs/handoff/GAPS_own-apps.md:375`；标记约定 `docs/handoff/reviews/kit-1.md:7` |
 
 ### 2.7 L7 隐私与安全（环回伴侣通道基线）
@@ -129,7 +129,7 @@
 
 | 编号 | 要求 | 规格/命令 | 来源 |
 | --- | --- | --- | --- |
-| E1 | 证据元数据齐全：PR 号、完整 head SHA、base SHA、APK 文件名与 SHA-256、构建类型（debug/release）、设备型号（序列号脱敏）、PICO OS/Android 版本、WebView 版本、日期、执行者 | 证据包 `manifest.json` 声明式生成；APK 哈希 `shasum -a 256 <apk>` 或 `spacepro` verify-apk（本地哈希 `internal/system/verify_apk.go:132-149`，与机上 base.apk 比对 `:152-179`，命令注册见 `internal/system/verify_apk.go:60`） | 模板字段 `docs/handoff/reviews/README.md:107`；版本不一致不得签收 `docs/handoff/AGENT_LESSONS.md:95` |
+| E1 | 证据元数据齐全：PR 号、完整 head SHA、base SHA、APK 文件名与 SHA-256、构建类型（debug/release）、设备型号（序列号脱敏）、PICO OS/Android 版本、WebView 版本、日期、执行者 | 证据包 `manifest.json` 声明式生成；APK 哈希 `shasum -a 256 <apk>` 或 `spacepro system verify-apk --package <pkg> --apk <apk> --json`（命令注册 `internal/system/system.go:22`、定义 `internal/system/verify_apk.go:60`；本地哈希 `verify_apk.go:132-149`，与机上 base.apk 比对 `:152-179`） | 模板字段 `docs/handoff/reviews/README.md:107`；版本不一致不得签收 `docs/handoff/AGENT_LESSONS.md:95` |
 | E2 | 真机截图与视频：每 PR 至少 4 张 head 同树真机截图（商店口径 4–7 张 2560×1440）；每个头条功能一段 10–30s 头显视角交互录屏；视频用 `ffprobe` 核编码/分辨率/帧率/帧数并抽帧目检 | 截图 `spacepro xr capture-shot --spatial --out <path>`（`internal/xr/inspect_capture.go:249,259-262`，底层 `pico-cli capture screenshot --spatial`，带 ADB 回退）；视频 `spacepro xr capture-video`（`internal/xr/inspect_capture.go:397`，经 Space Pro HTTP-FLV 与 ffmpeg）；系统级备选 `adb exec-out screencap -p` / `screenrecord` | 素材规格 `docs/compliance/README.md:86-87`；必录时长 `docs/handoff/reviews/README.md:109`；视频验收纪律 `docs/handoff/AGENT_LESSONS.md:60` |
 | E3 | 【实机】与【渲染/桌面】严格分区；桌面浏览器/Compose 离屏渲染/Blender/合成状态只能称「桌面逻辑验证通过」；禁止复用旧 head 图片（以 git blob 哈希溯源） | 每张图/视频标注来源 commit 与构建 SHA；评审抽查 blob 哈希 | `docs/handoff/AGENT_LESSONS.md:76-77`；分区规则 `docs/handoff/reviews/README.md:108`；旧图冒充实证 netsight-B6（`docs/handoff/reviews/README.md:31`）、kit-B1（`docs/handoff/reviews/kit-1.md:20-25`） |
 | E4 | 必录流程按 app 裁剪：安装与首跑（含零电脑路径真实步骤）、权限授予与拒绝恢复、配对全链路（深链/扫码/手输 + 确认门 + 指纹）、每个头条功能、PICO 输入（手柄 Y/B Back、眼动+捏合、gaze hover）、中文默认与切换、明暗主题、断网/失败/取消、安全验证（跨站 CORS 拒绝、LAN/Tailscale/环回）、fps/p95/内存 | 分镜清单即 `docs/handoff/reviews/README.md:109`；采集前先抓一帧查方向/分辨率/黑帧/隐私（空间录屏原始帧可能倒置，`docs/handoff/AGENT_LESSONS.md:78`） | 同左 |
@@ -263,7 +263,7 @@ JSON schema：
 
 | Finding ID | 镜头 | 严重级 | 问题描述（含 `file:line` 与证据） | 修复 commit | 回归测试 | 复审 head / 结论 / 复审者(模型) / 日期 | 状态 | 豁免（owner/issue） |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `<APP>-<PR>-001` | L? | P0/P1/P2 | 现象 + 触发输入 + 影响；锚点 `path:line`；证据（命令输出/媒体/manifest） | `<短SHA>`（链接 commit） | 测试名/路径 + 命令 | `<headSHA>` / verified|open|waived / `<reviewer>` / `<日期>` | open|fixed-pending-review|verified|waived|wontfix | — 或 owner 书面记录链接 + issue 号 |
+| `<APP>-<PR>-001` | L? | P0/P1/P2 | 现象 + 触发输入 + 影响；锚点 `path:line`；证据（命令输出/媒体/manifest） | `<短SHA>`（链接 commit） | 测试名/路径 + 命令 | 复审 head `<headSHA>`；结论 verified/open/waived；复审者 `<reviewer>`；日期 `<日期>` | open / fixed-pending-review / verified / waived / wontfix | — 或 owner 书面记录链接 + issue 号 |
 | … | | | | | | | | |
 
 填写规则：
@@ -306,12 +306,12 @@ docs/device-evidence/<pr号>-<head短sha>/
 
 | 目的 | 命令（在对应仓库根或 kit 仓根） | 来源 |
 | --- | --- | --- |
-| 30min soak（崩溃/ANR/PID/PSS） | `spacepro xr soak-test --package <pkg> --duration 1800 --interval 30 --format json` | `internal/xr/inspect_capture.go:619-757` |
+| 30min soak（崩溃/ANR/PID/PSS） | `spacepro xr soak-test --package <pkg> --duration 1800 --interval 30 --json`（机器可读输出用全局 `--json`；该子命令无 `--format` flag，2026-12-04 以本仓构建 `--help` 复核） | `internal/xr/inspect_capture.go:619-757` |
 | 真机空间截图 | `spacepro xr capture-shot --spatial --package <pkg> --launch --out screenshots/<name>.png` | `internal/xr/inspect_capture.go:236-262` |
 | 头显视角录屏 | `spacepro xr capture-video --out video/<name>.mp4`（参数以 `spacepro xr capture-video --help` 为准） | `internal/xr/inspect_capture.go:384-397` |
 | Perfetto 性能采集 | `spacepro xr perfetto ...`（子命令参数以 `--help` 为准） | `internal/xr/dev_perf_workspace.go:206-213` |
-| 无障碍审计/语义查询 | `spacepro xr a11y-audit --package <pkg>`；`spacepro xr interact query --package <pkg> --format json` | `internal/xr/inspect_capture.go:154,796-846` |
-| APK 哈希与机上比对 | `spacepro` 的 verify-apk 子命令（`spacepro verify-apk --help`）；或 `shasum -a 256 app-release.apk` | `internal/system/verify_apk.go:60,132-179` |
+| 无障碍审计/语义查询 | `spacepro xr a11y-audit --package <pkg>`；`spacepro xr interact --mode query --package <pkg> --format json`（act/perform 用 `--mode act/perform`；位置参数不被解析，2026-12-04 `--help` 复核） | `internal/xr/inspect_capture.go:154,796-846` |
+| APK 哈希与机上比对 | `spacepro system verify-apk --package <pkg> --apk app-release.apk --json`（`spacepro system verify-apk --help`）；或 `shasum -a 256 app-release.apk` | `internal/system/system.go:22`、`internal/system/verify_apk.go:60,132-179` |
 | 冷启动 | `adb shell am force-stop <pkg>; adb shell am start -W -n <pkg>/<Activity>`（连测 5 次） | 口径见 `docs/handoff/GAPS_games-clones.md:257` |
 | 监听绑定核查 | `lsof -a -nP -p <pid> -i`（Mac）；`adb shell ss -ltnp`（设备） | `docs/handoff/AGENT_LESSONS.md:114` |
 | 视频核验 | `ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate,nb_frames <video>` | `docs/handoff/AGENT_LESSONS.md:60` |

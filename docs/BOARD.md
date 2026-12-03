@@ -6,7 +6,7 @@
 
 ## 当前工作流
 
-最后更新：2026-12-04 04:25 CST（自动落库：每 5 分钟审计后提交推送 `docs/`）
+最后更新：2026-12-04 04:40 CST（自动落库：每 5 分钟审计后提交推送 `docs/`）
 
 | # | 工作流 | 模型 | 状态 | 产出位置 |
 |---|---|---|---|---|
@@ -20,30 +20,32 @@
 | W8 | OpenLark 热门群聊发现与排序（只读） | haiku | ⏳ | 私有笔记 |
 | W9 | 从 trace 挖掘重复手工操作 → spacepro CLI 新命令方案 | haiku | ✅ 25 项，Top 15 有完整规格 | `docs/handoff/CLI_PROPOSALS.md` |
 | W10 | 免费素材库（Poly Haven/Kenney/Quaternius/ambientCG/Khronos/音效/字体/图标） | haiku | ✅ 约 3.7G，97% CC0，含逐文件清单与署名 | 本机 `pico-asset-library/`（含许可清单） |
-| W11 | 白色液态玻璃设计系统：4 队竞争 → 评委 → 嫁接 v1 | haiku | ⏳ | `pico-design-lab/glass/` + `docs/design/GLASS_DESIGN_SYSTEM.md` |
-| W12 | GazeDrop 图标：6 位设计师竞争 → 两轮迭代 → 导出 | haiku | ⏳ | `pico-design-lab/gazedrop-icon/` |
+| W11 | 白色液态玻璃设计系统：4 队竞争 → 评委 → 嫁接 v1 | haiku | ⏳ 纸白方案胜出，v1 嫁接中 | `pico-design-lab/glass/` + `docs/design/GLASS_DESIGN_SYSTEM.md` |
+| W12 | GazeDrop 图标：6 位设计师竞争 → 两轮迭代 → 导出 | haiku | ✅ d5 胜出，全尺寸导出待用户选定 | `pico-design-lab/gazedrop-icon/` |
 | W13 | 头脑风暴 +5 领域（沟通社交 ✅、开发者工具 ✅、游戏与梗 ✅、AI 原生 XR 重跑中、健康学习无障碍/重度用户进行中） | haiku | ⏳ | `docs/research/claude-brainstorm/` |
 | W14 | FlClash 同步失败原因与免泄露同步方案（只读分析；头显操作由 Codex 执行） | haiku | ✅ | `docs/handoff/FLCLASH_SYNC_ANALYSIS.md` |
-| W15–W20 | 未完成/没做好核查 ×6 主题（连接网络、Agent 客户端、自研应用、游戏与复刻、Kit/CLI/文档、点子与生态）：双提取→逐项对照真实状态→怀疑论者复核“已完成” | haiku | ⏳ | `docs/handoff/GAPS_*.md` |
+| W15–W20 | 未完成/没做好核查 ×6 主题（连接网络、Agent 客户端、自研应用、游戏与复刻、Kit/CLI/文档、点子与生态）：双提取→逐项对照真实状态→怀疑论者复核“已完成” | haiku | ✅ 5/6（Agent 客户端进行中） | `docs/handoff/GAPS_*.md` |
 | W21 | 内置创作平台调研（Vibe Lab / Story / 其他渠道）→ 作品清单与首批 8 个 | haiku | ✅ | `docs/research/claude-sweep/creator-platforms.md` |
 | W22 | OpenLark 热门群深读：兴趣、惊叹点、FAQ、痛点、愿望、好点子（只读） | haiku | ✅ | 私有笔记 + `docs/community/COMMUNITY_PULSE.md` |
-| W23 | CLI：`spacepro app` 生命周期 + `app accept` 一键验收 | haiku | ⏳ 实现中 | 分支 `claude/cli-app-lifecycle` |
-| W24 | CLI：`spacepro mcp install/status`（四家 Agent 自动注册 + 工具策略） | haiku | ⏳ 实现中 | 分支 `claude/cli-mcp-install` |
-| W25 | CLI：`spacepro device snapshot` 只读巡检 + 健康结论 | haiku | ⏳ 实现中 | 分支 `claude/cli-device-snapshot` |
-| W26 | MCP 运行时：并发、超时、取消、写操作串行、图片返回 | haiku | ⏳ 实现中 | 分支 `claude/cli-mcp-concurrency` |
+| W23 | CLI：`spacepro app` 生命周期 + `app accept` 一键验收 | haiku | 🔁 草稿 PR #4 | `claude/cli-app-lifecycle-v2` |
+| W24 | CLI：`spacepro mcp install`（六类 Agent 配置自动注册；status/uninstall/策略待下一 PR） | haiku | 🔁 草稿 PR #2 | `claude/cli-mcp-install-v2` |
+| W25 | CLI：`spacepro device snapshot/diff` 只读巡检 + 健康结论 | haiku | 🔁 草稿 PR #3 | `claude/cli-device-snapshot-v2` |
+| W26 | MCP 运行时：并发、超时、取消、写操作串行、图片返回 | haiku | 🔁 草稿 PR #5 | `claude/cli-mcp-concurrency-v2` |
 | W27 | 开源复刻 · 空间单词卡 WordSpace：词库（ECDICT MIT）→ SDK 用法笔记 → 规格 → SM-2 核心+单测 → 空间界面 → 导入与设置 | haiku | ⏳ 实现中 | 新仓 `wordspace-xr`（本机，评审后再发布） |
-| W28 | 8 个在途 PR 最新 head 四视角独立评审（正确性/UIUX/安全隐私/用户意图），交 Codex 修 | haiku | ⏳ | `docs/handoff/reviews/` |
-| W29 | 上架合规包：平台要求核对、每应用权限说明、隐私政策中英草案、商店文案、签名清单（不提交） | haiku | ⏳ | `docs/compliance/` |
+| W28 | 8 个在途 PR 最新 head 四视角独立评审（正确性/UIUX/安全隐私/用户意图），交 Codex 修 | haiku | ✅ 8 份，全部“需修改后合并”，无需重做 | `docs/handoff/reviews/` |
+| W29 | 上架合规包：平台要求核对、每应用权限说明、隐私政策中英草案、商店文案、签名清单（不提交） | haiku | ✅ | `docs/compliance/` |
 | W30 | 收费应用干净室分析（Depthray、播放器、AnExplorer、描图类、其他工具）→ Top10 评分 → 前三规格 | haiku | ⏳ | `docs/clones/` |
-| W31 | FlClash 进沉浸模式被系统停止：只读日志取证 + 保活方案 + 官方反馈草稿（执行归 Codex） | haiku | ⏳ | `docs/handoff/FLCLASH_KEEPALIVE.md` |
+| W31 | FlClash 进沉浸模式被系统停止：只读日志取证 + 保活方案 + 官方反馈草稿（执行归 Codex） | haiku | ✅ 根因：空间容器关闭强停整包 | `docs/handoff/FLCLASH_KEEPALIVE.md` |
 | W32 | 公开发布事实（101 条逐条附公开 URL）+ 早期用户主题（去标识） | haiku | ✅ | `docs/official/LAUNCH_PUBLIC_FACTS.md` `docs/community/EARLY_USER_THEMES.md` |
 | W33 | Codex 负责项的方案备忘（OpenLark 1:1 矩阵、Agent 直连闭环审计、Buffin 协议双轨、NetSight 与 GazeDrop 方向），每篇附第二审复核 | haiku | ✅ | `docs/handoff/*.md` |
 | W34 | PICO 相关域名直连清单（45 条后缀 + 私网规则，附证据等级） | haiku | ✅ | `docs/handoff/PICO_DOMAINS_DIRECT.md` |
 | W35 | 抽象名画馆·黄团修复师（原创梗解谜游戏，Vibe Lab 候选） | haiku | ⏳ 实现中 | 新仓 `meme-museum-xr`（本机） |
 | W36 | VibeLab Starter 模板仓（云构建规则、vibelab.yaml、图标海报脚本、提交前自检、Agent 技能） | haiku | ⏳ 实现中 | 新仓 `vibelab-starter`（本机） |
 | W37 | CLI：`apk audit/compare`、`repo audit/redact`、戴头显自动解锁修复 | haiku | ⏳ 实现中 | 分支 `claude/cli-apk-audit` `claude/cli-repo-audit` `claude/cli-wear-guard-fix` |
-| W38 | 缺口文档 ×8（拓展坞、有线无线对照、bug 台账、Mac 连接排障、手柄矩阵、比赛台账、商标改名、变现计划） | haiku | ⏳ | `docs/*.md` |
-| W39 | 12 领域点子组合排名 → 下一批开工 | haiku | ⏳ | `docs/research/claude-brainstorm/PORTFOLIO.md` |
+| W38 | 缺口文档 ×8（拓展坞、有线无线对照、bug 台账、Mac 连接排障、手柄矩阵、比赛台账、商标改名、变现计划） | haiku | ✅ 每篇经事实核查 | `docs/*.md` |
+| W39 | 12 领域点子组合排名 → 下一批开工 | haiku | ✅ 45 个方向，Top 6 已排 | `docs/research/claude-brainstorm/PORTFOLIO.md` |
+| W40 | 缺口文档第二批（能力地图、素材许可制度 + 扫描脚本、质量门、真机验收规范、游戏矩阵、Depthray 对比） | haiku | ⏳ | `docs/*.md` `docs/clones/` |
+| W41 | 激光派对 Laser Party（组合排名第 4）：手机扫码零安装当操作员 + 头显激光穿越 + 热座计分 | haiku | ⏳ 实现中 | 新仓 `laser-party-xr`（本机） |
 
 ## 已落库
 
@@ -73,6 +75,13 @@
 - CLI 提效工具与 Agent 技能
 - 知识沉淀：踩坑与自行探索得到的知识同步到 `docs/`
 - 开发者账号、上架与比赛路线
+
+## 待用户决定或授权
+
+- **安全 P0**：头显 `/sdcard/Download/FlClash-Sync/` 残留一份带真实代理密码的 YAML，需要你同意后由 Codex 删除（详见 `docs/handoff/CODEX_FLCLASH_FIXES.md` 第 4 节）。
+- 是否以 PICO 员工身份参加 Space Program（12-19 09:00 截止）、是否补报金陀螺奖（12-06 截止）。
+- 草稿 PR #2–#5 是否转为正式评审；GazeDrop 新图标 d5 是否采用。
+- 正式签名密钥的管理方式（建议放 1Password，CI 用环境变量）。
 
 ## 与 Codex 的分工约定
 
