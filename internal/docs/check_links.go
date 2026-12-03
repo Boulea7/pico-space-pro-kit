@@ -44,8 +44,8 @@ type CheckLinksResult struct {
 	AnchorsChecked int          `json:"anchors_checked,omitempty"`
 	CheckAnchors   bool         `json:"check_anchors"`
 	Broken         []LinkIssue  `json:"broken"`
-	MissingAnchors []LinkIssue  `json:"missing_anchors,omitempty"`
-	FenceIssues    []FenceIssue `json:"fence_issues,omitempty"`
+	MissingAnchors []LinkIssue  `json:"missing_anchors"`
+	FenceIssues    []FenceIssue `json:"fence_issues"`
 	OK             bool         `json:"ok"`
 }
 
@@ -97,9 +97,11 @@ func newCheckLinksCmd(app *cli.App) *cobra.Command {
 			}
 
 			res := &CheckLinksResult{
-				Root:         rootAbs,
-				CheckAnchors: checkAnchors,
-				Broken:       []LinkIssue{},
+				Root:           rootAbs,
+				CheckAnchors:   checkAnchors,
+				Broken:         []LinkIssue{},
+				MissingAnchors: []LinkIssue{},
+				FenceIssues:    []FenceIssue{},
 			}
 			anchorCache := map[string]map[string]bool{}
 
@@ -357,11 +359,11 @@ func scanMarkdownFile(path string, checkAnchors bool, anchorCache map[string]map
 			anchorsChecked++
 			// GitHub-style line anchors such as #L42 reference a source line.
 			if lm := lineAnchorRe.FindStringSubmatch(fragment); lm != nil {
-				lineNo, _ := strconv.Atoi(lm[1])
-				if n, err := countLines(targetPath); err == nil && lineNo > n {
+				anchorLine, _ := strconv.Atoi(lm[1])
+				if n, err := countLines(targetPath); err == nil && anchorLine > n {
 					missingAnchors = append(missingAnchors, LinkIssue{
 						Line: lineNo, Target: dest,
-						Reason: fmt.Sprintf("line anchor #L%d exceeds %s length of %d lines", lineNo, filepath.Base(targetPath), n),
+						Reason: fmt.Sprintf("line anchor #L%d exceeds %s length of %d lines", anchorLine, filepath.Base(targetPath), n),
 					})
 				}
 				continue

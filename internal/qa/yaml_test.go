@@ -106,6 +106,67 @@ apps:
 	}
 }
 
+func TestParseYAMLBlockScalarPreservesLiteralContent(t *testing.T) {
+	src := []byte("title: Block Content\n" +
+		"caption: |\n" +
+		"  First line of caption.\n" +
+		"\n" +
+		"  Second paragraph after blank.\n" +
+		"  # this looks like a comment but is block content\n" +
+		"  see issue #42 here\n" +
+		"  Last line.\n" +
+		"apps:\n" +
+		"  - id: a\n" +
+		"    name: A\n" +
+		"    category: desktop\n" +
+		"    media:\n" +
+		"      - file: a.png\n" +
+		"        title: A\n")
+	node, err := parseYAML(src)
+	if err != nil {
+		t.Fatalf("parseYAML block content: %v", err)
+	}
+	want := "First line of caption.\n\nSecond paragraph after blank.\n" +
+		"# this looks like a comment but is block content\n" +
+		"see issue #42 here\nLast line.\n"
+	got, ok := node.(map[string]any)["caption"].(string)
+	if !ok {
+		t.Fatalf("caption missing or not a string: %#v", node)
+	}
+	if got != want {
+		t.Fatalf("top-level block caption = %q, want %q", got, want)
+	}
+
+	// The same literal content inside a nested media caption must survive the
+	// typed Manifest round-trip (this is the text written to index.json/html).
+	nested := []byte(`title: Nested Block
+apps:
+  - id: a
+    name: A
+    category: desktop
+    media:
+      - file: shots/issue.png
+        title: Issue caption
+        caption: |
+          First paragraph line.
+
+          Second paragraph after blank.
+          # this looks like a comment but is content
+          see issue #42 here
+          Last line.
+`)
+	m, err := ParseManifest(nested, "gallery.yaml")
+	if err != nil {
+		t.Fatalf("ParseManifest nested block: %v", err)
+	}
+	wantNested := "First paragraph line.\n\nSecond paragraph after blank.\n" +
+		"# this looks like a comment but is content\n" +
+		"see issue #42 here\nLast line.\n"
+	if got := m.Apps[0].Media[0].Caption; got != wantNested {
+		t.Fatalf("nested media caption = %q, want %q", got, wantNested)
+	}
+}
+
 func TestNormalizeCategoryUnknown(t *testing.T) {
 	if _, ok := NormalizeCategory(""); ok {
 		t.Fatal("empty category must fail")

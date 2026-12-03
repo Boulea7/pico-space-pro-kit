@@ -152,18 +152,18 @@ Python 回退只覆盖相对链接；锚点与围栏配对检查以 Go 命令为
 | --- | --- | --- |
 | `title` | 顶层 | 画册标题；缺省为 `QA Gallery` |
 | `subtitle` / `date` | 顶层 | 副标题与日期，渲染到页头与 `index.json` |
-| `apps[]` | 顶层 | 至少 1 个应用；`id` 缺省时由 `name` 生成 slug（保留中文），重复 slug 自动加序号 |
+| `apps[]` | 顶层 | 至少 1 个应用；`id` 缺省时由 `name` 生成 slug（保留中文）；slug 冲突时以自然 slug 为基依次尝试 `-2`、`-3`… 并逐次查重，保证每个 app 的 slug 与 `assets/<slug>/` 路径唯一 |
 | `apps[].name` | app | 必填显示名；`id` 与 `name` 至少有一个非空 |
 | `apps[].category` | app | 应用级来源类别（四类之一） |
 | `apps[].description` | app | 可选说明，渲染在应用标题下 |
 | `apps[].media[]` | app | 每个 app 至少 1 条 |
 | `media[].file` | media | 相对媒体路径；相对 `--workdir`，未指定时相对 manifest 所在目录 |
 | `media[].title` | media | 卡片标题；缺省用文件名 |
-| `media[].caption` | media | 可选图注（支持 YAML `|` 块字符串） |
+| `media[].caption` | media | 可选图注（支持 YAML `|`/`>` 块字符串；块内空行与 `#` 开头的行按字面内容保留，不做注释裁剪） |
 | `media[].category` | media | 可选，覆盖 app 类别 |
-| `media[].kind` | media | 可选 `image`/`video`；缺省按扩展名推断（png/jpg/jpeg/gif/webp/bmp/tif/tiff/heic 为图片，mp4/mov/m4v/webm/mkv/avi/3gp 为视频） |
+| `media[].kind` | media | 可选 `image`/`video`/`file`；缺省按扩展名推断（png/jpg/jpeg/gif/webp/bmp/tif/tiff/heic 为图片，mp4/mov/m4v/webm/mkv/avi/3gp 为视频，其余为 `file`）。页面按 kind 分支渲染：图片走灯箱 `<img>`，视频在卡片与灯箱中使用 `<video controls>`（有关联缩略图时作 `poster`，关闭/切换时暂停并复位），其他文件渲染带 `download` 的下载链接 |
 
-YAML 解析器是仓库内的零依赖缩进子集（支持嵌套 map、`- key: value` 序列项、同缩进序列、单/双引号、注释与块标量）；`.json` manifest 走标准库 `encoding/json`。两种格式最终都经 JSON 归一到同一组带 `json` tag 的结构体。
+YAML 解析器是仓库内的零依赖缩进子集（支持嵌套 map、`- key: value` 序列项、同缩进序列、单/双引号、注释与块标量）；注释裁剪与空行过滤只作用于 map/sequence 结构行，`|`/`>` 块标量按原始缩进行逐字消费；`.json` manifest 走标准库 `encoding/json`。两种格式最终都经 JSON 归一到同一组带 `json` tag 的结构体。生成页面的 `<html lang>` 按标题/副标题/日期中的汉字自动取 `zh-CN`，否则 `en`。
 
 ### 3.3 断言与 `checks`
 
@@ -176,18 +176,20 @@ YAML 解析器是仓库内的零依赖缩进子集（支持嵌套 map、`- key: 
 | `source_categories_complete` | 每个 app/media 的类别都能归一到四类之一 |
 | `media_hashes` | 每个源文件计算 SHA-256 |
 | `output_files_written` | `index.html` 与 `index.json` 已写入（正式构建） |
-| `asset_hash_match` | 复制后的资产与源文件 SHA-256 一致（复制后独立再哈希） |
+| `asset_hash_match` | 复制后的资产与源文件 SHA-256 一致（每次复制后独立再哈希；全部复制完成后再按最终 `index.json` 逐条重哈希，任何同路径覆盖都会以 `GALLERY_COPY_HASH_MISMATCH` 失败） |
 | `thumbnail_policy` | 缩略图数量与后端（`sips`/`none`）；sips 失败只记 warning 并跳过该图缩略图，不使构建失败 |
 | `index_json_valid` | 回读 `index.json` 且计数与构建模型一致 |
-| `html_structure` | HTML 含灯箱 `role="dialog"`、筛选 `aria-pressed`、`ArrowLeft/ArrowRight/Escape`、`prefers-reduced-motion`、`id="lightbox"`/`id="filter-bar"`、每个 app 锚点与每个资产相对路径 |
-| `existing_index_matches` / `existing_assets_present` | 仅 `--check` 且 `--out/index.json` 已存在时：现有索引计数与哈希资产是否与 manifest 一致 |
+| `html_structure` | HTML 含灯箱 `role="dialog"`、筛选 `aria-pressed`、`ArrowLeft/ArrowRight/Escape`、`prefers-reduced-motion`、`id="lightbox"`/`id="filter-bar"`、每个 app 锚点与每个资产相对路径；索引含 video 时要求 HTML 含 `<video>`，含 file 类媒体时要求 `download` 链接 |
+| `existing_index_matches` | 仅 `--check` 且 `--out/index.json` 已存在时：把磁盘 `index.json` 与当前 manifest 重新规划的模型逐字段比对（顶层 title/subtitle/date；app 的 id/slug、name、category、description；media 的 id、title、caption、category、kind、source_file、asset_path、sha256、bytes、宽高；thumb_* 为构建期产物，单独校验） |
+| `existing_assets_present` | 按**新模型**的 `asset_path` 检查每个预期资产存在且 SHA-256 等于当前源文件哈希；已记录的缩略图同样检查存在性与哈希 |
+| `existing_html_matches` | `index.html` 存在；优先与当前模型的确定性渲染逐字节一致（`--check` 会把磁盘索引的 thumb 元数据合并进内存模型），否则至少包含全部当前 app 锚点与资产引用 |
 
 manifest/引用/类别/计数断言失败返回 `error.code="GALLERY_ASSERT_FAILED"`（或 `GALLERY_MANIFEST_INVALID`、`GALLERY_CHECK_FAILED`）与退出码 `2`，失败报告仍在 Envelope `data` 中；磁盘/编码等运行时错误为退出码 `1`。
 
 ### 3.4 三种运行模式与幂等
 
 - 正式构建：创建 `--out`，复制媒体到 `assets/`，生成缩略图到 `thumbs/`，写 `index.json` 与 `index.html`。所有文件名由 app slug 与媒体序号稳定派生，重复构建覆盖同名文件；`index.json` 不含时间戳，重复构建的 `index.html`/`index.json` 字节完全一致（已由 `TestGalleryBuildIdempotentByteStable` 锁定）。
-- `--check`：只做 manifest 与资产断言；若输出目录已有 `index.json`，额外核对现有画册与 manifest 是否同步。绝不创建或修改 `--out`。适合 CI 与 Agent 预检。
+- `--check`：只做 manifest 与资产断言；若输出目录已有 `index.json`，额外把现有 `index.json`/`index.html` 与当前 manifest 重新计算的模型、路径和源哈希做完整同步比对（源媒体内容变化、标题变化、增删媒体都会以 `GALLERY_CHECK_FAILED` 退出 2）。绝不创建或修改 `--out`。适合 CI 与 Agent 预检。
 - 全局 `--dry-run`：返回 `planned[]`（`mkdir`/`copy`/`thumbnail`/`thumbnail-skip`/`write-html`/`write-index-json`，含源/目标与哈希前缀），不写文件、不调用任何子进程（`sips` 探测只走 `LookPath`）。
 
 `--thumb-width` 默认 `320`（`sips -Z <width>` 限制最长边）；设为 `0` 关闭缩略图。生产环境通过 `app.Runner.LookPath("sips")` 探测，macOS 自带 `/usr/bin/sips`；Linux CI 无 sips 时自动跳过缩略图，原图照常复制。测试用可注入的 `cli.FakeRunner` 打桩 `sips` 调用，并用临时目录中的真实 PNG 验证 macOS 上的真实缩略图路径（无 sips 的平台自动 skip）。
@@ -224,7 +226,7 @@ go test -race ./...
 ./scripts/zero-leak-audit.sh
 ```
 
-- `internal/docs/check_links_test.go`：干净夹具（中文/空格/锚点/围栏/行内代码）、坏链+坏锚+未闭合围栏三类报告、`--check-anchors=false`、默认目标集与 CI 非递归 `docs/*.md` 一致性、slug 表（含仓库真实中文锚点）。
-- `internal/qa/yaml_test.go`：YAML 子集、同缩进序列、JSON manifest、类别别名与 slug。
-- `internal/qa/gallery_test.go`：临时目录夹具端到端构建（FakeRunner 无 sips）、sips argv 打桩、macOS 真实 sips 缩略图、`--check`（含损坏索引）、`--dry-run` 无写无调用、缺文件/坏类别退出 2、重复构建字节幂等、JSON manifest 与参数校验。
+- `internal/docs/check_links_test.go`：干净夹具（中文/空格/锚点/围栏/行内代码）、坏链+坏锚+未闭合围栏三类报告、`#L999` 超界锚点的 `Line` 指向链接源行（而非锚点目标行号）、成功/失败 Envelope 中 `broken`/`missing_anchors`/`fence_issues` 恒为数组、`--check-anchors=false`、默认目标集与 CI 非递归 `docs/*.md` 一致性、slug 表（含仓库真实中文锚点）。
+- `internal/qa/yaml_test.go`：YAML 子集、同缩进序列、JSON manifest、类别别名与 slug，以及块标量保留空段落/整行 `#` 内容/行内 `# issue` 的回归。
+- `internal/qa/gallery_test.go`：临时目录夹具端到端构建（FakeRunner 无 sips）、sips argv 打桩、macOS 真实 sips 缩略图、`--check`（含损坏索引与源字节/标题/增项三类漂移）、slug 碰撞 `x-3/x/x` 唯一路径回归、video/file kind 渲染（`<video>`/`lb-video`/`download`，mp4 不进 `<img>`）、中文标题 `<html lang="zh-CN">`、中文标题 `<html lang="zh-CN">`、`--dry-run` 无写无调用、缺文件/坏类别退出 2、重复构建字节幂等、JSON manifest 与参数校验。
 - `internal/mcp/qa_docs_test.go`：两个新工具的只读/写集可见性与 `tools/call`（含 `MCP_READONLY_BLOCKED`）。

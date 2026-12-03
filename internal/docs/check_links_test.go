@@ -197,6 +197,56 @@ func TestResolveMarkdownTargetsDefaults(t *testing.T) {
 	}
 }
 
+func TestCheckLinksLineAnchorIssueUsesLinkSourceLine(t *testing.T) {
+	dir := t.TempDir()
+	writeDocsFixture(t, dir, map[string]string{
+		"target.md": "# Target\n\nBody line two.\nBody line three.\n",
+		"linker.md": "# Linker\n\n[bad anchor](target.md#L999)\n",
+	})
+	code, env, stderr := runDocsCmd(t, "docs", "check-links", dir, "--root", dir, "--json")
+	if code != cli.ExitValidation {
+		t.Fatalf("expected exit %d, got %d stderr=%s", cli.ExitValidation, code, stderr)
+	}
+	if env.Error == nil || env.Error.Code != "MARKDOWN_LINKS_BROKEN" {
+		t.Fatalf("expected MARKDOWN_LINKS_BROKEN envelope, got %+v", env.Error)
+	}
+	if len(env.Data.MissingAnchors) != 1 {
+		t.Fatalf("expected exactly 1 missing anchor, got %+v", env.Data.MissingAnchors)
+	}
+	got := env.Data.MissingAnchors[0]
+	// The link itself is on line 3 of linker.md; 999 is the out-of-range
+	// anchor target line and must not be reported as the issue location.
+	if got.Line != 3 {
+		t.Errorf("MissingAnchors[0].Line = %d, want 3 (link source line in linker.md)", got.Line)
+	}
+	if got.Target != "target.md#L999" {
+		t.Errorf("Target = %q, want target.md#L999", got.Target)
+	}
+	if env.Data.FenceIssues == nil {
+		t.Error("fence_issues must serialize as an empty array, not be omitted")
+	}
+}
+
+func TestCheckLinksResultArraysAlwaysSerialized(t *testing.T) {
+	dir := t.TempDir()
+	writeDocsFixture(t, dir, map[string]string{
+		"a.md": "# A\n\nSee [intro](#a) below.\n\n## A\n\nBody.\n",
+	})
+	app, out, _ := newDocsTestApp()
+	root := cli.NewRootCommand(app)
+	RegisterDocsCommands(root, app)
+	root.SetArgs([]string{"docs", "check-links", dir, "--root", dir, "--json"})
+	if code := cli.Execute(root, app); code != cli.ExitOK {
+		t.Fatalf("expected exit 0, got %d", code)
+	}
+	raw := out.String()
+	for _, key := range []string{`"broken": []`, `"missing_anchors": []`, `"fence_issues": []`} {
+		if !strings.Contains(raw, key) {
+			t.Errorf("success envelope must contain stable array key %s; raw=%s", key, raw)
+		}
+	}
+}
+
 func TestCheckLinksHumanRender(t *testing.T) {
 	dir := t.TempDir()
 	writeDocsFixture(t, dir, map[string]string{"a.md": "# A\n\n[x](missing.md)\n"})

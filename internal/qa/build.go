@@ -1,6 +1,7 @@
 package qa
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -17,6 +18,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 )
@@ -256,12 +258,17 @@ func RunGalleryBuild(ctx context.Context, opts BuildOptions) (*GalleryBuildResul
 			fail("app_identity", fmt.Sprintf("app #%d has neither id nor name", ai+1))
 			continue
 		}
-		slug := slugifyAsset(firstNonEmpty(app.ID, app.Name))
-		if slug == "" {
-			slug = fmt.Sprintf("app-%d", ai+1)
+		// Allocate a unique slug: keep the natural slug as the base and on
+		// collision try base-2, base-3, ... re-checking the seen set each time.
+		// A one-shot suffix could itself equal an earlier app's natural slug
+		// (e.g. ids x-3, x, x), which would make two apps share asset paths.
+		baseSlug := slugifyAsset(firstNonEmpty(app.ID, app.Name))
+		if baseSlug == "" {
+			baseSlug = fmt.Sprintf("app-%d", ai+1)
 		}
-		if seenSlugs[slug] {
-			slug = fmt.Sprintf("%s-%d", slug, ai+1)
+		slug := baseSlug
+		for n := 2; seenSlugs[slug]; n++ {
+			slug = fmt.Sprintf("%s-%d", baseSlug, n)
 		}
 		seenSlugs[slug] = true
 
@@ -460,6 +467,24 @@ func RunGalleryBuild(ctx context.Context, opts BuildOptions) (*GalleryBuildResul
 			}
 		}
 	}
+	// Defense in depth: re-hash every destination asset against the FINAL
+	// index record after the whole copy loop. Per-copy verification only proves
+	// each copy matched its own source at copy time; if two plans ever share an
+	// AssetPath, the later copy overwrites the earlier and this final pass
+	// catches the divergence as GALLERY_COPY_HASH_MISMATCH instead of reporting
+	// a successful build with a corrupted index.
+	for _, app := range index.Apps {
+		for _, m := range app.Media {
+			dstAbs := filepath.Join(outAbs, filepath.FromSlash(m.AssetPath))
+			dstSum, err := hashFileSHA256(dstAbs)
+			if err != nil || !strings.EqualFold(dstSum, m.SHA256) {
+				return res, cli.RuntimeError("GALLERY_COPY_HASH_MISMATCH",
+					fmt.Sprintf("Final asset hash mismatch for %s (index sha %s, disk sha %s); a same-path overwrite may have occurred.",
+						m.AssetPath, m.SHA256, dstSum), nil)
+			}
+		}
+	}
+
 	res.Thumbnails = thumbCount
 	index.Counts.Thumbnails = thumbCount
 
@@ -550,7 +575,13 @@ func formatCategoryCounts(counts map[string]int) string {
 	return strings.Join(parts, ", ")
 }
 
-func verifyExistingOutput(outAbs string, index *GalleryIndex, res *GalleryBuildResult, addCheck func(string, bool, string)) error {
+// verifyExistingOutput checks an existing --out gallery against the model
+// freshly planned from the current manifest. It verifies the on-disk index.json
+// is a field-level match for the manifest-derived model, re-hashes every asset
+// at the NEW model's path against the current source SHA-256, checks recorded
+// thumbnails, and confirms index.html exists and references the current
+// sections/assets. Any drift fails with GALLERY_CHECK_FAILED (exit 2).
+func verifyExistingOutput(outAbs string, fresh *GalleryIndex, res *GalleryBuildResult, addCheck func(string, bool, string)) error {
 	indexPath := filepath.Join(outAbs, "index.json")
 	data, err := os.ReadFile(indexPath)
 	if err != nil {
@@ -563,30 +594,236 @@ func verifyExistingOutput(outAbs string, index *GalleryIndex, res *GalleryBuildR
 		return cli.ValidationError("GALLERY_CHECK_FAILED", "Existing output index.json cannot be parsed.").
 			WithRemediation("Run `spacepro qa gallery build` without --check to regenerate the gallery.")
 	}
-	ok := existing.Counts.Media == index.Counts.Media && existing.Counts.Apps == index.Counts.Apps
-	addCheck("existing_index_matches", ok, fmt.Sprintf("existing index counts apps=%d media=%d vs manifest apps=%d media=%d",
-		existing.Counts.Apps, existing.Counts.Media, index.Counts.Apps, index.Counts.Media))
-	missing := 0
-	for _, app := range existing.Apps {
-		for _, m := range app.Media {
-			assetPath := filepath.Join(outAbs, filepath.FromSlash(m.AssetPath))
-			st, statErr := os.Stat(assetPath)
-			if statErr != nil || !st.Mode().IsRegular() {
-				missing++
-				continue
-			}
-			sum, _ := hashFileSHA256(assetPath)
-			if !strings.EqualFold(sum, m.SHA256) {
-				missing++
-			}
-		}
+
+	// Thumbnail metadata is only produced in the build path; merge the recorded
+	// thumb fields onto the fresh model so the HTML render comparison below
+	// mirrors a real build (image cards point at thumbs/ when present).
+	mergeExistingThumbMetadata(fresh, &existing)
+
+	diffs := compareGalleryIndex(&existing, fresh)
+	addCheck("existing_index_matches", len(diffs) == 0, syncIndexDetail(fresh, diffs))
+
+	assetProblems, thumbProblems := verifyExistingAssets(outAbs, fresh, &existing)
+	assetTotal := 0
+	for _, app := range fresh.Apps {
+		assetTotal += len(app.Media)
 	}
-	addCheck("existing_assets_present", missing == 0, fmt.Sprintf("%d existing asset(s) missing or hash-mismatched", missing))
-	if !ok || missing > 0 {
+	addCheck("existing_assets_present", assetProblems == 0 && thumbProblems == 0,
+		fmt.Sprintf("%d/%d planned asset(s) match current manifest source hashes; %d thumbnail problem(s)",
+			assetTotal-assetProblems, assetTotal, thumbProblems))
+
+	htmlOK, htmlDetail := verifyExistingHTML(outAbs, fresh)
+	addCheck("existing_html_matches", htmlOK, htmlDetail)
+
+	if len(diffs) > 0 || assetProblems > 0 || thumbProblems > 0 || !htmlOK {
 		return cli.ValidationError("GALLERY_CHECK_FAILED", "--check found the existing gallery out of sync with the manifest.").
 			WithRemediation("Run `spacepro qa gallery build --manifest ... --out ...` to rebuild idempotently.")
 	}
 	return nil
+}
+
+// mergeExistingThumbMetadata copies recorded thumbnail fields from the existing
+// index onto matching fresh media records (matched by app/media id).
+func mergeExistingThumbMetadata(fresh, existing *GalleryIndex) {
+	thumbs := map[string]MediaIndex{}
+	for _, app := range existing.Apps {
+		for _, m := range app.Media {
+			thumbs[app.ID+"\x00"+m.ID] = m
+		}
+	}
+	for i := range fresh.Apps {
+		for j := range fresh.Apps[i].Media {
+			m := &fresh.Apps[i].Media[j]
+			if old, ok := thumbs[fresh.Apps[i].ID+"\x00"+m.ID]; ok {
+				m.ThumbPath = old.ThumbPath
+				m.ThumbSHA256 = old.ThumbSHA256
+				m.ThumbBytes = old.ThumbBytes
+			}
+		}
+	}
+}
+
+// compareGalleryIndex returns human-readable differences between the on-disk
+// index and the freshly built manifest model. Build-path-only thumbnail
+// metadata and counts.thumbnails are excluded; thumb files are verified
+// separately by verifyExistingAssets.
+func compareGalleryIndex(existing, fresh *GalleryIndex) []string {
+	var diffs []string
+	addDiff := func(format string, args ...any) {
+		diffs = append(diffs, fmt.Sprintf(format, args...))
+	}
+	if existing.SchemaVersion != fresh.SchemaVersion {
+		addDiff("schema_version: existing %q vs manifest %q", existing.SchemaVersion, fresh.SchemaVersion)
+	}
+	if existing.Title != fresh.Title {
+		addDiff("title: existing %q vs manifest %q", existing.Title, fresh.Title)
+	}
+	if existing.Subtitle != fresh.Subtitle {
+		addDiff("subtitle: existing %q vs manifest %q", existing.Subtitle, fresh.Subtitle)
+	}
+	if existing.Date != fresh.Date {
+		addDiff("date: existing %q vs manifest %q", existing.Date, fresh.Date)
+	}
+	if existing.Counts.Apps != fresh.Counts.Apps || existing.Counts.Media != fresh.Counts.Media ||
+		existing.Counts.Images != fresh.Counts.Images || existing.Counts.Videos != fresh.Counts.Videos ||
+		existing.Counts.OtherMedia != fresh.Counts.OtherMedia {
+		addDiff("counts: existing apps=%d media=%d images=%d videos=%d other=%d vs manifest apps=%d media=%d images=%d videos=%d other=%d",
+			existing.Counts.Apps, existing.Counts.Media, existing.Counts.Images, existing.Counts.Videos, existing.Counts.OtherMedia,
+			fresh.Counts.Apps, fresh.Counts.Media, fresh.Counts.Images, fresh.Counts.Videos, fresh.Counts.OtherMedia)
+	}
+	if len(existing.Apps) != len(fresh.Apps) {
+		addDiff("apps: existing %d vs manifest %d", len(existing.Apps), len(fresh.Apps))
+	}
+	for i := 0; i < len(existing.Apps) && i < len(fresh.Apps); i++ {
+		ea, fa := existing.Apps[i], fresh.Apps[i]
+		ap := fmt.Sprintf("app[%d]", i+1)
+		if ea.ID != fa.ID {
+			addDiff("%s id/slug: existing %q vs manifest %q", ap, ea.ID, fa.ID)
+		}
+		if ea.Name != fa.Name {
+			addDiff("%s name: existing %q vs manifest %q", ap, ea.Name, fa.Name)
+		}
+		if ea.SourceCategory != fa.SourceCategory {
+			addDiff("%s source_category: existing %q vs manifest %q", ap, ea.SourceCategory, fa.SourceCategory)
+		}
+		if ea.CategoryLabel != fa.CategoryLabel {
+			addDiff("%s source_category_label: existing %q vs manifest %q", ap, ea.CategoryLabel, fa.CategoryLabel)
+		}
+		if ea.Description != fa.Description {
+			addDiff("%s description: existing %q vs manifest %q", ap, ea.Description, fa.Description)
+		}
+		if len(ea.Media) != len(fa.Media) {
+			addDiff("%s media count: existing %d vs manifest %d", ap, len(ea.Media), len(fa.Media))
+		}
+		for j := 0; j < len(ea.Media) && j < len(fa.Media); j++ {
+			em, fm := ea.Media[j], fa.Media[j]
+			mp := fmt.Sprintf("%s media[%d]", ap, j+1)
+			if em.ID != fm.ID {
+				addDiff("%s id: existing %q vs manifest %q", mp, em.ID, fm.ID)
+			}
+			if em.Title != fm.Title {
+				addDiff("%s title: existing %q vs manifest %q", mp, em.Title, fm.Title)
+			}
+			if em.Caption != fm.Caption {
+				addDiff("%s caption: existing %q vs manifest %q", mp, em.Caption, fm.Caption)
+			}
+			if em.SourceCategory != fm.SourceCategory {
+				addDiff("%s source_category: existing %q vs manifest %q", mp, em.SourceCategory, fm.SourceCategory)
+			}
+			if em.SourceCategoryLabel != fm.SourceCategoryLabel {
+				addDiff("%s source_category_label: existing %q vs manifest %q", mp, em.SourceCategoryLabel, fm.SourceCategoryLabel)
+			}
+			if em.Kind != fm.Kind {
+				addDiff("%s kind: existing %q vs manifest %q", mp, em.Kind, fm.Kind)
+			}
+			if em.SourceFile != fm.SourceFile {
+				addDiff("%s source_file: existing %q vs manifest %q", mp, em.SourceFile, fm.SourceFile)
+			}
+			if em.AssetPath != fm.AssetPath {
+				addDiff("%s asset_path: existing %q vs manifest %q", mp, em.AssetPath, fm.AssetPath)
+			}
+			if !strings.EqualFold(em.SHA256, fm.SHA256) {
+				addDiff("%s sha256: existing index %s vs current source %s", mp, em.SHA256, fm.SHA256)
+			}
+			if em.Bytes != fm.Bytes {
+				addDiff("%s bytes: existing %d vs current source %d", mp, em.Bytes, fm.Bytes)
+			}
+			if em.Width != fm.Width {
+				addDiff("%s width: existing %d vs %d", mp, em.Width, fm.Width)
+			}
+			if em.Height != fm.Height {
+				addDiff("%s height: existing %d vs %d", mp, em.Height, fm.Height)
+			}
+		}
+	}
+	return diffs
+}
+
+func syncIndexDetail(fresh *GalleryIndex, diffs []string) string {
+	if len(diffs) == 0 {
+		return fmt.Sprintf("existing index.json matches current manifest: apps=%d media=%d", fresh.Counts.Apps, fresh.Counts.Media)
+	}
+	limit := len(diffs)
+	if limit > 6 {
+		limit = 6
+	}
+	detail := fmt.Sprintf("%d manifest sync difference(s): %s", len(diffs), strings.Join(diffs[:limit], "; "))
+	if len(diffs) > limit {
+		detail += fmt.Sprintf("; ... (+%d more)", len(diffs)-limit)
+	}
+	return detail
+}
+
+// verifyExistingAssets re-hashes every asset at the fresh model's AssetPath
+// against the fresh (current source) SHA-256, and checks recorded thumbnail
+// files against the existing index's thumb hashes. It returns problem counts.
+func verifyExistingAssets(outAbs string, fresh, existing *GalleryIndex) (assetProblems, thumbProblems int) {
+	for _, app := range fresh.Apps {
+		for _, m := range app.Media {
+			assetPath := filepath.Join(outAbs, filepath.FromSlash(m.AssetPath))
+			st, statErr := os.Stat(assetPath)
+			if statErr != nil || !st.Mode().IsRegular() {
+				assetProblems++
+				continue
+			}
+			sum, hashErr := hashFileSHA256(assetPath)
+			if hashErr != nil || !strings.EqualFold(sum, m.SHA256) {
+				assetProblems++
+			}
+		}
+	}
+	for _, app := range existing.Apps {
+		for _, m := range app.Media {
+			if strings.TrimSpace(m.ThumbPath) == "" {
+				continue
+			}
+			thumbPath := filepath.Join(outAbs, filepath.FromSlash(m.ThumbPath))
+			st, statErr := os.Stat(thumbPath)
+			if statErr != nil || !st.Mode().IsRegular() {
+				thumbProblems++
+				continue
+			}
+			sum, hashErr := hashFileSHA256(thumbPath)
+			if hashErr != nil || (m.ThumbSHA256 != "" && !strings.EqualFold(sum, m.ThumbSHA256)) {
+				thumbProblems++
+			}
+		}
+	}
+	return assetProblems, thumbProblems
+}
+
+// verifyExistingHTML confirms index.html exists and is either the exact
+// deterministic render of the synced model or at least contains every current
+// app section and asset reference.
+func verifyExistingHTML(outAbs string, fresh *GalleryIndex) (bool, string) {
+	htmlPath := filepath.Join(outAbs, "index.html")
+	raw, err := os.ReadFile(htmlPath)
+	if err != nil {
+		return false, "index.html missing or unreadable: " + err.Error()
+	}
+	expected, err := renderGalleryHTML(fresh)
+	if err != nil {
+		return false, "cannot render expected index.html: " + err.Error()
+	}
+	if bytes.Equal(raw, expected) {
+		return true, "index.html is the deterministic render of the current manifest model"
+	}
+	s := string(raw)
+	missing := []string{}
+	for _, app := range fresh.Apps {
+		if !strings.Contains(s, `id="app-`+app.ID+`"`) {
+			missing = append(missing, "app section "+app.ID)
+		}
+		for _, m := range app.Media {
+			if !strings.Contains(s, m.AssetPath) {
+				missing = append(missing, "asset ref "+m.AssetPath)
+			}
+		}
+	}
+	if len(missing) == 0 {
+		return true, "index.html contains all current app sections and asset references (bytes differ from the current render)"
+	}
+	return false, "index.html stale; missing: " + strings.Join(missing, ", ")
 }
 
 func assertIndexConsistent(indexPath string, index *GalleryIndex, res *GalleryBuildResult, addCheck func(string, bool, string)) error {
@@ -619,6 +856,7 @@ func assertHTMLStructure(html []byte, index *GalleryIndex, addCheck func(string,
 			missing = append(missing, token)
 		}
 	}
+	hasVideo, hasFile := false, false
 	for _, app := range index.Apps {
 		if !strings.Contains(s, `id="app-`+app.ID+`"`) {
 			missing = append(missing, "app section "+app.ID)
@@ -627,7 +865,19 @@ func assertHTMLStructure(html []byte, index *GalleryIndex, addCheck func(string,
 			if !strings.Contains(s, m.AssetPath) {
 				missing = append(missing, "asset ref "+m.AssetPath)
 			}
+			switch m.Kind {
+			case "video":
+				hasVideo = true
+			case "file":
+				hasFile = true
+			}
 		}
+	}
+	if hasVideo && !strings.Contains(s, "<video") {
+		missing = append(missing, "video element for video-kind media")
+	}
+	if hasFile && !strings.Contains(s, "download") {
+		missing = append(missing, "download link for file-kind media")
 	}
 	ok := len(missing) == 0
 	addCheck("html_structure", ok, map[bool]string{true: "accessible lightbox, filters, keyboard nav and all app/media references present", false: "missing: " + strings.Join(missing, ", ")}[ok])
@@ -780,7 +1030,7 @@ func mediaKind(ext, explicit string) string {
 
 // galleryTemplate is the self-contained accessible static gallery page.
 var galleryTemplate = template.Must(template.New("gallery").Parse(`<!doctype html>
-<html lang="en">
+<html lang="{{.Lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -808,6 +1058,15 @@ var galleryTemplate = template.Must(template.New("gallery").Parse(`<!doctype htm
   .media-card { display:block; width:100%; padding:0; border:0; background:transparent; color:inherit; cursor:zoom-in; text-align:left; font:inherit; }
   .media-card:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
   .media-card img { display:block; width:100%; height:180px; object-fit:cover; background:#0002; }
+  .media-video { display:block; width:100%; height:180px; object-fit:cover; background:#000; }
+  .media-card-trigger { cursor:zoom-in; }
+  .card-open { display:block; margin-top:6px; font-size:12px; font-weight:600; color:var(--accent); }
+  .media-file { display:block; width:100%; padding:0; border:0; background:transparent; color:inherit; text-align:left; text-decoration:none; font:inherit; cursor:pointer; }
+  .media-file:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  .media-file-preview { display:flex; align-items:center; justify-content:center; gap:10px; height:180px; background:var(--panel); color:var(--muted); }
+  .media-file-glyph { font-size:40px; line-height:1; }
+  .media-file-label { font-size:13px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+  .media-file .card-open { color:var(--accent); }
   .card-body { padding:10px 12px 12px; }
   .card-title { display:block; font-weight:600; font-size:14px; margin-bottom:6px; }
   .badge { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.02em; padding:2px 8px; border-radius:999px; border:1px solid var(--border); color:var(--muted); }
@@ -820,7 +1079,7 @@ var galleryTemplate = template.Must(template.New("gallery").Parse(`<!doctype htm
   .lightbox[hidden] { display:none; }
   .lb-backdrop { position:absolute; inset:0; background:rgba(0,0,0,.82); }
   .lb-panel { position:relative; z-index:1; max-width:min(1100px, 94vw); max-height:92vh; display:flex; flex-direction:column; align-items:center; gap:10px; }
-  .lb-panel img { max-width:94vw; max-height:72vh; border-radius:10px; box-shadow:0 12px 48px #000a; background:#000; }
+  .lb-panel img, .lb-panel video { max-width:94vw; max-height:72vh; border-radius:10px; box-shadow:0 12px 48px #000a; background:#000; }
   .lb-meta { text-align:center; color:#f0f2f5; max-width:80vw; }
   .lb-meta h2 { font-size:17px; margin:0 0 4px; }
   .lb-meta p { margin:0 0 6px; color:#c6ccd6; font-size:13.5px; }
@@ -853,12 +1112,25 @@ var galleryTemplate = template.Must(template.New("gallery").Parse(`<!doctype htm
     {{if .Description}}<p class="app-desc">{{.Description}}</p>{{end}}
     <div class="grid">
       {{range .Media}}
-      <figure class="media-item" data-category="{{.SourceCategory}}">
+      <figure class="media-item" data-category="{{.SourceCategory}}" data-kind="{{.Kind}}">
+        {{if eq .Kind "video"}}
+        <video class="media-video" controls preload="metadata" src="{{.AssetPath}}"{{if .ThumbPath}} poster="{{.ThumbPath}}"{{end}}></video>
+        <button type="button" class="media-card media-card-trigger" aria-haspopup="dialog"
+          data-full="{{.AssetPath}}" data-kind="video" data-title="{{.Title}}" data-caption="{{.Caption}}" data-category-label="{{.SourceCategoryLabel}}"{{if .ThumbPath}} data-poster="{{.ThumbPath}}"{{end}}>
+          <span class="card-body"><span class="card-title">{{.Title}}</span><span class="badge cat-{{.SourceCategory}}">{{.SourceCategoryLabel}}</span><span class="card-open">Open video in lightbox</span></span>
+        </button>
+        {{else if eq .Kind "file"}}
+        <a class="media-file" href="{{.AssetPath}}" download>
+          <span class="media-file-preview" aria-hidden="true"><span class="media-file-glyph">&#128196;</span><span class="media-file-label">Download</span></span>
+          <span class="card-body"><span class="card-title">{{.Title}}</span><span class="badge cat-{{.SourceCategory}}">{{.SourceCategoryLabel}}</span><span class="card-open">Download file</span></span>
+        </a>
+        {{else}}
         <button type="button" class="media-card" aria-haspopup="dialog"
-          data-full="{{.AssetPath}}" data-title="{{.Title}}" data-caption="{{.Caption}}" data-category-label="{{.SourceCategoryLabel}}">
+          data-full="{{.AssetPath}}" data-kind="image" data-title="{{.Title}}" data-caption="{{.Caption}}" data-category-label="{{.SourceCategoryLabel}}">
           <img src="{{if .ThumbPath}}{{.ThumbPath}}{{else}}{{.AssetPath}}{{end}}" alt="{{.Title}}" loading="lazy"{{if .Width}} width="{{.Width}}" height="{{.Height}}"{{end}}>
           <span class="card-body"><span class="card-title">{{.Title}}</span><span class="badge cat-{{.SourceCategory}}">{{.SourceCategoryLabel}}</span></span>
         </button>
+        {{end}}
         {{if .Caption}}<figcaption>{{.Caption}}</figcaption>{{end}}
       </figure>
       {{end}}
@@ -872,7 +1144,8 @@ var galleryTemplate = template.Must(template.New("gallery").Parse(`<!doctype htm
   <div class="lb-panel">
     <button type="button" class="lb-close" id="lb-close" aria-label="Close dialog (Escape)">&times;</button>
     <button type="button" class="lb-nav lb-prev" id="lb-prev" aria-label="Previous media (Arrow Left)">&#8592;</button>
-    <img id="lb-image" alt="">
+    <img id="lb-image" alt="" hidden>
+    <video id="lb-video" controls preload="metadata" hidden></video>
     <button type="button" class="lb-nav lb-next" id="lb-next" aria-label="Next media (Arrow Right)">&#8594;</button>
     <div class="lb-meta">
       <h2 id="lb-title"></h2>
@@ -887,6 +1160,7 @@ var galleryTemplate = template.Must(template.New("gallery").Parse(`<!doctype htm
   var cards = Array.prototype.slice.call(document.querySelectorAll('.media-card'));
   var lightbox = document.getElementById('lightbox');
   var lbImage = document.getElementById('lb-image');
+  var lbVideo = document.getElementById('lb-video');
   var lbTitle = document.getElementById('lb-title');
   var lbCaption = document.getElementById('lb-caption');
   var lbCategory = document.getElementById('lb-category');
@@ -902,14 +1176,39 @@ var galleryTemplate = template.Must(template.New("gallery").Parse(`<!doctype htm
       return item && !item.hidden;
     });
   }
+  // Stop and reset the lightbox video so audio does not keep playing after
+  // close or when stepping to another item.
+  function stopLightboxMedia() {
+    if (lbVideo && !lbVideo.hidden) {
+      lbVideo.pause();
+      try { lbVideo.currentTime = 0; } catch (err) {}
+    }
+  }
   function render() {
     var list = visibleCards();
     if (openIndex < 0 || openIndex >= list.length) { openIndex = 0; }
     var card = list[openIndex];
     if (!card) { return; }
-    lbImage.src = card.getAttribute('data-full');
-    lbImage.alt = card.getAttribute('data-title') || '';
-    lbTitle.textContent = card.getAttribute('data-title') || '';
+    stopLightboxMedia();
+    var kind = card.getAttribute('data-kind') || 'image';
+    var src = card.getAttribute('data-full');
+    var title = card.getAttribute('data-title') || '';
+    if (kind === 'video') {
+      lbImage.hidden = true;
+      lbImage.removeAttribute('src');
+      lbVideo.hidden = false;
+      lbVideo.src = src;
+      var poster = card.getAttribute('data-poster');
+      if (poster) { lbVideo.setAttribute('poster', poster); } else { lbVideo.removeAttribute('poster'); }
+    } else {
+      lbVideo.hidden = true;
+      lbVideo.pause();
+      lbVideo.removeAttribute('src');
+      lbImage.hidden = false;
+      lbImage.src = src;
+      lbImage.alt = title;
+    }
+    lbTitle.textContent = title;
     lbCaption.textContent = card.getAttribute('data-caption') || '';
     lbCategory.textContent = card.getAttribute('data-category-label') || '';
   }
@@ -922,6 +1221,7 @@ var galleryTemplate = template.Must(template.New("gallery").Parse(`<!doctype htm
   }
   function closeLightbox() {
     lightbox.hidden = true;
+    stopLightboxMedia();
     if (lastTrigger && typeof lastTrigger.focus === 'function') { lastTrigger.focus(); }
   }
   function step(delta) {
@@ -970,12 +1270,26 @@ type categoryChip struct {
 }
 
 type htmlModel struct {
+	Lang          string
 	Title         string
 	Subtitle      string
 	Date          string
 	Counts        GalleryCounts
 	Apps          []AppIndex
 	CategoryChips []categoryChip
+}
+
+// htmlLang chooses the document language from the manifest header text. The
+// gallery is bilingual by design (category labels and footer carry both
+// languages), but the header title/subtitle/date drive screen-reader
+// pronunciation and browser translation; any Han character marks zh-CN.
+func htmlLang(index *GalleryIndex) string {
+	for _, r := range index.Title + index.Subtitle + index.Date {
+		if unicode.Is(unicode.Han, r) {
+			return "zh-CN"
+		}
+	}
+	return "en"
 }
 
 func renderGalleryHTML(index *GalleryIndex) ([]byte, error) {
@@ -987,6 +1301,7 @@ func renderGalleryHTML(index *GalleryIndex) ([]byte, error) {
 		}
 	}
 	model := htmlModel{
+		Lang:          htmlLang(index),
 		Title:         index.Title,
 		Subtitle:      index.Subtitle,
 		Date:          index.Date,

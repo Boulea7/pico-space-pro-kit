@@ -6,11 +6,13 @@ import (
 	"strings"
 )
 
-// yamlLine is one logical source line after comment stripping.
+// yamlLine is one source line. raw keeps the verbatim line (without CR) so
+// block scalars can consume literal content; text is the trimmed,
+// comment-stripped structural content used by map/sequence parsing.
 type yamlLine struct {
-	indent int    // leading spaces
-	raw    string // comment-stripped line without trailing CR
-	text   string // trimmed content
+	indent int    // leading spaces in the raw line
+	raw    string // verbatim source line without trailing CR
+	text   string // trimmed structural content (comments stripped)
 	no     int    // 1-based source line number
 }
 
@@ -21,25 +23,30 @@ type yamlLine struct {
 //   - `|` / `>` block scalars (with optional chomping indicators)
 //   - full-line and trailing `#` comments outside quotes
 //
+// Comment stripping and blank-line skipping apply only to structural
+// map/sequence lines. Lines inside a `|`/`>` block are consumed verbatim by
+// parseBlockScalar, so blank paragraphs and `#`-prefixed content survive.
+//
 // It returns map[string]any / []any / string values so the caller can
 // JSON-round-trip into the typed Manifest. No external YAML dependency.
 func parseYAML(data []byte) (any, error) {
 	rawLines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
+	// A trailing newline makes Split emit one final empty element that is the
+	// line terminator of the last real line, not an additional blank line.
+	if len(rawLines) > 1 && rawLines[len(rawLines)-1] == "" {
+		rawLines = rawLines[:len(rawLines)-1]
+	}
 	lines := make([]yamlLine, 0, len(rawLines))
 	for i, raw := range rawLines {
-		stripped := stripYAMLComment(raw)
-		trimmedRight := strings.TrimRight(stripped, " \t")
-		if strings.TrimSpace(trimmedRight) == "" {
-			continue
-		}
+		line := strings.TrimSuffix(raw, "\r")
 		indent := 0
-		for indent < len(trimmedRight) && trimmedRight[indent] == ' ' {
+		for indent < len(line) && line[indent] == ' ' {
 			indent++
 		}
 		lines = append(lines, yamlLine{
 			indent: indent,
-			raw:    trimmedRight,
-			text:   strings.TrimSpace(trimmedRight),
+			raw:    line,
+			text:   strings.TrimSpace(stripYAMLComment(line)),
 			no:     i + 1,
 		})
 	}
@@ -84,6 +91,34 @@ func (p *yamlParser) consume() yamlLine {
 	return l
 }
 
+// skipEmptyLines consumes blank and comment-only lines that carry no
+// structural content. Block scalar lines are consumed separately by
+// parseBlockScalar and never reach this path.
+func (p *yamlParser) skipEmptyLines() *yamlLine {
+	for {
+		l := p.peek()
+		if l == nil || l.text != "" {
+			return l
+		}
+		p.consume()
+	}
+}
+
+// peekStructural returns the next structural line without consuming it,
+// skipping blank and comment-only lines. It is used for empty-value lookahead
+// where a comment may sit between a key and its nested block.
+func (p *yamlParser) peekStructural() *yamlLine {
+	if p.pushback != nil {
+		return p.pushback
+	}
+	for i := p.pos; i < len(p.lines); i++ {
+		if p.lines[i].text != "" {
+			return &p.lines[i]
+		}
+	}
+	return nil
+}
+
 // parseNode parses a map or sequence whose entries sit at exactly indent.
 func (p *yamlParser) parseNode(indent int) (any, error) {
 	l := p.peek()
@@ -99,7 +134,7 @@ func (p *yamlParser) parseNode(indent int) (any, error) {
 func (p *yamlParser) parseSeq(indent int) ([]any, error) {
 	seq := []any{}
 	for {
-		l := p.peek()
+		l := p.skipEmptyLines()
 		if l == nil || l.indent != indent || !isSequenceItem(l.text) {
 			break
 		}
@@ -116,7 +151,7 @@ func (p *yamlParser) parseSeq(indent int) ([]any, error) {
 
 		switch {
 		case rest == "":
-			next := p.peek()
+			next := p.skipEmptyLines()
 			if next != nil && next.indent > indent {
 				v, err := p.parseNode(next.indent)
 				if err != nil {
@@ -155,7 +190,7 @@ func (p *yamlParser) parseMap(mapIndent int, first *yamlLine) (map[string]any, e
 			l = *cur
 			cur = nil
 		} else {
-			peek := p.peek()
+			peek := p.skipEmptyLines()
 			if peek == nil {
 				break
 			}
@@ -196,8 +231,9 @@ func (p *yamlParser) parseMap(mapIndent int, first *yamlLine) (map[string]any, e
 		}
 
 		// Empty value: nested block or null. YAML allows a sequence to sit at
-		// the same indentation as its parent key (`key:\n- item`).
-		next := p.peek()
+		// the same indentation as its parent key (`key:\n- item`). Blank and
+		// comment-only lines between the key and its nested value are ignored.
+		next := p.peekStructural()
 		if next != nil && (next.indent > mapIndent || (next.indent == mapIndent && isSequenceItem(next.text))) {
 			v, err := p.parseNode(next.indent)
 			if err != nil {
@@ -211,13 +247,24 @@ func (p *yamlParser) parseMap(mapIndent int, first *yamlLine) (map[string]any, e
 	return m, nil
 }
 
-// parseBlockScalar consumes indented text lines for `|`/`>` markers.
+// parseBlockScalar consumes indented text lines for `|`/`>` markers. Content
+// is taken verbatim from the raw source: blank lines and `#`-prefixed lines are
+// literal block content, not comments. Only the common block indent is removed.
 func (p *yamlParser) parseBlockScalar(parentIndent int, style byte, markerLine int) (string, error) {
 	var block []string
 	blockIndent := -1
 	for {
 		l := p.peek()
-		if l == nil || l.indent <= parentIndent {
+		if l == nil {
+			break
+		}
+		if strings.TrimSpace(l.raw) == "" {
+			// A blank line inside the block is preserved as an empty content line.
+			p.consume()
+			block = append(block, "")
+			continue
+		}
+		if l.indent <= parentIndent {
 			break
 		}
 		if blockIndent < 0 {
@@ -227,7 +274,6 @@ func (p *yamlParser) parseBlockScalar(parentIndent int, style byte, markerLine i
 			break
 		}
 		p.consume()
-		// Reconstruct content relative to the block indent; blank lines stay empty.
 		content := l.raw
 		if len(content) >= blockIndent {
 			content = content[blockIndent:]
