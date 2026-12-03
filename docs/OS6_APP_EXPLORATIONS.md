@@ -70,3 +70,15 @@ PICO 的 `VideoMaterial` 提供单视、左右并排及多视图等显示布局�
 ### 文件投送后直接预览
 
 以同一张公开测试图片、一份页码各异的自制 PDF 和一段自制 SBS 视频，从系统文件应用分享至 GazeDrop。接收后从本地查看图片，使用 Android 的 `PdfRenderer` 顺序打开和关闭 PDF 页面，再在断网后恢复上次页码。对视频系统则可传入带读取授权的 `content://`。文件名与内容摘要贯穿发送、接收和预览。演练同名文件、拒收、离线后重查、视频 URI 已失效的恢复过程。现有双端证据覆盖收发与落盘。跨应用实际播放及离线翻页仍需现场验收。[Android 接收系统分享](https://developer.android.com/training/sharing/receive) · [Android PDF 渲染](https://developer.android.com/reference/android/graphics/pdf/PdfRenderer) · [GazeDrop 实际收发](https://github.com/Boulea7/gazedrop-xr/pull/1)
+
+## 从实验工程到可安装 APK
+
+上述四个实验以及 `examples/spatial-compose-kotlin/`、`~/Developer/Personal/vibelab-starter` 一类 Gradle 工程，统一用 `spacepro app build` 复现构建，避免每个 worker 手抄 `JAVA_HOME`/`ANDROID_HOME` 与锁参数：
+
+```bash
+spacepro toolchain resolve --json          # 确认 JDK 17/21 与 Android SDK build-tools
+spacepro app build --project <实验工程目录> --jdk 17 --dry-run --json   # 先看解析环境与 argv
+spacepro app build --project <实验工程目录> --variant debug --jdk 17 --json
+```
+
+命令自动注入解析出的工具链环境、按工程加 `~/.cache/spacepro/locks/build-<hash>.lock` 互斥锁、把完整日志落到 `~/.cache/spacepro/logs/`、汇总 JUnit 测试统计，并在信封 `data.artifacts[]` 给出 APK 的 `path/bytes/sha256/package`。2026-12-04 对 `vibelab-starter` 的真实 debug 构建产出 `app-debug.apk`（约 31 MB，包名 `io.github.boulea7.vibelabstarter`，SHA-256 与 `shasum` 一致）。拿到 APK 后用 `spacepro offline sideload <apk>` 或 `spacepro system verify-apk` 进入安装与核验环节；构建细节与退出码见 [`TOOLCHAIN_AND_WORKFLOWS.md` 第 6 节](TOOLCHAIN_AND_WORKFLOWS.md#6-可复现构建spacepro-toolchain-resolve-与-spacepro-app-build) 与 [`DISTRIBUTION_AND_STORE.md` 第三节](DISTRIBUTION_AND_STORE.md)。

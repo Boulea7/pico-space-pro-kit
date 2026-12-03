@@ -114,18 +114,18 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 
 1. **Human TTY**: Colorized tables, severity badges, and remediation hints (`--no-color` / `NO_COLOR`).
 2. **Machine JSON / NDJSON (`--json`, `--ndjson`, `SPACEPRO_FORMAT=json`)**: Strict stdout-only envelope (`ok`, `schema_version`, `command`, `device`, `data`, `error{code,category,message,retryable,requires_user_action,remediation,next_commands}`), default secret/IP/serial redaction (`--no-redact` to opt out), `--dry-run` previews, non-interactive `!isatty` confirmation guard (`--confirm` / `--yes`), and deterministic exit codes `0..6`.
-3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 39 read-only tools. `spacepro mcp tools --allow-write` lists all 68 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
+3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 40 read-only tools. `spacepro mcp tools --allow-write` lists all 70 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
 
 ### Exit Code Contract (`0..6`)
 
 | Code | Meaning | Typical Trigger |
 | :---: | :--- | :--- |
 | `0` | Success | Command completed cleanly |
-| `1` | Runtime error | Unexpected ADB, SSH, or process failure |
-| `2` | Validation error | Invalid flags, port range, or conflicting options |
-| `3` | Device / daemon offline | No Space Pro attached or target daemon unreachable |
+| `1` | Runtime error | Unexpected ADB, SSH, or process failure; build/compiler failure (`BUILD_FAILED`, envelope carries `log_path` and log tail) |
+| `2` | Validation error | Invalid flags, port range, conflicting options, unknown `--target`/`--variant`/`--jdk`, or missing project directory |
+| `3` | Device / daemon offline | No Space Pro attached or target daemon unreachable; required host toolchain missing (`TOOLCHAIN_MISSING`, e.g. no JDK 17/21 or Android SDK) |
 | `4` | Auth / confirmation needed | Mutating/high-risk command run without `--confirm` / `--yes` |
-| `5` | Resource conflict | `PDC` vs `PICO Connect` `ps_server` mutex, or unsafe `stop_streaming` block |
+| `5` | Resource conflict | `PDC` vs `PICO Connect` `ps_server` mutex, unsafe `stop_streaming` block, APK hash mismatch, or test/assertion failure (`TESTS_FAILED`) |
 | `6` | Locked retail build | Operation requires unlocked bootloader (`ro.boot.flash.locked=1`) |
 
 ### CLI & MCP Command Matrix
@@ -133,6 +133,8 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | Command | Mode | MCP Tool Name | Purpose |
 | :--- | :---: | :--- | :--- |
 | `spacepro doctor` | `[R]` | `spacepro_doctor` | Audit USB/Wi-Fi ADB, 2.4 vs 5/6 GHz band, `pico-cli`, PDC vs PICO Connect conflict, FlClash/Tailscale VPN, and Mac Watch readiness (`--fail-on-conflict`) |
+| `spacepro toolchain resolve [--export]` | `[R]` | `spacepro_toolchain_resolve` | Discover adb, Android SDK roots/platforms/build-tools, JDK 17/21 (and active `JAVA_HOME`), Gradle wrapper, scrcpy/ffmpeg/cwebp/inkscape/tailcat/pico-cli/node/python paths and versions; `--export` prints eval-able `JAVA_HOME`/`ANDROID_HOME`/`PATH` lines |
+| `spacepro app build --project <dir> [--target android\|go] [--variant debug\|release] [--tasks test,assemble] [--jdk 17\|21] [--offline] [--log-dir]` | `[W]` | `spacepro_app_build` | Resolve+inject toolchain env, per-project flock `~/.cache/spacepro/locks/build-<hash>.lock`, logged synchronous Gradle/Go build with NDJSON phases, JUnit `tests{total,passed,failed,skipped}`, and APK/binary `path/bytes/sha256` (+package via aapt2); `--dry-run` prints resolved env and argv only. Test failures exit `5`, missing toolchain exits `3` |
 | `spacepro wireless bridge-install` | `[W]` | `spacepro_wireless_bridge_install` | Install LaunchAgent `tailcat forward --bind=127.0.0.1` (`15555`/`12222`/`13342`) + `~/.ssh/config.d/spacepro.conf` (`IdentityAgent none` + `UseKeychain yes`) |
 | `spacepro wireless up` | `[W]` | `spacepro_wireless_up` | Bring up `spacepro-sshd` (with `tcpip-forward`), `tailcat`, and wireless TCP/`ssh -R` reverse tunnels for all 8 app ports (strictly avoids `UsbFfs` wipe!) |
 | `spacepro wireless doctor` | `[R]` | `spacepro_wireless_doctor` | Verify LaunchAgent bridge, `127.0.0.1:{15555,12222,13342}`, SSH alias, and zero `UsbFfs` reverse regressions |

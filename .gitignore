@@ -1,7 +1,8 @@
 # Binaries & build artifacts
 bin/
 dist/
-build/
+# Root-level build output only; nested source packages such as internal/build are tracked.
+/build/
 .gradle/
 node_modules/
 __pycache__/

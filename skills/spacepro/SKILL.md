@@ -30,6 +30,7 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 ## Command Groups (`[R]` read-only, `[W]` mutating, `[W!]` confirm required)
 
 - **Core**: `doctor` [R] — ADB, 2.4 vs 5/6 GHz Wi-Fi, `pico-cli`, PDC/Connect conflict, VPN, Mac Watch summary.
+- **Build & Toolchain**: `toolchain resolve [--export]` [R] (`spacepro_toolchain_resolve`) — discover adb/Android SDK platforms+build-tools/JDK 17|21/Gradle wrapper/scrcpy/ffmpeg/node/python with versions; `eval "$(spacepro toolchain resolve --export)"` injects `JAVA_HOME`/`ANDROID_HOME`/`PATH`. `app build --project <dir> [--target android|go] [--variant debug|release] [--tasks test,assemble] [--jdk 17|21] [--offline] [--log-dir] [--dry-run]` [W] (`spacepro_app_build`, MCP write-set only) — injects resolved env, serializes same-project builds via `~/.cache/spacepro/locks/build-<hash>.lock`, writes logs to `~/.cache/spacepro/logs`, parses JUnit totals and reports APK/binary `path/bytes/sha256`; exit `3` `TOOLCHAIN_MISSING`, exit `5` `TESTS_FAILED`, exit `1` `BUILD_FAILED` with `log_path`. Always preview with `--dry-run` first.
 - **Wireless**: `wireless <probe-settings|status|doctor>` [R] | `bridge-install` [W] (LaunchAgent `tailcat forward --bind=127.0.0.1` + `~/.ssh/config.d/spacepro.conf` with `IdentityAgent none`) | `up [--tunnel-mode adb|ssh-r] [--reverse-ports ...]` [W] | `bootstrap [--flclash-profile]` [W] | `tls-enable` [W] | `ssh` / `tailcat-shell` / `reverse-tunnel`.
 - **Mac Host**: `mac audio-guard <status|audit>` [R] | `mac audio-guard install [--prefer-mic <name>] [--fix-pico-settings]` [W] | `mac audio-guard uninstall` [W!] | `mac watch-check` [R] | `mac keepawake [--follow-wear | status|install|uninstall]` [R/W/W!].
 - **Offline / Air-Gap**: `offline probe` [R] (`B3110` RAM/UFS/FastRPC/OpenCL/NCM/AX88179/exFAT/UVC/GMS-free) | `offline tunnel [--profile all|openlark|persona|buffin|netsight|holovoice|gazedrop] [--mode adb|ssh]` [W] | `offline sideload <apk-or-dir...>` [W] (single & split-APK with 16 KB ELF pre-check).
@@ -47,6 +48,10 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 
 ```bash
 spacepro doctor --json
+spacepro toolchain resolve --json
+eval "$(spacepro toolchain resolve --export)"
+spacepro app build --project ~/Developer/Personal/vibelab-starter --jdk 17 --dry-run --json
+spacepro app build --project ~/Developer/Personal/vibelab-starter --variant debug --jdk 17 --json
 spacepro wireless doctor --json
 spacepro mac audio-guard audit --prefer-mic "BOYA" --json
 spacepro offline probe --json

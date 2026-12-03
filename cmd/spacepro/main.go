@@ -11,6 +11,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/Boulea7/pico-space-pro-kit/internal/build"
 	"github.com/Boulea7/pico-space-pro-kit/internal/captions"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cast"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
@@ -22,6 +23,7 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/offline"
 	"github.com/Boulea7/pico-space-pro-kit/internal/schema"
 	"github.com/Boulea7/pico-space-pro-kit/internal/system"
+	"github.com/Boulea7/pico-space-pro-kit/internal/toolchain"
 	"github.com/Boulea7/pico-space-pro-kit/internal/wireless"
 	"github.com/Boulea7/pico-space-pro-kit/internal/xr"
 )
@@ -46,6 +48,10 @@ func buildRoot(app *cli.App) *cobra.Command {
 	netdeck.RegisterNetDeckCommands(root, app)
 	gazedrop.RegisterGazeDropCommands(root, app)
 	offline.RegisterOfflineCommands(root, app)
+
+	// Reproducible builds and host toolchain discovery (P0 Top 5)
+	toolchain.RegisterToolchainCommands(root, app)
+	build.RegisterAppCommands(root, app)
 
 	// Agent ergonomics: self-describing schema, SKILL.md export, and thin stdio MCP
 	schema.RegisterSchemaCommands(root, app)
