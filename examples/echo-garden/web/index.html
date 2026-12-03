@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#263f46"><title>回声花园 · Echo Garden</title><link rel="icon" href="./garden.svg"><link rel="stylesheet" href="./style.css"></head>
+<body>
+<main>
+  <section class="stage" aria-label="回声花园的六株乐器">
+    <canvas id="garden" aria-label="三维花园，可直接点奏植物"></canvas>
+    <div id="flat-art" hidden></div>
+    <header><span class="identity"><img src="./garden.svg" alt=""><span>Echo Garden</span></span>
+      <nav aria-label="游戏设置"><button id="mute" aria-pressed="false">声音开启</button><button id="quiet" aria-pressed="false">减弱动态</button><button id="xr" hidden>进入头显</button></nav>
+    </header>
+    <div class="caption"><span id="season">九句空间小品</span><h1 id="title">回声花园</h1><p id="detail">听一段花开的声音，再按同样的顺序轻触它们。</p></div>
+    <div id="labels" aria-hidden="true"></div>
+  </section>
+  <section class="desk" aria-label="演奏台">
+    <div class="score-controls"><div class="score-status"><strong id="status" role="status" tabindex="-1">入园</strong><span id="progress"></span></div>
+      <div class="actions"><button id="main-action" class="primary">开始合奏</button><button id="secondary">自由演奏</button><button id="pause" hidden>暂停</button></div>
+    </div>
+    <div id="keys" role="group" aria-label="植物乐器，数字键 1 至 6 可演奏"></div>
+    <div id="instruction" class="foot">坐着即可演奏。也可以用数字键 1–6。</div>
+    <details id="songbook" hidden>
+      <summary id="book-summary">我的花谱</summary>
+      <div class="book-layout">
+        <div>
+          <p id="book-status" role="status">演奏后会自动保存。</p>
+          <div id="edit-notes" class="edit-notes" role="group" aria-label="选择一音，用植物或数字键替换"></div>
+          <div class="book-actions"><button id="remove-note">删一音</button><button id="undo-note">撤销</button><button id="new-score">新谱</button></div>
+        </div>
+        <div>
+          <label for="code-input">和同伴换一张花谱</label>
+          <output id="current-code" aria-label="当前花谱的谱码"></output>
+          <div class="code-row"><input id="code-input" type="text" autocomplete="off" spellcheck="false" maxlength="120" placeholder="EG1 谱码或 213"><button id="import-code">载入</button><button id="copy-code">复制谱码</button></div>
+        </div>
+      </div>
+    </details>
+    <div id="announce" role="status" class="sr-only" aria-live="polite"></div>
+  </section>
+</main>
+<script type="module" src="./app.mjs"></script></body></html>

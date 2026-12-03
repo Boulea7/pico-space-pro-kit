@@ -1,6 +1,6 @@
 # PICO OS 6 的七种短局游戏
 
-《引力邮差》已有三条可试玩的邮路，同一次发射可以比较预报和真实轨迹。《回声花园》让玩家接奏一句乐谱，《借景邮票》让人调整取景位置，拼出想象中的图案。下文保留首局设计和验收条件。项目入口记录已实现的玩法和实测范围。[试玩引力邮差](../examples/orbit-courier/README.md)
+《引力邮差》已有三条可试玩的邮路，同一次发射可以比较预报和真实轨迹。《回声花园》让玩家接奏一句乐谱，《借景邮票》让人调整取景位置，拼出想象中的图案。下文保留首局设计和验收条件。项目入口记录已实现的玩法和实测范围。[试玩引力邮差](../examples/orbit-courier/README.md) · [试玩回声花园](../examples/echo-garden/README.md)
 
 公开产品给出了可以借鉴的具体机制。《Cubism》让玩家旋转积木、对准空缺，《拼图巡游》让拼好的立体片段逐渐还原为一个地方。Open Brush 则把个人绘制的空间作品保存在本地，并让作者自行决定是否发布。这里沿用“**一次动作看得见变化，一局结束留下可带走的内容**”这个设计选择。以下关卡、谜面和分享方式均为本项目的提案。商店图、关卡、配乐和玩家创作各自的权利仍归原作者。[Cubism 官方商店页](https://store-global.picoxr.com/global/detail/1/2367) · [拼图巡游官方商店页](https://store-global.picoxr.com/cn/detail/1/2870) · [Open Brush 作者的保存与分享说明](https://docs.openbrush.app/user-guide/saving-and-sharing-your-open-brush-sketches)
 
