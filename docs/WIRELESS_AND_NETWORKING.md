@@ -255,12 +255,12 @@ spacepro wireless status --wifi-only --json
 | 要查什么 | 如何判断 |
 | --- | --- |
 | 头显实际用哪个频段？ | JSON 的 `data.wifi.band_source` 说明频段来自活动分链（`active_mlo`）、Android 摘要（`reported_frequency`）还是证据不足（`unavailable`）。查看 `affiliated_mlo_links` 中 `ACTIVE` 链路的频段与信道，另看 `reported_frequency_mhz`。同一信道编号可以出现在不同频段。 |
-| 头显能否持续接收 600 Mb/s？ | `rx_phy_mbps` 和 `tx_phy_mbps` 是头显侧的瞬时接收、发送协商速率。`null` 表示缺测，`0` 是设备当时报告的值。实际流量需从另一次测试取得。用有线接入的局域网主机向头显产生受控流量，记录接收端有效吞吐、丢包、抖动和时长。桌面或 PCVR 视频码率还应看对应应用的统计。 |
+| 头显能否持续接收 600 Mb/s？ | `affiliated_mlo_links` 每一项的 `rx_phy_mbps` 和 `tx_phy_mbps` 是该链路的瞬时接收、发送协商速率，`null` 表示缺测，`0` 是设备当时报告的值。Android 摘要使用 `data.wifi.reported_rx_phy_mbps` 和 `reported_tx_phy_mbps`，缺测时省略相应字段。实际流量需从另一次测试取得。用有线接入的局域网主机向头显产生受控流量，记录接收端有效吞吐、丢包、抖动和时长。桌面或 PCVR 视频码率还应看对应应用的统计。 |
 | Wi-Fi 7 现在是否跑在 6 GHz？ | 核实两端硬件、固件、实际工作频段和所在地规则。中国大陆家庭实测使用 5 GHz 信道 44。地区条件、分链读数和三屏复测方法见 [Mac 三屏桌面现场记录](MAC_THREE_DISPLAY_FIELD_REPORT.md)。 |
 
 旧脚本如果读取 `data.wifi.raw` 或 `data.wifi.ssid`，需要改用上面的结构化无线指标。这两个含网络标识的字段已移除。多条活动链路的频率或速率存在歧义时，旧的单值字段会省略，按 `affiliated_mlo_links` 逐条读取即可。
 
-如果设备在同一网络里互相找不到，先验证电脑和头显能否相互访问。使用 mDNS 发现设备时，再核查相应网段对 UDP `5353` 的处理。
+如果同一网络上的电脑和头显互相找不到，先核实接入点是否启用了客户端隔离（AP Isolation / Client Isolation），再测试两端能否互相访问。通过 mDNS 发现设备还需要网段允许 UDP `5353`。
 
 ---
 

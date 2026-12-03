@@ -12,6 +12,14 @@
 adb devices -l
 adb -t "$USB_ID" get-state
 adb -t "$WLAN_ID" get-state
+usb_serial=$(adb -t "$USB_ID" shell getprop ro.serialno)
+wifi_serial=$(adb -t "$WLAN_ID" shell getprop ro.serialno)
+if [ -n "$usb_serial" ] && [ "$usb_serial" = "$wifi_serial" ]; then
+  echo '两种传输连接同一台设备'
+else
+  echo '未能确认是同一台设备'
+fi
+unset usb_serial wifi_serial
 adb forward --list
 adb -t "$USB_ID" reverse --list
 adb -t "$WLAN_ID" reverse --list
@@ -31,7 +39,7 @@ adb -t "$WLAN_ID" reverse --list
 
 ## 浏览器改好了，装上的版本还是旧界面
 
-从准备分发的 APK 解出网页，和同一次正式构建逐文件比对。包括入口 HTML、脚本、样式和稍后才加载的资源，同时检查缺少或多出的文件。实测两套协议时，各自核对了正式 APK 内全部 11 个 Web 文件，再直接用包内文件运行页面。可用 `unzip -Z1 "$APK"` 找到本项目的资源前缀。
+从准备分发的 APK 解出网页，和同一次正式构建逐文件比对。包括入口 HTML、脚本、样式和稍后才加载的资源，同时检查缺少或多出的文件。现场有两个客户端，一个连日用宿主，另一个并装在同一台头显上，连隔离测试宿主。两端各使用与宿主匹配的协议。两个正式 APK 各含 11 个 Web 文件，逐个比对后用包内文件运行了页面。可用 `unzip -Z1 "$APK"` 找到本项目的资源前缀。
 
 对新旧 APK 分别运行 `apksigner verify --print-certs "$APK"` 核对签名证书，用 `aapt2 dump badging "$APK"` 核对应用 ID 和版本号（Android Build-Tools 36.0.0）。实测中，前一版在头显冷启后保留了历史，并与原配对宿主完成了新一轮往返。新一版沿用原应用 ID 和签名，原位升级后读回的 `base.apk` 与待装文件 SHA-256 一致。新一版仍需在头显冷启并复查原配对和往返。并装的新包名使用另一份应用数据。[Android 应用签名](https://developer.android.com/studio/publish/app-signing)
 
