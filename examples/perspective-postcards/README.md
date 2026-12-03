@@ -1,0 +1,34 @@
+# 借景邮票 · Perspective Postcards
+
+移动视点，让分布在不同深度的三件纸雕拼成图案。鲸落湾藏着鲸尾，橘帆港藏着帆船，苔原谷藏着狐狸。拍好后，转到侧面看它们原来相隔多远。
+
+![游戏内拍下的橘帆港明信片](media/saffron-quay.jpg)
+
+## 试玩
+
+从本目录启动静态网页，无需安装 JavaScript 依赖。
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1 --directory web
+```
+
+在浏览器打开 `http://127.0.0.1:8080`。首次打开后，支持 Service Worker 的浏览器会缓存三座景台。在手机、电脑或头显的平面窗口，用一根手指或鼠标拖动取景。键盘方向键移动，按住 Shift 加大步幅，空格拍照。提示会指出还要往哪个方向移动。可以撤销上次拖动或按键，也可重置本关视点。
+
+同一浏览器、同一网址会记住当前景点、未完成的构图和已拍成品。打开相册，点一张卡就能回看或导出。重新取景会保留原件，再次成功拍摄才替换它。导出的是带拍摄当天本地日期的 1600 × 1000 虚拟明信片 PNG。玩家可以自己选择保存位置。
+
+## 空间取景与 Android
+
+支持沉浸式 WebXR 的安全页面会提供「空间取景」。看着正前方进入，在舒适范围内左右或上下挪动头部，两只眼睛各自看到对应视点。前后移动也会改变散件的相对投影。用手柄扳机或浏览器提供的捏合选择拍摄，拍好后再次选择，依次看侧面、进入下一景。XR 返回平面窗口后可从相册导出。
+
+Android 包内含全部图形与代码。窗口使用 WebView，系统浏览器支持沉浸时可从窗口打开它。WebView 与系统浏览器各自保管相册。在 Android 窗口导出会调用系统文件保存器。应用使用回环 HTTP 读取随包资源，没有账户、远程素材、摄像头或录音权限。
+
+```sh
+./gradlew --offline --max-workers=1 :app:assembleDebug :app:assembleDebugAndroidTest
+node --test tests/model.test.mjs
+```
+
+本机构建需要 Android SDK 35、JDK 17 或以上及已缓存的 Gradle 依赖。游戏 APK 在 `app/build/outputs/apk/debug/app-debug.apk`。单独的 `androidTest` APK 是验收工具，运行其 `dev.picospace.postcards.PostcardSmokeRunner` 后，会在独立的临时回环网址加载正式游戏，检查误拍、移动、撤销、拍摄、侧视、相册重开，最后将导出的虚拟 PNG 写入并核对应用私有临时文件。设备实际佩戴、光学效果、手势识别和系统文件选择界面需要分别体验。
+
+## 素材与许可
+
+三座景台、图标、纸雕轮廓、程序绘图、邮戳和游戏代码为本项目原创，随 Kit 的 MIT 许可分发。Android 本地服务器沿用 Neon Coaster 的 MIT 实现，改为只提供随包资源。Gradle Wrapper 使用 Apache License 2.0。随 APK 放入了 Kit 与 Neon Coaster 的许可文本。[Kit MIT](licenses/Kit-MIT.txt) · [Neon Coaster MIT](licenses/Neon-Coaster-MIT.txt)

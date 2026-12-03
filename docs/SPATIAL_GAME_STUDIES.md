@@ -1,6 +1,6 @@
 # PICO OS 6 的七种短局游戏
 
-《引力邮差》已有三条可试玩的邮路，同一次发射可以比较预报和真实轨迹。《回声花园》让玩家接奏一句乐谱，《借景邮票》让人调整取景位置，拼出想象中的图案。下文保留首局设计和验收条件。项目入口记录已实现的玩法和实测范围。[试玩引力邮差](../examples/orbit-courier/README.md) · [试玩回声花园](../examples/echo-garden/README.md)
+《引力邮差》已有三条可试玩的邮路，同一次发射可以比较预报和真实轨迹。《回声花园》让玩家接奏一句乐谱，《借景邮票》让人调整取景位置，拼出想象中的图案。下文保留首局设计和验收条件。项目入口记录已实现的玩法和实测范围。[试玩引力邮差](../examples/orbit-courier/README.md) · [试玩回声花园](../examples/echo-garden/README.md) · [试玩借景邮票](../examples/perspective-postcards/README.md)
 
 公开产品给出了可以借鉴的具体机制。《Cubism》让玩家旋转积木、对准空缺，《拼图巡游》让拼好的立体片段逐渐还原为一个地方。Open Brush 则把个人绘制的空间作品保存在本地，并让作者自行决定是否发布。这里沿用“**一次动作看得见变化，一局结束留下可带走的内容**”这个设计选择。以下关卡、谜面和分享方式均为本项目的提案。商店图、关卡、配乐和玩家创作各自的权利仍归原作者。[Cubism 官方商店页](https://store-global.picoxr.com/global/detail/1/2367) · [拼图巡游官方商店页](https://store-global.picoxr.com/cn/detail/1/2870) · [Open Brush 作者的保存与分享说明](https://docs.openbrush.app/user-guide/saving-and-sharing-your-open-brush-sketches)
 
@@ -31,6 +31,8 @@
 **为什么适合头显。** 两只眼睛和前后视差提供线索，玩家的观看位置会改变物体的重合关系。坐姿模式可拖动整座景台，把正确视点移到舒适距离。首版只做一处几何布景、一个目标轮廓和一个锁定相机，照片只渲染虚拟物体。用 Kenney 树叶、岩石和自己搭的桥即可做完。若增加环境光照，可采用 Poly Haven 的低对比摄影棚素材。[Kenney Nature Kit，CC0](https://kenney.nl/assets/nature-kit) · [Poly Haven Studio 环境光](https://polyhaven.com/a/poly_haven_studio) · [Poly Haven 素材许可](https://polyhaven.com/license)
 
 **怎样演示和验收。** 先给旁观者看成品，然后用一个连续镜头从正面揭晓散件，最后从侧面回到成品。一关只判定取景框里的预定轮廓覆盖率，设短暂稳定时间，避免头部微动导致成功状态跳变。站着能找到的解，坐着通过移动景台也应找得到。用三个视点核对成功、接近和明显失败，成立后再做第二张邮票。
+
+成品提供鲸落湾、橘帆港和苔原谷三景。桌面和手机宽度的浏览器均完成过取景；相册在断网重开后保存三张构图，也能导出玩家这次拍下的 1600 × 1000 像素明信片。[借景邮票操作和验收](../examples/perspective-postcards/README.md)
 
 ## 四种不同的备选玩法
 

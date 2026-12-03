@@ -104,6 +104,7 @@ Capture your own real VR/MR screenshots & clips in one command:
 | [Tracing Table · 描图台](examples/tracing-table/README.md) | Choose a local drawing, mark three corners on a tracked plane and adjust the overlay to guide a tracing. |
 | [Orbit Courier · 引力邮差](examples/orbit-courier/README.md) | Aim and launch a mail capsule through three gravity fields. Play in a desktop browser or build the offline Android window. |
 | [Echo Garden · 回声花园](examples/echo-garden/README.md) | Listen to a phrase, replay it on six plants, or record and exchange your own short score. |
+| [Perspective Postcards · 借景邮票](examples/perspective-postcards/README.md) | Move the viewpoint until scattered shapes form a picture. Save your composition as a postcard. |
 
 Play the community games from this checkout with `spacepro gaming demo --list`. Start a game with its ID and open the printed loopback address. [Desktop game instructions](docs/GAME_PREVIEWS.md)
 

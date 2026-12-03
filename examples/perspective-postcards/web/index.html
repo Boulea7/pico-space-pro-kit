@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#f8f9f5" />
+    <title>借景邮票 · Perspective Postcards</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="game.mjs"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="mast">
+        <div class="identity">
+          <img src="icon.svg" alt="" width="44" height="44" />
+          <h1>借景邮票</h1>
+        </div>
+        <div class="top-actions">
+          <button id="enter-xr" hidden>空间取景</button>
+          <label class="level-select">
+            <span class="sr">选择景点</span>
+            <select id="levels" aria-label="选择景点"></select>
+            <span aria-hidden="true">⌄</span>
+          </label>
+        </div>
+      </header>
+      <section id="workspace" aria-labelledby="location">
+        <div id="frame" tabindex="0" role="group" aria-label="取景台。拖动或用方向键移动视点，空格拍摄。">
+          <canvas id="landscape" aria-label="可改变视点的三维纸艺景台"></canvas>
+          <div class="place">
+            <p id="number"></p>
+            <h2 id="location"></h2>
+          </div>
+          <div class="clue">
+            <canvas id="target" width="138" height="76" aria-hidden="true"></canvas>
+            <span id="goal"></span>
+          </div>
+          <span class="corner tls"></span>
+          <span class="corner trs"></span>
+          <span class="corner bls"></span>
+          <span class="corner brs"></span>
+        </div>
+        <div class="controls">
+          <div class="readout">
+            <p id="state" role="status" aria-live="polite">拖动画面，寻找鲸尾的轮廓。</p>
+            <p id="instructions">拖动或按方向键移动视点，空格拍摄。</p>
+          </div>
+          <div class="buttons">
+            <button id="hint">提示</button>
+            <button id="undo" hidden>撤销移动</button>
+            <button id="side" hidden>看侧面</button>
+            <button id="export" hidden>保存明信片</button>
+            <button id="shutter" class="primary">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 7h4l2-3h4l2 3h4a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1Z" />
+                <circle cx="12" cy="13" r="3.5" />
+              </svg>
+              <span>拍摄</span>
+            </button>
+            <button id="next" class="primary" hidden>下一张</button>
+          </div>
+        </div>
+      </section>
+      <footer>
+        <button id="open-album" aria-haspopup="dialog">
+          <strong>相册</strong>
+          <span id="album">已收集 0 / 3</span>
+        </button>
+        <button id="replay" hidden>重新取景</button>
+      </footer>
+      <dialog id="album-dialog" aria-labelledby="album-title">
+        <header>
+          <h2 id="album-title">我的明信片</h2>
+          <button id="close-album">关闭</button>
+        </header>
+        <p id="album-empty" hidden>拍好第一张明信片，就能在这里回看。</p>
+        <div id="album-grid"></div>
+      </dialog>
+    </main>
+  </body>
+</html>
