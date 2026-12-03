@@ -270,7 +270,7 @@
 ### P0：12 月 19 日提交前必须关闭
 
 - [ ] 中国区 Space Program 当前官网、报名手机号、团队成员、提交表单和回执是否一致；GazeDrop/NetSight/HoloVoice 各自是否符合赛道 SDK 形态。
-- [ ] Neon Coaster 的 WebXR/薄 Android 壳能否参评中国区；未得到明确答复前不把它计入四赛道提交数量。
+- [ ] Neon Coaster 的 WebXR/薄 Android 壳能否参评中国区；未得到明确答复前不把它计入三条赛道的提交数量。
 - [ ] Vibe Lab 单应用仓云打包的真实成功率、审核时长、私有库 Deploy Key、Commit 锁定和在架回执；「约 24 小时」只能当官方目标。
 - [ ] 同版 APK 是否真实通过 30 分钟、4–5 多窗渲染压力、眼动/手势/手柄降级、安装/退出、零后端 Demo；性能/热是否导致降频。
 - [ ] Spatial SDK 6.3.4 实验 API 是否在 Manifest 声明 `pico.spatial.use_experimental_api=1`；眼/手/Mesh/Anchor 权限是否都在需要的 Full Space 模式运行。

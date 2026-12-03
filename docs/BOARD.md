@@ -40,7 +40,7 @@
 | W33 | Codex 负责项的方案备忘（OpenLark 1:1 矩阵、Agent 直连闭环审计、Buffin 协议双轨、NetSight 与 GazeDrop 方向），每篇附第二审复核 | haiku | ✅ | `docs/handoff/*.md` |
 | W34 | PICO 相关域名直连清单（45 条后缀 + 私网规则，附证据等级） | haiku | ✅ | `docs/handoff/PICO_DOMAINS_DIRECT.md` |
 | W35 | 抽象名画馆·黄团修复师（原创梗解谜游戏，Vibe Lab 候选） | haiku | 🔁 第 1 轮完成：Web 核心可玩（六幅公有领域名画、三类谜题、证书），44 个 PD/CC0 素材登记，GDD 1076 行；第 2 轮完成（3 个提交）：离线 Android 宿主（WebViewAssetLoader + 只暴露 4 个方法的 JS 桥、生命周期转发、手柄震动）、自托管 Noto Serif SC 子集 247KB、首 60 秒零文字引导、评审 20 条已处理；Web 109 + JVM 24 个测试通过，检查器 27 PASS / 0 FAIL，海报已用真实截图。图标与海报已修（`64ec537`：移植模板的单卡片图标，青色卡片；海报截图改为完整缩放、不再裁边）。小问题：横向卡片让方形主体显得偏小，模板下一轮改为按主体比例选卡片形状 | 新仓 `meme-museum-xr`（本机） |
-| W36 | VibeLab Starter 模板仓（云构建规则、vibelab.yaml、图标海报脚本、提交前自检、Agent 技能） | haiku | ✅ 4 个提交；自检 PASS 18 / WARN 3（2 条模板占位 + 本机 APK 早于最新提交）/ FAIL 0；规则文档 568 行，含 13 条未证实规则。新增「APK 构建时效」检查（`26a969d`，44 个测试）；图标模板改为「圆底 + 一张玻璃卡片 + 主体」并自动缩放留白，`make_icon.py --check` 在任一边留白低于 8% 时判 FAIL（`3c212da`，工具测试 66 个） | 新仓 `vibelab-starter`（本机，未推送） |
+| W36 | VibeLab Starter 模板仓（云构建规则、vibelab.yaml、图标海报脚本、提交前自检、Agent 技能） | haiku | ✅ 4 个提交；自检 PASS 18 / WARN 3（2 条模板占位 + 本机 APK 早于最新提交）/ FAIL 0；规则文档 568 行，含 13 条未证实规则。新增「APK 构建时效」检查（`26a969d`，44 个测试）；图标模板改为「圆底 + 一张玻璃卡片 + 主体」并自动缩放留白，`make_icon.py --check` 在任一边留白低于 8% 时判 FAIL（`3c212da`）；默认生成真实界面截图（`7d96d7b`）；海报徽章自动保证对比度、中文按词断行、图标卡片按主体比例选形状（`0221967`） | 新仓 `vibelab-starter`（本机，未推送） |
 | W37 | CLI：`apk audit/compare`、`repo audit/redact`、戴头显自动解锁修复 | haiku | 🔁 草稿 PR #6 #8 #7 | 分支 `claude/cli-apk-audit` `claude/cli-repo-audit` `claude/cli-wear-guard-fix` |
 | W38 | 缺口文档 ×8（拓展坞、有线无线对照、bug 台账、Mac 连接排障、手柄矩阵、比赛台账、商标改名、变现计划） | haiku | ✅ 每篇经事实核查 | `docs/*.md` |
 | W39 | 12 领域点子组合排名 → 下一批开工 | haiku | ✅ 45 个方向，Top 6 已排 | `docs/research/claude-brainstorm/PORTFOLIO.md` |
@@ -53,8 +53,8 @@
 | W46 | CLI 第三批：`toolchain resolve` + `app build`、`docs check-links` + `qa gallery`、`docs search` + `recipe` | haiku | 🔁 草稿 PR #9（recipe + docs search）、#10（qa gallery + docs check-links，两者共用 `docs` 组，已试合并验证）、#11（toolchain resolve + app build，与 #4 共用 `app` 组，试合并后测试通过，合并计数只读 42 / 总数 79） | 分支 `claude/cli-app-build` `claude/cli-qa-gallery` `claude/cli-recipe` |
 | W47 | 补跑：视觉评审 20 批、trace 复盘 6 段与 17 条验收、Agent 客户端缺口文档、调研 3 个主题与 13 篇核查 | haiku | ✅ 视觉/trace/缺口文档已完成（提示词验收 115/115）；调研 3 个主题与 13 篇核查全部完成（19 个代理 0 失败） | `VISUAL_REVIEW.md` `TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `GAPS_agent-clients.md` `docs/research/claude-sweep/` |
 | W48 | 公开媒体隐私普查：5 个公开仓 + 2 个外部 PR，共 282 个图片/视频（动图逐帧、视频首帧与关键帧、OCR） | haiku + 主线程复核 | ✅ 无 P0；P1 两处（同一仓库的动图首帧与发布版视频前 2 帧），修复文件已备好未上传；P2 两处待你确认；一处疑似内部群名经只读核对为虚构演示名 | 私有笔记 |
-| W49 | 真实界面截图推广：灯下回信、云息、眼神退退退、WordSpace 接入 JVM 截图 → 真实界面评审 → 修 UI → 商店图换真图；模板默认内置 | haiku | ✅ 四个应用的商店图都已换成真实界面，评审出的 UI 问题已改在应用代码里（如灯下回信：主按钮改陶土色、滑杆轨道可见、台灯不再被挡、第三张卡渐隐；云息：开关与滑杆去掉系统默认蓝改品牌色）；模板 `7d96d7b` 默认生成真实截图。第二批进行中：专注舱、临摹台走同一流程；四个应用的徽章对比度（约 4.1:1→≥4.5:1）、WordSpace 相框深灰内缘与中文断行、模板的对比度/断行/图标卡片形状一并修 | 四个应用仓 + `vibelab-starter` |
-| W50 | 临摹台 TraceSpace（复刻排名第 1，对标收费描图/墙绘投影应用）与专注舱 FocusSpace（复刻排名第 2，复用云息呼吸核心） | haiku | 🔁 FocusSpace 完成：8 个提交，104 个测试通过，检查器 21 PASS / 0 FAIL，评审 31 条（必改 12）已处理，呼吸内核以快照方式复制自云息并记录来源提交。待办：图标木鱼溢出卡片、海报为示意界面且木鱼显得很小。TraceSpace 完成：6 个提交，96 个测试通过，检查器 21 PASS / 0 FAIL，评审 30 条（必改 14）已处理，图标已用新模板。待办：海报为示意界面，图库里多数缩略图是空占位，也没有展示「线稿叠在真实纸面上」这一核心卖点。两者排在真实截图推广第二批 | 新仓 `tracespace-xr` `focusspace-xr`（本机） |
+| W49 | 真实界面截图推广：灯下回信、云息、眼神退退退、WordSpace 接入 JVM 截图 → 真实界面评审 → 修 UI → 商店图换真图；模板默认内置 | haiku | ✅ 四个应用的商店图都已换成真实界面，评审出的 UI 问题已改在应用代码里（如灯下回信：主按钮改陶土色、滑杆轨道可见、台灯不再被挡、第三张卡渐隐；云息：开关与滑杆去掉系统默认蓝改品牌色）；模板 `7d96d7b` 默认生成真实截图。第二批完成：专注舱、临摹台走完同一流程；四个应用的徽章底色加深到白字 ≥4.5:1；WordSpace 找到深灰内缘的根因（PIL 在 RGBA 上画半透明线不混合，转 RGB 后变成不透明深灰）并修复；模板 `0221967` 加入自动对比度、中文断行与按主体比例选图标卡片 | 四个应用仓 + `vibelab-starter` |
+| W50 | 临摹台 TraceSpace（复刻排名第 1，对标收费描图/墙绘投影应用）与专注舱 FocusSpace（复刻排名第 2，复用云息呼吸核心） | haiku | ✅ 两款都已完成构建、评审修复、真实界面截图与商店图：专注舱 11 个提交、104 个测试，海报主图换成以木鱼为主体的真实界面，图标已移植单卡片模板；临摹台 8 个提交、96 个测试，图库缩略图为真实线稿，详情图 1 是标注「示意 · 合成演示，非真机截图」的纸面叠图。检查器均 0 FAIL | 新仓 `tracespace-xr` `focusspace-xr`（本机，未推送） |
 
 ## 已落库
 
@@ -96,8 +96,9 @@
 - 草稿 PR #2–#8 是否转为正式评审（#3、#6、#8 都把 MCP 只读工具数从 39 改到 41，后合入的要顺延计数）；GazeDrop 新图标 d5 是否采用。
 - `wear-guard` 修复（#7）需要你在场做一次真机验收：执行 `keepawake install`、戴上头显确认 Mac 不锁屏、拔 USB 后仍有效。
 - 正式签名密钥的管理方式（建议放 1Password，CI 用环境变量）。
-- 参赛形态（主线程已在赛事官网核对，2026-12-04）：官网列三条创作路径——Spatial 空间应用（Android Studio + Kotlin Compose + Spatial SDK）、Unity Spatial 空间应用、沉浸内容（Unity/Unreal OpenXR），也可带已有 Android/OpenXR 项目参赛；官网没有提到 WebXR 或网页应用。我们的 Kotlin Spatial Compose 应用（WordSpace、云息、眼神退退退、灯下回信、专注舱、临摹台）属于第一条路径；抽象名画馆（Android 壳 + WebView）与激光派对（浏览器 WebXR）的资格需向官方确认，但「最佳创意创作者」是跨赛道奖项，官网写明技术实现是加分项而非硬性门槛。报名与提交 12-19 09:00 同时截止。12-04 至 12-18 每周五到周日，北京/上海/广州字节办公室开放线下真机调试（每天 3 个时段、每时段最多 3 组，官网「真机预约」入口，先约先得），可以顺便当面确认。激光派对是否投入 10~16 人日做 Vibe Lab 版，由你决定。
-- 是否在 GitHub 创建并推送本机新仓库：`vibelab-starter`、`wordspace-xr`、`cloudbreath-xr`、`gaze-repel-xr`、`lamp-letters-xr`、`meme-museum-xr`（都已通过构建、单测和 Vibe Lab 检查器；海报里写的 `github.com/Boulea7/<仓库名>` 地址目前还不存在）。新仓库公开后才能走 Vibe Lab 的「一个仓库一个应用」提交流程。推送前主线程会统一提交尾注（`laser-party-xr`、`meme-museum-xr` 已统一，改写前打了本地备份 tag，文件树逐一比对相同；`vibelab-starter`、`wordspace-xr` 各有 1 个提交带非标准尾注，等正在运行的工作流结束后再改写）。
+- 参赛形态（主线程已核对赛事官网与官方规则 PDF，2026-12-04）：规则设三条赛道（Spatial 空间应用创作、Unity 空间应用创作、沉浸内容创作），作品类型分四种（Android 空间应用＝用 Android Spatial SDK 开发、Unity 空间应用、Unity XR、Unreal XR）；规则和官网都没有提到 WebXR 或网页应用。我们的 Kotlin Spatial Compose 应用（WordSpace、云息、眼神退退退、灯下回信、专注舱、临摹台）属于 Spatial 赛道；抽象名画馆的宿主也是用 Spatial SDK 写的（Spatial 面板里放 WebView），按定义可算 Android 空间应用，规则写明「技术栈或应用形态存在交叉时，由主办方在正式评审前确认赛道归属」；激光派对目前是浏览器 WebXR，不在作品类型内。「最佳创意创作者」是跨赛道奖项，官网写明技术实现是加分项而非硬性门槛。同一作品只能报一条赛道，每份作品须独立满足要求。报名与提交 12-19 09:00 同时截止，截止前可更新作品。12-04 至 12-18 每周五到周日，北京/上海/广州字节办公室开放线下真机调试（每天 3 个时段、每时段最多 3 组，官网「真机预约」入口，先约先得）。激光派对是否投入 10~16 人日做 Vibe Lab 版，由你决定。
+  - 旧文档里「四赛道」的说法已按官方口径改为「三条赛道、四种作品类型」：8 个本地仓库各一个文档提交（vibelab-starter `99611b4`，meme-museum `bf24791`，cloudbreath `fe38fa4`，gaze-repel `25847c2`，lamp-letters `4506f70`，focusspace `8a863b5`，tracespace `8700aca`，laser-party `77cc4bb`），看板仓库 5 篇文档随自动同步提交；复查 grep 0 处残留。
+- 是否在 GitHub 创建并推送本机新仓库：`vibelab-starter`、`wordspace-xr`、`cloudbreath-xr`、`gaze-repel-xr`、`lamp-letters-xr`、`meme-museum-xr`、`focusspace-xr`、`tracespace-xr`、`laser-party-xr`（都已通过构建与测试，Android 应用均通过 Vibe Lab 检查器；海报里写的 `github.com/Boulea7/<仓库名>` 地址目前还不存在）。新仓库公开后才能走 Vibe Lab 的「一个仓库一个应用」提交流程。推送前主线程会统一提交尾注（9 个新仓库已全部统一为一行标准尾注；改写前各打了本地备份 tag，改写前后文件树逐一比对相同）。
 
 ## 与 Codex 的分工约定
 

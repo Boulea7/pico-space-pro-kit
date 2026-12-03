@@ -268,7 +268,7 @@ Augment 胶囊                                   ── collect 精简状态
 | 云息呼吸内核复用 | `BreathPatterns/BreathTimeline/BreathMotion` 是零 Android 依赖的纯 Kotlin（仅 `java.time`，minSdk 32 原生可用），复制即编译，JVM 单测随仓跑绿 | 需把节律状态机与包络数学重写为 TS，且失去云息已有的毫秒常量测试与真机验证；双份实现必然漂移 |
 | 音频与触觉 | 框架 `MediaPlayer` 多通道混音（云息 `AmbientMixer` 已在同 SDK 验证）、`SoundPool` 低延迟木鱼、`Vibrator`/矩阵 `SpatialHapticFeedback` 全部直接可用 | Web Audio 可做混音与合成，但 PICO WebSpatial 的音频焦点、SoundPool 级低延迟连击、触觉桥接与生命周期释放需额外验证；30 分钟 soak 的泄漏风险更高 |
 | 多窗与眼手 | `DefaultWindowContainer` + 固定 id `WindowContainer` + `Subwindow` + Augment + PICO design 控件是云息/WordSpace 已跑通的 6.3.4 原生 DSL；注视 hover+捏合零手势代码 | WebSpatial 多窗模型与输入抽象不同；双手缩放等指针事件链需自行验证；团队无 WebSpatial 产品仓基线 |
-| 工期与赛事 | RANKING 估 S 级 1–2 周；可直接以 cloudbreath-xr 的 vibelab-starter 壳（Application/Activity/Manifest/R1001/CI/校验器）为基线改名换业务，Day1 即可 assembleDebug | 等于新建 Web 工程 + 验证 WebSpatial 能力 + Node 构建产物入库（Vibe Lab 云构建不调用 Node，须先构建入库）；且纯 WebXR 形态能否参评中国区四赛道尚属 VIBELAB_RULES §10 待复核 #8 |
+| 工期与赛事 | RANKING 估 S 级 1–2 周；可直接以 cloudbreath-xr 的 vibelab-starter 壳（Application/Activity/Manifest/R1001/CI/校验器）为基线改名换业务，Day1 即可 assembleDebug | 等于新建 Web 工程 + 验证 WebSpatial 能力 + Node 构建产物入库（Vibe Lab 云构建不调用 Node，须先构建入库）；且纯 WebXR 形态能否参评中国区三条赛道（四种作品类型）尚属 VIBELAB_RULES §10 待复核 #8 |
 | 许可与分发 | 依赖面与云息基线完全对齐（AndroidX/Kotlin 宽松 + PICO 专有 SDK 不入库二进制）；Vibe Lab `android_spatial` 云打包路径有云息/矩阵多仓实证 | npm 依赖链更长，许可台账与供应链审计面更大 |
 | 何时 reconsider | — | 赛后若做「手机浏览器查看专注统计/声景分享页」或 GazeDrop 式 Web 伴侣，可用普通网页/WebSpatial 做外围，不进入参赛 MVP |
 

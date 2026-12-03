@@ -256,7 +256,7 @@ Vibe Lab 与 PICO Story 本身都不是收银台：Vibe Lab 免费、无分成�
 | --- | --- | --- | --- |
 | P0 | COI 审批跟进；未获批前不做任何现金提交 | 本人 | 拿到书面结论或明确时限 |
 | P0 | 注册中国区 PICO 开发者账号（手机号）→ 创建个人组织 → 提交身份证主体认证；同步注册海外区账号（邮箱） | 本人 | 组织审核通过（约 1 工作日）；账号信息入私有台账 |
-| P0 | 确定参赛「2+1」名单：建议 NetSight MR、HoloVoice XR 主攻（多窗口/真实协议/无障碍甜区），GazeDrop XR 梯队（视觉与传播最强、Wave 0 构建已通过）；Neon Coaster 先向官方/社群确认 WebXR 薄壳的参赛形态（四赛道字面为 Kotlin Spatial/Unity/OpenXR-Unreal），并备金陀螺游戏类 | 本人决策；文档 Agent 整理赛规对照 | 名单与赛道映射写入本文件或 BOARD；Neon 赛道问题工单/社群有回复 |
+| P0 | 确定参赛「2+1」名单：建议 NetSight MR、HoloVoice XR 主攻（多窗口/真实协议/无障碍甜区），GazeDrop XR 梯队（视觉与传播最强、Wave 0 构建已通过）；Neon Coaster 先向官方/社群确认 WebXR 薄壳的参赛形态（官方规则 PDF（2026-12-04 核对）：三条赛道、四种作品类型，字面为 Kotlin Spatial/Unity Spatial/Unity XR（OpenXR/PICO XR）/Unreal XR），并备金陀螺游戏类 | 本人决策；文档 Agent 整理赛规对照 | 名单与赛道映射写入本文件或 BOARD；Neon 赛道问题工单/社群有回复 |
 | P0 | GazeDrop 单应用仓锁定 Commit ID，按 Vibe Lab 规格补齐 `vibelab.yaml`、R1001 图标、2560×1440 宽海报、1–7 张截图、<3 分钟实录（前 15 秒奇观）；本地 clean 构建通过 | 工程 Agent | `git rev-parse HEAD` 锁定；preflight/零泄漏审计绿；物料齐 |
 | P0 | 本人登录 Vibe Lab 后台提交 GazeDrop（GitHub 仓+Commit；私库配 Deploy Key） | 本人点击 | 后台状态=审核中；拿到草稿 app.id |
 | P1 | 开通爱发电创作者主页并完成外部链接验证；准备 GitHub Sponsors 申请（先实测大陆收款路径）；五个 README 加赞助徽章与权益文案（链接待账户生效后填） | 本人开户；文档 Agent 加文案 | 爱发电主页可访问；README PR |
@@ -435,7 +435,7 @@ Vibe Lab 与 PICO Story 本身都不是收银台：Vibe Lab 免费、无分成�
 | 3 | PICO 固定分成比例与最低付款门槛 | 签约流程/首月结算单/工单 `pico_revinfo@bytedance.com` | 本人 | 收益模型校准 |
 | 4 | 中国区 IAP/DLC 对个人与游戏类目的开放范围 | 控制台 Add-Ons 实测+工单 | 本人/工程 Agent | HoloVoice/GazeDrop/NetSight 付费形态 |
 | 5 | PICO 中国区提审是否强制游戏版号、个人付费游戏材料差异 | 工单/开发者关系；参考 [`research/claude-sweep/pico-dev-account.md`](research/claude-sweep/pico-dev-account.md) 第七节游企帮口径 | 本人 | Neon 中国区商业化路线 |
-| 6 | Neon Coaster（WebXR/Three.js 薄壳）能否报中国区四赛道或仅创意/Vibe Lab 路径 | 赛规核对+赛事工单/社群 | 本人 | 参赛名单与赛道 |
+| 6 | Neon Coaster（WebXR/Three.js 薄壳）能否报中国区三条赛道（四种作品类型）或仅创意/Vibe Lab 路径 | 官方规则 PDF（2026-12-04 核对）赛规核对+赛事工单/社群 | 本人 | 参赛名单与赛道 |
 | 7 | BBS 两个现金活动的当期固定 URL/版块/话题/表单与规则细节 | 登录态浏览器按官方五步复核 | 文档 Agent+本人 | 活动投稿与申报 |
 | 8 | B 站创作激励 2026 现行单价与 ¥2,000/月封顶 | B 站创作者中心-创作激励 | 本人 | 内容收益预期 |
 | 9 | GitHub Sponsors 大陆收款人支持路径与 W-8BEN 等税务实操；爱发电提现税费细节 | 开通流程实测/平台后台 | 本人 | 赞助入口 |
