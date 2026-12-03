@@ -41,6 +41,7 @@ type displayMode struct {
 }
 
 type checkedDisplay struct {
+	cgID               uint32
 	Number             int           `json:"number"`
 	Kind               string        `json:"kind"`
 	Main               bool          `json:"main"`
@@ -59,9 +60,11 @@ type displayReport struct {
 	ReadOnly bool             `json:"read_only"`
 	Displays []checkedDisplay `json:"displays,omitempty"`
 	Note     string           `json:"note"`
+	Streams  *streamReport    `json:"stream_status,omitempty"`
 }
 
 func newDisplayCheckCmd(app *cli.App, hooks Hooks) *cobra.Command {
+	var streams bool
 	cmd := &cobra.Command{
 		Use:   "display-check",
 		Short: "Read physical and PICO virtual display pixels, UI scale, refresh rates and faster modes on this Mac",
@@ -72,6 +75,9 @@ func newDisplayCheckCmd(app *cli.App, hooks Hooks) *cobra.Command {
 			case app.Options.DryRun:
 				report.Status = "dry_run"
 				report.Note = "Would read local system_profiler display information and query CoreGraphics for desktop modes."
+				if streams {
+					report.Note += " Would also read bounded tails of PICO Connect desktop and encoder logs."
+				}
 			case report.Platform != "darwin":
 				report.Status = "unavailable"
 				report.Note = "Run this command on the Mac whose desktop is being streamed."
@@ -81,10 +87,14 @@ func newDisplayCheckCmd(app *cli.App, hooks Hooks) *cobra.Command {
 				if err := report.read(ctx, app.Runner); err != nil {
 					return err
 				}
+				if streams {
+					report.Streams = inspectDisplayStreams(ctx, hooks.homeDir(), hooks.now(), report.Displays)
+				}
 			}
 			return app.WriteResult(cmd, nil, report, report.render)
 		},
 	}
+	cmd.Flags().BoolVar(&streams, "stream-status", false, "Match recent PICO Connect stream requests, stops and encoder reports to the online displays")
 	cli.AnnotateReadOnly(cmd)
 	return cmd
 }
@@ -188,6 +198,7 @@ func (r *displayReport) read(ctx context.Context, runner cli.CommandRunner) erro
 			}
 			ids = append(ids, uint32(id))
 			r.Displays = append(r.Displays, checkedDisplay{
+				cgID:      uint32(id),
 				Number:    len(r.Displays) + 1,
 				Kind:      p.kind(),
 				Main:      p.Main == "spdisplays_yes",
@@ -332,4 +343,7 @@ func (r displayReport) render(w io.Writer, color bool) {
 		}
 	}
 	cli.PrintHint(w, r.Note, color)
+	if r.Streams != nil {
+		r.Streams.render(w, color)
+	}
 }
