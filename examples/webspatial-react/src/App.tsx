@@ -3,6 +3,7 @@ import { Reality, SceneGraph, BoxEntity, SphereEntity, UnlitMaterial, initScene,
 import { CounterReading, DetachedInspector } from './DetachedInspector'
 import { Glyph } from './components/Glyph'
 import { Ornament } from './components/Ornament'
+import { reflectedSurface } from './components/reflectLight'
 import { MESSAGES, persistLocale, resolveInitialLocale, type Locale } from './i18n/messages'
 import { SPATIAL_TOKENS, spatialSurfaceStyle } from './tokens/spatialTokens'
 import { useCounter } from './useCounter'
@@ -16,15 +17,31 @@ const measures = [
   SPATIAL_TOKENS.ergonomics.hitMinPx, SPATIAL_TOKENS.ergonomics.gapMinPx,
   SPATIAL_TOKENS.ergonomics.destructiveGapPx, SPATIAL_TOKENS.typography.bodyPx,
 ]
+const environments = ['dunes', 'softbox', 'rim', 'white', 'black'] as const
+const opaquePreference = '(prefers-reduced-transparency: reduce), (forced-colors: active)'
+type Environment = typeof environments[number]
+const environmentImages: Partial<Record<Environment, { src: string; width: number; height: number }>> = {
+  dunes: { src: '/mesquite-dunes.webp', width: 1024, height: 768 },
+  softbox: { src: '/studio-environment.webp', width: 1600, height: 900 },
+  rim: { src: '/studio-environment-rim.webp', width: 1600, height: 900 },
+}
 type Panel = 'edit' | 'reset' | 'display'
 
 export function App() {
   const spatialReady = useSpatialReady()
   const [locale, setLocale] = useState<Locale>(resolveInitialLocale)
   const t = MESSAGES[locale]
-  const [view, setView] = useState(0)
+  const [view, setView] = useState(() => {
+    const requested = new URLSearchParams(location.search).get('view')
+    return requested === 'materials' ? 1 : requested === 'layout' ? 2 : 0
+  })
   const { counter, mode, writeFailed, changeCounter } = useCounter()
   const [material, setMaterial] = useState(0)
+  const [environment, setEnvironment] = useState<Environment>(() => {
+    const requested = new URLSearchParams(location.search).get('environment')
+    return environments.find(item => item === requested) ?? 'dunes'
+  })
+  const environmentImage = environmentImages[environment]
   const [surface, setSurface] = useState<'frosted' | 'solid'>(() => {
     try {
       return localStorage.getItem('spacepro.webspatial.surface') === 'solid' ? 'solid' : 'frosted'
@@ -32,7 +49,7 @@ export function App() {
       return 'frosted'
     }
   })
-  const [reducedTransparency, setReducedTransparency] = useState(() => matchMedia('(prefers-reduced-transparency: reduce)').matches)
+  const [reducedTransparency, setReducedTransparency] = useState(() => matchMedia(opaquePreference).matches)
   const glassAvailable = !reducedTransparency && (CSS.supports('backdrop-filter: blur(8px)') || CSS.supports('-webkit-backdrop-filter: blur(8px)'))
   const shownSurface = glassAvailable ? surface : 'solid'
   const [panel, setPanel] = useState<Panel | null>(null)
@@ -40,6 +57,16 @@ export function App() {
   const dialog = useRef<HTMLDialogElement>(null)
   const panelTitle = useRef<HTMLHeadingElement>(null)
   const detached = new URLSearchParams(location.search).get('panel') === 'inspector'
+
+  useEffect(() => {
+    if (detached) return
+    const url = new URL(location.href)
+    if (view === 0) url.searchParams.delete('view')
+    else url.searchParams.set('view', view === 1 ? 'materials' : 'layout')
+    if (view === 1) url.searchParams.set('environment', environment)
+    else url.searchParams.delete('environment')
+    if (url.search !== location.search) history.replaceState(history.state, '', url)
+  }, [view, environment, detached])
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -56,7 +83,7 @@ export function App() {
   }, [panel])
 
   useEffect(() => {
-    const preference = matchMedia('(prefers-reduced-transparency: reduce)')
+    const preference = matchMedia(opaquePreference)
     const changed = () => setReducedTransparency(preference.matches)
     preference.addEventListener('change', changed)
     return () => preference.removeEventListener('change', changed)
@@ -99,7 +126,7 @@ export function App() {
   if (detached) return <DetachedInspector {...counter} locale={locale} localOnly={mode === 'local'} />
 
   return (
-    <div className="sp-stage" data-surface={shownSurface}>
+    <div className="sp-stage" data-surface={shownSurface} data-light={environment === 'rim' && view === 1 ? 'rim' : 'softbox'}>
       <main className="sp-window" enable-xr style={spatialSurfaceStyle(SPATIAL_TOKENS.elevation.window)}>
         <header className="sp-header">
           <span className="sp-brand"><Glyph name="layers" />{t.title}</span>
@@ -111,7 +138,15 @@ export function App() {
         </header>
         <div className="sp-body" enable-xr-monitor>
           <section className="sp-view-panel" id="active-view" role="tabpanel" aria-labelledby={'view-tab-' + view} key={view}>
-            <h1>{[t.counter, t.glass, t.sizes][view]}</h1>
+            <div className={view === 1 ? 'sp-material-heading' : undefined}>
+              <h1>{[t.counter, t.glass, t.sizes][view]}</h1>
+              {view === 1 && <label className="sp-environment">
+                <select aria-label={t.environment} value={environment} onChange={event => setEnvironment(event.target.value as Environment)}>
+                  {environments.map(option => <option value={option} key={option}>{t.environments[option]}</option>)}
+                </select>
+                <Glyph name="chevron-down" />
+              </label>}
+            </div>
             {view === 0 && <>
               <CounterReading {...counter} locale={locale} actions={{
                 ready: mode !== 'loading',
@@ -125,11 +160,13 @@ export function App() {
             </>}
             {view === 1 && <>
               <p className="sp-intro">{glassAvailable ? t.surfaceHelp : t.reduce}</p>
-              <figure className="sp-swatch-stage">
-                <img className="sp-landscape" src="/mesquite-dunes.webp" width="1024" height="768" alt={t.pictureAlt} />
+              <figure className="sp-swatch-stage" data-environment={environment} aria-describedby="environment-caption">
+                {environmentImage && <img className="sp-landscape" {...environmentImage}
+                  alt={environment === 'dunes' ? t.pictureAlt : t.studioAlt} />}
                 <div className="sp-surface-options" role="group" aria-label={t.surfaceLabel}>
                   {(['frosted', 'solid'] as const).map(kind => (
                     <button key={kind} type="button" className={'sp-sample sp-sample-' + kind}
+                      {...(kind === 'frosted' && glassAvailable ? reflectedSurface : {})}
                       aria-pressed={shownSurface === kind} disabled={kind === 'frosted' && !glassAvailable}
                       onClick={() => chooseSurface(kind)}>
                       <Glyph name={kind === 'frosted' ? 'droplet' : 'square'} />
@@ -139,7 +176,7 @@ export function App() {
                   ))}
                 </div>
               </figure>
-              <p className="sp-credit">{t.picture} · NPS</p>
+              <p id="environment-caption" className="sp-credit">{t.environmentCaptions[environment]}</p>
               <details className="sp-geometry">
                 <summary><Glyph name="box" />{t.geometry}</summary>
                 <p>{t.sceneHint}</p>
@@ -159,6 +196,7 @@ export function App() {
                   {presets.map((item, index) => (
                     <button type="button" key={item.id} aria-pressed={material === index} onClick={() => setMaterial(index)}>
                       <span className="sp-swatch" style={{ backgroundColor: item.color }} />{t.colors[index]}
+                      <span className="sp-color-check">{material === index && <Glyph name="check" />}</span>
                     </button>
                   ))}
                 </div>

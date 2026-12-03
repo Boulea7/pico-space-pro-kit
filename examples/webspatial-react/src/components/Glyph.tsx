@@ -1,4 +1,4 @@
-type Name = 'layers' | 'hash' | 'sliders' | 'globe' | 'edit-3' | 'external-link' | 'minus' | 'plus' | 'check' | 'droplet' | 'square' | 'box'
+type Name = 'layers' | 'hash' | 'sliders' | 'globe' | 'edit-3' | 'external-link' | 'minus' | 'plus' | 'check' | 'droplet' | 'square' | 'box' | 'chevron-down'
 
 export function Glyph({ name }: { name: Name }) {
   return (

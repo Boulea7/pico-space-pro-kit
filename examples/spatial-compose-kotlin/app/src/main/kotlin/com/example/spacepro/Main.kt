@@ -21,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +40,7 @@ import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.LocalContentColor
 import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.Switch
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.icons.PicoIcons
 import com.pico.spatial.ui.design.icons.filled.Cube
@@ -93,6 +96,7 @@ fun mainApp(scope: SpatialAppScope) =
                         .spatialGlassSurface(
                             shape = RoundedCornerShape(SpatialTokens.RadiusWindow),
                             fill = SpatialTokens.GlassWindow,
+                            opaque = SpatialStarterController.shared.opaqueSurfaces,
                         )
                         .padding(SpatialTokens.CardPadding),
                     verticalArrangement = Arrangement.spacedBy(SpatialTokens.GapMin),
@@ -136,6 +140,7 @@ private fun SpatialWorkspaceRoot(
                 .spatialGlassSurface(
                     shape = RoundedCornerShape(SpatialTokens.RadiusWindow),
                     fill = SpatialTokens.GlassWindow,
+                    opaque = controller.opaqueSurfaces,
                 )
                 .padding(SpatialTokens.WindowPadding),
             verticalArrangement = Arrangement.spacedBy(SpatialTokens.SectionGap),
@@ -182,7 +187,7 @@ private fun SpatialWorkspaceRoot(
                             },
                         )
 
-                        SpatialRoute.TOKENS -> TokenSummaryCard(copy = copy)
+                        SpatialRoute.TOKENS -> TokenSummaryCard(copy, controller.opaqueSurfaces, controller::chooseOpaqueSurfaces)
 
                         SpatialRoute.MULTIWIN -> MultiWindowGuidanceCard(
                             copy = copy,
@@ -262,13 +267,14 @@ private fun SpatialWorkspaceRoot(
             offset = DpOffset3D(x = 0.dp, y = (-24).dp, z = 24.dp),
             followViewpoints = followPoints,
             cornerRadius = SpatialTokens.RadiusPill,
-            enableMaterialBackground = false,
+            enableMaterialBackground = !controller.opaqueSurfaces,
         ) {
             Row(
                 modifier = Modifier
                     .spatialGlassSurface(
                         shape = RoundedCornerShape(SpatialTokens.RadiusPill),
                         fill = SpatialTokens.GlassPill,
+                        opaque = controller.opaqueSurfaces,
                     )
                     .padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -328,6 +334,7 @@ private fun SpatialWorkspaceRoot(
             ) {
                 SpatialInspectorSubwindowContent(
                     copy = copy,
+                    opaqueSurfaces = controller.opaqueSurfaces,
                     commitCount = controller.commitCount,
                     audioCueCount = controller.audioCueCount,
                     audioResourceLoaded = audioCue.isAudioResourceLoaded,
@@ -412,7 +419,7 @@ private fun WorkspaceCards(
 }
 
 @Composable
-private fun TokenSummaryCard(copy: StarterCopy) {
+private fun TokenSummaryCard(copy: StarterCopy, opaqueSurfaces: Boolean, chooseOpaque: (Boolean) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -437,6 +444,18 @@ private fun TokenSummaryCard(copy: StarterCopy) {
             fontWeight = SpatialTokens.BodyWeight,
             color = SpatialTokens.TextMuted,
         )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(copy.reduceTransparency, fontSize = SpatialTokens.BodySize, color = SpatialTokens.TextPrimary)
+            Switch(
+                checked = opaqueSurfaces,
+                onCheckedChange = chooseOpaque,
+                modifier = Modifier.spatialHitTarget().semantics { contentDescription = copy.reduceTransparency },
+            )
+        }
     }
 }
 
@@ -483,6 +502,7 @@ private fun MultiWindowGuidanceCard(
 @Composable
 private fun SpatialInspectorSubwindowContent(
     copy: StarterCopy,
+    opaqueSurfaces: Boolean,
     commitCount: Int,
     audioCueCount: Int,
     audioResourceLoaded: Boolean,
@@ -495,7 +515,7 @@ private fun SpatialInspectorSubwindowContent(
             .spatialGlassSurface(
                 shape = RoundedCornerShape(SpatialTokens.RadiusWindow),
                 fill = SpatialTokens.GlassElevated,
-                border = SpatialTokens.GlassBorderFocus,
+                opaque = opaqueSurfaces,
             )
             .padding(SpatialTokens.WindowPadding),
         verticalArrangement = Arrangement.spacedBy(SpatialTokens.GapMin),

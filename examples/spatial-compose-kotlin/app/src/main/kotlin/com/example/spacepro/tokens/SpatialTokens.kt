@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
@@ -43,12 +45,24 @@ object SpatialTokens {
     val RadiusPill: Dp = 999.dp
 
     // 3. Cloud Crystal Calibrated Frosted Glass Palette (never opaque #fff/#000 slabs)
-    val GlassWindow: Color = Color(0xF7FDFDFC)
+    val GlassWindow: Color = Color(0xF4FEFEFD)
     val GlassSurface: Color = Color(0xFFF1F2EF)
-    val GlassElevated: Color = Color(0xFFFCFCFB)
-    val GlassPill: Color = Color(0xE8F9F9F8)
-    val GlassBorder: Color = Color(0x29252928)
-    val GlassBorderFocus: Color = Color(0x883C4E46)
+    val GlassElevated: Color = Color(0xF3FCFCFB)
+    val GlassPill: Color = Color(0xB5E8EEEB)
+    val FaceLight = Brush.linearGradient(
+        0f to Color.White.copy(alpha = .32f),
+        .42f to Color.Transparent,
+        .76f to Color.Transparent,
+        1f to Color(0x26EDF9F5),
+    )
+    val EdgeLight = Brush.linearGradient(
+        0f to Color.White,
+        .16f to Color.White.copy(alpha = .82f),
+        .40f to Color.White.copy(alpha = .10f),
+        .56f to Color.Transparent,
+        .75f to Color.Transparent,
+        1f to Color(0x8EF8FFFD),
+    )
 
     // 4. Semantic Foreground & High-Contrast Action Palette (CE-014)
     val TextPrimary: Color = Color(0xFF252928)
@@ -81,13 +95,17 @@ object SpatialTokens {
 fun Modifier.spatialHitTarget(): Modifier =
     this.sizeIn(minWidth = SpatialTokens.HitMin, minHeight = SpatialTokens.HitMin)
 
-/** Applies a calibrated single-layer Cloud Crystal translucent surface with crisp glass edge. */
+/** A softbox reflects from the upper left and a weaker light catches the opposite edge. */
 fun Modifier.spatialGlassSurface(
     shape: Shape = RoundedCornerShape(SpatialTokens.RadiusPanel),
     fill: Color = SpatialTokens.GlassSurface,
-    border: Color = SpatialTokens.GlassBorder,
-): Modifier =
-    this
+    opaque: Boolean = false,
+): Modifier {
+    if (opaque) return this.clip(shape).background(fill.copy(alpha = 1f))
+    return this
+        .shadow(2.dp, shape, clip = false, ambientColor = Color(0x2426312B), spotColor = Color(0x2A26312B))
         .clip(shape)
         .background(fill)
-        .border(width = 1.dp, color = border, shape = shape)
+        .background(SpatialTokens.FaceLight)
+        .border(width = 1.dp, brush = SpatialTokens.EdgeLight, shape = shape)
+}

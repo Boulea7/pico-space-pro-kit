@@ -2,7 +2,7 @@
 
 这个 Kotlin 示例使用 PICO Spatial SDK 6.3.4。捏合或按手柄扳机会增加计数，可单独试听提示音。打开侧窗后可以在主窗口继续计数，也可以用系统返回键先关闭侧窗。界面默认使用简体中文，底部工具栏可切换英语。
 
-主窗口使用浅色阅读面，侧窗用于显示明细，浮动工具栏只保留详情和语言切换。示例保留 60 dp 点击区域、16 dp 控件间距和 24 dp 重置间距。交互参数、色彩和字号集中在同一份文件。[SpatialTokens.kt](app/src/main/kotlin/com/example/spacepro/tokens/SpatialTokens.kt)
+主窗口使用浅色阅读面，侧窗显示明细。浮动工具栏使用 PICO 的系统材质背景，左上高光与右下补光沿表面渐隐。在“规格”页打开“减少透明度”，主窗、侧窗、立体窗和工具栏会换成实底，选择会保留到下次启动。示例保留 60 dp 点击区域、16 dp 控件间距和 24 dp 重置间距。交互参数、色彩和字号集中在同一份文件。[SpatialTokens.kt](app/src/main/kotlin/com/example/spacepro/tokens/SpatialTokens.kt)
 
 ## 构建和检查
 

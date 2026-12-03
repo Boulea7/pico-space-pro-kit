@@ -12,19 +12,24 @@
   --sp-radius-pill: 999px;
 
   /* Keep text on a nearly opaque reading surface; reserve blur for floating controls. */
-  --sp-glass-window: rgba(253, 253, 252, 0.97);
-  --sp-glass-surface: #ededeb;
+  --sp-glass-window: rgba(254, 254, 253, .98);
+  --sp-glass-surface: #eff1ef;
   --sp-glass-elevated: #fcfcfb;
-  --sp-glass-pill: rgba(249, 249, 248, 0.88);
-  --sp-glass-border: rgba(37, 41, 43, 0.16);
-  --sp-glass-blur: 20px;
-  --sp-glass-shadow: 0 3px 16px rgba(31, 37, 36, 0.09);
+  --sp-glass-pill: rgba(223, 231, 227, .60);
+  --sp-separator: rgba(43, 55, 49, .10);
+  --sp-input-border: #77827c;
+  --sp-glass-blur: 16px;
+  --sp-glass-shadow: 0 2px 4px -2px rgba(30, 41, 37, .20), 0 8px 20px -10px rgba(30, 41, 37, .20);
+  /* The upper-left softbox and weaker rim light fall off along the perimeter. */
+  --sp-light-angle: 139deg;
+  --sp-light-x: 8%;
+  --sp-rim-x: 100%;
   --sp-text-primary: #252928;
   --sp-text-secondary: #4d5551;
   --sp-text-muted: #58635d;
   --sp-accent-ink: #f9faf8;
   --sp-accent-surface: #303c37;
-  --sp-focus: #216549;
+  --sp-focus: #164e42;
   --sp-danger-ink: #98362c;
 
   --sp-font-family: system-ui, -apple-system, "PingFang SC", "Noto Sans SC", sans-serif;
