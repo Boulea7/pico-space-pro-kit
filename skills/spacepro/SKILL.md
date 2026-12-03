@@ -11,10 +11,10 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 
 - Pass `--json` (or `SPACEPRO_FORMAT=json`) for single-shot commands; `--ndjson` for streams (`captions`, `mac keepawake`).
 - Envelope: `{ok, schema_version, command, device, data, error{code, category, message, retryable, requires_user_action, remediation, next_commands}}`.
-- Redaction is ON by default (masks serials, LAN/Tailscale IPs, tokens, keys).
+- Redaction is ON by default (masks serials, LAN/Tailscale IPs, tokens, keys); the `repo audit`/`redact` rule set additionally covers IPv6, `/Users/<name>` paths, emails, CN mobile numbers, and Wi-Fi PSK assignments.
 - Preview writes with `--dry-run`; approve high-risk writes with `--confirm` / `--yes` (non-TTY never hangs — exits `4`).
-- Exit codes: `0` ok, `1` runtime, `2` validation, `3` offline, `4` auth/confirm, `5` conflict, `6` locked retail.
-- Introspect flags via `spacepro schema [subcmd] --json`; inspect MCP catalog via `spacepro mcp tools [--allow-write]`; start stdio MCP via `spacepro mcp serve --readonly` (or `--allow-write`). MCP tool names follow `spacepro_<group>_<subcmd>` (hyphens -> underscores).
+- Exit codes: `0` ok, `1` runtime/gate findings (`REPO_AUDIT_FINDINGS`, `REPO_SHIP_PLAN_BLOCKED`), `2` validation, `3` offline, `4` auth/confirm, `5` conflict, `6` locked retail.
+- Introspect flags via `spacepro schema [subcmd] --json`; inspect MCP catalog via `spacepro mcp tools [--allow-write]`; start stdio MCP via `spacepro mcp serve --readonly` (or `--allow-write`). MCP tool names follow `spacepro_<group>_<subcmd>` (hyphens -> underscores). `repo audit` and `redact` are read-only MCP tools (`spacepro_repo_audit`, `spacepro_redact`); `repo ship` is CLI-only and MCP-hidden.
 
 ## Hard Safety Guardrails
 
@@ -26,6 +26,7 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 6. **Android allows one `VpnService`**: keep FlClash TUN alongside rootless `spacepro-sshd` (`:2222`, supports `tcpip-forward` / `ssh -R`) and `tailcat`.
 7. **PICO Connect mic defect**: `audio.mic=false` leaves `changeDefaultMic=true` in `PICO Connect TMP/settings.json`, hardware-muting external USB mics on reconnect -> run `spacepro mac audio-guard install --prefer-mic "<name>" --fix-pico-settings --confirm`.
 8. **PICO OS 6 Spatial Compose `WebView` & `ActionBar` traps**: `SpatialLaunchActivity` keeps `DecorView=View.INVISIBLE`, causing bare Android `WebView` (`AwContents`) to freeze at `visibilityState="hidden"` / `0 FPS` blank pane -> subclass `WebView` (`SpatialVisibleWebView` overriding `getWindowVisibility() = View.VISIBLE`, `onWindowVisibilityChanged(View.VISIBLE)`, `dispatchWindowVisibilityChanged(View.VISIBLE)` + `LAYER_TYPE_HARDWARE` + `onResume()` + `hardwareAccelerated="true"`). Always set `android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"` (or translucent `NoTitleBar`) on `<application>` & `LaunchActivity` to avoid black Android `ActionBar` top-clipping.
+9. **Run the zero-leak gate before every public push**: `spacepro repo audit . --allowlist scripts/repo-audit-allowlist.txt --json` (and `spacepro repo audit --staged` for the index). It exits `1` with `REPO_AUDIT_FINDINGS` and file:line + rule ids + redacted snippets; never bypass it, never paste raw hit lines into logs or chat. Mask ad-hoc logs with `spacepro redact` (stdin→stdout stream). Preview the full ship sequence with `spacepro repo ship --dry-run -m "<message>"`; the plan blocks on audit hits, `bin/`/`authorized_keys`/`ssh_host_*`/`*.apk` paths, company git identity, or missing `go`/`bash`. `repo ship` is plan-only in this revision and is not an MCP tool.
 
 ## Command Groups (`[R]` read-only, `[W]` mutating, `[W!]` confirm required)
 
@@ -35,6 +36,7 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 - **Offline / Air-Gap**: `offline probe` [R] (`B3110` RAM/UFS/FastRPC/OpenCL/NCM/AX88179/exFAT/UVC/GMS-free) | `offline tunnel [--profile all|openlark|persona|buffin|netsight|holovoice|gazedrop] [--mode adb|ssh]` [W] | `offline sideload <apk-or-dir...>` [W] (single & split-APK with 16 KB ELF pre-check).
 - **XR & Capture**: `xr <openxr-probe|dock-status|scene-inspect|a11y-audit|capture-shot|input-probe|soak-test>` [R] | `xr capture-video [--duration 12] [--preview-gif]` [W] | `xr app-function <list|run>` [R/W!] | `xr <webspatial-dev|perfetto|workspace|interact|spatialml|scaffold|emulator>` [R/W] (`webspatial-dev` auto-detects `/app.webmanifest`).
 - **System**: `system <root-check|sensors|audio-doctor|preflight|support-bundle>` [R] | `system phantom-fix` [W!] (`max_phantom_processes=2147483647`).
+- **Repository Gate**: `repo audit [path] [--staged] [--allowlist <f>]` [R] (13 rule ids, file:line, redacted snippets, exit 1 on hits; MCP `spacepro_repo_audit`) | `redact [FILE|-] [--text <s>]` [R] (streaming stdin→stdout filter; MCP `spacepro_redact`) | `repo ship --dry-run [-m <msg>] [--push] [--create-public-repo --name <n>]` [W!] (gated plan only; CLI-only, not MCP). See `docs/REPO_AUDIT_AND_SHIP.md`.
 - **Cast**: `cast flv-start --transport <usb|wifi>` [W] (`:3342` 4K FLV) | `cast camera` [W] (`scrcpy --no-audio`) | `cast spatial-shot` [W] | `cast obs-doctor [--strict]` [R].
 - **Gaming**: `gaming <audit|controller-check|uvc-check>` [R] | `gaming install [artemis|moonlight|moonlight-xr|better-xcloud|chiaki-ng|chiaki|alvr|wivrn] [--list] [--dry-run]` [W].
 - **Companion Spatial Apps**:
@@ -52,6 +54,9 @@ spacepro mac audio-guard audit --prefer-mic "BOYA" --json
 spacepro offline probe --json
 spacepro offline tunnel --profile all --mode adb --json
 spacepro xr capture-shot --spatial --out shot.png --json
+spacepro repo audit . --allowlist scripts/repo-audit-allowlist.txt --json
+cat device-log.txt | spacepro redact > device-log.redacted.txt
+spacepro repo ship --dry-run -m "feat(repo): security gate" --json
 spacepro mcp tools --allow-write --json
 ```
 

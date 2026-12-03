@@ -114,7 +114,7 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 
 1. **Human TTY**: Colorized tables, severity badges, and remediation hints (`--no-color` / `NO_COLOR`).
 2. **Machine JSON / NDJSON (`--json`, `--ndjson`, `SPACEPRO_FORMAT=json`)**: Strict stdout-only envelope (`ok`, `schema_version`, `command`, `device`, `data`, `error{code,category,message,retryable,requires_user_action,remediation,next_commands}`), default secret/IP/serial redaction (`--no-redact` to opt out), `--dry-run` previews, non-interactive `!isatty` confirmation guard (`--confirm` / `--yes`), and deterministic exit codes `0..6`.
-3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 39 read-only tools. `spacepro mcp tools --allow-write` lists all 68 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
+3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 41 read-only tools. `spacepro mcp tools --allow-write` lists all 70 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
 
 ### Exit Code Contract (`0..6`)
 
@@ -159,6 +159,9 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro netdeck <run\|status\|discover\|tunnel>` | `[R/W]` | `spacepro_netdeck_*` | Manage `Boulea7/netsight-mr` `netdeck-bridge` (`:9477`), LAN discovery, and loopback tunnels |
 | `spacepro captions <run\|status\|speakers\|enroll\|stream>` | `[R/W]` | `spacepro_captions_*` | Manage `Boulea7/holovoice-xr` `holovoice-daemon` (`:9488`, defaults `--provider local`, requires real PCM for `enroll`) |
 | `spacepro gazedrop <run\|status\|peers\|send\|tunnel>` | `[R/W]` | `spacepro_gazedrop_*` | Manage `Boulea7/gazedrop-xr` `gazedropd` (`:9499`), LAN peer discovery, file/context-capsule beaming, and tunnels |
+| `spacepro repo audit [path] [--staged] [--allowlist f]` | `[R]` | `spacepro_repo_audit` | Native zero-leak gate extending `scripts/zero-leak-audit.sh`: file:line + stable rule ids (serial, RFC1918/CGNAT/IPv6, tokens, keys, Wi-Fi secrets, `/Users` paths, email, phone) with redacted snippets only; exits `1` on findings. [Repo audit guide](docs/REPO_AUDIT_AND_SHIP.md) |
+| `spacepro redact [FILE\|-] [--text s]` | `[R]` | `spacepro_redact` | Streaming stdin/file → stdout redaction filter using the same rule set as `repo audit` and Envelope redaction; PEM blocks collapsed wholesale |
+| `spacepro repo ship --dry-run [-m msg] [--push] [--create-public-repo --name n]` | `[W!]` | CLI only | Build the gated ship plan (audit → staged guard for `bin/`/`authorized_keys`/`ssh_host_*`/`.apk` → personal-vs-company git identity → `go vet`/`bash -n`/`swiftc` → commit/push/`gh create` steps); plan-only in this revision, never pushes; excluded from MCP |
 | `spacepro <schema\|skill export\|mcp serve\|mcp tools>` | `[R]` | — | Machine-readable CLI schema, compact `SKILL.md` export, stdio MCP server, and MCP tool catalog inspection |
 
 ---
@@ -237,6 +240,7 @@ node tools/spatial-lint/cli.mjs --strict examples/
 | [`docs/DISTRIBUTION_AND_STORE.md`](docs/DISTRIBUTION_AND_STORE.md) | Packaging, sideloading, `WebRouterActivity`, `arm64-v8a` + 16 KB ELF alignment, `PXRC-Package-R1001` layered icons, Vibe Lab (`pico-release-cli-cn`), and `CE-001`–`CE-016` |
 | [`docs/ECOSYSTEM_AND_REVIEWS.md`](docs/ECOSYSTEM_AND_REVIEWS.md) | Verified Dec-2 launch specs (264g/390g, 100 Gbps 4.2 mm fiber, 9000 nit/45 PPD/1 ms ETAF, Luna 13-sensor <10 ms VST, Smartype, early-2027 Dock, Cloud Crystal, Seedance Space & PICO Story), creator reviews, and official GitHub directory |
 | [`docs/PLAYSTATION_AND_BEYOND_VISION.md`](docs/PLAYSTATION_AND_BEYOND_VISION.md) | PlayStation Remote (`Artemis`/`Chiaki`/`PXPlay`), DualSense HID kernel map, MS2130 USB-C UVC capture, and Space Pro capabilities beyond Vision Pro |
+| [`docs/REPO_AUDIT_AND_SHIP.md`](docs/REPO_AUDIT_AND_SHIP.md) | **Public-repo zero-leak gate**: `spacepro repo audit` rule ids/exit codes/allowlist, `spacepro redact` streaming filter, `spacepro repo ship --dry-run` plan, pre-push hook and `scripts/zero-leak-audit.sh` integration |
 | [`docs/IDEAS.md`](docs/IDEAS.md) | Geek workflow ideas & platform boundary notes |
 
 ---
