@@ -192,6 +192,10 @@ func newFLVStartCmd(app *cli.App, hooks Hooks) *cobra.Command {
 
 			// Resolve ADB device unless wifi --host was explicitly passed while offline or --dry-run.
 			if c, d, err := baseClient.ResolveClient(ctx); err == nil {
+				if transport == "usb" && d.Transport != "usb" {
+					return cli.ValidationError("USB_DEVICE_REQUIRED", "USB casting requires a headset connected through USB ADB.").
+						WithRemediation("Select the wired device with --device, or use --transport wifi.")
+				}
 				pinned = c
 				dev = d
 				if ws, werr := pinned.WiFiStatus(ctx); werr == nil {
@@ -229,28 +233,12 @@ func newFLVStartCmd(app *cli.App, hooks Hooks) *cobra.Command {
 				remoteSpec := fmt.Sprintf("tcp:%d", remotePort)
 				res.ForwardRule = localSpec + " -> " + remoteSpec
 
-				alreadyForwarded := false
 				if pinned != nil {
-					if list, err := pinned.ForwardList(ctx); err == nil {
-						for _, line := range list {
-							if strings.Contains(line, localSpec) && strings.Contains(line, remoteSpec) {
-								alreadyForwarded = true
-								break
-							}
-						}
+					active, err := ensureCastForward(ctx, pinned, localSpec, remoteSpec, app.Options.DryRun)
+					if err != nil {
+						return err
 					}
-				}
-				if alreadyForwarded {
-					res.ForwardActive = true
-				} else if !app.Options.DryRun {
-					if pinned == nil {
-						return cli.OfflineError("NO_DEVICE", "USB FLV cast requires a connected ADB headset.").
-							WithNextCommands("spacepro doctor")
-					}
-					if err := pinned.Forward(ctx, localSpec, remoteSpec); err != nil {
-						return cli.RuntimeError("ADB_FORWARD_FAILED", fmt.Sprintf("Failed to run adb forward %s %s.", localSpec, remoteSpec), err)
-					}
-					res.ForwardActive = true
+					res.ForwardActive = active
 				}
 				baseURL = fmt.Sprintf("http://127.0.0.1:%d", localPort)
 			} else {
@@ -362,6 +350,41 @@ func newFLVStartCmd(app *cli.App, hooks Hooks) *cobra.Command {
 	cmd.Flags().BoolVar(&skipWake, "skip-wake", false, "Skip POST /api/cast_initiative wake call")
 	cli.AnnotateMutating(cmd, false)
 	return cmd
+}
+
+func ensureCastForward(ctx context.Context, client *adb.Client, local, remote string, dryRun bool) (bool, error) {
+	check := func() (bool, error) {
+		// The ADB server lists forwards for every transport, even with -s.
+		lines, err := client.ForwardList(ctx)
+		if err != nil {
+			return false, cli.RuntimeError("ADB_FORWARD_LIST_FAILED", "Could not inspect the host's ADB forwards.", err)
+		}
+		for _, line := range lines {
+			fields := strings.Fields(line)
+			if len(fields) != 3 || fields[1] != local {
+				continue
+			}
+			if fields[0] == client.Serial && fields[2] == remote {
+				return true, nil
+			}
+			return false, cli.ConflictError("CAST_FORWARD_IN_USE", fmt.Sprintf("ADB listener %s is already assigned to another transport or destination.", local),
+				"Choose an unused --local-port.")
+		}
+		return false, nil
+	}
+	active, err := check()
+	if err != nil || active || dryRun {
+		return active, err
+	}
+	if _, err := client.Run(ctx, "forward", "--no-rebind", local, remote); err != nil {
+		// Another start may have acquired the listener after our first check.
+		if active, checkErr := check(); active || checkErr != nil {
+			return active, checkErr
+		}
+		return false, cli.RuntimeError("ADB_FORWARD_FAILED", fmt.Sprintf("Could not forward %s to %s.", local, remote), err).
+			WithRemediation("Check the USB connection and choose an unused --local-port.")
+	}
+	return true, nil
 }
 
 // CameraOptions configures the --no-audio guarded scrcpy VST camera feed.

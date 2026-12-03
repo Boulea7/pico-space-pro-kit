@@ -49,7 +49,13 @@ func TestOpenXRProbeAndDockStatus(t *testing.T) {
 		Stdout: "info: 2097152, NV12, 3840, 1440, 270, DP_IN0\ninfo: 4194304, NV12, 5760, 2160, 270, DP_IN1\nRET: 0",
 	}, nil)
 	runner.StubContains("/sys/class/typec", cli.CmdResult{Stdout: "data_role=host"}, nil)
-	runner.StubContains("dumpsys display", cli.CmdResult{Stdout: ""}, nil)
+	runner.StubContains("dumpsys display", cli.CmdResult{Stdout: strings.Join([]string{
+		`DisplayDeviceInfo{"Built-in Screen": uniqueId="local:0", type INTERNAL, state ON}`,
+		`DisplayDeviceInfo{"Spatial Window": uniqueId="virtual:1", type VIRTUAL, state ON}`,
+		`DisplayDeviceInfo{"Desk": uniqueId="local:1", type EXTERNAL, state ON}`,
+		`DisplayDeviceInfo{"Television": uniqueId="local:2", type HDMI, state ON}`,
+		`DisplayDeviceInfo{"Wireless display": uniqueId="wifi:0", type WIFI, state ON}`,
+	}, "\n")}, nil)
 	runner.StubContains("ps -A -o name", cli.CmdResult{Stdout: "com.picovr.picostreamassistant"}, nil)
 
 	// openxr-probe
@@ -86,8 +92,50 @@ func TestOpenXRProbeAndDockStatus(t *testing.T) {
 	if err := json.Unmarshal(stdout2.Bytes(), &dockEnv); err != nil {
 		t.Fatal(err)
 	}
-	if !dockEnv.Data.ReadyForWiredDock || !dockEnv.Data.Channels[0].Detected || !dockEnv.Data.Channels[1].Detected {
+	if !dockEnv.Data.HALListingAvailable || !dockEnv.Data.ReadyForWiredDock || !dockEnv.Data.Channels[0].Detected || !dockEnv.Data.Channels[1].Detected {
 		t.Fatalf("expected both DP_IN0 and DP_IN1 detected: %+v", dockEnv.Data)
+	}
+	if dockEnv.Data.SourceSignal != "unmeasured" {
+		t.Fatalf("unexpected source signal from a HAL capability listing: %q", dockEnv.Data.SourceSignal)
+	}
+	displays := dockEnv.Data.ExternalDisplays
+	if len(displays) != 3 || !strings.Contains(displays[0], "Desk") ||
+		!strings.Contains(displays[1], "Television") || !strings.Contains(displays[2], "Wireless display") {
+		t.Fatalf("unexpected external display devices: %v", displays)
+	}
+}
+
+func TestDockChannelsWithoutInputModes(t *testing.T) {
+	for _, tc := range []struct {
+		name, listing string
+		available     bool
+	}{
+		{"other camera modes returned", "info: 256, NV12, 320, 240, 90, IMX611\nRET: 0", true},
+		{"sensor listing unavailable", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			runner := cli.NewFakeRunner()
+			runner.StubExact("adb devices -l", cli.CmdResult{Stdout: "List of devices attached\nTESTDEV001 device usb:1-1"}, nil)
+			if tc.listing != "" {
+				runner.StubContains("SensorTest getcaminfo", cli.CmdResult{Stdout: tc.listing}, nil)
+			}
+			app, out, _ := newXRTestApp(runner)
+			root := cli.NewRootCommand(app)
+			RegisterXRCommands(root, app)
+			root.SetArgs([]string{"xr", "dock-status", "--json"})
+			if code := cli.Execute(root, app); code != cli.ExitOK {
+				t.Fatalf("unexpected exit %d", code)
+			}
+			var env struct {
+				Data DockStatusResult `json:"data"`
+			}
+			if err := json.Unmarshal(out.Bytes(), &env); err != nil {
+				t.Fatal(err)
+			}
+			if env.Data.HALListingAvailable != tc.available || env.Data.ReadyForWiredDock || env.Data.SourceSignal != "unmeasured" {
+				t.Fatalf("unexpected dock probe: %+v", env.Data)
+			}
+		})
 	}
 }
 
