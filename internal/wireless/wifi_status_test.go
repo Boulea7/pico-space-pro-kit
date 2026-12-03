@@ -2,6 +2,7 @@ package wireless
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -37,7 +38,7 @@ other vendor diagnostics: TestPrivateValue`
 			t.Fatal(err)
 		}
 		ws := result.Data.WiFi
-		if ws.Band != "5GHz" || ws.Standard != "11be" || ws.FrequencyMHz != 5220 || ws.LinkSpeedMbps != 1921 ||
+		if ws == nil || result.Data.WiFiErrorCode != "" || ws.Band != "5GHz" || ws.Standard != "11be" || ws.FrequencyMHz != 5220 || ws.LinkSpeedMbps != 1921 ||
 			ws.ReportedFrequencyMHz != 2412 || len(ws.AffiliatedMLOLinks) != 2 || result.Data.BandWarning != "" {
 			t.Fatalf("effective/Android summary mismatch: %+v", ws)
 		}
@@ -71,5 +72,47 @@ func TestWiFiOnlySelectionErrorOmitsIdentifier(t *testing.T) {
 	if code := cli.Execute(root, app); code != cli.ExitOffline || !strings.Contains(stdout.String(), "DEVICE_NOT_FOUND") ||
 		strings.Contains(stdout.String(), "fixture-private-serial") {
 		t.Fatalf("expected anonymous device selection error, exit %d, %s", code, stdout.String())
+	}
+}
+
+func TestWirelessStatusContinuesAfterWiFiReadFailure(t *testing.T) {
+	runner := cli.NewFakeRunner()
+	runner.StubExact("adb devices -l", cli.CmdResult{Stdout: "List of devices attached\nradio-test-serial device model:B3110\n"}, nil)
+	runner.StubContains("ip -4 -o", cli.CmdResult{Stdout: "192.0.2.9"}, nil)
+	runner.StubContains("cmd wifi status", cli.CmdResult{Stdout: "SSID: PrivateFixtureNetwork"}, errors.New("broken read"))
+	runner.StubContains("getprop service.adb.tcp.port", cli.CmdResult{Stdout: "service.adb.tcp.port=5555\nservice.adb.tls.port=38451"}, nil)
+	runner.StubContains("ps -A -o pid,name", cli.CmdResult{Stdout: "4242 spacepro-sshd"}, nil)
+	runner.StubExact("adb mdns services", cli.CmdResult{Stdout: "List of discovered mdns services\nfixture._adb-tls-connect._tcp"}, nil)
+
+	for _, tc := range []struct {
+		name string
+		args []string
+		exit int
+		want []string
+	}{
+		{"full JSON", []string{"--json"}, cli.ExitOK, []string{
+			`"ok": true`, `"wifi": null`, `"wifi_error_code": "ADB_SHELL_FAILED"`,
+			`"adb_tls_port": "38451"`, `"sshd_running": true`, "fixture._adb-tls-connect._tcp",
+		}},
+		{"full terminal", nil, cli.ExitOK, []string{"unavailable (ADB_SHELL_FAILED)", "tls=38451", "running=true pid=4242", "1 discovered"}},
+		{"Wi-Fi only JSON", []string{"--wifi-only", "--json"}, cli.ExitRuntime, []string{`"ok": false`, `"code": "ADB_SHELL_FAILED"`}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app, stdout, stderr := newWirelessTestApp(runner)
+			app.IsStdoutTTY = func() bool { return len(tc.args) == 0 }
+			root := cli.NewRootCommand(app)
+			RegisterWirelessCommands(root, app)
+			root.SetArgs(append([]string{"wireless", "status", "--no-redact"}, tc.args...))
+			code := cli.Execute(root, app)
+			output := stdout.String() + stderr.String()
+			if code != tc.exit || strings.Contains(output, "PrivateFixtureNetwork") || strings.Contains(output, `"connected": false`) {
+				t.Fatalf("unexpected result, exit %d, %s", code, output)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(output, want) {
+					t.Errorf("missing %q in %s", want, output)
+				}
+			}
+		})
 	}
 }

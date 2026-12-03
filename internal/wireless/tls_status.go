@@ -109,19 +109,20 @@ func renderTLSEnable(cmd *cobra.Command, app *cli.App, devInfo *cli.DeviceInfo, 
 
 // WirelessStatusResult is the read-only payload returned by `spacepro wireless status`.
 type WirelessStatusResult struct {
-	Devices        []adb.Device   `json:"devices"`
-	WiFi           adb.WiFiStatus `json:"wifi"`
-	ADBWifiEnabled string         `json:"adb_wifi_enabled"`
-	ADBTCPPort     string         `json:"adb_tcp_port,omitempty"`
-	ADBTLSPort     string         `json:"adb_tls_port,omitempty"`
-	SSHDRunning    bool           `json:"sshd_running"`
-	SSHDPID        string         `json:"sshd_pid,omitempty"`
-	TailcatRunning bool           `json:"tailcat_running"`
-	TailcatPID     string         `json:"tailcat_pid,omitempty"`
-	TailcatAddr    string         `json:"tailcat_addr,omitempty"`
-	MDNSServices   []string       `json:"mdns_services"`
-	ListeningPorts []string       `json:"listening_ports"`
-	BandWarning    string         `json:"band_warning,omitempty"`
+	Devices        []adb.Device    `json:"devices"`
+	WiFi           *adb.WiFiStatus `json:"wifi"`
+	WiFiErrorCode  string          `json:"wifi_error_code,omitempty"`
+	ADBWifiEnabled string          `json:"adb_wifi_enabled"`
+	ADBTCPPort     string          `json:"adb_tcp_port,omitempty"`
+	ADBTLSPort     string          `json:"adb_tls_port,omitempty"`
+	SSHDRunning    bool            `json:"sshd_running"`
+	SSHDPID        string          `json:"sshd_pid,omitempty"`
+	TailcatRunning bool            `json:"tailcat_running"`
+	TailcatPID     string          `json:"tailcat_pid,omitempty"`
+	TailcatAddr    string          `json:"tailcat_addr,omitempty"`
+	MDNSServices   []string        `json:"mdns_services"`
+	ListeningPorts []string        `json:"listening_ports"`
+	BandWarning    string          `json:"band_warning,omitempty"`
 }
 
 func newStatusCmd(app *cli.App) *cobra.Command {
@@ -144,11 +145,11 @@ func newStatusCmd(app *cli.App) *cobra.Command {
 				return err
 			}
 
-			ws, err := client.WiFiStatus(ctx)
-			if err != nil {
-				return err
-			}
+			ws, wifiErr := client.WiFiStatus(ctx)
 			if wifiOnly {
+				if wifiErr != nil {
+					return wifiErr
+				}
 				ws.IPv4 = ""
 				return app.WriteResult(cmd, nil, map[string]any{"wifi": ws}, func(w io.Writer, color bool) {
 					cli.PrintHeader(w, "Headset Wi-Fi", color)
@@ -171,7 +172,6 @@ func newStatusCmd(app *cli.App) *cobra.Command {
 
 			res := WirelessStatusResult{
 				Devices:        devices,
-				WiFi:           ws,
 				ADBWifiEnabled: strings.TrimSpace(adbWifi),
 				ADBTCPPort:     props["service.adb.tcp.port"],
 				ADBTLSPort:     props["service.adb.tls.port"],
@@ -193,18 +193,31 @@ func newStatusCmd(app *cli.App) *cobra.Command {
 					res.TailcatPID = fields[0]
 				}
 			}
-			if ws.Band == "2.4GHz" {
-				res.BandWarning = "The headset reports 2.4 GHz Wi-Fi."
+			if wifiErr != nil {
+				// Failure to read the radio does not invalidate the independent probes.
+				res.WiFiErrorCode = cli.AsCLIError(wifiErr).Detail.Code
+			} else {
+				res.WiFi = &ws
+				if ws.Band == "2.4GHz" {
+					res.BandWarning = "The headset reports 2.4 GHz Wi-Fi."
+				}
 			}
 
 			return app.WriteResult(cmd, devInfo, res, func(w io.Writer, color bool) {
 				cli.PrintHeader(w, "PICO Space Pro Wireless Status", color)
 				cli.PrintKV(w, "Active Transport", fmt.Sprintf("%s (%s)", dev.Transport, dev.State))
-				cli.PrintKV(w, "LAN IPv4", app.Redact(emptyFallback(ws.IPv4, "(none)")))
-				printWiFiStatus(w, ws)
+				if res.WiFi == nil {
+					cli.PrintKV(w, "Wi-Fi", "unavailable ("+res.WiFiErrorCode+")")
+				} else {
+					cli.PrintKV(w, "LAN IPv4", app.Redact(emptyFallback(ws.IPv4, "(none)")))
+					printWiFiStatus(w, ws)
+				}
 				cli.PrintKV(w, "ADB TCP / TLS Port", fmt.Sprintf("tcp=%s tls=%s (adb_wifi_enabled=%s)", emptyFallback(res.ADBTCPPort, "-"), emptyFallback(res.ADBTLSPort, "-"), emptyFallback(res.ADBWifiEnabled, "-")))
 				cli.PrintKV(w, "spacepro-sshd", fmt.Sprintf("running=%t pid=%s", res.SSHDRunning, emptyFallback(res.SSHDPID, "-")))
 				cli.PrintKV(w, "tailcat", fmt.Sprintf("running=%t pid=%s addr=%s", res.TailcatRunning, emptyFallback(res.TailcatPID, "-"), app.Redact(emptyFallback(res.TailcatAddr, "-"))))
+				if len(res.MDNSServices) > 0 {
+					cli.PrintKV(w, "mDNS services", fmt.Sprintf("%d discovered", len(res.MDNSServices)))
+				}
 				if len(res.ListeningPorts) > 0 {
 					cli.PrintKV(w, "Listening TCP Ports", strings.Join(res.ListeningPorts, ", "))
 				}

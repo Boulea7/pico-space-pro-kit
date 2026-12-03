@@ -245,7 +245,7 @@ adb shell "dumpsys deviceidle whitelist +com.follow.clash"
 
 PICO Space Pro 支持 Wi-Fi 6E / 7 和 2×2 MIMO。使用多链路操作（MLO）时，Android 的 Wi-Fi 摘要和各条无线链路可能显示不同频段。比如同一次读取中，顶层可以显示 2412 MHz，而活动分链工作在 5 GHz 信道 44。
 
-在已连接头显的电脑上使用只读诊断。`--wifi-only` 只返回无线指标，可用于反馈和重复采样。完整的 `spacepro wireless status` 还会显示本机可见的设备和网络服务。
+在已连接头显的电脑上使用只读诊断。`--wifi-only` 只返回无线指标，可用于反馈和重复采样。完整的 `spacepro wireless status` 还会显示本机可见的设备和网络服务。无线指标读取失败时，完整报告保留其他探测结果，在 `data.wifi` 返回 `null`，以 `wifi_error_code` 标明原因。单独指定 `--wifi-only` 时，读取失败返回非零退出码。
 
 ```bash
 spacepro wireless status --wifi-only
