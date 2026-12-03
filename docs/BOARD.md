@@ -47,7 +47,7 @@
 | W40 | 缺口文档第二批（能力地图、素材许可制度 + 扫描脚本、质量门、真机验收规范、游戏矩阵、Depthray 对比） | haiku | ✅ 6 篇 + `scripts/license-audit.sh`；每篇经事实核查（能力地图 10/10 主张核实、修 7 处；许可制度修 19 处） | `docs/*.md` `docs/clones/` `scripts/license-audit.sh` |
 | W41 | 激光派对 Laser Party（组合排名第 4）：手机扫码零安装当操作员 + 头显激光穿越 + 热座计分 | haiku | ⏳ 实现中 | 新仓 `laser-party-xr`（本机） |
 | W42 | 云息 Cloudbreath（Wave 1 第 4 件，第二个在架作品）：发光云团呼吸练习 + CC0 音景 + 第二窗口打卡日历 | haiku | ⏳ 构建中（通用 `spatial-app-build` 工作流） | 新仓 `cloudbreath-xr`（本机） |
-| W43 | PICO Story 创作包：系列提示词、180° 镜头表、Story Studio 节点模板、发布清单（发布需本人登录） | haiku | ⏳ | `docs/creator/story/` |
+| W43 | PICO Story 创作包：5 个系列（房间变世界 5 期、雨廊 3、云鲸 3、老照片 3、山海经 5）、Story Studio 十分钟出片节点模板、发布清单（发布需本人登录） | haiku | ✅ 19 期中英提示词 + 镜头表 + 文案；合规与 IP 评审 6 条已修（不出现任何第三方 IP 名称）；首发建议 12-06 房间变世界 EP01 | `docs/creator/story/` |
 | W44 | 眼神退退退 Gaze Repel（Wave 1 第 2 件）：注视蓄力 + 捏合击退的 60~90 秒小游戏，结算分享卡，第二窗口排行榜 | haiku | ⏳ 构建中 | 新仓 `gaze-repel-xr`（本机） |
 | W45 | 灯下回信 Letters Under the Lamp（Wave 1 第 5 件）：暖灯书桌、注视启封、写给未来的信、三窗口 | haiku | ⏳ 构建中 | 新仓 `lamp-letters-xr`（本机） |
 | W46 | CLI 第三批：`toolchain resolve` + `app build`、`docs check-links` + `qa gallery`、`docs search` + `recipe` | haiku | ⏳ 实现中 | 分支 `claude/cli-app-build` `claude/cli-qa-gallery` `claude/cli-recipe` |
