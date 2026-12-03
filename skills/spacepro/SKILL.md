@@ -1,6 +1,6 @@
 ---
 name: spacepro
-description: Operate PICO Space Pro (B3110 / SM8850P / PICO OS 6 / Android 16) via the static Go `spacepro` Super-CLI & MCP server — wireless WireGuard loopback bridge, macOS CoreAudio mic guard, offline AI/air-gap tunnels & split-APK sideloading, OpenXR/scene-inspector/capture, gaming HID/UVC, NetSight MR, HoloVoice XR, and GazeDrop XR.
+description: Operate PICO Space Pro (B3110 / SM8850P / PICO OS 6 / Android 16) via the static Go `spacepro` Super-CLI & MCP server — wireless WireGuard loopback bridge, macOS CoreAudio mic guard, offline AI/air-gap tunnels & split-APK sideloading, OpenXR/scene-inspector/capture, gaming HID/UVC, NetSight MR, HoloVoice XR, GazeDrop XR; plus offline Markdown docs search (`docs search`) and declarative safety-tiered recipes (`recipe list/show/run`).
 ---
 
 # spacepro Super-CLI & MCP Reference
@@ -29,6 +29,7 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 
 ## Command Groups (`[R]` read-only, `[W]` mutating, `[W!]` confirm required)
 
+- **Discovery & Recipes**: `docs search <query> [--limit N] [--scope all|docs|skills]` [R] — offline full-text search over the embedded `docs/*.md` + `skills/*/SKILL.md` corpus, returning path/heading-path/line/snippet (MCP `spacepro_docs_search`). `recipe list [--tag <t>]` [R] (`spacepro_recipe_list`) | `recipe show <id> [--set k=v]...` [R] (`spacepro_recipe_show`) | `recipe run <id> [--dry-run] [--confirm] [--set k=v]...` [W!] (`spacepro_recipe_run`, MCP write set) — embedded `recipes/*.yaml` sequences of registered subcommands with `safe|modify|high_risk` tiers and dynamic confirmation layering. Built-in read-only recipes: `device-health-check` (`doctor` + `system root-check`), `apk-delivery-verify` (`system verify-apk --set package=... --set apk=...`), `wireless-status-patrol` (`wireless status`); see `docs/RECIPES.md`.
 - **Core**: `doctor` [R] — ADB, 2.4 vs 5/6 GHz Wi-Fi, `pico-cli`, PDC/Connect conflict, VPN, Mac Watch summary.
 - **Wireless**: `wireless <probe-settings|status|doctor>` [R] | `bridge-install` [W] (LaunchAgent `tailcat forward --bind=127.0.0.1` + `~/.ssh/config.d/spacepro.conf` with `IdentityAgent none`) | `up [--tunnel-mode adb|ssh-r] [--reverse-ports ...]` [W] | `bootstrap [--flclash-profile]` [W] | `tls-enable` [W] | `ssh` / `tailcat-shell` / `reverse-tunnel`.
 - **Mac Host**: `mac audio-guard <status|audit>` [R] | `mac audio-guard install [--prefer-mic <name>] [--fix-pico-settings]` [W] | `mac audio-guard uninstall` [W!] | `mac watch-check` [R] | `mac keepawake [--follow-wear | status|install|uninstall]` [R/W/W!].
@@ -47,6 +48,12 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 
 ```bash
 spacepro doctor --json
+spacepro docs search "UsbFfs reverse" --limit 10 --json
+spacepro recipe list --json
+spacepro recipe show device-health-check
+spacepro recipe run device-health-check --dry-run --json
+spacepro recipe run device-health-check --json
+spacepro recipe run wireless-status-patrol --json
 spacepro wireless doctor --json
 spacepro mac audio-guard audit --prefer-mic "BOYA" --json
 spacepro offline probe --json
@@ -55,4 +62,4 @@ spacepro xr capture-shot --spatial --out shot.png --json
 spacepro mcp tools --allow-write --json
 ```
 
-For full beginner-friendly zero-to-hero onboarding and 6-app auto-provisioning, read `skills/spacepro-zero-to-hero/SKILL.md` and `docs/PITFALLS_AND_HARDWARE_BUGS.md`.
+For full beginner-friendly zero-to-hero onboarding and 6-app auto-provisioning, read `skills/spacepro-zero-to-hero/SKILL.md`; for the recipe format and safety model read `docs/RECIPES.md`; for field defects read `docs/PITFALLS_AND_HARDWARE_BUGS.md`.
