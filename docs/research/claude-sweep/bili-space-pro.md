@@ -12,7 +12,7 @@
 ## 一、结论速览（10 条）
 
 1. **发布两天，B 站已形成三层内容生态**：头部综合测评（影视飓风 62.5 万播放、极客湾 39.9 万、胜利文绉绉 30.0 万、硬件茶谈 27.7 万）、中腰部硬核实测（VR胖大海 17.0 万、李大锤 16.1 万、小白测评 9.7 万、笔吧评测室 8.8 万、科技美学 7.6 万、潮玩VR 7.7 万、大神评测室 6.2 万）、以及大量 UGC 开箱/教程/垂直玩法。截至 12-04 尚无百万播放视频，但头部增速极快（影视飓风两天 62 万+、点赞 4.1 万）。
-2. **价格是舆论第一焦点，也是最大转化门槛**。官方定价 16+256GB ¥15,999、16+512GB ¥17,499；12 月 2–6 日每天限量 1000 台、256GB 到手 ¥13,499（减 ¥2,500），并赠价值 ¥888 配件礼包（手柄+佩戴组件+多款应用）【官方，[人民邮电报/中国信息产业网稿](https://www.cnii.com.cn/rmydb/202612/t20261203_772806.html)】。硬件茶谈视频最高赞评论是「省流：13499」（285 赞），胜利文绉绉视频高赞「省流：15999，首发13499」（88 赞）；UP 主「亦心丶EX」完整记录了自己两次下单冲动后因价格/PC 升级预算放弃的过程（8,421 播放、212 评论）。
+2. **价格是舆论第一焦点，也是最大转化门槛**。官方定价 16+256GB ¥15,999、16+512GB ¥17,499；12 月 2–6 日每天限量 1000 台、256GB 到手 ¥13,499（减 ¥2,500），并赠价值 ¥888 配件礼包（手柄+佩戴组件+多款应用）【官方，[人民邮电报/中国信息产业网稿](https://www.cnii.com.cn/rmydb/202612/t20261203_772806.html)；该稿仅列 256G 定价，512G ¥17,499（首销 ¥14,999）另经[新浪科技 12-02 发布稿](http://finance.sina.cn/2026-12-02/detail-inkatrph9393714.d.html)复核】。硬件茶谈视频最高赞评论是「省流：13499」（285 赞），胜利文绉绉视频高赞「省流：15999，首发13499」（88 赞）；UP 主「亦心丶EX」完整记录了自己两次下单冲动后因价格/PC 升级预算放弃的过程（8,421 播放、212 评论）。
 3. **DP 直连 + 官方「PICO 互联扩展坞」是本轮测评最一致的差异化亮点**。官方口径：选配扩展坞支持 **DP / HDMI / USB-C 三路视频输入一键切换**，可把电脑、游戏主机、支持视频输出的掌机画面变成 4K 空间大屏【官方，[cnii 稿](https://www.cnii.com.cn/rmydb/202612/t20261203_772806.html)】。影视飓风实测三路（PC/PS5/Switch）同接、实体键切换、DP 直连延迟几乎不可感（[BV1Sv1CzTEX6](https://www.bilibili.com/video/BV1Sv1CzTEX6)）；潮玩VR 称坞还能同时给 Space Pro 和主机充电、PS5 经坞可拉满 4K（PS5 官方远程串流仅 1080P）、DualSense 自适应扳机可用（[BV1Wg1ezYEuf](https://www.bilibili.com/video/BV1Wg1ezYEuf)）。
 4. **DP-PCVR 直连在发布日处于「可用但仍在推进」的状态**：老邓玩数码称 9 月时 DP 只能把 PS5/Switch 当大屏输入，发布时「整个 DP 直连功能已经全部完善」，他用的是早期 3D 打印简易三接口盒（[BV1xj16zXEwx](https://www.bilibili.com/video/BV1xj16zXEwx)）；潮玩VR 引述官方称 DP-PCVR 直连最高输入规格 4K@90Hz、**上市当天启动众测、可去 PICO 论坛报名**（[BV1Wg1ezYEuf](https://www.bilibili.com/video/BV1Wg1ezYEuf)）；企业版长测 UP 主 martinelee 在评论区更新「明年年初会增加 DP 直连功能，通过一个 DP 盒子转接」（[BV11B1rz4EUT](https://www.bilibili.com/video/BV11B1rz4EUT)）。三方口径存在时间差，需以零售机最新固件复验（见「待验证」）。
 5. **无线串流码率实践基线清晰：官方 H.264 无线最高 600Mbps、USB3 有线最高 1000Mbps；HEVC/AV1 上限各 UP 实测口径不一（400–600Mbps）**。DanFang 硬件篇引 OpenXR 探针给出 DP 直连单眼渲染目标最高 5600×5176、串流最高 5184×5184，H.264 无线 600/有线 1000，HEVC/AV1 可达 400（[BV1Cj14zLEMj](https://www.bilibili.com/video/BV1Cj14zLEMj)）；Lousik 实测旧版 PICO Connect 下 H.264 可到 1000、H.265/AV1 为 600（[BV1nH1BzrEM4](https://www.bilibili.com/video/BV1nH1BzrEM4)）；大神评测室实测 **300Mbps HEVC 无线总延迟约 22ms、解码约 5ms**，同场景 PICO 4 Ultra 约 27ms/6–7ms，Space Pro 约 20ms/1–2ms（[BV1ci1vzvEH1](https://www.bilibili.com/video/BV1ci1vzvEH1)）。
@@ -42,7 +42,7 @@
 | 李大锤同学 | [PICO Space Pro 超详细体验！264g 的头显体验到底怎么样？](https://www.bilibili.com/video/BV1YK1kzMExH) `BV1YK1kzMExH` | 12-02 | 23:51 | 161,178 | 1,308 / 307 | 超详细体验；提及机身疑似 DP 口形态、发热、串流与安卓应用/电脑串流 |
 | 小白测评 | [治好了VR最大的痛点？PICO Space Pro体验](https://www.bilibili.com/video/BV1eA1kzgESG) `BV1eA1kzgESG` | 12-02 | 14:45 | 96,945 | 8,133 / 540 | 重量痛点、100Gbps 聚合光纤、54.32Wh 续航（一部 2 小时电影无压力）、手眼交互、全局注视点渲染；**指出早期固件全黑环境悬浮窗轻微抖动** |
 | 笔吧评测室 | [我也要创作吗？PICO Space Pro给了我造梦的能力？](https://www.bilibili.com/video/BV15Y1izxEHD) `BV15Y1izxEHD` | 12-02 | 10:33 | 88,217 | 4,369 / 691 | 有人工字幕。CPU 2×4.6+6×3.62GHz、单眼 3840×3553；可连手机/PC/PS5/NS，同局域网 PICO 互联无线、直连电脑大屏扩展、**经 dock 多设备快速切换（实体键）**；试玩 GTA6；续航一体机约 2 小时；吐槽 Seedance 门槛/Token、抖音横滑适配、扫码登录、窗口堆叠难选；评论区呼吁接入红果短剧创作者 |
-| 潮玩VR（XR硬件体验） | [【全球首发】PICO Space Pro 完整体验：AI 真的改变 VR 了？](https://www.bilibili.com/video/BV1Wg1ezYEuf) `BV1Wg1ezYEuf` | 12-02 | 8:38 | 76,657 | 561 / 243 | **串流/坞信息密度最高的头部视频之一**：PICO 互联支持有线与 Wi-Fi 7 无线；官方 DP-PCVR 最高 4K@90、上市当天众测；PICO 互联扩展坞未公开发售先测，三路输入+双设备供电+PS5 4K 透传+手柄反馈；Half-Life:Alyx 经社区移植可原生运行；延期原因是融入 AI |
+| 潮玩VR（XR硬件体验） | [【全球首发】PICO Space Pro 完整体验：AI 真的改变 VR 了？](https://www.bilibili.com/video/BV1Wg1ezYEuf) `BV1Wg1ezYEuf` | 12-02 | 22:31 | 76,657 | 561 / 243 | **串流/坞信息密度最高的头部视频之一**：PICO 互联支持有线与 Wi-Fi 7 无线；官方 DP-PCVR 最高 4K@90、上市当天众测；PICO 互联扩展坞未公开发售先测，三路输入+双设备供电+PS5 4K 透传+手柄反馈；Half-Life:Alyx 经社区移植可原生运行；延期原因是融入 AI |
 | 科技美学 | [10 秒售罄！国产MR头显站起来了｜PICO Space Pro详细体验](https://www.bilibili.com/video/BV17DkrzBEfH) `BV17DkrzBEfH` | 12-03 | 15:19 | 76,004 | 5,310 / 479 | 标题给出「10 秒售罄」口径；**Wi-Fi 7 串流实测**（PICO 4 Ultra 起支持 Wi-Fi 7；同 Wi-Fi7 同分辨率跑 10 分钟 Steam Link 平均 220Mbps，PICO 互联约 300Mbps）；对比热门头显；指出横向 FOV 相比纯游戏 VR 偏小、原装额垫压头发 |
 | 大神评测室 | [真正的全能型VR？PICO Space Pro深度评测！](https://www.bilibili.com/video/BV1ci1vzvEH1) `BV1ci1vzvEH1` | 12-02 | 18:45 | 61,546 | 904 / 847 | **延迟/解码实测最具体**：HEVC/AV1 高码率上限 150→600Mbps；300Mbps HEVC 无线总延迟 ~22ms/解码 ~5ms；对比 PICO 4 Ultra；主机实测 400g、两侧出风口；支持 DP IN；评论区有体验店用户反馈「AI 生成 8K 影片细节糊、涂抹感重、影片偏少」 |
 | 朴雨夏树 | [PICO新头显264g！戴5小时不压脸｜深度体验](https://www.bilibili.com/video/BV15y1kzGENA) `BV15y1kzGENA` | 12-02 | 9:39 | 60,501 | 520 / 114 | 长时佩戴舒适向 |
@@ -59,7 +59,7 @@
 | UP 主 | 视频 / BV | 发布 | 时长 | 播放 | 关键实操结论 |
 | :--- | :--- | :--- | ---: | ---: | :--- |
 | 老邓玩数码 | [带DP直连的一体机 PICO Space Pro首发评测](https://www.bilibili.com/video/BV1xj16zXEwx) `BV1xj16zXEwx` | 12-02 | 18:10 | 19,605 | **DP/串流实践最完整的测评之一**：视力表测试 Quest3/PICO4 约 24 行、Space Pro 40 行+（3000 分辨率也近 40 行，5000+ 可达 40–50 行）；DP 直连清晰度与小派 Dream Air 平手；DP 实测 FOV 105×86 与官方一致，VD 的 unstoppable 档 95×87（重合度更高）；早期 3D 打印坞盒有 Type-C/DP/HDMI 三口+灯切换，三口视频输入均可进头显；PICO 互联新增「DP 直连模式」（开启后部分串流功能不可用，但带宽更大、更清晰、延迟更低）；VD 已适配 Space Pro（godlike/monster/rampage/unstoppable 档，带宽 600）；PICO 互联无线 600、USB3 有线 1000，新增抠像（绿/蓝）功能 |
-| 烟橙w（英雄） | [PICO Space Pro完整配件FOV首发评测——DP 直连的完美体验！](https://www.bilibili.com/video/BV1jx1izcE2i) `BV1jx1izcE2i` | 12-02 | 5:57 | 5,583 | **官方 DP 直连盒子接线全流程**：盒子带风扇（两侧进/出风勿堵）、迷你 DP 接头连头显、USB-C 供电（官方 65W 头+编织线）、开机键+4 格电量灯；接线复杂——眼镜图标口连计算盒（附赠 USB-C 转 C 线，称雷电协议传画面）、闪电口供电、USB-C 数据线连 PC（须数据线非纯充电线）、DP/HDMI 口连显卡（HDMI 可用但他未测，常用 DP）；按键切换输入（测试时 DP 灯亮）；送测沟通中坞到计算盒线材 1–3m、坞到 PC 的 USB-C 数据线尽量短以降延迟；自测 FOV 横 106/纵 88/对角 113；手柄与 PICO 4 Ultra 同款、仍用充电电池给差评；附赠 PICO 原生键盘 |
+| 烟橙w（英雄） | [PICO Space Pro完整配件FOV首发评测——DP 直连的完美体验！](https://www.bilibili.com/video/BV1jx1izcE2i) `BV1jx1izcE2i` | 12-02 | 22:35 | 5,583 | **官方 DP 直连盒子接线全流程**：盒子带风扇（两侧进/出风勿堵）、迷你 DP 接头连头显、USB-C 供电（官方 65W 头+编织线）、开机键+4 格电量灯；接线复杂——眼镜图标口连计算盒（附赠 USB-C 转 C 线，称雷电协议传画面）、闪电口供电、USB-C 数据线连 PC（须数据线非纯充电线）、DP/HDMI 口连显卡（HDMI 可用但他未测，常用 DP）；按键切换输入（测试时 DP 灯亮）；送测沟通中坞到计算盒线材 1–3m、坞到 PC 的 USB-C 数据线尽量短以降延迟；自测 FOV 横 106/纵 88/对角 113；手柄与 PICO 4 Ultra 同款、仍用充电电池给差评；附赠 PICO 原生键盘 |
 | LousikAEy | [空间计算机？更是综合最强VR游戏机｜PICO Space Pro 首发实测](https://www.bilibili.com/video/BV1nH1BzrEM4) `BV1nH1BzrEM4` | 12-02 | 19:25 | 12,439 | **码率/DP 技术最深**（AI 字幕含混，数字需回看核对）：电量计 7317mAh，透视待机约 5h、游戏/串流 2–3h；DP 时 PD 快充插坞边充边玩；官方码率 H.264 1000、H.265/AV1 600；他用电脑端补丁解限、H.264 1950 档可进游戏；无线用 5GHz/160MHz，称 6GHz 余量紧、优先 Wi-Fi 7；HEVC/AV1 超 700Mbps 见 30+ms 解码延迟；1950 串流屏摄与 DP 难分辨，但 DP 色阶/抗色带占优；注视点编码+周边稀疏采样（PC 渲染 5184、送显约 2176）；DP 档渲染目标 5600×5176、支持 HDR；官方 DP 路径为 DP1.4+DSC；DP 信号可作为系统平面窗口（HDMI 设备需 HDMI→DP 转接，类似采集卡，窗口比互联桌面串流略慢）；内测版互联 HDR 过曝、群友补丁可修；综合 9.6/10，称 2026 综合最强 MR 一体机 |
 | 映像同好会 | [舒适 配置 DP IN我全都要！PICO Space Pro 硬件测评](https://www.bilibili.com/video/BV1LW1Cz1EpA) `BV1LW1Cz1EpA` | 12-02 | 7:26 | 2,358 | 声明内测非商单（与青坂雪同行）。**官方互联 Dock 支持 DP/HDMI/USB-C 视频输入并可给头显和 Type-C 设备供电，不压缩、不走网络**；无坞时 C-to-C 直连手机/平板/掌机，实测 iPhone/iPad/三星 DeX 可用；遗憾主机没有两个 C 口、不通过坞无法边充边连；新 PICO 互联最多 3 屏+虚拟显示器+自由排列+键鼠随空间位置自动切换+剪贴板同步+Mac 快捷键适配；面捕经 PICO 互联或第三方串流在 VRC 使用，PICO 体感追踪器最多 5 点；实测浏览器看 B 站约 1.5h；结论「全能水桶机、无硬伤，短板是 OS6 原生应用少、APK 可随便装」 |
 | 小事儿爹 | [PICO Space pro 电脑互联办公场景应用](https://www.bilibili.com/video/BV11e1zzHE47) `BV11e1zzHE47` | 12-02 | 1:57 | 715 | 电脑互联办公场景演示；评论区问能否像 Vision Pro 拉 32:9 超宽带鱼屏 |
@@ -93,37 +93,37 @@
 | 伟叔Jack | [国产MR终于来了个能打的！首发沉浸式开箱体验](https://www.bilibili.com/video/BV1WV1izuEko) `BV1WV1izuEko` | 12-02 | 6,344 | 34 分钟开箱 |
 | 骨灰级游戏玩家_杨老头 | [92岁的杨老头如愿玩上VR产品，替大家体验PICO Space Pro](https://www.bilibili.com/video/BV1o9krzvE7m) `BV1o9krzvE7m` | 12-03 | 5,785 | 高龄用户体验，传播向 |
 | 汤姆爱数码 | [PICO Space Pro 把字幕变清楚了，玩体感游戏却未必值得换](https://www.bilibili.com/video/BV1vYk6zcEXq) `BV1vYk6zcEXq` | 12-03 | 841 | 冷静向：264g 不含线、390g 主机仍需随身；起身喝水要连主机带线；挥拍转身时主机放置是前置问题；单眼 2160→3840×3552 让字幕笔画更清晰，但低清老片已糊的字补不回；**手柄需另选**（老款包装含一对运动手柄）；常规使用 2–2.5h、高负载 1.5–2h；含京东红包优惠券引流 |
-| XR老关 | [我的第一款MR游戏《平面事务局》上线Pico Space Pro了！](https://www.bilibili.com/video/BV1Tik1zeEy6) `BV1Tik1zeEy6` | 12-03 | 51 | 开发者案例（见结论 8）；同 UP [在Pico上看汉密尔顿音乐剧？vibehub初体验](https://www.bilibili.com/video/BV1Mik1zeE9R) 实为路遇兔发布（统计接口归属），简介吐槽 Vibehub 无手柄难退出、靠呼叫豆包退出 |
+| XR老关 | [我的第一款MR游戏《平面事务局》上线Pico Space Pro了！](https://www.bilibili.com/video/BV1Tik1zeEy6) `BV1Tik1zeEy6` | 12-04 | 51 | 开发者案例（见结论 8）；同 UP [在Pico上看汉密尔顿音乐剧？vibehub初体验](https://www.bilibili.com/video/BV1Mik1zeE9R) 实为路遇兔发布（统计接口归属），简介吐槽 Vibehub 无手柄难退出、靠呼叫豆包退出 |
 | Ao_Lei | [AOLEI播放器Pro易用性再次跃升！](https://www.bilibili.com/video/BV1cUkCzUEW4) `BV1cUkCzUEW4` | 12-03 | 889 | AOLEI 播放器 + 第三方 B 站客户端 PiliPlus 实现 B 站 VR 观看；支持夸克网盘、OS6 模拟器实测可用；部分 Pro 功能为充电 5B 币粉丝专属 |
 | 世界空灵 | [pico space pro看b站最强神器推荐！](https://www.bilibili.com/video/BV1QRkqzEEyH) `BV1QRkqzEEyH` | 12-03 | 4,233 | 推荐 AOLEI（原 Quest3 适配免费版，B 站可 2D 转 3D、弹幕浮出/环绕、可调 3D 强度）+ 外播版 Pro（作者 VIP 约 5 元），他做了 PSP 适配版；多影院环境（透视氛围光/纯黑虚空/家庭影院/巨幕） |
 | 淬月星辉 | [PICO Space MR游戏-MateSoul 实机演示](https://www.bilibili.com/video/BV1DPkkzZEUK) `BV1DPkkzZEUK` | 12-03 | 641 | AI MR 陪伴游戏 MateSoul：实时扫描房间生成几何网格、AI 少女「冷月」感知现实并执行复杂指令（捡苹果/吃/睡觉/跳舞/对话）、高自由度物品交互与 IK 全身动作 |
 | 木耳他大爷 | [Pico Space Pro原生空间应用【Glow】](https://www.bilibili.com/video/BV1fGkCzGEHB) `BV1fGkCzGEHB` | 12-03 | 88 | Glow 演示：Volume 形式应用与全沉浸应用可实时切换（简介点名 2m28s 处） |
-| PICO-VR官方 | [PICO Space Pro 新品发布会回放（94 分钟）](https://www.bilibili.com/video/BV1d9krzvEfB) `BV1d9krzvEfB`（3,277）/ [14 秒预告](https://www.bilibili.com/video/BV1ChyBzrEyN) `BV1ChyBzrEyN`（86,318）/ [开箱指南](https://www.bilibili.com/video/BV1ynkyzREdh) `BV1ynkyzREdh`（4,239） | 11-25/12-02/12-03 | — | 官方一手信源；发布会串流/码率口径片段见本仓库 [docs/MAC_THREE_DISPLAY_FIELD_REPORT.md](../MAC_THREE_DISPLAY_FIELD_REPORT.md) 引用的 `BV1d9krzvEfB?t=4074` |
+| PICO-VR官方 | [PICO Space Pro 新品发布会回放（94 分钟）](https://www.bilibili.com/video/BV1d9krzvEfB) `BV1d9krzvEfB`（3,277）/ [14 秒预告](https://www.bilibili.com/video/BV1ChyBzrEyN) `BV1ChyBzrEyN`（86,318）/ [开箱指南](https://www.bilibili.com/video/BV1ynkyzREdh) `BV1ynkyzREdh`（4,239） | 11-25/12-02/12-03 | — | 官方一手信源；发布会串流/码率口径片段见本仓库 [docs/MAC_THREE_DISPLAY_FIELD_REPORT.md](../../MAC_THREE_DISPLAY_FIELD_REPORT.md) 引用的 `BV1d9krzvEfB?t=4074` |
 
 此外，搜索中还出现大量与 Space Pro 无关的噪声视频（XREAL 1 Pro+ 横评 [BV181nm6zE78](https://www.bilibili.com/video/BV181nm6zE78) 42.7 万播放、WHYLAB 7 款 AR 眼镜横评 [BV1QPsg62EiX](https://www.bilibili.com/video/BV1QPsg62EiX) 9.7 万、小派 Dream Air 评测、各类阿卡西斯/派威拓展坞带货、手机投屏教程等），已在普查中剔除；它们说明「拓展坞/串流」关键词下 B 站流量混杂，做内容或工具时要注意关键词竞争与 SEO。
 
 ### 2.2 无线串流与码率实践：把 UP 主实测口径对齐
 
-**官方基线（多源一致）**：PICO Connect（PICO 互联）在 Space Pro 上无线 H.264 最高 600Mbps、USB 有线最高 1000Mbps，支持眼动 DFR/Quad Views；设备 Wi-Fi 6E/7（2×2 MIMO）【官方规格，见本仓库 [docs/WIRELESS_AND_NETWORKING.md](../WIRELESS_AND_NETWORKING.md) 与 [PICO 互联官网](https://www.picoxr.com/cn/software/pico-connect)】。
+**官方基线（多源一致）**：PICO Connect（PICO 互联）在 Space Pro 上无线 H.264 最高 600Mbps、USB 有线最高 1000Mbps，支持眼动 DFR/Quad Views；设备 Wi-Fi 6E/7（2×2 MIMO）【官方规格，见本仓库 [docs/WIRELESS_AND_NETWORKING.md](../../WIRELESS_AND_NETWORKING.md) 与 [PICO 互联官网](https://www.picoxr.com/cn/software/pico-connect)】。
 
 **UP 主实测增量**：
 
 - **编码与延迟**：大神评测室给出最完整的对照——新芯片解码能力相比六年原地踏步的一体机解码有代差；HEVC/AV1 支持 10bit、色带更少、编码效率约 H.264 的 1.5 倍（300Mbps HEVC ≈ 450–500Mbps H.264 画质且网络负载更低）；Space Pro + 300Mbps HEVC 无线总延迟 ~22ms、解码 ~5ms，高负载 40–50 帧场景总延迟 ~40ms；同场景 PICO 4 Ultra H.264 总延迟 ~27ms/解码 6–7ms，Space Pro ~20ms/1–2ms（[BV1ci1vzvEH1](https://www.bilibili.com/video/BV1ci1vzvEH1)）。
 - **码率上限口径差异**：DanFang② 称 HEVC/AV1 可达 400Mbps（[BV1Cj14zLEMj](https://www.bilibili.com/video/BV1Cj14zLEMj)）；Lousik 称其测试版本 H.265/AV1 为 600、H.264 官方可到 1000（[BV1nH1BzrEM4](https://www.bilibili.com/video/BV1nH1BzrEM4)）；彪_- 的旧工具视频显示 PICO Connect 1.0.6.6 上 AV1/H.265 滑块最高仅 150（这是 PICO 4 Ultra 时代旧版/旧策略）。差异可能来自固件版本、编码、是否新机新互联、测试方法；报告中应按「官方标称上限 + 个人实测档位」分别引用。
 - **网络实践**：科技美学在 Wi-Fi 7 路由器、同分辨率、码率不设限条件下，Steam Link 跑 10 分钟平均码率 220Mbps（解码时间图显示新 GPU 解码更短），换 PICO 互联「只要电脑顶得住」约 300Mbps（[BV17DkrzBEfH](https://www.bilibili.com/video/BV17DkrzBEfH)）。Lousik 的高码率方案明确选 5GHz 160MHz 频宽，并口述 6GHz 同频宽余量紧张、优先 Wi-Fi 7 路由；无 Wi-Fi 7 路由时用 AV1 500–600Mbps 也「比以前用过的一体机串流好得多」（[BV1nH1BzrEM4](https://www.bilibili.com/video/BV1nH1BzrEM4)）。**6GHz 专用实测缺失**是本次调研最明确的空白点。
-- **第三方解限生态**：PicoStreamingSet（[视频](https://www.bilibili.com/video/BV1u818zPEvg)）代表社区对「官方保守码率 + 麦克风 bug」的快速响应；同类需求在 2024–2025 年已有大量 PICO 互联工具视频（麽一嗷[麦克风延迟软件](https://www.bilibili.com/video/BV1YiMA69EHj) 5,231 播放、[SteamVR 未响应一分钟解决](https://www.bilibili.com/video/BV1DP4R6GEeu) 5,253、虚幻_Zero零[渲染延迟高解决](https://www.bilibili.com/video/BV19oRkB1Ehz)、Null_0xe9[有线串流幽默](https://www.bilibili.com/video/BV1ELmABdEae) 8,237 等），说明 PICO 互联的故障排查与增强是长期内容富矿。
+- **第三方解限生态**：PicoStreamingSet（[视频](https://www.bilibili.com/video/BV1u818zPEvg)）代表社区对「官方保守码率 + 麦克风 bug」的快速响应；同类需求在 2024–2025 年已有大量 PICO 互联工具视频（麽一嗷[麦克风延迟软件](https://www.bilibili.com/video/BV1YiMA69EHj) 5,231 播放、[SteamVR 未响应一分钟解决](https://www.bilibili.com/video/BV1DP4R6GEeu) 5,253、免费老婆[渲染延迟高解决](https://www.bilibili.com/video/BV19oRkB1Ehz)、Null_0xe9[有线串流幽默](https://www.bilibili.com/video/BV1ELmABdEae) 8,237 等），说明 PICO 互联的故障排查与增强是长期内容富矿。
 - **VD 适配**：老邓在内测期已在 Virtual Desktop 中看到 PICO Space Pro 专属档位（godlike/monster/rampage/unstoppable），带宽可开 600（[BV1xj16zXEwx](https://www.bilibili.com/video/BV1xj16zXEwx)）；皮卡丘以 Quest Pro + VD 为基准，认为 PICO 互联无线速度「慢一拍」（[BV1H1kCzSES6](https://www.bilibili.com/video/BV1H1kCzSES6)）；阿帆_ArFan 的 [VD Streamer 强制更新教程](https://www.bilibili.com/video/BV1pExZ6iE1F)（14,188 播放、274 评论，2026-11-05）说明 VD 侧版本管理也是痛点。
 
 ### 2.3 官方拓展坞与 DP/HDMI/USB-C 用法：接线、模式与边界
 
 综合官方稿与五个以上实操视频，当前 B 站可还原的坞/接口使用图景如下（具体以零售包装与最新说明书为准）：
 
-1. **产品形态**：官方「PICO 互联扩展坞」是独立小盒，带主动风扇（烟橙视频展示两侧进/出风贴纸、开机风扇运转）、一个比标准 DP 小一圈的专用迷你 DP 口连头显/计算盒、USB-C 供电口（官方配 65W 充电头与编织线）、电源键与电量灯、以及 DP/HDMI/USB-C 三路视频输入和一个连 PC 的 USB-C 数据线口、一个带眼镜图标的连计算盒口（附赠 USB-C 转 C 线，UP 称雷电协议）（[烟橙w BV1jx1izcE2i](https://www.bilibili.com/video/BV1jx1izcE2i)）。潮玩VR 称该配件 12-02 时「还没公开发售」（[BV1Wg1ezYEuf](https://www.bilibili.com/video/BV1Wg1ezYEuf)）；PICO 商城存在对应商品页（spu_id=7220354025936404535，[商城链接](https://mall.picoxr.com/cn/pc/product/pico?spu_id=7220354025936404535&channel=OfficalWebsite)，页面为 JS 渲染，本次未取到价格）。
+1. **产品形态**：官方「PICO 互联扩展坞」是独立小盒，带主动风扇（烟橙视频展示两侧进/出风贴纸、开机风扇运转）、一个比标准 DP 小一圈的专用迷你 DP 口连头显/计算盒、USB-C 供电口（官方配 65W 充电头与编织线）、电源键与电量灯、以及 DP/HDMI/USB-C 三路视频输入和一个连 PC 的 USB-C 数据线口、一个带眼镜图标的连计算盒口（附赠 USB-C 转 C 线，UP 称雷电协议）（[烟橙w BV1jx1izcE2i](https://www.bilibili.com/video/BV1jx1izcE2i)）。潮玩VR 称该配件 12-02 时「还没公开发售」（[BV1Wg1ezYEuf](https://www.bilibili.com/video/BV1Wg1ezYEuf)）。**事实核查修订（2026-12-04）**：首版所引商城链接（spu_id=7220354025936404535）经商城页面 SSR 数据复核，该 spu 实际对应「PICO 4 Pro 8+512G 主机版」（售价 ¥3,799、库存为 0），**并非 PICO 互联扩展坞商品页**；扩展坞自身的商城 SKU、售价与供货状态仍**未能核实**（官方产品页配件区「了解更多」指向京东蔡司镜片页，商城仅链到首页 `mall.picoxr.com`），与 7.6 第 1 条核销一致。
 2. **官方功能口径**：三路视频输入一键切换，把电脑/主机/掌机变成 4K 空间大屏；工作场景多窗口自由排布（[cnii 官方稿](https://www.cnii.com.cn/rmydb/202612/t20261203_772806.html)）。映像同好会补充：坞还能给头显和 Type-C 设备供电，视频不经过编码压缩与网络（[BV1LW1Cz1EpA](https://www.bilibili.com/video/BV1LW1Cz1EpA)）。
 3. **两种 DP 用法要区分**：
    - **DP/HDMI 作为外部视频输入（空间显示器/采集式大屏）**：PS5/Switch/相机/导播台/PC 画面经坞进头显，影视飓风的电影机监看、潮玩的 PS5 4K 透传、Lousik 说的「DP 信号显示成系统平面窗口（HDMI 设备需 HDMI→DP 转接，类似采集卡，窗口略慢于互联桌面串流）」都属此类；DanFang③ 展示的 DCS 座舱 + 原生 App 同屏也依赖 DP 直连的低延迟通路（[BV1Xc1bzPENa](https://www.bilibili.com/video/BV1Xc1bzPENa)）。
    - **DP-PCVR 直连（显卡渲染的 SteamVR/OpenXR 游戏直接进头显）**：在 PICO 互联 PC 端打开「DP 直连模式」开关后，SteamVR 优先走 DP 出画面（Lousik [BV1nH1BzrEM4](https://www.bilibili.com/video/BV1nH1BzrEM4)、老邓 [BV1xj16zXEwx](https://www.bilibili.com/video/BV1xj16zXEwx)）；开启该模式后部分串流功能不可用（老邓）。官方称最高输入规格 4K@90Hz、发布日启动众测（潮玩引述）；Lousik 技术分析称官方路径为 **DP 1.4 + DSC 显示压缩**即可带动双眼近 4K@90，探针读到 DP 档单眼渲染目标 5600×5176。
-4. **无坞的直连玩法**：映像同好会实测计算盒的 USB-C 口用 C-to-C 线可直连 iPhone/iPad/三星 DeX/手机/平板/掌机当大屏（[BV1LW1Cz1EpA](https://www.bilibili.com/video/BV1LW1Cz1EpA)）；但主机只有一个 C 口（UP 称「没有两个 C 口」），不通过坞时无法同时充电与连接。本仓库同日（2026-12-04）的 [docs/MAC_THREE_DISPLAY_FIELD_REPORT.md](../MAC_THREE_DISPLAY_FIELD_REPORT.md) 记录了 Mac Studio 经两根线接 PICO 互联扩展坞的现场结果：选 HDMI 时 Mac 枚举一块 3840×2160@30 物理屏 + 两块 4K90 互联虚拟屏；切 USB-C 后读到三块 3840×2160@90 虚拟屏、USB 以 10Gb/s 工作、未枚举原生 DP 显示器——与 B 站 UP 主「HDMI/USB-C 输入行为不同」的观察可互相印证。
+4. **无坞的直连玩法**：映像同好会实测计算盒的 USB-C 口用 C-to-C 线可直连 iPhone/iPad/三星 DeX/手机/平板/掌机当大屏（[BV1LW1Cz1EpA](https://www.bilibili.com/video/BV1LW1Cz1EpA)）；但主机只有一个 C 口（UP 称「没有两个 C 口」），不通过坞时无法同时充电与连接。本仓库同日（2026-12-04）的 [docs/MAC_THREE_DISPLAY_FIELD_REPORT.md](../../MAC_THREE_DISPLAY_FIELD_REPORT.md) 记录了 Mac Studio 经两根线接 PICO 互联扩展坞的现场结果：选 HDMI 时 Mac 枚举一块 3840×2160@30 物理屏 + 两块 4K90 互联虚拟屏；切 USB-C 后读到三块 3840×2160@90 虚拟屏、USB 以 10Gb/s 工作、未枚举原生 DP 显示器——与 B 站 UP 主「HDMI/USB-C 输入行为不同」的观察可互相印证。
 5. **接线实践建议（从视频归纳）**：坞到 PC 的数据线尽量短、必须是数据线；坞到计算盒的聚合/视频线可 1–3m；DP 线优先 DP1.4 及以上；高负载场景给坞/计算盒插 PD 供电；勿遮挡坞与计算盒散热口；切换输入用实体键或说明书/客服路径。发布初期存在「客服说 DP 直连还没开」与 UP 已演示的矛盾（穷穷叶视频评论），说明灰度/固件/批次差异真实存在。
 
 ### 2.4 PC 互联与空间办公：需求被验证，缺口也被记录
@@ -204,15 +204,15 @@
 | 44 | 管管在台灣《PICO最新有線1000碼率對比無線串流300》 | https://www.bilibili.com/video/BV15T421a7z2 | 2024-06-21 | 10,893；1000/300 码率历史基线 |
 | 45 | 沈奕辰《最高1000Mbps！PICO互联这下能打败VD了吗？》 | https://www.bilibili.com/video/BV1ky411z7Aq | 2024-06-24 | 51,500；1000Mbps 里程碑 |
 | 46 | 夜空was《PICO互联1000码流很清楚，但代价是帧数和延迟》 | https://www.bilibili.com/video/BV1Gx4y1W73n | 2024-05-16 | 9,603；高码率 trade-off |
-| 47 | XR老关《我的第一款MR游戏〈平面事务局〉上线Pico Space Pro了！》 | https://www.bilibili.com/video/BV1Tik1zeEy6 | 2026-12-03 | 51（新发布）；vibe coding 两月；Vibe Lab 上线；VP 版开发中 |
+| 47 | XR老关《我的第一款MR游戏〈平面事务局〉上线Pico Space Pro了！》 | https://www.bilibili.com/video/BV1Tik1zeEy6 | 2026-12-04（00:39 发布） | 51（新发布快照；核查时 67）；vibe coding 两月；Vibe Lab 上线；VP 版开发中 |
 | 48 | Ao_Lei《AOLEI播放器Pro易用性再次跃升！》 | https://www.bilibili.com/video/BV1cUkCzUEW4 | 2026-12-03 | 889；AOLEI+PiliPlus 看 B 站 |
 | 49 | 世界空灵《pico space pro看b站最强神器推荐！》 | https://www.bilibili.com/video/BV1QRkqzEEyH | 2026-12-03 | 4,233；AOLEI 适配/弹幕/2D转3D/影院 |
 | 50 | 世界空灵《Pico Space Pro 刚拿到手，不知道下载什么可以试试这个》 | https://www.bilibili.com/video/BV1Sfkqz1ERC | 2026-12-03 | 5,131；Vibe Lab 创意小游戏推荐 |
 | 51 | 淬月星辉《PICO Space MR游戏-MateSoul 实机演示》 | https://www.bilibili.com/video/BV1DPkkzZEUK | 2026-12-03 | 641；AI MR 陪伴游戏 |
 | 52 | 木耳他大爷《Pico Space Pro原生空间应用【Glow】》 | https://www.bilibili.com/video/BV1fGkCzGEHB | 2026-12-03 | 88；Volume/全沉浸切换 |
 | 53 | 汤姆爱数码《把字幕变清楚了，玩体感游戏却未必值得换》 | https://www.bilibili.com/video/BV1vYk6zcEXq | 2026-12-03 | 841；冷静取舍/手柄另购/续航 |
-| 54 | PICO-VR官方《PICO Space Pro 新品发布会回放》 | https://www.bilibili.com/video/BV1d9krzvEfB | 2026-12-02 | 3,277；94 分钟官方回放 |
-| 55 | PICO 官方商城 PICO 互联扩展坞商品页（spu_id=7220354025936404535） | https://mall.picoxr.com/cn/pc/product/pico?spu_id=7220354025936404535&channel=OfficalWebsite | 访问于 2026-12-04 | JS 渲染未取到价格/规格正文；商品存在性由搜索结果与多视频佐证 |
+| 54 | PICO-VR官方《PICO Space Pro 新品发布会回放》 | https://www.bilibili.com/video/BV1d9krzvEfB | 2026-12-03（回放上传；发布会为 12-02） | 3,277；94 分钟官方回放（接口时长 94:06） |
+| 55 | （原标注为）PICO 官方商城 PICO 互联扩展坞商品页（spu_id=7220354025936404535） | https://mall.picoxr.com/cn/pc/product/pico?spu_id=7220354025936404535&channel=OfficalWebsite | 复核于 2026-12-04 | **链接内容与标注不符**：商城 SSR 数据显示该 spu 为「PICO 4 Pro 8+512G 主机版」（¥3,799、stock=0），不是扩展坞；扩展坞商城 SKU/价格**未能核实**，本链接不得作为坞商品页引用 |
 | 56 | 京东 蔡司（ZEISS）磁吸近视镜片 PICO Space Pro 专用 | https://item.m.jd.com/product/10238802000353.html | 访问于 2026-12-04 | 商品存在、支持度数定制；价格动态加载未获取 |
 | 57 | PICO 互联官网 | https://www.picoxr.com/cn/software/pico-connect | 访问于 2026-12-04 | 官方串流软件与规格入口 |
 | 58 | PassthroughForge（DCS/MSFS MR 透视工具，AeriPane 同类参照） | https://www.passthroughforge.com/ | 访问于 2026-12-04 | 海外 DCS 混合现实座舱工具生态 |
@@ -234,7 +234,7 @@
 
 - **做法**：利用仓库已验证的四层无线桥接（tailcat WireGuard 零 VpnService 回环 + `spacepro-sshd`），新增 `spacepro remote-office` 引导：在 PC 与头显间建立同一 WireGuard 虚拟网（或指引 Tailscale/ZeroTier），让 PICO Connect 在「IP 可互通」条件下跨网连接；附带校园大内网（10 段）场景的拓扑说明与验证脚本（ping/端口/互联发现）。同步产出一支 5–8 分钟 B 站教程（标题对标「PICO Space Pro 远程办公/跨网串流」），评论区承接宁宁酱/皮卡丘类需求。
 - **所需能力**：已有 tailcat/ssh 底座与 `bootstrap-wireless-kit.sh`；补一个场景化脚本、网络验证与视频脚本/录制（可用头显录屏+CLI 输出）。
-- **依据**：宁宁酱明确痛点 [BV15616zTE1o](https://www.bilibili.com/video/BV15616zTE1o)；仓库 [docs/WIRELESS_AND_NETWORKING.md](../WIRELESS_AND_NETWORKING.md) 四层架构。
+- **依据**：宁宁酱明确痛点 [BV15616zTE1o](https://www.bilibili.com/video/BV15616zTE1o)；仓库 [docs/WIRELESS_AND_NETWORKING.md](../../WIRELESS_AND_NETWORKING.md) 四层架构。
 - **目标项目**：pico-space-pro-kit + NetSight MR（网络扫描/拓扑可视化）。
 
 ### 点子 3（M）：开源维护「PICO Space Pro VRCFT 面捕模块 + 一键安装器」
@@ -255,7 +255,7 @@
 
 - **做法**：利用头显 `DP_IN0/DP_IN1` 通路与官方坞三路输入，在 NetSight MR 中做一个信号源面板：列出 PC/PS5/Switch/相机/采集卡信号、当前输入、分辨率/刷新率、切换动作（配合坞实体键或 Intent）、设备在线状态；面向两类高价值场景——影视/直播监看（影视飓风焦点员场景、多机位）与模拟器/主机玩家（潮玩 PS5 4K 透传、DanFang DCS 座舱）。进一步可把 NetSight 的 LAN 扫描与「哪台 PC 在跑 SteamVR/串流」结合，一键切换串流/DP。
 - **所需能力**：Android 系统 API/DisplayManager 只读、DP 输入 HAL 探索（仓库 BUILTIN_TOOLS 已记录虚流节点）、NetSight 现有 MR 面板框架、与坞交互的实测。
-- **依据**：[BV1Sv1CzTEX6](https://www.bilibili.com/video/BV1Sv1CzTEX6)、[BV1Wg1ezYEuf](https://www.bilibili.com/video/BV1Wg1ezYEuf)、[BV1jx1izcE2i](https://www.bilibili.com/video/BV1jx1izcE2i)、仓库 [docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md](../BUILTIN_TOOLS_AND_ARCHITECTURE.md)。
+- **依据**：[BV1Sv1CzTEX6](https://www.bilibili.com/video/BV1Sv1CzTEX6)、[BV1Wg1ezYEuf](https://www.bilibili.com/video/BV1Wg1ezYEuf)、[BV1jx1izcE2i](https://www.bilibili.com/video/BV1jx1izcE2i)、仓库 [docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md](../../BUILTIN_TOOLS_AND_ARCHITECTURE.md)。
 - **目标项目**：NetSight MR。
 
 ### 点子 6（M）：「空间工位」配置器 + OpenLark/Persona/Buffin 办公客户端的多屏与健康增强
@@ -267,7 +267,7 @@
 
 ### 点子 7（M）：Vibe Lab 空间小游戏矩阵 + 参赛 + B 站开发日志系列
 
-- **做法**：复刻 XR老关路径（Agent 写码 + 生成式 3D/素材 + Blender 优化），把 Neon Coaster 等现有 WebXR/MR 作品改造为 Vibe Lab 小程序形态（短会话、手势/手柄双支持、房间扫描 MR），优先做 B 站已验证的品类：MR 房间炮台/城堡防守、牵线木偶对战、轻量坦克联机、MR 过山车/座舱（Neon Coaster 天然契合 DanFang DCS/座舱热度）。同步报名 PICO Space Program 2026 与全球 Build with AI 赛事（仓库 [docs/CONTESTS_AND_AWARDS.md](../CONTESTS_AND_AWARDS.md) 已有路线），并在 B 站发「一个人 + Agent 做 MR 游戏上线 Vibe Lab」开发日志，对标 XR老关/unity菌的内容形态引流。
+- **做法**：复刻 XR老关路径（Agent 写码 + 生成式 3D/素材 + Blender 优化），把 Neon Coaster 等现有 WebXR/MR 作品改造为 Vibe Lab 小程序形态（短会话、手势/手柄双支持、房间扫描 MR），优先做 B 站已验证的品类：MR 房间炮台/城堡防守、牵线木偶对战、轻量坦克联机、MR 过山车/座舱（Neon Coaster 天然契合 DanFang DCS/座舱热度）。同步报名 PICO Space Program 2026 与全球 Build with AI 赛事（仓库 [docs/CONTESTS_AND_AWARDS.md](../../CONTESTS_AND_AWARDS.md) 已有路线），并在 B 站发「一个人 + Agent 做 MR 游戏上线 Vibe Lab」开发日志，对标 XR老关/unity菌的内容形态引流。
 - **所需能力**：Unity/WebSpatial/Spatial SDK、Vibe Lab 上架流程、AI 资产生成管线、B 站内容运营。
 - **依据**：[BV1Tik1zeEy6](https://www.bilibili.com/video/BV1Tik1zeEy6)、[BV1Sfkqz1ERC](https://www.bilibili.com/video/BV1Sfkqz1ERC)、[BV1Tuk6zmEKU](https://www.bilibili.com/video/BV1Tuk6zmEKU)、[BV1Rp1CzLEeb](https://www.bilibili.com/video/BV1Rp1CzLEeb)（大赛奖金提及）。
 - **目标项目**：Neon Coaster XR + 空间小游戏矩阵。
@@ -348,7 +348,7 @@
 | 路遇兔 | [Pico Space Pro 第一手开箱](https://www.bilibili.com/video/BV19Bk6zoEFz) `BV19Bk6zoEFz` | 12-03 | 6:23 | 2,095 | 18 / **91** | **本轮最有价值的真实买家差评信源**，UP 在置顶长评中给出逐条缺陷（见 7.3-D），评论区 91 条多为下单/品控讨论 |
 | 软糖我爱吃 | [PICO Space Pro VS META Quest 3｜4K 屏摄对比多游戏场景](https://www.bilibili.com/video/BV15Wk1zkEr9) `BV15Wk1zkEr9` | **12-04 00:10** | 6:11 | 2,227 | 27 / 82 | 第二轮普查时最新的对比视频（发布约 5 小时）；评论区发货/库存投诉集中（见 7.3-E），高赞共识「普通玩家 Q3、高端玩家 PSP，看需求和钱包」，UP 认同 |
 | PICO-VR 官方 | [PICO Space Pro｜清晰、舒适、强大](https://www.bilibili.com/video/BV1mQkkzdEQY) `BV1mQkkzdEQY` | 12-03 22:03 | 1:01 | 3,083 | 95 / 118 | 官方第二条短视频（首版只收品牌片与发布会/开箱指南）；评论区成为抢购舆情现场（见 7.3-E） |
-| tutugreen | [【PICO Space Pro】在头显里打电话（DroidCall 手机互联）](https://www.bilibili.com/video/BV1VtkmzmEj2) `BV1VtkmzmEj2` | **12-04 03:26** | 2:46 | 36 | 1 / 1 | 普查时点最新的小众玩法视频：DroidCall 实现头显内打电话/手机互联；置顶简介指向 DroidCenter/DroidRouter 生态（[酷安 feed 70123693](https://www.coolapk.com/feed/70123693)、[V2EX t/1191322](https://www.v2ex.com/t/1191322)、测试 QQ 群 883555423）。其 V2EX 主帖介绍 DroidCenter 是「安卓×软路由×三频满血热点×虚拟机 AIO 管理平台」，实测手机 5GHz/160MHz 热点 >2.2Gbps、**6GHz/320MHz >3.6Gbps**（测试机 Ace5Pro、小米 K40Pro+）——虽非 Space Pro 实测，但为头显网络/手机互联提供了相邻工具生态 |
+| tutugreen | [【PICO Space Pro】在头显里打电话（DroidCall 手机互联）](https://www.bilibili.com/video/BV1VtkmzmEj2) `BV1VtkmzmEj2` | **12-04 03:26** | 2:46 | 36 | 1 / 1 | 普查时点最新的小众玩法视频：DroidCall 实现头显内打电话/手机互联；置顶评论指向 DroidCenter/DroidRouter 生态（[酷安 feed 70123693](https://www.coolapk.com/feed/70123693)、[V2EX t/1191322](https://www.v2ex.com/t/1191322)，并附 DroidCenter 测试 QQ 群号；群号为第三方公开社群联系方式，本报告不转写）。其 V2EX 主帖介绍 DroidCenter 是「安卓×软路由×三频满血热点×虚拟机 AIO 管理平台」，实测手机 5GHz/160MHz 热点 >2.2Gbps、**6GHz/320MHz >3.6Gbps**（测试机 Ace5Pro、小米 K40Pro+）——虽非 Space Pro 实测，但为头显网络/手机互联提供了相邻工具生态 |
 | Rido 下班了 | [开发你的第一个 Pico Space Pro 应用](https://www.bilibili.com/video/BV1dckvzmEkq) `BV1dckvzmEkq` | 12-02 | 3:22 | 269 | 13 / 3 | 少有的**开发者向入门短视频**（同 UP 还有 1:29「XR 从业技术美术怎么看 Pico Space Pro」[BV15AkvzjE4j](https://www.bilibili.com/video/BV15AkvzjE4j)，143 播放）；评论区有用户问 OLED 屏幕寿命/烧屏——长期使用顾虑的早期信号 |
 | Ao_Lei | [PICO Space Pro 可用！在木星前观看星际穿越，新的无缝切换虚拟场景来了](https://www.bilibili.com/video/BV12z1rzoEmj) `BV12z1rzoEmj` | 12-02 | 0:40 | 2,204 | 39 / 30 | AOLEI 播放器 Pro 新增虚拟场景无缝切换（木星影院）；UP 在评论区称红果/抖音适配「目前还在研究……实现可能有难度」——第三方 B 站/短剧客户端适配仍在早期 |
 | 小水 genius | [【沉浸式开箱】PICO Space Pro｜轻量分体+MR 传送门+实时转 3D 全实测](https://www.bilibili.com/video/BV1iX1qzhE7f) `BV1iX1qzhE7f` | 12-02 | 6:17 | 1,217 | 15 / 75 | 评论区确认 **OS 6 保留开发者选项与 USB 调试**（连点版本号开启，与 PICO 4U 一致）——对 kit/adb 工作流是好消息 |
@@ -381,11 +381,11 @@
 **A. 官方规格经产品页复核（本轮重新拉取 [PICO Space Pro 官方产品页](https://www.picoxr.com/cn/products/pico-space-pro)，HTTP 200；首版调研时已存档 HTML）。** 与 B 站 UP 实测交叉后可锁定的官方口径：
 
 - 显示：双眼 8K 级**定制 Micro-OLED**，单眼 3840×3552、**3875 PPI**、中心清晰度 >45 PPD；2 片式曲面贴合 Pancake + 高折射率 EP4500 树脂，每台独立光学校准；眼动可变焦单次对焦 **1ms**【官方】。这纠正了百里浪 AI 字幕「micro led」的误写，也与 LoadingVR 字幕「双 1.35 英寸 MCOLED」、墨游简介「两块 1.35 英寸 Micro-OLED」一致。
-- 感知：官方明确 13 路传感器接入 Luna——**DoF（6DoF 追踪）摄像头 ×4、彩色透视摄像头 ×2、面部追踪 DoF 摄像头 ×2（垂直向下）、眼动追踪摄像头 ×4、dToF 激光雷达 ×1**；端到端透视延迟 <10ms【官方】。与仓库 [docs/WIRELESS_AND_NETWORKING.md](../WIRELESS_AND_NETWORKING.md) 的真机 `SensorTest getcaminfo` 读数（4× OG0VE1B + 2× OG01A1B + 4× OV02C1B + 2× RGB + Sony IMX611 dToF）完全互证。
+- 感知：官方明确 13 路传感器接入 Luna——**DoF（6DoF 追踪）摄像头 ×4、彩色透视摄像头 ×2、面部追踪 DoF 摄像头 ×2（垂直向下）、眼动追踪摄像头 ×4、dToF 激光雷达 ×1**；端到端透视延迟 <10ms【官方】。与仓库 [docs/WIRELESS_AND_NETWORKING.md](../../WIRELESS_AND_NETWORKING.md) 的真机 `SensorTest getcaminfo` 读数（4× OG0VE1B + 2× OG01A1B + 4× OV02C1B + 2× RGB + Sony IMX611 dToF）完全互证。
 - 链路与算力：特制聚合光纤 100Gbps、延迟 <0.01ms、线径 4.2mm；3nm 骁龙至尊空间计算处理器（SM8850P）CPU 2×4.6GHz + 6×3.62GHz；自研 PICO Luna；头显 264g，SGS 人因认证舒适佩戴可超 2 小时、得分 95（证书号 SH-CERT260807324-01）【官方】。
 - 串流/DP：官方页写明「支持最高单眼 5K+ 渲染分辨率与 **600Mbps 无线串流码率**」、动态注视点串流；「**DP 直连 PCVR（Beta）**……提前报名体验」，支持电脑/主机/掌机、最高 **4K@90Hz、P3 广色域、10-bit、HDR10**；PICO 互联扩展坞「3 路输入：电脑接 DP、游戏主机接 HDMI、掌机接 USB-C，实体键切换，有线串流同时为 PICO 主机充电」【官方】。这把首版中「潮玩引述众测」的媒体口径升级为官方页面原文。
 
-**B. 「6GHz 专项实测空白」有了结构性解释。** 截至 05:15，用「PICO Space Pro 6GHz」「WiFi7 路由器」「路由器设置」等 19 组新关键词按发布时间复查，仍未发现任何 Space Pro 在 6GHz 频段下的码率/延迟实测视频；新出现的相关视频只是搜索页推荐位噪声。仓库现场记录 [docs/WIRELESS_AND_NETWORKING.md](../WIRELESS_AND_NETWORKING.md) 明确：Space Pro 支持 Wi-Fi 6E/7 与 2×2 MIMO、MLO 下各链路可显示不同频段，但**中国大陆家庭实测 Wi-Fi 7 工作在 5GHz 信道 44**（文档 FAQ 专门列「Wi-Fi 7 现在是否跑在 6 GHz？核实两端硬件、固件、实际工作频段和所在地规则」）。叠加 Lousik 的高码率方案也选 5GHz/160MHz 并口述「6GHz 余量紧」，可判断：**大陆监管/路由/终端条件下 6GHz Wi-Fi  尚未成为可用实测场景，B 站空白是真实的生态阶段空白，而非调研遗漏**。当前最有价值的可复现基准应改为「5GHz/160MHz + Wi-Fi 7 MLO + 600Mbps/解限档位」对照（科技美学 220/300Mbps、大神 300Mbps HEVC 22ms、Lousik 1950 实验已构成起点）。
+**B. 「6GHz 专项实测空白」有了结构性解释。** 截至 05:15，用「PICO Space Pro 6GHz」「WiFi7 路由器」「路由器设置」等 19 组新关键词按发布时间复查，仍未发现任何 Space Pro 在 6GHz 频段下的码率/延迟实测视频；新出现的相关视频只是搜索页推荐位噪声。仓库现场记录 [docs/WIRELESS_AND_NETWORKING.md](../../WIRELESS_AND_NETWORKING.md) 明确：Space Pro 支持 Wi-Fi 6E/7 与 2×2 MIMO、MLO 下各链路可显示不同频段，但**中国大陆家庭实测 Wi-Fi 7 工作在 5GHz 信道 44**（文档 FAQ 专门列「Wi-Fi 7 现在是否跑在 6 GHz？核实两端硬件、固件、实际工作频段和所在地规则」）。叠加 Lousik 的高码率方案也选 5GHz/160MHz 并口述「6GHz 余量紧」，可判断：**大陆监管/路由/终端条件下 6GHz Wi-Fi  尚未成为可用实测场景，B 站空白是真实的生态阶段空白，而非调研遗漏**。当前最有价值的可复现基准应改为「5GHz/160MHz + Wi-Fi 7 MLO + 600Mbps/解限档位」对照（科技美学 220/300Mbps、大神 300Mbps HEVC 22ms、Lousik 1950 实验已构成起点）。
 
 **C. 串流工具生态新增两个名字，一个链接确认死亡。**
 
@@ -400,7 +400,7 @@
 3. **低电量调光/频闪**：路遇兔称低电量提醒后「频闪很严重，没有告知降低了屏幕调光频率和刷新率，肉眼可见调光黑条」；同视频评论有观众将其「微弱光斑」解释为 Pancake 鬼影【UP+评论】。这与小白测评记录的「全黑环境悬浮窗轻微抖动」、老白记录的纯白屏轻微 MURA 同属显示个体/固件问题群，应进入验收清单。
 4. **品控与包装**：路遇兔称到手机器「多了个标签、针织部分勾丝」；ONE-VR 开箱时手心汗印留在包装纸（正常）；无双评测的光纤线焊死不可换（首版已录）。
 5. **眼动/手追 UI 反馈缺口**：LoadingVR 指出眼动悬停选中态不明显、用户会「多漂两下」、抠手边缘快动作跟不上且低光变差、点虚拟按钮触觉反馈弱；路遇兔指出 B 站清晰度选择、进度条等场景不显示眼追位置、手追射线表现不佳；皮卡丘（首版）指出手追不能唤出 SteamVR 系统 UI。这些是 WhiteGlass/交互门禁最直接的真机反例。
-6. **DP 通路的「第三条线」**：ONE-VR 称第三方全功能 DP→USB-C 线可直连 DP 直连 [BV19C19zrErK](https://www.bilibili.com/video/BV19C19zrErK)；首版映像同好会记录无坞时 C-to-C 可连手机/掌机大屏但主机只有一个 C 口、不能同时充电。若 DP  Alt/DP 输入经计算盒 C 口成立，则官方坞并非 DP-PCVR 的唯一入口（坞的价值在三路切换+供电+主动散热），但该说法目前仅单一 UP 字幕来源，且与本仓 [docs/MAC_THREE_DISPLAY_FIELD_REPORT.md](../MAC_THREE_DISPLAY_FIELD_REPORT.md) 记录的「坞 USB-C 输入枚举虚拟屏、未枚举原生 DP 显示器」需要在同一台机器上对照。
+6. **DP 通路的「第三条线」**：ONE-VR 称第三方全功能 DP→USB-C 线可直连 DP 直连 [BV19C19zrErK](https://www.bilibili.com/video/BV19C19zrErK)；首版映像同好会记录无坞时 C-to-C 可连手机/掌机大屏但主机只有一个 C 口、不能同时充电。若 DP  Alt/DP 输入经计算盒 C 口成立，则官方坞并非 DP-PCVR 的唯一入口（坞的价值在三路切换+供电+主动散热），但该说法目前仅单一 UP 字幕来源，且与本仓 [docs/MAC_THREE_DISPLAY_FIELD_REPORT.md](../../MAC_THREE_DISPLAY_FIELD_REPORT.md) 记录的「坞 USB-C 输入枚举虚拟屏、未枚举原生 DP 显示器」需要在同一台机器上对照。
 
 **E. 发货与抢购舆情在 12-03 晚升温。** 软糖 Quest3 对比视频评论区，「pico 耍猴有一手，货都没有就已经卖出去几千件了……首发下单到现在显示采购中」13 赞/25 回复，另有用户称「第一时间抢到结果还没发货，关键它不是现货吗」[BV15Wk1zkEr9](https://www.bilibili.com/video/BV15Wk1zkEr9)；路遇兔评论区也有下单后等待讨论；官方新短片评论区高赞集中在「限购 1000 台是给黄牛赚钱」「客服只会让蹲每天放货」「留资预留库存」（9/5/6 赞），但也有观众称「淘宝有手就行，今天 5 分钟那会还有 512 库存」[BV1mQkkzdEQY](https://www.bilibili.com/video/BV1mQkkzdEQY)；石山TV 置顶称京东/官网每日零点补货、当日半小时售罄 [BV1F51CzQESs](https://www.bilibili.com/video/BV1F51CzQESs)；胖查理视频记录「下午 5 点开抢、5 点 20 送到家门口」的同城极速配送样本 [BV14JkvzvEcN](https://www.bilibili.com/video/BV14JkvzvEcN)。「10 秒/半小时售罄」的媒体标题与「采购中/未发货」的买家体验并存，说明分渠道、分时段、分 SKU 的库存与履约差异真实存在；销量仍无官方数字。
 
@@ -454,7 +454,7 @@
 
 ### 7.6 第二轮后仍待验证（在首版第六节基础上更新）
 
-1. **官方互联扩展坞价格与开售时间仍未取得**：本轮 Web 搜索只返回商城首页，商城商品页为 JS 渲染、猜测的 `/api/product/detail` 路由返回「未知的路由」；首版存档的 `mall-dock.html` 经核为 PICO 4 Pro 商品数据（¥3,799 是 PICO 4 Pro 8+512G，**与扩展坞无关，不得引用为坞价**）。需用渲染浏览器或商城 App 核实 spu_id=7220354025936404535 的 SKU、售价、DP 版本与供货状态；潮玩 12-02「未公开发售」与 12-04 多条视频已把坞作为实测配件之间仍有时间差。
+1. **官方互联扩展坞价格与开售时间仍未取得**：本轮 Web 搜索只返回商城首页，商城商品页为 JS 渲染、猜测的 `/api/product/detail` 路由返回「未知的路由」；首版存档的 `mall-dock.html` 经核为 PICO 4 Pro 商品数据（¥3,799 是 PICO 4 Pro 8+512G，**与扩展坞无关，不得引用为坞价**）。事实核查（2026-12-04）进一步确认：spu_id=7220354025936404535 的商城 SSR 商品数据就是 PICO 4 Pro 8+512G（¥3,799、缺货），该 spu 并非扩展坞，不应再作为坞商品页核实；扩展坞的真实商城 spu/SKU、售价、DP 版本与供货状态仍需用渲染浏览器或商城 App 另行核实。潮玩 12-02「未公开发售」与 12-04 多条视频已把坞作为实测配件之间仍有时间差。
 2. **浏览器 2D→3D 能力矩阵**：LoadingVR 的 1440P45/三档说法需在零售机最新固件上区分系统浏览器/第三方浏览器/自带播放器分别复验。
 3. **边充边用功率与充电策略**：路遇兔「只能不掉电」vs 官方 65W/75 分钟，需用功率计或 adb 电流读数在息屏/观影/游戏三负载下对照。
 4. **第三方 DP→C 线直连**：ONE-VR 单源说法需在自有机器验证线材规格（全功能 DP 转 C 是否含 DP Alt/输入方向）、与官方坞路径的画质/延迟差异、能否同时充电。

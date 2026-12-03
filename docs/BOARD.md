@@ -11,7 +11,7 @@
 | # | 工作流 | 模型 | 状态 | 产出位置 |
 |---|---|---|---|---|
 | W1 | 深读两段会话 + 审计全部项目仓库与设备（只读） | haiku | ✅ 66 项主待办 | `docs/handoff/MASTER_BACKLOG.md` |
-| W2 | 全网调研 27 主题 + 逐篇事实核查 | haiku | ⏳ 7/27 已落库 | `docs/research/claude-sweep/` |
+| W2 | 全网调研 27 主题 + 逐篇事实核查 | haiku | ✅ 28 篇已落库并逐篇核查（含补跑的 B 站、赛博朋克/梗素材、NetSight 协议 3 篇）；目录 README 正在补入新增 2 篇 | `docs/research/claude-sweep/` |
 | W3 | 三段会话全部用户提示词的抽象与拆分（意图地图） | haiku→opus | ⏳ | 私有笔记；脱敏版进看板 |
 | W4 | OpenLark 只读回扫（近 4 天 + 指定文档） | haiku | ✅ | 私有笔记 + 可公开经验 |
 | W5 | 两段 trace 复盘 + 115 条提示词逐条验收 + 自我改进手册 | haiku | ✅ 复盘 23/29 段、验收 98/115（均分 7.6），漏掉的补跑中；手册含 25 条硬规则、30 项评审清单、25 项重做清单 | `docs/handoff/TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `AGENT_LESSONS.md` `SOURCES_FROM_TRACES.md` `AGENT_PLAYBOOK.md` |
@@ -34,24 +34,24 @@
 | W27 | 开源复刻 · 空间单词卡 WordSpace：词库（ECDICT MIT）→ SDK 用法笔记 → 规格 → SM-2 核心+单测 → 空间界面 → 导入与设置 | haiku | 🔁 第一轮完成（`bf4b580`，离线构建与单测通过，无网络权限）；第二轮五视角评审+修复+玻璃令牌+上架物料进行中 | 新仓 `wordspace-xr`（本机，评审后再发布） |
 | W28 | 8 个在途 PR 最新 head 四视角独立评审（正确性/UIUX/安全隐私/用户意图），交 Codex 修 | haiku | ✅ 8 份，全部“需修改后合并”，无需重做 | `docs/handoff/reviews/` |
 | W29 | 上架合规包：平台要求核对、每应用权限说明、隐私政策中英草案、商店文案、签名清单（不提交） | haiku | ✅ | `docs/compliance/` |
-| W30 | 收费应用干净室分析（Depthray、播放器、AnExplorer、描图类、其他工具）→ Top10 评分 → 前三规格 | haiku | ⏳ | `docs/clones/` |
+| W30 | 收费应用干净室分析（Depthray、播放器、AnExplorer、描图类、其他工具）→ Top10 评分 → 前三规格 | haiku | 🔁 排名与 TraceSpace 规格已落库；FocusSpace、SpatialFiles 两份规格因单次输出过长中断，正在分块补写（FocusSpace 需写清与云息的边界） | `docs/clones/` |
 | W31 | FlClash 进沉浸模式被系统停止：只读日志取证 + 保活方案 + 官方反馈草稿（执行归 Codex） | haiku | ✅ 根因：空间容器关闭强停整包 | `docs/handoff/FLCLASH_KEEPALIVE.md` |
 | W32 | 公开发布事实（101 条逐条附公开 URL）+ 早期用户主题（去标识） | haiku | ✅ | `docs/official/LAUNCH_PUBLIC_FACTS.md` `docs/community/EARLY_USER_THEMES.md` |
 | W33 | Codex 负责项的方案备忘（OpenLark 1:1 矩阵、Agent 直连闭环审计、Buffin 协议双轨、NetSight 与 GazeDrop 方向），每篇附第二审复核 | haiku | ✅ | `docs/handoff/*.md` |
 | W34 | PICO 相关域名直连清单（45 条后缀 + 私网规则，附证据等级） | haiku | ✅ | `docs/handoff/PICO_DOMAINS_DIRECT.md` |
-| W35 | 抽象名画馆·黄团修复师（原创梗解谜游戏，Vibe Lab 候选） | haiku | ⏳ 实现中 | 新仓 `meme-museum-xr`（本机） |
+| W35 | 抽象名画馆·黄团修复师（原创梗解谜游戏，Vibe Lab 候选） | haiku | 🔁 第 1 轮完成：Web 核心可玩（六幅公有领域名画、三类谜题、证书），44 个 PD/CC0 素材登记，GDD 1076 行；第 2 轮进行中：离线 Android 宿主（WebViewAssetLoader + 最小 JS 桥）、自托管 Noto Serif SC 子集、首 60 秒引导、DOM 冒烟测试、三视角评审、上架物料 | 新仓 `meme-museum-xr`（本机） |
 | W36 | VibeLab Starter 模板仓（云构建规则、vibelab.yaml、图标海报脚本、提交前自检、Agent 技能） | haiku | ✅ 3 个提交；自检 PASS 18 / WARN 2（模板占位）/ FAIL 0；规则文档 568 行，含 13 条未证实规则 | 新仓 `vibelab-starter`（本机，未推送） |
 | W37 | CLI：`apk audit/compare`、`repo audit/redact`、戴头显自动解锁修复 | haiku | 🔁 草稿 PR #6 #8 #7 | 分支 `claude/cli-apk-audit` `claude/cli-repo-audit` `claude/cli-wear-guard-fix` |
 | W38 | 缺口文档 ×8（拓展坞、有线无线对照、bug 台账、Mac 连接排障、手柄矩阵、比赛台账、商标改名、变现计划） | haiku | ✅ 每篇经事实核查 | `docs/*.md` |
 | W39 | 12 领域点子组合排名 → 下一批开工 | haiku | ✅ 45 个方向，Top 6 已排 | `docs/research/claude-brainstorm/PORTFOLIO.md` |
 | W40 | 缺口文档第二批（能力地图、素材许可制度 + 扫描脚本、质量门、真机验收规范、游戏矩阵、Depthray 对比） | haiku | ✅ 6 篇 + `scripts/license-audit.sh`；每篇经事实核查（能力地图 10/10 主张核实、修 7 处；许可制度修 19 处） | `docs/*.md` `docs/clones/` `scripts/license-audit.sh` |
 | W41 | 激光派对 Laser Party（组合排名第 4）：手机扫码零安装当操作员 + 头显激光穿越 + 热座计分 | haiku | ⏳ 实现中 | 新仓 `laser-party-xr`（本机） |
-| W42 | 云息 Cloudbreath（Wave 1 第 4 件，第二个在架作品）：发光云团呼吸练习 + CC0 音景 + 第二窗口打卡日历 | haiku | ⏳ 构建中（通用 `spatial-app-build` 工作流） | 新仓 `cloudbreath-xr`（本机） |
+| W42 | 云息 Cloudbreath（Wave 1 第 4 件，第二个在架作品）：发光云团呼吸练习 + CC0 音景 + 第二窗口打卡日历 | haiku | ✅ 7 个提交；93 个 JVM 测试通过；JDK21/JDK17 构建通过；Vibe Lab 检查器 20 PASS / 0 FAIL；评审 25 条（必改 10）已处理。待办：图标里云团贴边、显得拥挤，需要重画；详情图目前是示意界面，真机截图要等可以装机时补 | 新仓 `cloudbreath-xr`（本机，未推送） |
 | W43 | PICO Story 创作包：5 个系列（房间变世界 5 期、雨廊 3、云鲸 3、老照片 3、山海经 5）、Story Studio 十分钟出片节点模板、发布清单（发布需本人登录） | haiku | ✅ 19 期中英提示词 + 镜头表 + 文案；合规与 IP 评审 6 条已修（不出现任何第三方 IP 名称）；首发建议 12-06 房间变世界 EP01 | `docs/creator/story/` |
 | W44 | 眼神退退退 Gaze Repel（Wave 1 第 2 件）：注视蓄力 + 捏合击退的 60~90 秒小游戏，结算分享卡，第二窗口排行榜 | haiku | ⏳ 构建中 | 新仓 `gaze-repel-xr`（本机） |
 | W45 | 灯下回信 Letters Under the Lamp（Wave 1 第 5 件）：暖灯书桌、注视启封、写给未来的信、三窗口 | haiku | ⏳ 构建中 | 新仓 `lamp-letters-xr`（本机） |
-| W46 | CLI 第三批：`toolchain resolve` + `app build`、`docs check-links` + `qa gallery`、`docs search` + `recipe` | haiku | 🔁 草稿 PR #9（recipe + docs search）、#10（qa gallery + docs check-links，两者共用 `docs` 组，已试合并验证）；`app build` 实现中 | 分支 `claude/cli-app-build` `claude/cli-qa-gallery` `claude/cli-recipe` |
-| W47 | 补跑：视觉评审 20 批、trace 复盘 6 段与 17 条验收、Agent 客户端缺口文档、调研 3 个主题与 13 篇核查 | haiku | 🔁 视觉/trace/缺口文档已完成（提示词验收 115/115）；调研补跑中 | `VISUAL_REVIEW.md` `TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `GAPS_agent-clients.md` `docs/research/claude-sweep/` |
+| W46 | CLI 第三批：`toolchain resolve` + `app build`、`docs check-links` + `qa gallery`、`docs search` + `recipe` | haiku | 🔁 草稿 PR #9（recipe + docs search）、#10（qa gallery + docs check-links，两者共用 `docs` 组，已试合并验证）、#11（toolchain resolve + app build，与 #4 共用 `app` 组，试合并后测试通过，合并计数只读 42 / 总数 79） | 分支 `claude/cli-app-build` `claude/cli-qa-gallery` `claude/cli-recipe` |
+| W47 | 补跑：视觉评审 20 批、trace 复盘 6 段与 17 条验收、Agent 客户端缺口文档、调研 3 个主题与 13 篇核查 | haiku | ✅ 视觉/trace/缺口文档已完成（提示词验收 115/115）；调研 3 个主题与 13 篇核查全部完成（19 个代理 0 失败） | `VISUAL_REVIEW.md` `TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `GAPS_agent-clients.md` `docs/research/claude-sweep/` |
 | W48 | 公开媒体隐私普查：5 个公开仓 + 2 个外部 PR，共 282 个图片/视频（动图逐帧、视频首帧与关键帧、OCR） | haiku + 主线程复核 | ✅ 无 P0；P1 两处（同一仓库的动图首帧与发布版视频前 2 帧），修复文件已备好未上传；P2 两处待你确认；一处疑似内部群名经只读核对为虚构演示名 | 私有笔记 |
 
 ## 已落库

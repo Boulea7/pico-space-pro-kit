@@ -1,6 +1,6 @@
 # PICO Space Pro 调研总索引与行动手册
 
-> 主编快照：**2026-12-04（北京时间）**。本文件汇总目录内 **26 份报告**：任务给出的 24 份主报告，以及 `bili-space-pro.md`、`creator-platforms.md` 两份补充报告。播放、价格、报名状态、SDK 版本和赛事节点均以各报告取证时间为准；正式提交、签约、付款和对外发布前必须复核官方页面。
+> 主编快照：**2026-12-04（北京时间）**。本文件汇总目录内 **28 份报告**：任务给出的 24 份主报告，以及 `bili-space-pro.md`、`creator-platforms.md`、`cyberpunk-memes.md`、`netsight-protocols.md` 四份补充报告。播放、价格、报名状态、SDK 版本和赛事节点均以各报告取证时间为准；正式提交、签约、付款和对外发布前必须复核官方页面。
 >
 > 阅读顺序：先看「主编结论」与「Top 40」，执行团队再看「15 天作战表」，上架负责人看「账号与变现」，内容团队看「比赛」和「素材」，合规负责人最后逐项清空「仍待验证的问题」。
 
@@ -34,12 +34,14 @@
 | [`cn-social.md`](./cn-social.md) | 中文社区首发舆情与真实痛点 | 8.8 | 生态、面捕、续航、手势误触和购买链路比参数更影响口碑，适合转成验收工具和 UI 重构清单。 |
 | [`creator-platforms.md`](./creator-platforms.md) | Vibe Lab/Story/Avatar/BBS/Store 全渠道 | 9.5 | 补齐「创作平台不是商店」的渠道地图、96 个点子去重、现金活动与当前仓库交件差距。 |
 | [`cross-device-unlock.md`](./cross-device-unlock.md) | Mac/手机协同、主机串流与蓝牙输入 | 8.9 | 最大价值是双端体检和安全工作流；同时发现 kit 的 chiaki-ng 下载源存在供应链风险，需立即治理。 |
+| [`cyberpunk-memes.md`](./cyberpunk-memes.md) | 赛博朋克 HUD 开源套件、设计令牌与奶龙/奶蛙梗合规 | — | 切角面板、L 括号、扫描线与黄青红配色是可拆解复用的类型语法，Rajdhani/Orbitron 等 OFL 字体和 MIT 组件可借鉴；但 Cyberpunk/Kiroshi/ctOS/奶龙/奶蛙等名称与形象受权利保护，CDPR 粉丝准则基线禁商用且禁做衍生 App，GPL 与无 LICENSE 仓库只能参考，须原创命名并做许可分流。 |
 | [`depth-2d3d.md`](./depth-2d3d.md) | 端侧 2D→3D 模型、部署与 Depthray 取证 | 9.6 | ZipDepth/DA V2 Small + NPU/GPU 双后端路线明确，Depthray 模型与性能证据让 Parallax 可科学对标。 |
 | [`free-3d-assets.md`](./free-3d-assets.md) | CC0 模型、音效、字体与图标 | 9.5 | Poly Haven、Kenney、ambientCG 等足以支撑全 CC0 作品，但必须用素材台账和许可 CI 防止混源污染。 |
 | [`geekerwan.md`](./geekerwan.md) | 极客湾视频与 CyberDeck 逐帧取证 | 9.4 | CyberDeck 未开源且只演示 PC/摄像头，NetSight 可用真实协议、更多设备和可复现教程实现超越。 |
 | [`github-xr-repos.md`](./github-xr-repos.md) | 可移植 XR 开源仓库与许可 | 9.3 | xrblocks、swan-lake、open-brush、spark、three-live 是高质量底座，MPL/GPL/NC/无许可项目需分流。 |
 | [`launch-buzz.md`](./launch-buzz.md) | 发布会、微博、X、HN、V2EX 舆情 | 9.0 | 英文开发者社区讨论接近空白，CLI 现场出活、开源实测和 Show HN 有先发窗口。 |
 | [`monetization.md`](./monetization.md) | 商店、赛事、内容、赞助与 B2B 变现 | 9.0 | 现实组合是「小应用买断 + 内容 + 赞助 + B2B」，不是赌一个爆款或把分成比例当确定事实。 |
+| [`netsight-protocols.md`](./netsight-protocols.md) | 局域网 IoT 协议纵深、开源适配器地图与视觉对位 | — | 协议层无不可逾越障碍：NetSight 桥已有五个发现引擎和十二个适配器，Home Assistant 应作统一控制面；待补 DLNA SOAP 控制、Matter 服务器换代实测、AirPlay/Cast 接收 sidecar 与 VNC/RDP；视觉认设备的近期可靠闭环是标记/Mesh 锚定加一次人工确认，端侧任意识别只做候选增强。 |
 | [`pico-contests.md`](./pico-contests.md) | Space Program 规则、奖项与历届谱系 | 9.7 | 一手规则明确多作品、Commit、30 分钟、Vibe Lab 义务和资格限制，可据此设计双赛区组合。 |
 | [`pico-dev-account.md`](./pico-dev-account.md) | 双区账号、组织、收款、审核与全渠道上架 | 9.7 | 个人开发者已可自助付费上架；账号免费，真正成本在主体资料、合规、素材、测试和收款配置。 |
 | [`pico-official-dev.md`](./pico-official-dev.md) | PICO OS 6、SDK、CLI、样例与权限 | 9.7 | Shared/Full Space、眼手、Mesh、Anchor、相机、SpatialML 和官方 Agent 插件构成全部工程的官方底座。 |
