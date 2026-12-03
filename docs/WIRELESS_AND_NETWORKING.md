@@ -241,29 +241,26 @@ adb shell "dumpsys deviceidle whitelist +com.follow.clash"
 
 ---
 
-## 四、2.4 GHz vs 5 GHz / 6 GHz 频段诊断与路由器调优
+## 四、识别头显的 Wi-Fi 频段与实际吞吐
 
-PICO Space Pro 配备 **Wi-Fi 6E / Wi-Fi 7（2×2 MIMO）** 射频，但在**双频合一 / 三频合一（Band Steering）**路由器下存在高频隐形陷阱：实机复测发现，头显很容易在信号波动时被路由器悄悄切到 **2.4 GHz（协商速率仅 ~`258 Mbps`）**。虽然简单 SSH 还能通，但只要叠加 **4K HTTP-FLV 投屏 + `PICO Connect` 多虚拟屏 + 高码率无线 PCVR**，画面立刻就会掉帧、花屏或延迟飙升。
+PICO Space Pro 支持 Wi-Fi 6E / 7 和 2×2 MIMO。使用多链路操作（MLO）时，Android 的 Wi-Fi 摘要和各条无线链路可能显示不同频段。比如同一次读取中，顶层可以显示 2412 MHz，而活动分链工作在 5 GHz 信道 44。
 
-### 1. 一键无线链路诊断命令
+在已连接头显的电脑上使用只读诊断。`--wifi-only` 只返回无线指标，可用于反馈和重复采样。完整的 `spacepro wireless status` 还会显示本机可见的设备和网络服务。
 
 ```bash
-# 查看当前频段（Frequency）、协商速率（Link speed）与信号强度（RSSI）
-adb shell "cmd wifi status | grep -E 'Wifi is|SSID:|Frequency:|Link speed:|RSSI:|Wifi standard'"
-
-# 补充查看完整协商宽带与历史漫游记录
-adb shell "dumpsys wifi | grep -E 'mWifiInfo|Frequency|LinkSpeed|MaxSupportedRxLinkSpeed|RSSI' | head -n 20"
+spacepro wireless status --wifi-only
+spacepro wireless status --wifi-only --json
 ```
 
-### 2. 频段健康判据与建议
+| 要查什么 | 如何判断 |
+| --- | --- |
+| 头显实际用哪个频段？ | JSON 的 `data.wifi.band_source` 说明频段来自活动分链（`active_mlo`）、Android 摘要（`reported_frequency`）还是证据不足（`unavailable`）。查看 `affiliated_mlo_links` 中 `ACTIVE` 链路的频段与信道，另看 `reported_frequency_mhz`。同一信道编号可以出现在不同频段。 |
+| 头显能否持续接收 600 Mb/s？ | `rx_phy_mbps` 和 `tx_phy_mbps` 是头显侧的瞬时接收、发送协商速率。`null` 表示缺测，`0` 是设备当时报告的值。实际流量需从另一次测试取得。用有线接入的局域网主机向头显产生受控流量，记录接收端有效吞吐、丢包、抖动和时长。桌面或 PCVR 视频码率还应看对应应用的统计。 |
+| Wi-Fi 7 现在是否跑在 6 GHz？ | 核实两端硬件、固件、实际工作频段和所在地规则。中国大陆家庭实测使用 5 GHz 信道 44。地区条件、分链读数和三屏复测方法见 [Mac 三屏桌面现场记录](MAC_THREE_DISPLAY_FIELD_REPORT.md)。 |
 
-| 实测 `Frequency` | 对应频段 | 典型协商速率（2×2 MIMO） | 空间工作流评级 | 工程建议 |
-| :--- | :--- | :--- | :--- | :--- |
-| **`2412 – 2484 MHz`** | **2.4 GHz** | `72 – 286 Mbps`（实测常见 ~`258 Mbps`） | **不达标（高风险）** | 立即切离！严禁在该频段跑 4K HTTP-FLV 或多屏 `PICO Connect` |
-| **`5180 – 5825 MHz`** | **5 GHz**（80 / 160 MHz） | `866 – 2402 Mbps` | **推荐（稳定主力）** | 单独拆出纯 5 GHz SSID，关闭双频合一；优先选非 DFS 信道（如 36–48 或 149–161）避免雷达退避断流 |
-| **`5955 – 7115 MHz`** | **6 GHz**（Wi-Fi 6E / 7） | `2402 – 5764+ Mbps` | **最佳（极低干扰）** | 近距桌面串流与 600 Mbps 无线 PCVR 首选，同房间零邻居信道拥堵 |
+旧脚本如果读取 `data.wifi.raw` 或 `data.wifi.ssid`，需要改用上面的结构化无线指标。这两个含网络标识的字段已移除。多条活动链路的频率或速率存在歧义时，旧的单值字段会省略，按 `affiliated_mlo_links` 逐条读取即可。
 
-- **局域网隔离核查**：确保开发机与 Space Pro 所在 VLAN/SSID **关闭 AP 隔离（AP Isolation / Client Isolation）** 且允许 mDNS（UDP `5353`）转发，否则无线 ADB、OBS 直连 `:3342` 与 `PICO Connect` 均会无法互通。
+如果设备在同一网络里互相找不到，先验证电脑和头显能否相互访问。使用 mDNS 发现设备时，再核查相应网段对 UDP `5353` 的处理。
 
 ---
 
