@@ -57,6 +57,10 @@ PICO 的 `VideoMaterial` 提供单视、左右并排及多视图等显示布局�
 
 首轮可使用左右眼各有不同字母的短片、前景移动且有固定前后关系的单目图形，以及包含遮挡边缘的自然运动片。记录本机实际解码尺寸、转换频率、左右眼是否对调、新露出区域的伪影以及关闭转换后的状态。商品页所写的最高解码规格和实际转换帧率分别记录。
 
+可用 DeoVR Classic 对照同一段本地测试片。发行方的帮助页分别列出新版 DeoVR 和 Classic 的 PICO 商店条目，另为 Classic 提供 SideQuest 的「DeoVR Pico」下载入口。2026 年 12 月 4 日，新版国际商品页显示 1.18.1 并列出 Space Pro。国区公开目录用两个国际商品 ID 均未返回有效详情；同一天查询国区已上架的播放器能正常返回商品。中文界面也可能属于国际商店，可用域名区分入口。[发行方平台清单](https://deovr.zendesk.com/hc/en-us/articles/35162609176477-Install-DeoVR-App) · [新版国际商品页](https://store-global.picoxr.com/global/detail/1/7628239608660525061) · [Classic 国际商品页](https://store-global.picoxr.com/global/detail/1/7093170485210398725)
+
+本次实机使用发行方链接的 SideQuest PICO 包 `com.deovr.pico`，版本 15.11.4031（4031）。安装前校验了 APK 签名和 arm64-v8a，安装后读回设备上的 `base.apk`，SHA-256 与下载原件一致，Android 也能解析启动入口。安装时保留了正在使用的窗口。沉浸播放、手势、音轨及帧率待佩戴测试。[DeoVR Pico 下载页](https://sidequestvr.com/app/12018/deovr-pico)
+
 ### 房间两点测量
 
 设备硬件提供 dToF 深度感知。PICO Spatial SDK 能提供扫描表面的三角网格，并随使用者移动更新。可沿指向射线取两个真实表面命中点，在同一米制参考空间内求距离。视频中的相对深度只有在明确的尺度标定条件下才有物理长度含义。[Space Pro 感知规格](https://www.picoxr.com/cn/products/pico-space-pro/specs) · [空间网格指南](https://developer-cn.picoxr.com/document/spatial-sdk/spatial-mesh/) · [官方 SpatialMesh 示例](https://github.com/Pico-Developer/PICO-Spatial-SDK-Sample-SpatialMesh)

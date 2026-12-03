@@ -203,6 +203,10 @@ spacepro wireless flclash probe --port 7890 --json
 
 将端口换成头显实际的 HTTP 或混合端口。测试站点为 `https://example.com/`，超时十秒。成功的 HTTPS 回包证明该本地端口当时受理了一条代理请求。Android 全局 VPN、节点选择、各目的站和 PICO 互联分别核验。`probe --dry-run` 可在发请求前预览。
 
+**核对 PICO 国区服务。** 可以向 `https://appstore-cn.picoxr.com/api/app/ping` 发出 GET，预期返回 200 和 `{"message":"pong"}`。该端点的 HEAD 返回 404。PICO 互联桌面安装包从官网下载按钮取得完整 URL，用 `Range: bytes=0-0` 核对 206 和总字节数即可。先看 FlClash「连接」中同一主机的规则和最终出站，再对同一 URL 交错测试直连与当前代理。2026 年 12 月 4 日的一次对照中，现有 `GeoSite` 规则已经把国区商店、开发者站、Space Program 以及互联安装程序送往 `DIRECT`。这些端点无需再添加重复的直连规则。跨区登录、共用 CDN 和本地局域网视频各有独立连接。[商店业务探活](https://appstore-cn.picoxr.com/api/app/ping) · [PICO 互联官网](https://www.picoxr.com/cn/software/pico-connect)
+
+**核对普通 Android 应用。** 在有 `INTERNET` 权限的普通应用中，分别用 `InetAddress.getAllByName` 和 `HttpsURLConnection` 访问同一公开主机，记录系统是否提供 HTTP 代理、TLS 验证以及 HTTP 状态。部分应用会采用 VPN 发布的系统代理，域名由代理处理。此时网页可以加载，依赖系统解析的 UDP 或原生客户端仍可能失败。复核 PICO 互联时还应确认应用排除项已保存，并检查原来的接收会话能否继续工作。[Android 网络接口](https://developer.android.com/reference/android/net/Network) · [Android VPN 的 HTTP 代理](https://developer.android.com/reference/android/net/VpnService.Builder#setHttpProxy(android.net.ProxyInfo))
+
 旧 `spacepro wireless bootstrap --flclash-profile` 和引导脚本仍会设置无线 ADB 等服务，并把**脱敏样例**放入共享 `Download/FlClash-Sync/`。兼容 JSON 字段 `flclash_synced_to` 保留原值，`flclash_state=staged_in_shared_downloads` 表示文件已复制。个人规则与私有订阅使用上面的独立命令。
 
 #### 4. 出站 `ssh -R` 反向隧道（突破严格企业/酒店 AP 隔离与 UDP 封锁）
