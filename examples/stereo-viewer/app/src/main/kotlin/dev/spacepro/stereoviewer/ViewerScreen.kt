@@ -62,11 +62,21 @@ fun ViewerScreen(state: ViewerController) {
     val controlsScroll = rememberScrollState()
     BoxWithConstraints(Modifier.fillMaxSize().background(WindowLight).padding(22.dp)) {
         val split = maxWidth >= 900.dp && settings
-        val compactPreviewHeight = if (settings && !split && maxHeight >= 425.dp) {
-            (maxHeight * .27f).coerceIn(135.dp, 208.dp)
-        } else null
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val shortSettings = settings && !split && maxHeight < 470.dp
+        val compactPreviewHeight = when {
+            !settings || split -> null
+            shortSettings -> (maxHeight * .24f).coerceIn(64.dp, 116.dp)
+            else -> (maxHeight * .27f).coerceIn(135.dp, 208.dp)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(if (shortSettings) 10.dp else 16.dp)) {
+            if (shortSettings) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(zh.label("画面调整", "Picture settings"), modifier = Modifier.weight(1f),
+                        color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Action(zh.label("完成", "Done"), { settings = false })
+                }
+            } else BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val title: @Composable () -> Unit = {
                     Text(zh.label("视差放映室", "Parallax Studio"), color = Ink,
                         fontSize = 29.sp, fontWeight = FontWeight.SemiBold)
@@ -152,7 +162,7 @@ private fun ViewerCaption(state: ViewerController, zh: Boolean) {
             info += if (zh) String.format(Locale.ROOT, "转换 %.1f 帧/秒", state.fps)
                 else String.format(Locale.ROOT, "%.1f converted fps", state.fps)
         }
-        if (state.isVideo) info += zh.label("静音预览", "Silent preview")
+        if (state.isVideo && !state.hasAudio) info += zh.label("无音轨", "No audio track")
         if (state.previewPair) info += zh.label("双眼对照", "Side by side")
         Text(info.joinToString("  ·  "), color = Secondary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
     }
@@ -174,12 +184,26 @@ private fun Playback(state: ViewerController, zh: Boolean) {
     val length = state.durationMs
     var drag by remember(state.title, length) { mutableStateOf<Float?>(null) }
     val current = if (length > 0) (state.positionMs.toDouble() / length).toFloat().coerceIn(0f, 1f) else 0f
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically) {
+    val position = drag?.let { (it.toDouble() * length).toLong() } ?: state.positionMs
+    val transport: @Composable () -> Unit = {
+        WrapActions {
             Action(if (state.playing) zh.label("暂停", "Pause") else zh.label("播放", "Play"), state::togglePlay)
-            val position = drag?.let { (it.toDouble() * length).toLong() } ?: state.positionMs
-            Text(clock(position) + " / " + clock(length), color = Secondary, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+            if (state.hasAudio) {
+                Action(if (state.muted) zh.label("取消静音", "Unmute") else zh.label("静音", "Mute"), state::toggleMute)
+            }
+        }
+    }
+    val timeLabel: @Composable () -> Unit = {
+        Text(clock(position) + " / " + clock(length), color = Secondary, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val controlBreakpoint = if (LocalConfiguration.current.fontScale > 1.1f) 390.dp else 330.dp
+            val twoRows = state.hasAudio && (maxWidth < controlBreakpoint)
+            if (twoRows) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { transport(); timeLabel() }
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) { transport(); timeLabel() }
         }
         if (length > 0) {
             val label = zh.label("播放位置", "Playback position")
@@ -191,6 +215,7 @@ private fun Playback(state: ViewerController, zh: Boolean) {
                 colors = railColors(),
                 modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 62.dp).semantics { contentDescription = label })
         }
+        state.audioNotice?.let { Failure(it) }
     }
 }
 
@@ -252,7 +277,8 @@ private fun Adjustments(state: ViewerController, zh: Boolean, compareOriginal: (
         GroupLabel(zh.label("内置样片", "Samples"))
         WrapActions {
             Action(zh.label("照片", "Photo"), { state.useSample(false) })
-            Action(zh.label("视频", "Video"), { state.useSample(true) })
+            Action(zh.label("光影习作", "Light study"), { state.useSample(true) })
+            Action(zh.label("声画同步", "Sound & motion"), state::useSoundSample)
         }
     }
 }

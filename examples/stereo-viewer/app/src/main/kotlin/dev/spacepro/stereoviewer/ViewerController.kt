@@ -17,8 +17,14 @@ import kotlin.math.max
 
 enum class DepthMode { QUICK, MODEL, MAP }
 
+internal typealias MovieAudioFactory = (Context, (Long) -> Unit, (Long) -> Unit) -> MovieAudio
+
 /** Owns one decoder and one inference session on a serial worker. The UI accepts at most one frame at a time. */
-class ViewerController(private val context: Context) {
+class ViewerController internal constructor(private val context: Context, private val audioFactory: MovieAudioFactory) {
+    constructor(context: Context) : this(context, { app, interrupted, ended ->
+        createMovieAudio(app, onInterrupted = interrupted, onEnded = ended)
+    })
+
     var frame by mutableStateOf<Bitmap?>(null); private set
     var title by mutableStateOf(""); private set
     var loading by mutableStateOf(false); private set
@@ -26,6 +32,9 @@ class ViewerController(private val context: Context) {
     var error by mutableStateOf<String?>(null); private set
     var isVideo by mutableStateOf(false); private set
     var playing by mutableStateOf(false); private set
+    var hasAudio by mutableStateOf(false); private set
+    var muted by mutableStateOf(false); private set
+    var audioNotice by mutableStateOf<String?>(null); private set
     var positionMs by mutableStateOf(0L); private set
     var durationMs by mutableStateOf(0L); private set
     var fps by mutableStateOf(0f); private set
@@ -44,6 +53,14 @@ class ViewerController(private val context: Context) {
     private var anchorMs = 0L
     private var anchorTime = 0L
     private var lastDelivery = 0L
+    // Main-loop ownership matches MediaPlayer's focus, completion and seek callbacks.
+    private var audio: MovieAudio? = null
+    private var audioGeneration = 0
+    private var audioReady = false
+    private var audioActive = false
+    private var failedAudio = false
+    private var endedAudio = false
+    private var interruptedAudio = false
     private val main = Handler(Looper.getMainLooper())
     private val worker = Handler(HandlerThread("stereo-frames").apply { start() }.looper)
     @Volatile private var sourceVersion = 0
@@ -68,7 +85,9 @@ class ViewerController(private val context: Context) {
     internal fun enterPlayback() {
         visible = true
         anchorTime = SystemClock.elapsedRealtime()
+        if (hasAudio && playing) waitingForFirstFrame = true
         if (ready) prepareCurrentModel()
+        openCurrentAudio()
         if (selectedUri == null) useSample(false) else render()
     }
 
@@ -80,6 +99,7 @@ class ViewerController(private val context: Context) {
     internal fun leavePlayback() {
         anchorMs = mediaTime()
         visible = false
+        closeAudio()
         preparingModel = false
         invalidateFrames()
         worker.post {
@@ -97,6 +117,7 @@ class ViewerController(private val context: Context) {
 
     internal fun releasePlayback() {
         sourceVersion++
+        closeAudio()
         invalidateFrames()
         ready = false
         visible = false
@@ -138,8 +159,12 @@ class ViewerController(private val context: Context) {
         open(Uri.parse("android.resource://${context.packageName}/raw/$asset"), video, name)
     }
 
+    fun useSoundSample() = open(Uri.parse("android.resource://${context.packageName}/raw/sample_sync"),
+        true, text("声画同步", "Sound & motion"))
+
     fun open(uri: Uri, videoHint: Boolean? = null, displayName: String? = null) {
         val version = ++sourceVersion
+        closeAudio()
         invalidateFrames()
         selectedUri = uri
         ready = false
@@ -151,6 +176,11 @@ class ViewerController(private val context: Context) {
         frame = null
         playing = false
         isVideo = false
+        hasAudio = false
+        failedAudio = false
+        endedAudio = false
+        interruptedAudio = false
+        audioNotice = null
         positionMs = 0L
         durationMs = 0L
         hasMap = false
@@ -175,12 +205,14 @@ class ViewerController(private val context: Context) {
                         loading = false
                         title = fileTitle
                         isVideo = source.video
+                        hasAudio = source.hasAudio
                         durationMs = source.durationMs
                         playing = isVideo
                         positionMs = 0L
                         anchorMs = 0L
                         anchorTime = SystemClock.elapsedRealtime()
                         prepareCurrentModel()
+                        openCurrentAudio()
                         render()
                     }
                 }
@@ -267,9 +299,14 @@ class ViewerController(private val context: Context) {
 
     fun togglePlay() {
         if (!ready || !isVideo) return
-        anchorMs = if (!playing && positionMs >= durationMs) 0L else positionMs
+        val from = if (playing && audioActive) mediaTime() else positionMs
+        anchorMs = if (!playing && from >= durationMs) 0L else from
+        pauseAudio()
+        if (anchorMs == 0L) endedAudio = false
         anchorTime = SystemClock.elapsedRealtime()
         playing = !playing
+        interruptedAudio = false
+        if (!failedAudio) audioNotice = null
         waitingForFirstFrame = playing
         prepareCurrentModel()
         updateFrame()
@@ -277,7 +314,10 @@ class ViewerController(private val context: Context) {
 
     fun seek(positionMs: Long) {
         if (!ready || !isVideo) return
+        pauseAudio()
+        endedAudio = false
         anchorMs = positionMs.coerceIn(0L, durationMs)
+        audio?.seekTo(anchorMs)
         anchorTime = SystemClock.elapsedRealtime()
         waitingForFirstFrame = true
         prepareCurrentModel()
@@ -290,12 +330,107 @@ class ViewerController(private val context: Context) {
 
     private fun mediaTime(): Long {
         if (!isVideo) return 0
-        val elapsed = if (visible && playing && !preparingModel && !waitingForFirstFrame) SystemClock.elapsedRealtime() - anchorTime else 0L
-        return (anchorMs + elapsed).coerceIn(0, durationMs)
+        if (!visible || !playing || preparingModel || waitingForFirstFrame) return anchorMs
+        if (hasAudio && !failedAudio && !endedAudio) return (audioPositionMs() ?: anchorMs).coerceIn(0L, durationMs)
+        return (anchorMs + SystemClock.elapsedRealtime() - anchorTime).coerceIn(0, durationMs)
     }
 
     private fun prepareCurrentModel() {
         preparingModel = ready && depthMode == DepthMode.MODEL && strength > 0f
+        if (preparingModel) pauseAudio()
+    }
+
+    internal fun audioPositionMs(): Long? = if (audioActive) audio?.positionMs() else null
+
+    fun toggleMute() {
+        if (!hasAudio) return
+        val continueSilent = !muted && interruptedAudio && !playing
+        muted = !muted
+        if (!failedAudio) audioNotice = null
+        audio?.setMuted(muted)
+        if (continueSilent && visible) togglePlay()
+    }
+
+    private fun openCurrentAudio() {
+        if (!visible || !ready || !hasAudio || failedAudio || audio != null) return
+        val uri = selectedUri ?: return
+        val generation = ++audioGeneration
+        val transport = audioFactory(context, { time ->
+            if (generation == audioGeneration) audioInterrupted(time)
+        }, { time ->
+            if (generation == audioGeneration) audioEnded(time)
+        })
+        audio = transport
+        transport.setMuted(muted)
+        transport.prepare(uri) { available ->
+            if (generation != audioGeneration) return@prepare
+            audioReady = available
+            if (!available) {
+                failedAudio = true
+                audioNotice = text("无法播放此音轨，画面将继续。", "This audio track could not be played.")
+                closeAudio()
+            }
+            if (frame != null && visible && playing && !preparingModel && !waitingForFirstFrame) {
+                anchorTime = SystemClock.elapsedRealtime()
+                if (startAudioIfReady()) {
+                    main.removeCallbacks(nextFrame)
+                    main.post(nextFrame)
+                }
+            }
+        }
+    }
+
+    private fun startAudioIfReady(): Boolean {
+        if (!hasAudio || failedAudio || endedAudio || audioActive) return true
+        if (!audioReady || !visible || !playing || preparingModel || waitingForFirstFrame) return false
+        if (audio?.play(anchorMs) != true) {
+            if (muted) {
+                // A damaged audio decoder cannot keep time. The user can still watch the silent video.
+                failedAudio = true
+                audioNotice = text("无法播放此音轨，画面将继续。", "This audio track could not be played.")
+                closeAudio()
+                anchorTime = SystemClock.elapsedRealtime()
+                return playing
+            }
+            if (playing) audioInterrupted(anchorMs)
+            return false
+        }
+        audioActive = true
+        return true
+    }
+
+    private fun pauseAudio() {
+        audioActive = false
+        audio?.pause()
+    }
+
+    private fun closeAudio() {
+        audioGeneration++
+        audioActive = false
+        audioReady = false
+        val previous = audio
+        audio = null
+        previous?.close()
+    }
+
+    private fun audioInterrupted(time: Long) {
+        pauseAudio()
+        anchorMs = time.coerceIn(0L, durationMs)
+        playing = false
+        interruptedAudio = true
+        waitingForFirstFrame = false
+        preparingModel = false
+        audioNotice = text("声音已被中断。可重新播放，或静音继续。", "Audio was interrupted. Play again or continue muted.")
+        updateFrame(exact = true)
+    }
+
+    private fun audioEnded(time: Long) {
+        audioActive = false
+        endedAudio = true
+        anchorMs = maxOf(positionMs, time).coerceIn(0L, durationMs)
+        anchorTime = SystemClock.elapsedRealtime()
+        if (durationMs - anchorMs <= 120L) anchorMs = durationMs
+        if (visible && playing) updateFrame()
     }
 
     private fun invalidateFrames() {
@@ -370,8 +505,14 @@ class ViewerController(private val context: Context) {
                         }
                         lastDelivery = now
                         val delay = if (starting) 42L else (42 - (now - started)).coerceAtLeast(1)
-                        if (playing && time < durationMs) main.postDelayed(nextFrame, delay)
-                        else if (time >= durationMs) playing = false
+                        if (playing && time < durationMs) {
+                            if (preparingModel || startAudioIfReady()) main.postDelayed(nextFrame, delay)
+                        } else if (time >= durationMs) {
+                            playing = false
+                            anchorMs = durationMs
+                            anchorTime = now
+                            pauseAudio()
+                        }
                     }
                 }
             } catch (_: CancellationException) {
@@ -380,6 +521,7 @@ class ViewerController(private val context: Context) {
                 main.post {
                     if (version == frameVersion) {
                         playing = false
+                        pauseAudio()
                         preparingModel = false
                         waitingForFirstFrame = false
                         error = when (mode) {

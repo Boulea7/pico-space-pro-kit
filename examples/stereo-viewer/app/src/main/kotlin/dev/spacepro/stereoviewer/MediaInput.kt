@@ -2,9 +2,13 @@ package dev.spacepro.stereoviewer
 
 import android.content.ContentResolver
 import android.content.Context
+import android.content.res.AssetFileDescriptor
 import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
+import android.media.MediaCodecList
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import java.io.Closeable
@@ -23,6 +27,7 @@ internal interface MediaInput : Closeable {
     val width: Int
     val height: Int
     val video: Boolean
+    val hasAudio: Boolean
     val durationMs: Long
     fun frame(timeMs: Long, maxEdge: Int = DEFAULT_FRAME_EDGE): Bitmap
 }
@@ -115,6 +120,7 @@ private fun openImage(resolver: ContentResolver, uri: Uri): MediaInput {
         override val width = dimensions.width
         override val height = dimensions.height
         override val video = false
+        override val hasAudio = false
         override val durationMs = 0L
         private var preview: Bitmap? = first
 
@@ -144,17 +150,41 @@ private fun openImage(resolver: ContentResolver, uri: Uri): MediaInput {
     }
 }
 
+internal fun supportsAudioTrack(format: MediaFormat): Boolean {
+    val mime = format.getString(MediaFormat.KEY_MIME)?.lowercase(Locale.ROOT) ?: return false
+    if (!mime.startsWith("audio/") || mime == "audio/" || mime == "audio/unknown") return false
+    if (!mime.startsWith("audio/x-")) return true
+    return try { MediaCodecList(MediaCodecList.REGULAR_CODECS).findDecoderForFormat(format) != null }
+        catch (_: RuntimeException) { false }
+}
+
+internal fun containsAudioTrack(asset: AssetFileDescriptor): Boolean {
+    val extractor = MediaExtractor()
+    try {
+        if (asset.declaredLength >= 0) extractor.setDataSource(asset.fileDescriptor, asset.startOffset, asset.declaredLength)
+        else extractor.setDataSource(asset.fileDescriptor)
+        return (0 until extractor.trackCount).any { supportsAudioTrack(extractor.getTrackFormat(it)) }
+    } finally {
+        extractor.release()
+    }
+}
+
 private fun openVideo(context: Context, uri: Uri): MediaInput {
     checkDecodeActive()
     val reader = MediaMetadataRetriever()
     try {
         val descriptor = context.contentResolver.openAssetFileDescriptor(uri, "r")
             ?: throw IOException("Could not open the selected video.")
-        descriptor.use { asset ->
+        val audio = descriptor.use { asset ->
             if (asset.declaredLength >= 0) {
                 reader.setDataSource(asset.fileDescriptor, asset.startOffset, asset.declaredLength)
             } else {
                 reader.setDataSource(asset.fileDescriptor)
+            }
+            when (reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO)?.lowercase(Locale.ROOT)) {
+                "yes", "true", "1" -> true
+                "no", "false", "0" -> false
+                else -> try { containsAudioTrack(asset) } catch (_: Exception) { false }
             }
         }
         fun metadata(key: Int) = reader.extractMetadata(key)
@@ -173,6 +203,7 @@ private fun openVideo(context: Context, uri: Uri): MediaInput {
             override val width = display.width
             override val height = display.height
             override val video = true
+            override val hasAudio = audio
             override val durationMs = duration
             private var closed = false
             private val params = MediaMetadataRetriever.BitmapParams().apply {
