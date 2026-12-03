@@ -81,7 +81,7 @@
 
 #### 5. 开发者的开源关联（重要生态线索）
 
-Woodford XR 官网 [Apps 页](https://www.woodfordxr.com/apps.html) 同时列出其开源 VR 移植项目：[Gilleece/moonlight-android-xr](https://github.com/Gilleece/moonlight-android-xr)（GPL-3.0，541 stars，2026-12-03 仍有更新）——Moonlight for Android 的原生 OpenXR 版，"在头显上生成 3D 深度"把 PC 游戏串流显示为 3D，面向 Quest 3 与 PICO 4 Ultra；另有 CitraVR 的 PICO 移植、OpenEnroth（魔法门 7 重制引擎）VR mod、FF7 重制版 VR mod。这说明 Depthray 的端侧深度 3D 技术与该开发者的开源串流项目同源，也说明**"端侧深度 + 双目渲染"在 PICO/Quest 上已有可参考的工程实践（注意 GPL-3.0 传染性，我们只能参考思路、不能拷代码）**。
+Woodford XR 官网 [Apps 页](https://www.woodfordxr.com/apps.html) 同时列出其开源 VR 移植项目：[Gilleece/moonlight-android-xr](https://github.com/Gilleece/moonlight-android-xr)（GPL-3.0，541 stars，最近代码提交 2026-10-05、v0.4.3 深度热修；2026-12-04 复核 GitHub API）——Moonlight for Android 的原生 OpenXR 版，"在头显上生成 3D 深度"把 PC 游戏串流显示为 3D，面向 Quest 3 与 PICO 4 Ultra；另有 CitraVR 的 PICO 移植、OpenEnroth（魔法门 7 重制引擎）VR mod、FF7 重制版 VR mod。这说明 Depthray 的端侧深度 3D 技术与该开发者的开源串流项目同源，也说明**"端侧深度 + 双目渲染"在 PICO/Quest 上已有可参考的工程实践（注意 GPL-3.0 传染性，我们只能参考思路、不能拷代码）**。
 
 ---
 
@@ -96,7 +96,7 @@ Woodford XR 官网 [Apps 页](https://www.woodfordxr.com/apps.html) 同时列出
 | [MOON VR 视频播放器](https://store.picoxr.com/cn/detail/1/7204807087128379426) | InnoVision Inc | 买断 + 影院 DLC | **¥49.9**；DLC「星途城顶层公寓」¥27.9、「阿尔特弥斯站」¥39.9 | 88%；3153 评分（292/97/163/299/2301） | 2026 年（v2.9.13.1） | PICO 版缺实时 2D→3D（官方回复"很快上线"）；高码率卡顿音画不同步、8K 连播 4–5 个闪退；MoonLink 字幕读取 bug；U 盘格式支持少；WebDAV/局域网重连 |
 | [Thru3D 媒体播放器](https://store.picoxr.com/cn/detail/1/7694550447880814627) | FFSky Studio | **买断** | **¥19.9** | 85%；222 评分（27/6/9/24/156） | 2026-12-02（v0.18.10） | 转换重影/虚影闪动、Neo3 花屏；"效果与宣传完全不一样""好评全是刷的"（用户指控，未证实）；无试用、退款难；U 盘 NTFS/读卡器播放失败；启动报"版权校验不通过：签名非法"；B站/网页 4K 卡、投屏搜不到；照片加载慢；交互卡顿、UI 粗糙、不能旋转 |
 | [NEX NEXt-Gen Player](https://store.picoxr.com/cn/detail/1/7668282982343426048) | NEX Studio | 免费 + 完整版 IAP | IAP **¥55.9**（有限时折扣） | 85%；46 评分（7/0/2/2/35） | 2026-10 后（v1.0.0.8） | PICO 版实时 3D 未上线（需 PC/Mac NEX Link 预转换，长视频等待久、播放卡）；WebDAV 反复要求重填/重登；SMB/本地视频打不开；HDR 发灰、Atmos 支持不足；屏幕曲率不可调；购买入口初期无响应；场景被赞"Vision Pro 风"但被指山寨 |
-| [拼图巡游](https://store.picoxr.com/cn/detail/1/2870) | realities.io Inc（Puzzling Places 官方 PICO 移植） | 买断 + 大量 DLC | 本体 **¥49.9**；20+ DLC 每个 ¥13.9–29.9（每月包、地点包） | 91%；1520 评分（101/31/65/165/1158） | 2026-11-03（v3.16） | DLC 单价高、一个包仅 6 图；**2026 年多次更新把原免费/已购基础包拼图转为付费 DLC，老玩家强烈不满**；存档/已购 DLC 丢失；多人联机黑屏；强制新系统；清晰度 |
+| [拼图巡游](https://store.picoxr.com/cn/detail/1/2870) | realities.io Inc（Puzzling Places 官方 PICO 移植） | 买断 + 大量 DLC | 本体 **¥49.9**；20+ DLC（2026-12-04 复核详情页可见 20 个：每月包 ¥16.9–19.9、地点/主题包 ¥7.9–13.9，另含 3 个免费包；完整 DLC 价目未逐项核实，原"每个 ¥13.9–29.9"口径已更正） | 91%；1520 评分（101/31/65/165/1158） | 2026-11-03（v3.16） | DLC 单价高、一个包仅 6 图；**2026 年多次更新把原免费/已购基础包拼图转为付费 DLC，老玩家强烈不满**；存档/已购 DLC 丢失；多人联机黑屏；强制新系统；清晰度 |
 | [高空冒险（Moon Portal 任意门模拟器）](https://store.picoxr.com/cn/detail/1/7405152167406862376) | 新瞳科技 | 买断 | **¥24.9** | 76%；146 评分（27/8/13/5/93） | **2025-06-23（长期未更新）** | 内容仅木板/过山车/传送门三模式且粗糙；**不支持摇杆移动、只能现实走动**，空间小就触发安全边界"走不到木板"；木板位置/长度不可调；贴图糊、眩晕；"就一个粗糙跳楼场景也叫游戏" |
 | [漫步地球](https://store.picoxr.com/cn/detail/1/7591715194045464626) | kree | 买断（促销） | **¥21.9**（原价 ¥39.9） | 79%；47 评分（9/1/5/9/23） | 2026-11-26（v1.4.9） | 本质是静态全景照片而非真实街景行走；加载卡 42%/62%/81%/97%、走约 10 张后加载失败需重启；"点击箭头行走"与"随机切图"逻辑冲突；**视角比例失调、人吊在半空、不能脚踏实地**；闪退；退款找不到入口 |
 | [VR 单词斩](https://store.picoxr.com/cn/detail/1/7340942965126447123) | 清辉软件工作室 | 买断 | **¥59.9** | 78%；41 评分（7/2/5/7/20） | **2025-02-23（约 10 个月未更新）** | 光剑判定迷、砍中常 miss；题目闪过太快、选项没看完就判错；**无内置词库/音乐，必须手动导入且导入后也可能玩不了**；曲库少；换头显后旧系统版本无法运行；画风粗糙；无间隔重复 |
@@ -210,7 +210,7 @@ Woodford XR 官网 [Apps 页](https://www.woodfordxr.com/apps.html) 同时列出
 
 ### 四、商业化、退款与竞争机制观察
 
-1. **定价带**【商店数据】：工具类买断 ¥21.9–99.9；播放器普遍"免费 + IAP 解锁 ¥19.9–98.9"或"买断 ¥19.9–49.9 + 环境/素材 DLC"；游戏买断 ¥24.9–124.9，DLC 单价 ¥13.9–39.9。¥59.9 是工具/学习类常见价位（Depthray、VR 单词斩、Museverse、桌游宇宙、剑与魔法），但**评论区对"小工具卖 ¥59–99"的价格敏感度极高**，且频繁以"竞品打 5–6 折""系统自带免费"作为差评理由。
+1. **定价带**【商店数据】：工具类买断 ¥21.9–99.9；播放器普遍"免费 + IAP 解锁 ¥19.9–98.9"或"买断 ¥19.9–49.9 + 环境/素材 DLC"；游戏买断 ¥24.9–124.9，DLC 单价 ¥7.9–39.9（主力区间 ¥13.9–29.9；拼图巡游低价地点包至 ¥7.9）。¥59.9 是工具/学习类常见价位（Depthray、VR 单词斩、Museverse、桌游宇宙、剑与魔法），但**评论区对"小工具卖 ¥59–99"的价格敏感度极高**，且频繁以"竞品打 5–6 折""系统自带免费"作为差评理由。
 2. **退款制度塑造差评结构**【官方政策，来源见来源表】：直接购买应用满足 14 天 + 120 分钟 + 页面"支持退款申请" + 首次可自动退款；**IAP/DLC/捆绑包不退**，客服 400-1006-822 人工处理。Depthray（IAP ¥59.9）、4XVR（IAP ¥98.9）、MOON（DLC）、NEX（IAP ¥55.9）、拼图巡游（DLC）的"不能退款"吐槽均源于此；Thru3D 是买断但多条评论称不能退，可能与页面退款标注/购买时间/客服时段有关，需在真机购买流程中验证。**对我们的启示**：若做付费，优先"透明试用 + 前置买断并主动标注退款支持"，避免不可退 IAP 带来的信任损耗；开源免费则完全规避。
 3. **评论运营是小开发者的核心竞争力**：Depthray、NEX、Thru3D、中国街景漫游的开发者都在评论区回复（Depthray 回复率接近 100%、常当天回复并给出修复版本时间），高评分与快速响应强相关；反之 VR 单词斩（停更）、高空冒险（停更）差评累积。我们的开源项目应把"商店评论 → GitHub issue → 版本说明"闭环做成公开流程。
 4. **官方流量与赛事杠杆**：PICO 官方 B 站账号会为优质第三方应用发上线视频（Depthray 案例）；新品榜/飙升榜给新应用曝光；中国区大赛（截止 12-19）奖金池 ¥462,400 + 6 台 Space Pro，开源加分；全球赛区（截止 2027-02-01）$50,000 奖池且无需实体头显（模拟器 + pico-cli 评审）。对我们而言，**用开源复刻候选参赛 + Vibe Lab 快速上架 + 商店 Early Access 承接**是当前 ROI 最高的路径。
@@ -278,8 +278,8 @@ Woodford XR 官网 [Apps 页](https://www.woodfordxr.com/apps.html) 同时列出
 | Depthray 价格历史与数据（VRDB） | https://vrdb.app/game/1343679048826072 | 页面数据更新 2026-12-03 | Free + Unlock $9.99；58 条评论；分布 68/20/6/4/3；v1.1.6；1.02GB；Quest 2/Pro/3/3S；第三方记录发布 2026-10-10 |
 | Unlock Depthray（全球 PICO 内购页） | https://store-global.picoxr.com/en/detail/3/7690637057042972725 | 访问 2026-12-04 | 全球 PICO 内购价 USD 9.99，开发商 Woodford XR |
 | Woodford XR 官网首页 / Apps 页 | https://www.woodfordxr.com/apps.html | 访问 2026-12-04 | Depthray 功能与定价口径（Free to try, one purchase）；开源项目清单（Moonlight XR、CitraVR Pico Port、VR mods）；站点署名 Sean Gilleece |
-| moonlight-android-xr 仓库（gh API） | https://github.com/Gilleece/moonlight-android-xr | 仓库更新 2026-12-03 | GPL-3.0、541 stars；OpenXR GameStream 客户端 + 头显端实时 3D 转换 |
-| AnExplorer 开源仓库（gh API） | https://github.com/1hakr/AnExplorer | 仓库更新 2026-12-03 | Apache-2.0、2068 stars；全平台 Android 文件管理器 |
+| moonlight-android-xr 仓库（gh API 复核） | https://github.com/Gilleece/moonlight-android-xr | 最近提交 2026-10-05（v0.4.3 热修） | GPL-3.0、541 stars；OpenXR GameStream 客户端 + 头显端实时 3D 转换 |
+| AnExplorer 开源仓库（gh API 复核） | https://github.com/1hakr/AnExplorer | 最近代码提交 2026-06-02 | Apache-2.0、2068 stars（复核时 2069）；全平台 Android 文件管理器 |
 | AnExplorer Open Micro Startup 页 | https://anexplorer.io/open | 访问 2026-12-04 | 单人开发者 DWorkS/Hari Krishna Dulipudi；8M+ 下载、1.8M 活跃、4.2/5（15,140 评）；免费层 + Pro；支持 VR 头显 |
 | ZipDepth 官方仓库（gh API） | https://github.com/fabiotosi92/ZipDepth | ECCV 2026 项目 | MIT、383 stars；6.1M 参数轻量零样本单目深度，手机端实时 |
 | ZipDepth 高通 QNN 量化参考 | https://github.com/meh301/ZipDepth-Quantized-Qualcomm-QNN-SM8350 | 访问 2026-12-04 | 量化 ZipDepth 在骁龙 888（SM8350）NPU 运行的 Android 参考应用 |
@@ -292,7 +292,7 @@ Woodford XR 官网 [Apps 页](https://www.woodfordxr.com/apps.html) 同时列出
 | PICO Spatial SDK：空间网格 | https://developer-cn.picoxr.com/document/spatial-sdk/spatial-mesh/ | 访问 2026-12-04 | Spatial Mesh 能力文档（页面正文动态渲染；能力以官方样例与本仓真机验证为准） |
 | PICO Spatial SDK：VideoMaterial | https://developer-cn.picoxr.com/document/spatial-sdk/use-video-material/ | 访问 2026-12-04 | 视频材质与单视/多视图布局开发指南 |
 | 官方 Spatial Mesh / SpatialVideo / WelcomeSpace / SpatialUI 样例 | https://github.com/Pico-Developer/PICO-Spatial-SDK-Sample-SpatialMesh · https://github.com/Pico-Developer/PICO-Spatial-SDK-Sample-SpatialVideo · https://github.com/Pico-Developer/PICO-Spatial-SDK-Sample-WelcomeSpace · https://github.com/Pico-Developer/PICO-Spatial-SDK-Sample-SpatialUI | 访问 2026-12-04 | 官方 Kotlin Spatial SDK 范例（网格、视频、多容器、Spatial UI） |
-| smbj（SMB2/3 Java） | https://github.com/hierynomus/smbj | 访问 2026-12-04 | 833 stars，活跃维护（2026-11） |
+| smbj（SMB2/3 Java） | https://github.com/hierynomus/smbj | 访问 2026-12-04 | 833 stars，活跃维护（最近提交 2026-10-21） |
 | Termux | https://github.com/termux/termux-app | 访问 2026-12-04 | 66,256 stars，Android 终端生态（GPL-3.0） |
 | Open Brush | https://github.com/icosa-foundation/open-brush | 访问 2026-12-04 | Apache-2.0、1148 stars；空间绘画上游 |
 | EasyUVCStreamer（UVC 快传源码） | https://github.com/ShirasawaSama/EasyUVCStreamer | 访问 2026-12-04 | AGPL-3.0；UVC→局域网 MJPEG |

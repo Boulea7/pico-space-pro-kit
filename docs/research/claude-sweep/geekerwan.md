@@ -1,7 +1,7 @@
 # 极客湾 PICO Space Pro 视频深度取证：测试内容、SDK 能力与「CyberDeck」赛博朋克演示真相
 
 > 调研对象：极客湾 Geekerwan 首发上手视频《PICO Space Pro上手体验：VR头显的终极答案？》
-> B 站：<https://www.bilibili.com/video/BV1KJkvzvEfP>（`BV1KJkvzvEfP`，UP 主「极客湾Geekerwan」mid `25876945`，2026-12-02 22:28 北京时间发布，时长 9 分 51 秒，4K）
+> B 站：<https://www.bilibili.com/video/BV1KJkvzvEfP>（`BV1KJkvzvEfP`，UP 主「极客湾Geekerwan」mid `25876945`，2026-12-02 22:28:22 北京时间发布（view API `pubdate=1796221702` 核验一致），时长 592 秒即 9 分 52 秒（view API `duration=592` 与 YouTube 镜像 `lengthSeconds=592` 一致；原稿「9 分 51 秒」为取整误差，事实核查已更正），4K 3840×2160）
 > YouTube 镜像：<https://www.youtube.com/watch?v=4eVDZTVZDI4>（频道 `@Geekerwaan`，2026-12-03 上传，含中文原音轨与英文 AI 配音双音轨；非极客湾官方频道）
 > 调研时间：2026-12-04（北京时间凌晨）。本报告只补充 `docs/` 既有文档未核实的细节，所有结论按「官方说法 / 媒体测评 / 用户经验 / 本报告视频取证」分级。
 
@@ -16,7 +16,7 @@
 7. **视频对硬件的核心纠偏与既有文档一致但口播型号有歧义**：明确主 SoC 不是 XR2+ Gen 2，而是「高通骁龙®至尊空间计算处理器」+ 自研 `PICO Luna` 协处理器双芯；中文旁白在芯片定位处的发音经两次 ASR 复听分别得到「815 的类似物」「8E5 类似物」，英文 AI 配音作「analog to the 8 Gen 2」，三者都不足以精确还原口播型号；视频画面的拆解动画只标注营销名，未给主频/核心/Adreno 型号。真机平台 `SM8850P` 与 4.6/3.62GHz Oryon + Adreno 840 + 16GB 的说法来自官方发布资料与本仓库真机探针（见 `docs/WIRELESS_AND_NETWORKING.md`），不应记在该视频名下。
 8. **该视频是 PICO 发布日全网宣发矩阵的一环**：弹幕大量「商单」「暗号收到」「打开首页全是这玩意的商单」，同期 VR 陀螺、InfoQ、36 氪、凤凰网、网易等均有发布日稿件；极客湾这期的差异化价值是「开发者视角 + 可运行的 AI 开发 demo」，而非硬件评测深度。
 9. **对本仓库项目最直接的行动项**：把 `pico-space-pro-kit` 的 CLI 封装对齐真实 `@picoxr/pico-cli` 命令面（`setup/doctor/perf/capture/camera/accessibility/interact/project/release`），并接入 Apache-2.0 的 PICO 智能插件 Skills 体系；CyberDeck 的「凝视虹膜环 + 长按进度 + 设备卡 + 独立视频副窗」是 NetSight/GazeDrop 应直接对标并超越的交互基线；`pico-cli release` → **PICO Vibe Lab** 是一条此前文档未充分展开的官方上架/比赛通道。
-10. **海外同步尚未发生**：截至调研时，极客湾官方英文 YouTube 频道 [`@geekerwan1024`](https://www.youtube.com/@geekerwan1024/videos) 最新 40 条视频中没有这期 PICO 内容；YouTube 上唯一完整版本是第三方频道 `@Geekerwaan` 的 AI 英配搬运（调研时仅 9 次观看）。
+10. **海外同步尚未发生**：2026-12-04 事实核查复核，极客湾官方 YouTube 频道 [`@geekerwan1024`](https://www.youtube.com/@geekerwan1024/videos)（频道 ID `UCeUJO1H3TEXu2syfAAPjYKQ`，频道简介为中文「欢迎来到极客湾的官方频道」，是以中文内容为主的官方频道，并非英文专属频道；原稿「官方英文频道」措辞已更正）的 RSS 最新 15 条停在 2026-11-26《极客湾手机影像大横评：哪家手机拍照强？》，其中没有这期 PICO 内容——若 12-02/03 已发布必为最新条目，故官方频道截至核查时确未同步；YouTube 上唯一完整版本是第三方频道 `@Geekerwaan`（oEmbed 核验频道名 Geekerwan、约 884 订阅）的 AI 英配搬运，视频 `4eVDZTVZDI4` 核验时长 592 秒、2026-12-03 上传，核查当时播放量仍为 **9**（与调研记录一致）。
 
 ## 详细发现
 
@@ -70,12 +70,12 @@
 - **官方幻灯片中的安装与生态**：08:01 前后官方风格幻灯片标题 **「PICO CLI｜仅需一行指令｜用任意 Agent 开发空间应用」**，页签「AI Agent 安装」，安装条文字 `Install PICO CLI: https://lf3-static.bytednsd…`（后半被终端弹窗遮挡，完整路径未取到；该域名为字节静态资源域 `lf3-static.bytednsdoc.com` 同族）；终端弹窗显示 ASCII PICO logo、版本徽章 **`pico-cli 0.7.0`**、`Prepare your PICO development environment`、`Install the PICO general plugin for your AI age[nt]`；底部一排 Agent logo 为 **Claude Code、OpenAI Codex、Cursor、Trae、GitHub Copilot**；页脚「安装完成后请重启你的 Agent｜使用指南」「选择你的开发平台，下载 SDK」。随后的 MCP 示意图为「PICO 头显 → MCP → 两列 Agent CLI 图标网格」，1080p 帧可辨认的图标标签包括 Claude Code、Gemini CLI、Cline 类工具、**Antigravity CLI**（彩色 A 标）、Cursor、Qwen CLI 类六边形标、GitHub Copilot、**CodeBuddy Code**、**Trae CLI**（绿色终端标）、**OpenCode**；头显两个「镜片」里甚至印着示例 Agent 指令：`Use the pico-cli MCP tools. Inspect the current UI. Find the Start button. Click it once. … wait up to 3s for the …`，以及 `… mcp add pico …`、`… url Serv…PICO_MCP…`、`codex mcp list` 等配置片段。
 - **平台侧公开事实交叉验证**：npm registry 中 [`@picoxr/pico-cli`](https://www.npmjs.com/package/@picoxr/pico-cli) 描述为「AI toolchain and multi-agent orchestration framework for spatial computing」，bin 为 `pico-cli`，要求 Node ≥20；版本时间线：0.5.0（2026-09-10，对应官方博客《PICO CLI 0.5.0 正式发布》）、0.7.0（2026-11-11，即视频中版本）、**1.0.0（2026-12-02 09:17 UTC，Space Pro 发布当天）**；包元数据无 `repository/license/author` 字段。官方文档安装路径为 `npm install -g @picoxr/pico-cli` → `pico-cli --version` → `pico-cli setup`（TUI 选择开发平台与 Agent），setup 为所选 Agent 安装插件（Skills + 开发知识库），SDK 随项目模板按需拉取，模拟器/Editor 按需下载，无需 Android Studio 与手动环境变量（<https://developer-cn.picoxr.com/blog/pico-cli-is-now-live/>、<https://developer-cn.picoxr.com/document/pico-cli/quickstart-common/>）。
 - **开源的插件层**：[`Pico-Developer/PICO-Intelligent-Plugins`](https://github.com/Pico-Developer/PICO-Intelligent-Plugins)（Apache-2.0，2026-06-09 创建、2026-12-02 更新）是 PICO CLI 的插件市场容器，含 `pico-general-agentic-tools`（用户级入口，拥有 `pico-dev-knowledge`、`pico-spatial-editor`、`unity-mcp` 三个 MCP server）、`pico-spatial-agentic-tools`（Spatial SDK 项目指引与 Skills）、`pico-unity-agentic-tools`；README 列出与视频网格一致的 13 个主机及 CLI 映射：Claude Code(`claude`)、Cursor、Codex(`codex`)、GitHub Copilot、Trae CLI(`traecli`)、OpenCode V2、CodeBuddy Code、Qwen Code(`qwen`)、Qoder CLI、**Antigravity CLI(`agy`)**、Grok CLI、**DeepSeek Harness(`dsh`)**、Kimi Code；并给出 `pico-cli setup --agent-tool claude-code --region cn --yes` 与 `pico-cli project configure --platform spatial` 等非交互命令。
-- **MC 移植底座**：标题卡的 QuestCraft 是真实开源项目 [`QuestCraftPlusPlus/QuestCraft`](https://github.com/QuestCraftPlusPlus/QuestCraft)（约 947 stars，2022 年创建，2026-12-03 仍有更新），自我描述为「A port of Minecraft: Java Edition to the Meta Quest Platform. With the power of Pojlib」，README 明确「utilizing Vivecraft and Pojlib」「Quest 2 and 3 Native」「**Pico Neo 3, 4, 4u Support along with other headsets**」。极客湾的增量是在 Space Pro（PICO OS 6 / 新 Spatial 运行时）上用通用 OpenXR 扩展做深度遮挡与天空彩透，并把它作为「OpenXR 开放标准也能干活」的例证。
+- **MC 移植底座**：标题卡的 QuestCraft 是真实开源项目 [`QuestCraftPlusPlus/QuestCraft`](https://github.com/QuestCraftPlusPlus/QuestCraft)（GitHub API 核验 947 stars、2022-01-21 创建，与原稿一致；仓库 `updated_at` 为 2026-12-03，但最近一次代码提交/push 停在 2025-08-08「Small updates to clean up the readme」，即发布日前后并无代码活跃更新，原稿「2026-12-03 仍有更新」应理解为仓库元数据变动），自我描述为「A port of Minecraft: Java Edition to the Meta Quest Platform. With the power of Pojlib」，README 明确「utilizing Vivecraft and Pojlib」「Quest 2 and 3 Native!」「**Pico Neo 3, 4, 4u Support along with other headsets!**」。极客湾的增量是在 Space Pro（PICO OS 6 / 新 Spatial 运行时）上用通用 OpenXR 扩展做深度遮挡与天空彩透，并把它作为「OpenXR 开放标准也能干活」的例证。
 
 #### 3.3 是否开源
 
 - **CyberDeck / PicoCode / CyberDeckMR 本身：未找到任何公开仓库或下载**。2026-12-04 通过 `gh search repos/code` 检索 `CyberDeckMR`、`QuickhackMenuPanel`、`CyberDeckController`、`KiroshiTargetState`、`com.cyberdeck.mr` 均无对应项目（`CyberdeckController` 的命中均为无关 Unity 游戏 jam 项目）；B 站视频简介与（未完整获取的）评论区未见链接；视频中 Antigravity 侧栏把它列为本地内部项目。
-- **工具链与底座大多公开**：QuestCraft（开源，许可证以仓库为准）、PICO 官方 GitHub 组织 [`Pico-Developer`](https://github.com/Pico-Developer) 在 2026-12-02 当天批量上架了 `PICO-Spatial-SDK-Sample-SpatialUI/SpatialML/SpatialMesh/SpatialAudio/SpatialVideo/Physics/Animation/WelcomeSpace`、`PICO-Unity-SDK`、[`Unity-MCP-Extensions`](https://github.com/Pico-Developer/Unity-MCP-Extensions)（「PICO XR feature construction APIs for Unity MCP agents」）、[`libcppmcp`](https://github.com/Pico-Developer/libcppmcp)、`PICO-Unity-SDK-Skills`、`Unity-Spatial-Samples-ForProjectSwan`（Project Swan 即 B3110/Space Pro 代号）等；PICO CLI 的 Agent 插件/Skills 为 Apache-2.0。**但 `@picoxr/pico-cli` 命令行本体在 npm 上没有仓库与许可证元数据，应视为官方分发的闭源工具**（待真机/包内容进一步核验）。
+- **工具链与底座大多公开**：QuestCraft（开源，仓库未声明 SPDX 许可证，许可证以仓库为准）、PICO 官方 GitHub 组织 [`Pico-Developer`](https://github.com/Pico-Developer) 在 2026-12-02 发布日当天对 `PICO-Spatial-SDK-Sample-SpatialUI/SpatialML/SpatialMesh/SpatialAudio/SpatialVideo/Physics/Animation/WelcomeSpace`（当日 08:27–08:29 UTC 批量 push）、`PICO-Unity-SDK`（当日 03:22 UTC push）、[`PICO-Intelligent-Plugins`](https://github.com/Pico-Developer/PICO-Intelligent-Plugins)（当日 09:19 UTC push）等做了批量更新；但 GitHub 创建时间显示这些仓库**并非发布日当天才首次开源**：Spatial SDK 八个样例仓库均建于 2026-08-04、[`Unity-MCP-Extensions`](https://github.com/Pico-Developer/Unity-MCP-Extensions) 建于 2026-06-25（最近 push 2026-11-04，其自述「PICO XR feature construction APIs for Unity MCP agents」核验一致）、`PICO-Unity-SDK-Skills` 建于 2026-04-21、`Unity-Spatial-Samples-ForProjectSwan` 建于 2026-03-02（Project Swan 即 B3110/Space Pro 代号）、[`libcppmcp`](https://github.com/Pico-Developer/libcppmcp) 建于 2026-10-22（12-01 push）、`PICO-Unity-SDK` 与 `PICO-Intelligent-Plugins` 均建于 2026-06。原稿「2026-12-02 当天批量上架」应更正为「发布日当天批量推送/更新」。PICO CLI 的 Agent 插件/Skills 为 Apache-2.0（GitHub API 与 README LICENSE 核验一致）。**`@picoxr/pico-cli` 命令行本体在 npm 元数据中确无 `license/repository/author` 字段；2026-12-04 下载 1.0.0 npm tarball（约 31MB）核验，包内 `LICENSE` 为「Copyright © 2026 PICO Immersive Pte. Ltd. and its affiliates. All rights reserved. … subject to the PICO SDK License Terms … AS-IS」专有条款，并附 `ThirdPartyNoticeText.txt`——故应定性为按 PICO SDK 许可分发的专有（闭源）工具，而非开源包**；tarball 内 MCP 相关文件仅见于 Spatial Editor 工作流自带的 3 个 editor-mcp 模块，面向 Agent 的 MCP server 主要在 Apache-2.0 的插件仓库中。
 - 结论措辞：**CyberDeck 是极客湾为首发视频制作的内部技术演示，截至调研日没有开源或放出教程的公开证据**；它演示的「能力组合」（眼动凝视 + 设备发现 + 视频流 + 菜单 + AI 开发工具链）全部由公开/可获得的官方组件与开源底座支撑，第三方完全可以复现同类体验。
 
 ### 4. 视频涉及的 SDK / 能力清单（按片中口径 + 官方文档核验）
@@ -96,32 +96,32 @@
 - B 站站内：发布约 4 小时（截至调研）近 40 万播放、1.7 万赞、3400+ 评论、1200+ 时间轴弹幕；弹幕情绪曲线在 07:29–08:00 CyberDeck 段达到峰值，09:08 价格段出现第二波「告辞/打扰了」刷屏。
 - 弹幕中的典型解读（一手用户语言）：把演示对标《Hololens 都没实现》（06:31）、《钢铁侠/贾维斯》（07:40）、《歧路司光学义眼》（07:44/07:51）、《看门狗》（07:35/07:46）；同时有理性声音「这是 AI 的开发能力，所有人都可以有」（07:40）、「给你 AI 你也不会写」（07:44）、「6D 信息在狂飘，底层还是差一点」（07:43）、「很难吗」（07:49）。
 - 既有仓库文档记录的外溢：掘金 / InfoQ / V2EX / 知乎 / 微博在发布日前后出现讨论（本报告检索时 WebSearch 预算耗尽且掘金搜索 API 未返回该视频专属帖，**未能逐条核验外溢帖子 URL，列入待验证**）；同期媒体稿（InfoQ 2026-12-02 陈姚戈、VR 陀螺约 2026-12-03 Wickey、36 氪《15999的新PICO，装得下字节的新"世界"吗？》等）覆盖发布会与开发者栈，但**均未把 CyberDeck 作为独立案例报道**——说明该演示的传播主要发生在视频弹幕/评论与中文开发者社群的二次解读中，尚无权威图文复盘。
-- 海外：HN Algolia API 检索 `PICO Space Pro` 无相关新帖；Reddit JSON 在本次调研网络环境下返回空响应，未能核验 `r/PicoXR` 讨论；YouTube 官方英文频道未同步，第三方英配搬运播放量极低。**海外社区对该视频/CyberDeck 的讨论基本尚未发生**，这对本仓库的英文内容与开源项目是时间窗口。
+- 海外：HN Algolia API 检索 `PICO Space Pro`，精确短语 `"PICO Space Pro"` 命中数为 **0**（不加引号的模糊查询返回 153 条但均为 PICO-8/Raspberry Pi Pico 等无关结果），无相关新帖；Reddit JSON 在本次核查网络环境下仍返回反爬 HTML 页，**未能核验 `r/PicoXR` 讨论**（列入待验证）；YouTube 官方频道（`@geekerwan1024`，中文主频道）RSS 最新 15 条止于 2026-11-26、未同步这期，第三方英配搬运播放量核查时仍为 9。**海外社区对该视频/CyberDeck 的讨论基本尚未发生**，这对本仓库的英文内容与开源项目是时间窗口。
 
 ## 来源表
 
 | # | 标题 | URL | 日期 | 要点 |
 | --- | --- | --- | --- | --- |
-| S1 | B 站视频《PICO Space Pro上手体验：VR头显的终极答案？》 | https://www.bilibili.com/video/BV1KJkvzvEfP | 2026-12-02 | 主研究对象；9:51；无官方字幕；调研时 397,870 播放/16,921 赞/3,429 评论 |
+| S1 | B 站视频《PICO Space Pro上手体验：VR头显的终极答案？》 | https://www.bilibili.com/video/BV1KJkvzvEfP | 2026-12-02 | 主研究对象；时长 592 秒=9:52（API 复核，原稿 9:51 已更正）；无官方字幕（player/v2 `subtitles:[]` 复核）；调研时 397,870 播放/16,921 赞/3,429 评论（2026-12-04 复核已增至 402,357/17,016/3,439，快照值保留） |
 | S2 | B 站 view API（视频元数据/统计） | https://api.bilibili.com/x/web-interface/view?bvid=BV1KJkvzvEfP | 2026-12-04 读取 | aid/cid/标签/实时统计/简介 |
 | S3 | B 站弹幕 XML（cid 44111496322） | https://comment.bilibili.com/44111496322.xml | 2026-12-02 起 | 解压得 1200 条时间轴弹幕，还原高潮段观众反应 |
 | S4 | B 站评论 main API | https://api.bilibili.com/x/v2/reply/main?type=1&oid=117717151514909&mode=3&ps=30 | 2026-12-04 读取 | 高赞评论与 all_count=3431；未登录仅返回少量 |
-| S5 | YouTube 镜像（@Geekerwaan，英配+中文原音） | https://www.youtube.com/watch?v=4eVDZTVZDI4 | 2026-12-03 上传 | 592s 同剪；英文 ASR 字幕 292 段，用于交叉校正旁白；调研时 9 播放 |
-| S6 | 极客湾官方英文 YouTube 频道视频列表 | https://www.youtube.com/@geekerwan1024/videos | 2026-12-04 核查 | 最新 40 条未见 PICO Space Pro 这期，官方英文同步未上线 |
+| S5 | YouTube 镜像（@Geekerwaan，英配+中文原音） | https://www.youtube.com/watch?v=4eVDZTVZDI4 | 2026-12-03 上传（watch 页 `publishDate=2026-12-03T08:42:10-08:00`） | oEmbed 核验标题/作者频道 `@Geekerwaan`；`lengthSeconds=592` 同剪；英文 ASR 字幕 292 段用于交叉校正旁白（本次 timedtext 签名接口返回空，未重新取到字幕）；2026-12-04 复核 `viewCount=9`，与调研记录一致 |
+| S6 | 极客湾官方 YouTube 频道视频列表/RSS（`@geekerwan1024`，频道 ID `UCeUJO1H3TEXu2syfAAPjYKQ`） | https://www.youtube.com/@geekerwan1024/videos | 2026-12-04 复核 | 该频道为中文内容为主的官方频道（非英文专属，原稿措辞已更正）；RSS 最新 15 条止于 2026-11-26，未见 PICO Space Pro 这期，官方频道未同步 |
 | S7 | PICO CLI 官方文档《安装并初始化 PICO CLI》 | https://developer-cn.picoxr.com/document/pico-cli/quickstart-common/ | 2026-12 访问 | `npm install -g @picoxr/pico-cli`、`pico-cli setup`；13 个 Agent 主机与链接；Windows Path 提示 |
 | S8 | PICO CLI 命令参考 | https://developer-cn.picoxr.com/document/pico-cli/command-reference/ | 2026-12 访问 | perf trace/setup/PICO_HOME 等命令细节 |
 | S9 | PICO CLI 更新说明（release notes） | https://developer-cn.picoxr.com/document/pico-cli/release-notes/ | 2026-12 访问 | knowledge/app-function/scene-inspector/emulator/project/accessibility/interact/camera/capture、四个受管 CLI、Vibe Lab 发布、Skills |
 | S10 | 官方博客《PICO CLI 0.5.0 正式发布：用一句话，开发你的第一个空间应用》 | https://developer-cn.picoxr.com/blog/pico-cli-is-now-live/ | 2026-09（npm 0.5.0 时间 2026-09-10） | Agent 安装命令与手动 npm 安装；setup 只装插件/Skills/知识库；SDK 随模板；按需下载模拟器/Editor |
-| S11 | npm registry：`@picoxr/pico-cli` | https://www.npmjs.com/package/@picoxr/pico-cli | 1.0.0 发布于 2026-12-02 | 版本时间线（0.7.0=2026-11-11）、bin、Node≥20、描述、无 license/repository 字段 |
-| S12 | GitHub：Pico-Developer/PICO-Intelligent-Plugins | https://github.com/Pico-Developer/PICO-Intelligent-Plugins | 2026-06-09 创建/2026-12-02 更新 | Apache--2.0；三个 agentic-tools 插件；13 主机映射；AI Agent 安装指南；MCP servers |
-| S13 | GitHub：QuestCraftPlusPlus/QuestCraft | https://github.com/QuestCraftPlusPlus/QuestCraft | 2022 创建/2026-12-03 更新 | 视频 MC 移植起点；PojLib × Vivecraft；支持 Pico Neo3/4/4U；约 947 stars |
+| S11 | npm registry：`@picoxr/pico-cli`（npmjs.com 网页对 curl 返回 403，改用 registry API 与 tarball 核验） | https://www.npmjs.com/package/@picoxr/pico-cli | 1.0.0 发布于 2026-12-02 09:17:53 UTC | 版本时间线核验一致（0.5.0=2026-09-10、0.7.0=2026-11-11）；bin `pico-cli`、Node≥20、描述逐字一致；元数据无 license/repository/author；1.0.0 tarball 内 LICENSE 为 PICO SDK License 专有条款 |
+| S12 | GitHub：Pico-Developer/PICO-Intelligent-Plugins | https://github.com/Pico-Developer/PICO-Intelligent-Plugins | 2026-06-09 创建/2026-12-02 09:19 UTC push | GitHub API 核验许可证 Apache-2.0；README 13 主机及 CLI 映射逐条一致（claude/codex/cursor/copilot/traecli/opencode2/codebuddy/qwen/qoder/agy/grok/dsh/kimi）；含 AI Agent 安装指南与 MCP servers |
+| S13 | GitHub：QuestCraftPlusPlus/QuestCraft | https://github.com/QuestCraftPlusPlus/QuestCraft | 2022-01-21 创建；元数据 2026-12-03 变动；最近代码提交 2025-08-08 | 视频 MC 移植起点；README 原文 Pojlib × Vivecraft、Quest 2/3 Native、Pico Neo3/4/4u Support；947 stars 核验一致；仓库无 SPDX 许可证字段 |
 | S14 | GitHub 组织：Pico-Developer | https://github.com/Pico-Developer | 2026-12-02 批量更新 | Spatial SDK 全套样例、PICO-Unity-SDK、Unity-MCP-Extensions、libcppmcp、ProjectSwan 样例 |
 | S15 | GitHub 代码搜索 `QuickhackMenuPanel`（及 CyberDeckController/KiroshiTargetState/CyberDeckMR） | https://github.com/search?q=QuickhackMenuPanel&type=code | 2026-12-04 检索 | 无 CyberDeck 对应公开代码，佐证未开源 |
 | S16 | InfoQ《PICO Space Pro 让我相信，MR 设备终于等到了一个好时代》（陈姚戈） | https://www.infoq.cn/article/lNHez5vSzc08P5Nu9NwL | 2026-12-02 | 发布会一手体验；PICO OS 6/Spatial Engine、Linux 子系统、Agent Runtime、PICO CLI、兼容 Agent 列表、Seed Realtime/Seedance Space、行业案例；未提极客湾/CyberDeck |
 | S17 | VR 陀螺《炸场！PICO Space Pro 登场，13499 元起……深度评测》（Wickey） | https://www.vrtuoluo.cn/546605.html | 约 2026-12-03 | 完整规格交叉核对（Oryon 三代 8 核/Adreno 840/16GB/45.82 PPD/8000nit 峰值/54.70Wh/100Gbps）；PICO CLI 0.7.0 + Linux 子系统；无独立跑分 |
-| S18 | Hacker News Algolia API 检索 `PICO Space Pro` | https://hn.algolia.com/api/v1/search?query=PICO%20Space%20Pro&tags=story | 2026-12-04 检索 | 无相关新讨论帖 |
+| S18 | Hacker News Algolia API 检索 `PICO Space Pro` | https://hn.algolia.com/api/v1/search?query=PICO%20Space%20Pro&tags=story | 2026-12-04 复核 | 精确短语 `"PICO Space Pro"` 命中 0；模糊查询 153 条均为 PICO-8/RPi Pico 等无关结果，无相关新讨论帖 |
 | S19 | PyPI `pico-cli`（同名无关 Python agent 包） | https://pypi.org/project/pico-cli/ | 0.1.2 | 名称碰撞提醒：`pip install pico-cli` 不是 PICO 官方 CLI |
-| S20 | 36 氪《15999的新PICO，装得下字节的新"世界"吗？》 | https://36kr.com/p/4096144036059013 | 2026-12 | 检索确认标题与存在；正文被火山引擎安全验证拦截，未取得正文，不作为事实依据 |
+| S20 | 36 氪《15999的新PICO，装得下字节的新"世界"吗？》 | https://36kr.com/p/4096144036059013 | 2026-12；2026-12-04 复核 | URL 存活（HTTP 200）但返回「火山引擎 正在进行安全检测」反爬页，两次核查均未取得正文；标题与存在性来自检索结果，正文不作为事实依据 |
 
 > 视频取证方法补充：除字幕/API 外，还下载了 B 站官方 storyboard 雪碧图（120 帧、480×270 瓦片，<https://api.bilibili.com/x/player/videoshot?bvid=BV1KJkvzvEfP&cid=44111496322>）并对 06:15–09:10 与 01:40–02:25 两个关键区段下载 1080p 片段逐帧提取（仅用于读屏取证，未传播视频本体）。
 
@@ -144,7 +144,7 @@
 
 4. **【产品化】CyberDeck 式「空间设备台」独立产品（HomePanel/NetSight 合一）**
    - 做法：以「看向任何屏幕/摄像头/智能设备 → 调出其实时画面与操作菜单」为核心交互，先支持三类高价值源：① Mac/Windows 桌面（PICO Connect/自研桥）；② RTSP/ONVIF 摄像头（Go `netdeck-bridge` + Kotlin 解码）；③ Home Assistant/Matter/米家设备控制。做「凝视渐进披露 + 1.5s 危险操作门禁 + 多窗口贝塞尔连线」的 Kiroshi/ctOS 美学，但提供可关闭的「克制模式」避免视觉噪音。
-   - 所需能力：同点子 1，外加家居协议适配与安全模型；可复用本仓库 `Boulea7/netsight-mr` 已有设计。
+   - 所需能力：同点子 1，外加家居协议适配与安全模型；可复用本仓库 NetSight MR（`netsight-mr`）已有设计。
    - 价值：视频证明该交互有大众认知基础；海外对标 Quest 端 HomePanel MR + Frigate/go2rtc 生态，可同时投中英文社区与 Hackathon。
 
 5. **【小游戏】基于 QuestCraft 思路或官方 Spatial 样例做「办公室体素入侵」MR 小游戏**
@@ -157,8 +157,8 @@
    - 所需能力：ADB、pico-cli perf、报告脚本；本仓库已有 `spacepro xr soak-test` 基础。
    - 价值：视频里 Agent 自动性能优化的桥段说明这正是 PICO 官方鼓励的 Agent 工作流，比赛评审与商店审核都看重稳定性。
 
-7. **【客户端生态】为 Persona/Buffin/OpenLark 类客户端增加「空间 Agent MCP」入口**
-   - 做法（公开层面只写通用能力）：把消息/文档/日程/会议纪要等只读能力封装成 MCP server 或 PICO CLI Skill，让 Space Pro 上的 Claude Code/Codex/Antigravity 能在空间会话中检索上下文、生成空间卡片与字幕；与 HoloVoice 的说话人锚定字幕、GazeDrop 的上下文胶囊联动。注意公开仓库与报告中不出现任何内部系统、雇主或个人信息；OpenLark 相关能力仅在用户本机环境使用。
+7. **【客户端生态】为个人办公/AI 客户端类项目增加「空间 Agent MCP」入口**
+   - 做法（公开层面只写通用能力）：把消息/文档/日程/会议纪要等只读能力封装成 MCP server 或 PICO CLI Skill，让 Space Pro 上的 Claude Code/Codex/Antigravity 能在空间会话中检索上下文、生成空间卡片与字幕；与 HoloVoice 的说话人锚定字幕、GazeDrop 的上下文胶囊联动。涉及真实办公或雇主数据的集成只在本机/脱敏测试环境进行；公开仓库与报告中不出现内部系统名称、雇主或任何个人信息。
    - 所需能力：MCP 开发、Kotlin/WebSpatial 客户端、本地桥接服务；遵守只读优先与写入授权规则。
    - 价值：视频弹幕已有「lark-cli 提供技术支持」「基于 lark-cli 吗」的玩梗，说明中文观众对「CLI + Agent + 办公」组合有亲切感；差异化在于真实办公数据流而非演示假数据。
 
@@ -169,18 +169,18 @@
 - **HoloVoice**：官方 `PICO-Spatial-SDK-Sample-SpatialML` 已含人脸关键点/姿态追踪 Kotlin 样例，`SecureMR` 样例与 `PICO-Avatar-SDK` 可支撑说话人锚定；视频证明眼动/面部追踪与 ETAF 近距清晰度是 Space Pro 的公开卖点，HoloVoice 的「胸上锚定 + One-Euro 防抖」应补充与 SpatialML 人脸/姿态管线的对照实验数据。
 - **NetSight**：本次取证为 NetSight 提供了最直接的「对标对象源码级画像」——`LowLatencyCamDecoder`（MediaCodec 低延迟解码 + IDR 恢复 + FPS 回调）、`QuickhackMenuPanel`（快捷菜单）、`VideoStreamWindow`（视频副窗）、`CyberDeckController`（主控）、`SpatialWindowManager`（多窗管理）的类职责划分可作为架构参照（只参考公开画面中可见的设计，不涉及任何代码复制）；NetSight 的真实协议广度与安全门禁已超越 CyberDeck 演示，建议在 README 中用「与极客湾 CyberDeck 演示的能力对照表」强化传播，并按点子 1/4 落地组件。
 - **Neon Coaster**：视频官方路线图把 WebSpatial+React 标为「开发难度低」的推荐路线，且 PICO CLI 对 Web 平台有 `--sdk-platform web` 与 WebSpatial SDK/运行时；建议 Neon Coaster 在现有 WebXR 版本外评估 WebSpatial 容器化（原生形态运行、空间窗口/合成收益），并用 `pico-cli perf` 验证 90fps 双世界目标；MR 版 MC 的深度遮挡效果说明 OpenXR 深度扩展在 Space Pro 上可用，可用于过山车场景与真实房间的融合。
-- **Persona / Buffin / OpenLark 客户端**：PICO CLI 官方支持的 13 个 Agent 主机中没有 Lark/OpenLark 生态；这既是空白也是机会——以 MCP/Skill 方式把个人办公上下文接入 Space Pro 的 Agent 工作流（点子 7），但公开产物只保留通用协议与脱敏示例。
+- **个人办公/AI 客户端**：PICO CLI 官方支持的 13 个 Agent 主机中没有飞书/Lark 类办公生态；这既是空白也是机会——以 MCP/Skill 方式把个人办公上下文接入 Space Pro 的 Agent 工作流（点子 7），但涉及雇主/真实工作数据的部分只在本机与脱敏环境验证，公开产物只保留通用协议与脱敏示例，不出现内部系统名称。
 - **空间小游戏**：QuestCraft 已证明「开源 Java 版 MC + Vivecraft + PICO 头显」路线在 PICO 设备上可行且有社区基础；本仓库的空间小游戏选题可优先做「短局、强 MR 融合、自带录像传播点」的体素/街机品类，并通过 PICO CLI 的 `project create --template stage` 与模拟器（`pico-cli emulator`，无需真机即可迭代）降低开发门槛。
-- **上架与参赛**：新增两条此前文档较弱的官方通道事实——① **PICO Vibe Lab** 可由 `pico-cli release` 直接发布 AI/空间应用并跟踪审核构建；② 官方在发布日集中开源了全套 Spatial SDK 样例与 Unity MCP/Skills，比赛作品应基于这些官方模板以提高兼容性与评审好感。开发者账号申请、商店与赛事的完整流程仍以 `docs/DISTRIBUTION_AND_STORE.md`、`docs/CONTESTS_AND_AWARDS.md` 为准，本报告补充的是「视频里实际出现的工具链版本与命令」。
+- **上架与参赛**：新增两条此前文档较弱的官方通道事实——① **PICO Vibe Lab** 可由 `pico-cli release` 直接发布 AI/空间应用并跟踪审核构建（release notes 1.0.0/0.7.0 均有 `PICO Release CLI` 条目核验）；② 官方在发布日前后集中更新/补齐了全套 Spatial SDK 样例与 Unity MCP/Skills（GitHub 创建时间显示多数仓库 2026 年 3–8 月已公开，2026-12-02 为批量推送），比赛作品应基于这些官方模板以提高兼容性与评审好感。开发者账号申请、商店与赛事的完整流程仍以 `docs/DISTRIBUTION_AND_STORE.md`、`docs/CONTESTS_AND_AWARDS.md` 为准，本报告补充的是「视频里实际出现的工具链版本与命令」。
 
 ## 待验证
 
 1. **CyberDeck 是否会开源/出教程**：截至 2026-12-04 GitHub 无任何唯一标识命中；需持续查极客湾 B 站动态（`x/polymer/web-dynamic/v1/feed/space?host_mid=25876945`，本次未登录风控未取到正文）、微博 @极客湾Geekerwan、视频置顶评论与后续视频；若团队放出 `PicoCode`/CyberDeck 仓库，应立即更新本报告与 NetSight 对标。
 2. **芯片口播型号**：中文旁白「这是一个 815/8E5 的类似物」经两次 Whisper 复听仍不确定，英文 AI 配音作「8 Gen 2」但该英配来自第三方搬运频道、可能是脚本误译；需以 B 站 4K 原片硬字幕/极客湾后续芯片实测视频为准。官方规格与本仓库真机探针（SM8850P）目前是更可靠的型号来源。
 3. **视频幻灯片中安装 URL 完整路径**：画面仅见 `https://lf3-static.bytednsd…`（被终端弹窗遮挡）；官方可验证安装方式是 npm `@picoxr/pico-cli` 与 GitHub 安装指南 <https://github.com/Pico-Developer/PICO-Intelligent-Plugins/blob/main/docs/pico-cli-installation-guide.md>；那条 bytednsd 链接可能是资源页给 Agent 的一键安装脚本，需在 `developer-cn.picoxr.com/resources/` 页面或真机抓包确认。
-4. **`@picoxr/pico-cli` 1.0.0 与视频中 0.7.0 的差异**：release notes 已读到大量命令，但 1.0.0（2026-12-02 发布）的具体变更与包内是否含 MCP server 实现/是否闭源，需下载 npm tarball 或真机 `pico-cli --version` 核验（npm 元数据无 repository/license）。
+4. **`@picoxr/pico-cli` 1.0.0 与视频中 0.7.0 的差异**：release notes 已读到 1.0.0 变更（新增 Qwen Code、DeepSeek Harness、WorkBuddy（复用 CodeBuddy 配置）、Kimi Code 支持，`knowledge list/use`、`app-function`、`scene-inspector`、`emulator config/input`、`project compat/icon`、`workflow intervention`，以及 `pico-openusd-mesh`、`spatial-quality-review` 等 Skill；Unity 模板参数改为 `--template picoxr|openxr|picospatial --sdk-type unity`）。2026-12-04 已下载 1.0.0 tarball 核验：package.json 无 license/repository 字段，包内 `LICENSE` 为 PICO SDK License 专有条款（闭源分发定性成立），Agent 向 MCP server 主要由 `PICO-Intelligent-Plugins` 插件层提供，tarball 内仅见 Spatial Editor 工作流自带的 3 个 editor-mcp 文件。1.0.0 相对视频中 0.7.0 的完整命令行为差异仍建议在真机跑 `pico-cli --version` 与 `pico-cli doctor` 复核。
 5. **QuestCraft 在 PICO Space Pro / PICO OS 6 上的实际兼容性**：QuestCraft README 仅声明 Pico Neo 3/4/4U；视频证明极客湾团队改造后可运行 MR 版，但未公开补丁/分支；需验证其 OpenXR 深度扩展与 Space Pro 的 170 项扩展、Android 16 的兼容性。
 6. **中文社区外溢帖子的具体 URL**：本次 WebSearch 共享预算耗尽、掘金搜索 API 未返回该视频专属文章、V2EX/知乎未能直接检索；既有文档提到的掘金/InfoQ/V2EX/知乎刷屏需在下一轮用站点内 API 或浏览器复核并补来源。
-7. **海外社区反应**：本次 Reddit JSON 直连返回空、HN 无相关帖、官方 YouTube 未同步；建议用 ego-browser 复核 `r/PicoXR`、`r/VisionPro` 与 YouTube 官方频道更新。
+7. **海外社区反应**：2026-12-04 复核 HN 精确短语 0 命中、官方 YouTube 频道 RSS 无这期（见结论 10）；Reddit JSON 直连仍返回反爬 HTML，`r/PicoXR`、`r/VisionPro` 讨论未能核验，建议用 ego-browser 或登录态复核。
 8. **评论区完整内容**：未登录 B 站 reply 接口仅返回 3 条热评/3 条时间序评论（`all_count≈3431`），置顶评论（可能含团队说明或链接）与楼中楼需登录态或浏览器核验。
 9. **视频中 HUD 卡片小字**（`YUNFEIPC` 卡上的状态/指标行）与 MCP 网格中个别工具标签（Gemini CLI/Cline 类）受 storyboard/1080p 码率限制未能 100% 确认；如有 4K 片源或团队素材可进一步 OCR。

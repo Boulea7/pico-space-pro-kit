@@ -75,7 +75,7 @@
 
 - **机位高度**：成年人眼高约 1.55–1.65 m（提示词统一写 eye-level camera at about 1.6 m）；相机绝对水平，地平线平稳，禁止俯仰倾斜（双眼垂直错位会立即致晕）。
 - **构图分区**：关键动作与主体放在前方中央安全区（头显单眼 FoV 约 90–110°，观众先看正中）；重要信息避开 180° 左右边缘接缝带（边缘约 15–20° 内不放关键主体/文字）。主内容安排在地平线以下 0–35° 的休息视线区。
-- **运动语法**：以固定机位（locked-off）为主；允许极缓、匀速、单向的向前推进（8 秒内推进感不超过小半步）。**禁止摇镜、旋转、横移机位、变焦、加速、手持晃动**；主体可以在中景慢速横向移动，但不得直冲镜头或沿深度来回移动。
+- **运动语法**：以固定机位（locked-off）为主；允许极缓、匀速、单向的向前推进，全套件统一微位移口径：单镜位移 ≤0.3–0.4 m、8 秒内推进感不超过小半步（等效约 0.04–0.06 m/s，慢到几乎不可察）。**禁止摇镜、旋转、横移机位、变焦、加速、手持晃动**；主体可以在中景慢速横向移动，但不得直冲镜头或沿深度来回移动。
 - **节奏**：单镜 8 秒左右（AI 单段 5–10 秒最稳，8 秒足够完成一个动作闭环）；成片 4 镜约 32–40 秒；镜间默认硬切，最多一处 0.5 秒叠化；不使用花哨转场。
 - **帧率**：生成参数选最高可用帧率（目标 ≥60 fps）；平台高规格母版按其档位输出。
 
@@ -112,6 +112,8 @@
 ## 3. 三期示范分镜与提示词
 
 > 使用方法：每个镜头生成时，先粘贴第 2.5 节对应语言的全局前缀，再接本集「主提示词」中的素材绑定与时间轴（按镜头表截取对应段落，其余锚点句保留）。参考图按上传顺序编号，并在提示词首句文本绑定「图1=……」。
+>
+> **时间轴时钟口径（拆段重置，重要）**：三期主提示词里的「连续时间轴（约 12/12/14 秒）」是整片世界设定源与节拍顺序，**不是一条「单段生成」任务**。逐镜生产一律以各期镜头表每行为准：把对应时间块改写为该镜自己的 0–N 秒时间轴，累计时钟（如 8–12 秒、9–14 秒）必须重置为从 0 开始；单段时长遵守 §2.3（AI 单段 5–10 秒最稳、单镜不超过 10 秒，动作最密的长镜必须拆成两条 ≤7 秒段硬切）。
 
 ### 第 01 期：1930 年代江南码头（公版老照片路线）
 
@@ -138,7 +140,7 @@
 
 全局设定：1930年代中国江南水乡；青灰瓦顶、白墙斑驳、木质排门、湿滑石阶、乌篷船、竹篙、木桶、扁担、蓝印花布；褪色暖棕与青灰色调；晨光从左前方斜照，暖金色勾边，雾中柔光；35mm胶片颗粒；环境音为水声、橹声、远处叫卖与鸟鸣。
 
-连续时间轴（约12秒，单段生成）：
+连续时间轴（主时钟约12秒，仅作世界设定与节拍源；实际按下方镜头表 S1–S4 分 4 段生成，每段时间戳从 0 重置为该镜时长）：
 0–3秒：老照片的静态质感轻微活化，胶片颗粒保留，晨雾开始沿水面流动，远处乌篷船从雾中浮现；机位静止。
 3–8秒：乌篷船以极慢匀速向码头靠近（只有物体运动，机位不动），船工背影戴斗笠持竹篙轻点水面，涟漪扩散；右侧石阶上一名挑担人（中远景、背影）缓步下行。
 8–12秒：船身轻靠石阶，挑担人在中央安全区停步、微微侧身，只见侧影与斗笠；一缕晨光穿过雾照在石阶水痕上；画面安静定格，留出环顾时间。
@@ -155,7 +157,7 @@ One-line overview: A misty early morning at a 1930s Jiangnan wharf. The viewer s
 
 Global setting: Jiangnan water town, 1930s China; grey tiled roofs, weathered white walls, wooden plank shopfronts, wet stone steps, black-awning boats, bamboo poles, wooden buckets, shoulder poles, blue-print cloth; faded warm sepia with blue-grey tones; early sunlight rakes from front-left with warm-gold rim light through soft fog; 35mm film grain; ambient sound of water, oar creaks, distant vendor calls and birds.
 
-Continuous timeline (about 12 seconds, one generation):
+Continuous master timeline (about 12s, world/beat reference only; generate S1–S4 as four separate segments per the shot table, resetting each segment's timestamps to start at 0):
 0-3s: The static old-photo texture gently comes alive while film grain remains; morning mist begins to drift over the river and a black-awning boat emerges from the fog; camera locked.
 3-8s: The boat approaches the dock at an extremely slow constant speed (objects move only, camera fixed); the boatman's back in a bamboo hat dips a pole into the water and ripples spread; on the right steps a shoulder-pole carrier in medium-long back view descends slowly.
 8-12s: The boat lightly touches the steps; the carrier stops in the central safe zone and turns slightly, showing only a side profile and bamboo hat; a beam of morning light crosses the mist onto wet stone reflections; the scene settles into a quiet hold for looking around.
@@ -239,7 +241,7 @@ Persistent constraints: keep Image 1's structure and period feel; all people are
 
 全局设定：1980年代中国小城；斑驳白灰墙、青灰瓦与红砖、木质窗框、梧桐、电线杆与广播喇叭（少量、形制朴素）、黑色二八自行车、搪瓷缸盆、帆布包、竹椅、冰棍箱；柯达金胶卷式暖黄与梧桐绿配色，阳光从右后方斜射，叶影在墙面与地面缓慢晃动；35mm胶片颗粒；环境音为蝉鸣、自行车铃、远处叫卖与收音机声（无具体歌曲）。
 
-连续时间轴（约12秒，单段生成）：
+连续时间轴（主时钟约12秒，仅作世界设定与节拍源；实际按下方镜头表 S1–S4 分 4 段生成，每段时间戳从 0 重置为该镜时长）：
 0–3秒：图1的现代巷口结构保持不变，表面「褪回」1986年：墙面变为斑驳白灰、现代招牌与空调外机消失、梧桐叶影开始晃动；光照方向与图1完全一致；机位静止。
 3–8秒：一辆黑色二八自行车在中景2.5–3米处从画面右侧向左侧匀速缓慢推行，推车人只露白衬衫背影与短发，车把挂帆布包，车铃轻响一声；自行车不冲向镜头。
 8–12秒：中央巷口的「副食店」木招牌（招牌上只有清晰三个大字「副食店」）下，一名店主（中远景、侧身）把一只白搪瓷缸放到窗台；阳光光斑移过招牌；画面安静停留。
@@ -256,7 +258,7 @@ One-line overview: The same alley returns to a summer afternoon in 1986; plane-t
 
 Global setting: a small Chinese town in the 1980s; weathered white-grey walls, grey tiles and red brick, wooden window frames, plane trees, a few plain utility poles and loudspeakers, black step-through bicycles, enamel mugs and basins, canvas bags, bamboo chairs, an ice-lolly box; Kodak-Gold-like warm yellow with plane-tree green; sunlight rakes from back-right and leaf shadows drift slowly on walls and ground; 35mm grain; ambient sound of cicadas, a bicycle bell, distant vendor calls and a radio (no identifiable songs).
 
-Continuous timeline (about 12 seconds, one generation):
+Continuous master timeline (about 12s, world/beat reference only; generate S1–S4 as four separate segments per the shot table, resetting each segment's timestamps to start at 0):
 0-3s: Image 1's modern alley structure stays while its surfaces "fade back" to 1986: walls become mottled whitewash, modern signs and air-conditioners disappear, plane-leaf shadows begin to move; light direction identical to Image 1; camera locked.
 3-8s: A black vintage bicycle is pushed slowly and evenly from right to left at mid-ground 2.5-3 m; the pusher shows only a white-shirted back and short hair; a canvas bag hangs on the handlebar and the bell rings once; the bicycle never rushes toward the camera.
 8-12s: Under the central wooden shop sign carrying only three clear characters "副食店" (grocery), a shopkeeper in medium-long side view places a white enamel mug on the windowsill; a sun patch moves across the sign; quiet hold.
@@ -338,10 +340,10 @@ Persistent constraints: keep Image 1's perspective and light direction; period e
 
 全局设定：1990年代中国小城夜市；手写霓虹与灯泡串招牌（光源稳定不闪烁）、铁皮小吃摊、蒸笼与铁板、糖葫芦草靶、磁带摊与双卡录音机、塑料凳、搪瓷碗、二八自行车、花衬衫与白背心；夜空蓝黑，霓虹粉与青、摊灯钨丝橙，湿地反光；夜景胶片颗粒，暗部有细节；环境音为夜市人声、炒锅声、蒸笼汽声、自行车铃与远处模糊的磁带音乐（无具体歌曲旋律）。
 
-连续时间轴（约14秒，单段生成）：
+连续时间轴（主时钟约14秒，仅作世界设定与节拍源；实际按下方镜头表 S1–S5 分 5 段生成，每段时间戳从 0 重置；其中 9–14 秒的自行车横穿拆为 S4 入画 7 秒 + S5 出画 6 秒两条硬切）：
 0–4秒：图1的蓝调街口结构保持，现代灯光「年代化」：现代LED屏与灯箱变为手写霓虹、灯泡串与纸质招牌，路面反光变为暖橙与粉青；所有霓虹稳定常亮、无闪烁；机位静止。
 4–9秒：中央偏右的小吃摊，摊主（中景1.5–2米、侧影背光）掀开蒸笼，白色蒸汽缓慢上升被摊灯照亮；前景左侧1米处糖葫芦草靶静立，红色果串是画面最饱和点。
-9–14秒：中央路口，一个穿花衬衫的年轻人（背影）推着二八自行车从左向右在中景2.5–3米匀速缓慢走过，车把挂着磁带袋；蒸汽持续缓升，远处人群以背影缓慢移动；湿地反光随画面安静停留。
+9–14秒（对应镜头表 S4+S5，两条任务各自重置时钟）：中央路口，一个穿花衬衫的年轻人（背影）推着二八自行车从画面左侧向右侧在中景2.5–3米匀速缓慢走过，车把挂着磁带袋；S4 表现自行车自左侧入画、行至路口中央；S5 表现自行车继续向右出画、背影渐离；蒸汽持续缓升，远处人群以背影缓慢移动；湿地反光随画面安静停留。
 
 贯穿约束：霓虹与灯光全程稳定无频闪、无明暗跳变；夜景暗部保留细节、不过曝不死黑；左右眼亮度与光影完全一致；人物均为背影/侧影/中远景，手部动作简单且在中景，不出现正脸特写；每画面不超过5人且无分身；禁止LED大屏、二维码、外卖箱、外卖电动车、共享单车、智能手机、现代汽车LED大灯、现代连锁招牌与真实烟酒品牌；招牌最多3个清晰大字（如「夜市」「磁带」），其余文字模糊；无字幕水印；无摇镜。
 ```
@@ -355,10 +357,10 @@ One-line overview: A small-town night-market intersection on an early summer eve
 
 Global setting: a Chinese small-town night market in the 1990s; hand-written neon and string bulbs (stable, no flicker), tin food stalls, steamers and griddles, candied-hawthorn stands, a cassette stall with a dual-cassette recorder, plastic stools, enamel bowls, vintage bicycles, floral shirts and white undershirts; blue-black night sky, neon pink and cyan, tungsten-orange stall lamps, reflections on wet pavement; night-film grain with detailed shadows; ambient sound of market chatter, wok sizzle, steamer hiss, a bicycle bell and muffled cassette music in the distance (no identifiable melody).
 
-Continuous timeline (about 14 seconds, one generation):
+Continuous master timeline (about 14s, world/beat reference only; generate S1–S5 as five separate segments per the shot table with timestamps reset to 0; the 9–14s bicycle crossing is split into S4 entering (7s) and S5 exiting (6s), hard cut):
 0-4s: Image 1's blue-hour intersection structure stays while modern lights "age" into hand-written neon, bulb strings and paper signs; road reflections shift to warm orange and pink-cyan; all neon stays steady with no flicker; camera locked.
 4-9s: At the center-right food stall, the vendor (mid-shot 1.5-2 m, back-lit side profile) lifts a steamer lid and white steam rises slowly, lit by the stall lamp; at front-left 1 m a candied-hawthorn stand stands still, its red skewers the most saturated point.
-9-14s: At the central intersection a young man in a floral shirt (back view) pushes a vintage bicycle slowly and evenly left-to-right at mid-ground 2.5-3 m with a cassette bag on the handlebar; steam keeps rising; distant crowds move slowly as backs; wet-road reflections hold in a quiet ending.
+9-14s (maps to shot-table S4+S5, two tasks each with reset timestamps): At the central intersection a young man in a floral shirt (back view) pushes a vintage bicycle slowly and evenly left-to-right at mid-ground 2.5-3 m with a cassette bag on the handlebar; S4 covers the bicycle entering from the left and reaching the intersection center; S5 covers it continuing right and exiting as the back view recedes; steam keeps rising; distant crowds move slowly as backs; wet-road reflections hold in a quiet ending.
 
 Persistent constraints: all neon and lamps stay steady with no strobe or brightness jumps; shadows retain detail, highlights do not clip; left/right eye brightness and lighting match exactly; people are backs/side views/medium-long shots with simple hand actions in mid-shot and no close-up faces; at most five people per frame and no clones; no LED screens, QR codes, delivery boxes, e-bikes, shared bikes, smartphones, modern car LED headlights, modern chain signs or real tobacco/alcohol brands; signs carry at most three clear characters (e.g. "夜市" / "磁带") with all other lettering blurred; no subtitles or watermark; no camera pan.
 ```
@@ -369,22 +371,23 @@ Persistent constraints: all neon and lamps stay steady with no strobe or brightn
 [通用负面基底] + 霓虹灯闪烁, 频闪, 灯光忽明忽暗, 高光过曝, 暗部死黑, 噪点过重, 左右眼亮度差, 左右眼光影不一致, 现代LED大屏, 二维码支付牌, 外卖电动车与外卖箱, 共享单车, 智能手机, 现代汽车大灯, 真实烟酒品牌, 招牌错字乱码, 密集人群人脸, 手部畸形, 蒸汽形态融化, 湿地反射与光源不对应
 ```
 
-**镜头表（成片 4 镜，约 38 秒，硬切）**
+**镜头表（成片 5 镜，约 38 秒，硬切；原 13 s 的 S4 自行车横穿按「入画 / 出画」拆为 S4、S5 两条 ≤7 s 段，禁止单段长生成）**
 
 | 镜号 | 时长 | 画面与动作 | 机位与运动 | 主体距离 | 视线引导 |
 | --- | --- | --- | --- | --- | --- |
 | S1 | 8 s | 蓝调街口全景，现代灯光年代化为稳定霓虹与摊灯 | 固定 | 街口建筑 4–7 m；前景灯泡串 0.8–1.2 m | 两侧光带与招牌线汇聚中央路口 |
 | S2 | 9 s | 小吃摊摊主掀蒸笼，蒸汽被暖灯照亮升起 | 固定 | 摊主/蒸笼 1.5–2 m | 中央蒸汽亮柱是第一视觉锚点 |
 | S3 | 8 s | 糖葫芦草靶与磁带摊中景静物，一只中景的手拿起一串糖葫芦（动作简单、手可部分出画） | 固定 | 静物与手 1–1.5 m | 红色糖葫芦高饱和点位于中央安全区 |
-| S4 | 13 s | 花衬衫年轻人背影推自行车横向慢速穿过路口，湿地反光 | 固定 | 人物/自行车 2.5–3 m | 地面反光带把视线引向横穿的人物 |
+| S4 | 7 s | 花衬衫年轻人背影推二八自行车自左侧入画，匀速横向行至路口中央，车把挂磁带袋；蒸汽与远处人群在背景缓动 | 固定 | 人物/自行车 2.5–3 m | 地面反光带把视线引向横穿的人物 |
+| S5 | 6 s | 自行车继续匀速向右出画，年轻人背影与车渐离路口；湿地反光、稳定霓虹与蒸汽安静收束 | 固定 | 人物/自行车 2.5–3 m 单向移出 | 右侧出画方向 → 湿地反光与霓虹 |
 
 **生成参数建议**
 
-- 模式：参考生视频，图1 锁定夜景透视与光结构；180° 档位；S4 可给 12–14 s 长段，其余 8–9 s；帧率最高可用档。
+- 模式：参考生视频，图1 锁定夜景透视与光结构；180° 档位；**S4/S5 分两条 6–7 s 任务生成（自行车入画、出画，硬切），不得把 13 s 横穿动作写成单段**；S1–S3 用 8–9 s；帧率最高可用档。
 - 草稿迭代：夜景是三期里双目一致性与光影最易崩的题材，**草稿轮次加倍**：每镜 5–8 条 480p 草稿；重点查左右眼亮度/光影差、霓虹闪烁、暗部噪点、湿地反射是否与光源对应；先用草稿把「稳定光源 + 双眼一致」跑出来，再调色彩。
 - 高规格：每镜选定 1 个方向后出 1–2 条高规格母版；夜景高规格点数消耗高，严格执行「草稿定方向、母版只出 1–2 条」；本人先查价目与预算。
 - 音频：优先用 Story 内音频生成或 CC0/自制环境音（夜市人声、炒锅、蒸汽、车铃）；**不要上传或生成 1990s 流行歌曲/影视原声**（版权风险，且模型可能复刻旋律）；如用平台曲库，确认授权范围覆盖发布与同步 PICO TV。
-- 后期：硬切；S2→S3 可硬切（蒸汽接糖葫芦的色彩转场）；封面与片尾文字卡后期添加；可选 Story Studio 超分对选定母版做一次增强，若出现霓虹边缘伪影则放弃超分。
+- 后期：硬切；S2→S3 可硬切（蒸汽接糖葫芦的色彩转场）；S4→S5 为自行车入画 / 出画的硬切接点，切点选在自行车行至路口中央的动作静止帧；封面与片尾文字卡后期添加；可选 Story Studio 超分对选定母版做一次增强，若出现霓虹边缘伪影则放弃超分。
 - 验收：头显内暗环境观看，确认无频闪不适、双眼无亮度差、蒸汽与反光无立体撕裂。
 
 **封面构图**
