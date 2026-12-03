@@ -52,6 +52,14 @@ PICO 为桌面功能列出最多三个模拟屏，为 PCVR 游戏串流单独列
 
 PICO 在 DP 直连大屏游戏一节给出最高 4K 90 Hz。扩展坞可以在 DP、HDMI 和 USB-C 三路输入之间切换，公开产品页没有列出每个端口的时序表。M5 Max Mac Studio 的外接显示输出走背面的雷雳 5 或 HDMI，前侧两个 USB-C 可接数据设备。Apple 列有高于 4K30 的兼容 HDMI 配置。[PICO Space Pro 产品说明](https://www.picoxr.com/cn/products/pico-space-pro/) · [Apple 的 HDMI 连接说明](https://support.apple.com/zh-cn/108928) · [Apple 的 M5 Max Mac Studio 接屏说明](https://support.apple.com/zh-cn/148405)
 
+## 三块桌面已分配，头显只用两块
+
+在同一 USB 连接上，Mac 向头显公布三个可捕获的 4K90 源。串流最初开启 Display 0，再开启 Display 1，随后头显请求停止 Display 0，并成功开启 Display 2。之后的重新连接只重新申请了 Display 1 和 Display 2。当前窗口的可访问控件列出连接设备、分辨率、键盘和断开等操作，没有找到选择已分配桌面的入口。
+
+保持两路桌面连接，调用一次 PICO 互联的「添加屏幕」。头显确认接收操作，Mac 随即收到新建 90 Hz 虚拟显示器请求。此时 SDK 记录三个桌面已达分配上限，约两秒后创建返回 −1。这个动作申请了第四块虚拟显示器。前后各 30 秒都记录到 390 条 SDK 桌面统计，只出现 Display 1 和 Display 2。期间没有请求重新开启已有的 Display 0。
+
+可以用 `spacepro mac display-check --stream-status --json` 对齐当前显示器清单、启动和停止请求以及近时编码区间。自然桌面会在静止时降低编码频率。修复后的验收应在三块桌面各播放独立的动态编号，同时看到三路工作中的订阅和头显内三块持续更新的画面。保持本次接线的现场反馈已发给 PICO 官方客服，尚待回复。[诊断命令说明](MAC_DISPLAY_CHECK.md) · [PICO 互联的桌面窗口说明](https://www.picoxr.com/cn/software/pico-connect)
+
 ## 提给 PICO 的反馈
 
 1. **HDMI 输入能提供哪些 4K 模式？** 这台 Mac 接官坞后只收到 4K25/30，EDID 名称为 `AORUS FO32U2P`。请确认这套名称和时序是否符合该版本预期，并给出 HDMI、DP、USB-C 三个输入支持的 4K 刷新率、色深、HDR 条件及适用固件。若 HDMI 在特定条件下支持 60 Hz，希望给出可复现的接线和设置。
