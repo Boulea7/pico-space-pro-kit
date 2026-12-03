@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Orbit Courier controlled WebXR test</title>
+<style>body{font:16px system-ui;margin:14px}button{min-height:60px;min-width:60px;padding:0 20px}iframe{display:block;width:100%;height:70vh;border:0;background:#eef2eb}pre{white-space:pre-wrap}</style>
+<h1>Controlled WebXR input and stereo rendering</h1>
+<p>This browser supplies both eyes and hand poses. The production game compiles its shaders and renders to the browser’s WebGL context. This fixture requires a local HTTP origin.</p>
+<button id="run" disabled>Run input and delivery test</button><pre id="result" role="status"></pre><iframe title="Production game with controlled WebXR"></iframe>
+<script>
+(async () => {
+  const iframe=document.querySelector('iframe'),button=document.querySelector('#run'),report=document.querySelector('#result');
+  const template=await fetch('../web/index.html').then(r=>r.text());
+  const doc=new DOMParser().parseFromString(template,'text/html'),base=doc.createElement('base'),fixture=doc.createElement('script');
+  base.href=new URL('../web/',location.href).href;
+  fixture.src=new URL('./xr-fixture.js',location.href).href;
+  doc.head.prepend(base,fixture);
+  const loaded=new Promise(resolve=>iframe.onload=resolve);
+  iframe.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;
+  await loaded;button.disabled=false;
+  const w=iframe.contentWindow;
+  async function until(f) {
+    const end=performance.now()+20000;
+    while(!f()) {if(performance.now()>end)throw Error('Timed out waiting for '+f);await new Promise(r=>setTimeout(r,40));}
+  }
+  const check=(ok,message)=>{if(!ok)throw Error(message);};
+  button.onclick=async()=>{
+    button.disabled=true;report.textContent='Running…';
+    try {
+      const g=w.OrbitGame,fixture=w.orbitXRFixture,states={};
+      w.document.querySelector('[data-route="2"]').click();
+      const baseline=g.state().attempts;
+      w.document.querySelector('#spatial').click();
+      await until(()=>fixture.readings().eyeDrawCount>4);
+      fixture.press(420,400);fixture.move(355,407);await until(()=>g.state().angle===-6);fixture.cancel();
+      states.cancel=g.state();
+      check(!states.cancel.aiming && states.cancel.angle===-7 && states.cancel.attempts===baseline,'Cancelled select fired');
+      fixture.press(420,400);fixture.move(355,407);fixture.track(false);await until(()=>!g.state().aiming);
+      fixture.track(true);fixture.release(355,407);states.lostTracking=g.state();
+      check(states.lostTracking.attempts===baseline,'Lost tracking fired');
+      fixture.press(420,400);fixture.disconnect();fixture.reconnect();fixture.release(355,407);
+      states.disconnected=g.state();check(states.disconnected.attempts===baseline,'Removed source fired');
+      fixture.press(420,400);fixture.move(355,407);await until(()=>g.state().angle===-6);fixture.release(355,407);
+      await until(()=>g.state().phase==='docked');states.delivery=g.state();states.renderer=fixture.readings();
+      check(states.delivery.tick===743 && states.delivery.attempts===baseline+1,'Unexpected arrival');
+      check(states.renderer.graphicsError===0 && states.renderer.uploadCount>0,'WebGL error or no textures uploaded');
+      fixture.press(921,553);fixture.release(921,553);await until(()=>!fixture.readings().session);
+      states.exit={canReopen:!w.document.querySelector('#spatial').disabled};
+      check(states.exit.canReopen,'Exit did not restore the entry point');
+      report.textContent='PASS\n'+JSON.stringify(states,null,2);report.dataset.status='pass';
+    } catch (e) {report.textContent='FAIL '+e.message;report.dataset.status='fail';}
+    finally{button.disabled=false;}
+  };
+})();
+</script>
+</html>

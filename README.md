@@ -101,6 +101,7 @@ Capture your own real VR/MR screenshots & clips in one command:
 | --- | --- |
 | [Parallax Studio · 视差放映室](examples/stereo-viewer/README.md) | Open a photo or video locally, compare the original and estimated depth, and adjust the left and right eye views. |
 | [Point Ruler · 点尺](examples/spatial-measure/README.md) | Mark two points on tracked surfaces in Full Space and read their distance in metres or centimetres. |
+| [Orbit Courier · 引力邮差](examples/orbit-courier/README.md) | Aim and launch a mail capsule through three gravity fields. Play in a desktop browser or build the offline Android window. |
 
 ## `spacepro` Super-CLI & Full MCP Server
 
