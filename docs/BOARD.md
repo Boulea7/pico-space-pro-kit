@@ -6,7 +6,7 @@
 
 ## 当前工作流
 
-最后更新：2026-12-04 03:05 CST（自动落库：每 5 分钟审计后提交推送 `docs/`）
+最后更新：2026-12-04 03:15 CST（自动落库：每 5 分钟审计后提交推送 `docs/`）
 
 | # | 工作流 | 模型 | 状态 | 产出位置 |
 |---|---|---|---|---|
@@ -25,6 +25,18 @@
 | W13 | 头脑风暴 +3 领域（商店复刻与变现、AI 原生 XR、跨设备生态） | haiku | ⏳ | `docs/research/claude-brainstorm/` |
 | W14 | FlClash 同步失败原因与免泄露同步方案（只读分析；头显操作由 Codex 执行） | haiku | ⏳ | `docs/handoff/FLCLASH_SYNC_ANALYSIS.md` |
 | W15–W20 | 未完成/没做好核查 ×6 主题（连接网络、Agent 客户端、自研应用、游戏与复刻、Kit/CLI/文档、点子与生态）：双提取→逐项对照真实状态→怀疑论者复核“已完成” | haiku | ⏳ | `docs/handoff/GAPS_*.md` |
+| W21 | 内置创作平台调研（Vibe Lab / Story / 其他渠道）→ 作品清单与首批 8 个 | haiku | ⏳ | `docs/research/claude-sweep/creator-platforms.md` |
+| W22 | OpenLark 热门群深读：兴趣、惊叹点、FAQ、痛点、愿望、好点子（只读） | haiku | ⏳ | 私有笔记 + `docs/community/COMMUNITY_PULSE.md` |
+| W23 | CLI：`spacepro app` 生命周期 + `app accept` 一键验收 | haiku | ⏳ 实现中 | 分支 `claude/cli-app-lifecycle` |
+| W24 | CLI：`spacepro mcp install/status`（四家 Agent 自动注册 + 工具策略） | haiku | ⏳ 实现中 | 分支 `claude/cli-mcp-install` |
+| W25 | CLI：`spacepro device snapshot` 只读巡检 + 健康结论 | haiku | ⏳ 实现中 | 分支 `claude/cli-device-snapshot` |
+| W26 | MCP 运行时：并发、超时、取消、写操作串行、图片返回 | haiku | ⏳ 实现中 | 分支 `claude/cli-mcp-concurrency` |
+
+## 已落库
+
+- `docs/research/claude-sweep/`：15 篇已核查调研（比赛、开发者账号与上架、变现、官方能力、GitHub 仓库、游戏灵感、visionOS 设计迁移、AVP 踩坑/愿望/商店模式、B 站、YouTube、极客湾、商店收费应用复刻候选、Quest 自制生态）
+- `docs/research/claude-brainstorm/iot-hack.md`：IoT/设备 hack 领域 Top 10（GhostHand、LensWard、HomeBreach…）
+- `docs/community/EARLY_USER_THEMES.md`：早期用户关心的主题（去标识化）
 
 ## 下一批（意图地图与审计完成后启动）
 
