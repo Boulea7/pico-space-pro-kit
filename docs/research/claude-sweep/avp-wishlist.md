@@ -46,7 +46,7 @@
 **社区证据【用户经验】**：
 - [Fortnite 直跑 AVP 帖](https://www.reddit.com/r/VisionPro/comments/1nkwcol/)：用户经 Signulous 侧载移动版 Fortnite，8BitDo 手柄蓝牙游玩，实测一小时无崩溃、仅开局巴士加载时少量掉帧、机身无异常发热；评论区有人追问画质/延迟/发热，作者逐一回应。同帖作者明确给出开发者模式自签路径：「If you enable developer you are able to sign and install apps that are not available on the Vision Pro with the ipa file.」
 - [Klepton](https://github.com/shinyquagsire23/Klepton) 代表更硬核的需求：连 iOS 兼容层都不够，社区直接为 visionOS 写 Android VR APK 兼容运行时；HN 讨论中高赞评论把 AVP 比作「重复 iPad 错误的宝宝电脑」，并指出 tinker 社区在让设备「真正有用」。
-- [Stratechery《The Apple Vision Pro's missing apps》](https://stratechery.com/2024/the-apple-vision-pros-missing-apps/)（2024-01-29，HN [192 分 / 458 评论](https://news.ycombinator.com/item?id=39176899)）系统记录首发时 Netflix/YouTube/Spotify 等缺席与开发者 opt-out 机制；HN 评论中 PaulHoule 指出 Quest「even runs on Android」、可以侧载手机/平板/TV 应用且「just work most of the time」；joshstrange 明确期待「large curved screen or support for multiple virtual monitors」。
+- [Stratechery《The Apple Vision Pro's missing apps》](https://stratechery.com/2024/the-apple-vision-pros-missing-apps/)（原文署名日期 2024-01-22；HN 讨论帖 2024-01-29，[192 分 / 458 评论](https://news.ycombinator.com/item?id=39176899)）系统记录首发时 Netflix/YouTube/Spotify 等缺席与开发者 opt-out 机制；HN 评论中 PaulHoule 指出 Quest「even runs on Android」、可以侧载手机/平板/TV 应用且「just work most of the time」；joshstrange 明确期待「large curved screen or support for multiple virtual monitors」。
 - [Android Authority 后悔文](https://www.androidauthority.com/i-wish-i-waited-samsung-galaxy-xr-3617651/)【媒体】记录 opt-out 导致的 App 缺口与 Android XR「几乎全部 Play 应用」的对照。
 
 **AVP 平台边界【官方】**：
@@ -55,7 +55,7 @@
 - Signulous 类服务处于证书签名灰色地带，[其官网](https://signulous.com/)自述提供「development and distribution certificates」「no PPQ checks」等，证书被吊销风险由用户承担。
 
 **PICO Space Pro 映射（原生解）**：
-- PICO OS 6 基于 Android 16，[`adb install -r app-release.apk`](../../docs/DISTRIBUTION_AND_STORE.md) 与 `pico-cli url launch`、PICO Developer Center 1.5.1 图形安装均为文档化的正规开发路径；开发者在 [developer.picoxr.com](https://developer.picoxr.com/) 完成认证即可上架 [PICO Store](https://developer.picoxr.com/) / Vibe Lab / Early Access，付费应用走 PICO Entitlement Check。
+- PICO OS 6 基于 Android 16，[`adb install -r app-release.apk`](../../DISTRIBUTION_AND_STORE.md) 与 `pico-cli url launch`、PICO Developer Center 1.5.1 图形安装均为文档化的正规开发路径；开发者在 [developer.picoxr.com](https://developer.picoxr.com/) 完成认证即可上架 [PICO Store](https://developer.picoxr.com/) / Vibe Lab / Early Access，付费应用走 PICO Entitlement Check。
 - 关键差异：**侧载在 PICO 上是开发工作流的一等公民，不是越狱**；用户侧也可安装任意 APK（企业/自用场景），且 Android 的 Intent、包管理、文件分享天然支持「把一个 APK 丢进头显安装」。
 - 机会点：把「AVP 用户需要 Signulous/Klepton 才能得到的东西」做成 PICO 上的**一键侧载与 APK 兼容工作台**（见点子 #1），并把「Quest/Android VR APK 兼容清单」做成公开数据资产——Klepton 用翻译层解决的问题，在 PICO 上只需测试兼容性与输入映射。
 
@@ -302,7 +302,7 @@
 | Apple Support — 在 Apple Vision Pro 上使用「快捷指令」 | https://support.apple.com/guide/apple-vision-pro/tan86d877255/visionos | visionOS 27 版指南（访问 2026-12-04） | 截屏/获取剪贴板/开始通话动作不可用；Open App、Recognize Sound 等自动化不可用 |
 | Apple Support — Device management restrictions for Apple Vision Pro | https://support.apple.com/en-hk/guide/deployment/depd236e7254/web | 现行部署文档 | MDM 可限制 AVP 功能，企业/联邦账号场景摩擦来源之一 |
 | Macworld — 3 missing Vision Pro features that will play a key role in the future（Dan Moren） | https://www.macworld.com/article/1991763/apple-vision-pro-missing-features-maps-translation-lookup.html | 2023-07-13 | 首发缺 Maps AR 步行导航、翻译、Visual Lookup |
-| Stratechery — The Apple Vision Pro's missing apps（Ben Thompson） | https://stratechery.com/2024/the-apple-vision-pros-missing-apps/ | 2024-01-29 | Netflix/YouTube/Spotify 等缺席、开发者 opt-out、平台生态冷启动 |
+| Stratechery — The Apple Vision Pro's missing apps（Ben Thompson） | https://stratechery.com/2024/the-apple-vision-pros-missing-apps/ | 2024-01-22（HN 讨论 01-29） | Netflix/YouTube/Spotify 等缺席、开发者 opt-out、平台生态冷启动 |
 | HN — The Apple Vision Pro's missing apps（讨论） | https://news.ycombinator.com/item?id=39176899 | 2024-01-29 | 192 分/458 评论；多虚拟屏、Quest 侧载 Android、开发者经济等讨论 |
 | HN — Run Android ARM64 VR APKs on Apple Vision Pro（Klepton） | https://news.ycombinator.com/item?id=49238818 | 2026-08-10 | 192 分/63 评论；AVP 用户逆向运行 Quest/Android VR APK |
 | GitHub — shinyquagsire23/Klepton | https://github.com/shinyquagsire23/Klepton | 创建 2026-08-09；访问时 279⭐/MIT；最近推送 2026-11-13 | JIT-less Android→visionOS/macOS 兼容层；Beat Saber/BONELAB/RE4 VR 等可运行 |
@@ -353,3 +353,30 @@
 | 本仓库 — 竞赛与激励生态 | ../../CONTESTS_AND_AWARDS.md | 2026-12 整理 | 双赛区赛程、奖金、评分与参赛清单 |
 
 > 注：Reddit 帖子正文与评论通过 PullPush 归档 API（`https://api.pullpush.io/reddit/...`）检索获取；HN 讨论通过 `https://hn.algolia.com/api/v1/` 与 `https://hn.algolia.com/api/v1/items/<id>` 获取。所有外部链接均为本次调研实际检索或抓取到的 URL；若个别社区帖在 Reddit 主站的当前状态变化，以平台实时页面为准。
+
+---
+
+## 七、事实核查复核记录（2026-12-04，独立抽查）
+
+> 本节由事实核查环节在原报告完成后独立执行，只记录复核结果与已做更正，不改变第一至六节的原有结构与结论。复核手段：HN 官方 Firebase/Algolia API、GitHub API 与 README 原文、Apple 官方文档 JSON 与支持页直取、PICO/Devpost 页面及官方规则 PDF、YouTube oEmbed、HTTP 状态抽查、仓库内相对链接解析。
+
+**关键数据逐项核对一致（未发现编造）**：
+
+- **Klepton**（[GitHub](https://github.com/shinyquagsire23/Klepton)）：GitHub API 返回创建于 2026-08-09、MIT、279 stars / 35 forks、最近推送 2026-11-13，与正文完全一致；README 原文确认 `klepton-ld` 将 Android `.so` 译为 Apple `.dylib`、GLES 经 ANGLE(Metal)、Vulkan 经 MoltenVK，可运行清单含 Beat Saber 1.6/1.28/1.40、BONELAB、SUPERHOT VR、Resident Evil 4 VR、OpenBrush、Half-Life 2、Portal、Into the Radius、Red Matter 2。
+- **7 个 HN 链接**经 API 核对标题/日期/分数/评论数全部吻合：[49238818](https://news.ycombinator.com/item?id=49238818) 2026-08-10、192/63；[39176899](https://news.ycombinator.com/item?id=39176899) 2024-01-29、192/458；[39425085](https://news.ycombinator.com/item?id=39425085) 2024-02-19、42/77；[42441502](https://news.ycombinator.com/item?id=42441502) 2024-12-17、273/327；[42112103](https://news.ycombinator.com/item?id=42112103) 2024-11-12；[39037162](https://news.ycombinator.com/item?id=39037162) 2024-01-18；[42367248](https://news.ycombinator.com/item?id=42367248) 2024-12-09。
+- **Apple 官方原文**：快捷指令页确列不可用动作「Take Screenshot, Get Clipboard, and Start Call」与不可用自动化「Open App and Recognize Sound」，并说明 Shortcuts 以 iPad App 形态运行；未授权修改页确有「the hacked Apple Vision Pro becoming permanently inoperable when a future Apple-supplied visionOS update is installed」原文及违反 visionOS Software License Agreement、Apple 可拒绝服务、崩溃/数据丢失/电池异常、iCloud/iMessage/FaceTime/Apple Pay 等服务失效警告；主相机文档 JSON 确含 entitlement `com.apple.developer.arkit.main-camera-access.allow`、`NSMainCameraUsageDescription` 与「The sample app requires a valid license file to display the main camera.」；企业 API 总览文档 JSON 标题一致。
+- **媒体数字**：Macworld 文确为 Dan Moren 署名、2023-07-13、三缺失功能（Maps AR 步行已扩至 80+ 地区、系统翻译、Visual Lookup）；Android Authority 文确为 Brady Snyder、2025-12-03，「spent $3,500 on the Apple Vision Pro on launch day」、兼容 App 约 150 万 / iOS 目录近 200 万 / Google Play 超 350 万、Galaxy XR 3552×3840 与 FOV 109°（文章估算 AVP 约 100°）、价格约一半、565 人投票 34%/21%/19%，与正文引用逐项一致。
+- **比赛与 PICO 官方**：中国区官网日程为 `12.19 09:00`，官方规则 PDF（`https://spaceprogram-cn.picoxr.com/docs/pico-space-program-rules.pdf`）明确「2026 年 12 月 19 日上午 9:00，北京时间（UTC+8）」；奖金标称「￥462,400+」，奖项卡可直接确认 6 台 PICO Space Pro；决赛 `12.26` 北京大钟寺；评分明确「多窗口是基本要求」，准入门槛第 3 条原文为「连续运行 30 分钟无崩溃、卡死或数据丢失」，开源/可二次开发加分。Devpost 页确为「Build with AI - PICO Space Program」，截止「Feb 1, 2027 @ 12:00pm PST」（机器可读时间 `2027-02-01T15:00:00-05:00`），`$50,000 in cash`、XR Bootcamp 主办、「NO HEADSET NEEDED」、仅 PICO Emulator + PICO CLI。PICO 产品页确有 DP 直连「最高 4K 90 Hz」与扩展坞「3 路输入：电脑接 DP，游戏主机接 HDMI，掌机接 USB-C」；PICO 互联页确有「支持最多开启三个电脑桌面模拟屏」与 4K 虚拟显示屏更新。Signulous 首页确有「Sideload iOS and tvOS Apps」、development and distribution certificates、「absolutely no PPQ checks」、© 2026，且全文 0 处提及 Vision Pro——与正文「首页未提及 Vision Pro，支持 AVP 仅为用户自述」的谨慎表述一致。Peel 演示链接 `https://youtu.be/gJPj8gmx5-g` 经 oEmbed 核实为「Peel – Stream separate Mac windows on Vision Pro & iPad」（作者 Zach）；Steam Link 官方讨论串标题、Apple 部署限制页标题、PICO 开发者平台与 FAQ 页标题均与来源表一致；文档引用的 `Boulea7/pico-space-pro-kit`、`Boulea7/netsight-mr`、`Boulea7/holovoice-xr`、`Boulea7/gazedrop-xr` 四个仓库经 `gh` 核实均存在且 2026-12-03 仍有推送。
+- **仓库内交叉核对**：根 `README.md` 确为「64 项工具的 MCP 服务 / 36 项只读」且命令组覆盖 `xr`、`cast`、`gaming`、`netdeck`、`captions`、`gazedrop`、`mcp`；`docs/CONTESTS_AND_AWARDS.md` 的双赛区日期、奖金与门槛数字与本报告一致；本报告引用的 `docs/` 下 14 个相对链接目标文件均存在。
+
+**本次更正（已直接改入正文/来源表）**：
+
+1. Stratechery 文章日期原在正文括注与来源表中写作 2024-01-29；经页面署名「Monday, January 22, 2024」与 `article:published_time` 核实，原文发布于 **2024-01-22**，2024-01-29 是 HN 讨论帖日期。已分别更正正文括注与来源表日期单元格（来源表标注「2024-01-22（HN 讨论 01-29）」）。
+2. 修复 3 处仓库内相对链接：两处 `../../README.md` 改为 `../../../README.md`（README 位于仓库根，原路径解析到不存在的 `docs/README.md`）；一处 `../../docs/DISTRIBUTION_AND_STORE.md` 改为 `../../DISTRIBUTION_AND_STORE.md`（原路径解析到不存在的 `docs/docs/`）。修复后路径均已在磁盘上验证存在。
+
+**未能在本次复核中独立重取的来源（维持原标注，不升级为已核实）**：
+
+- 文中约 40 个 Reddit 帖子的分数/评论数/日期与评论原话，本次复核环境仍无法直接取证：`reddit.com`、`api.reddit.com` 与 `.rss` 端点均返回 403/Blocked 拦截页，`old.reddit.com` 跳转登录，WebFetch 对 reddit.com 域名直接拒绝；PullPush 归档 API 对本次核查流量返回「Rate limit exceeded. This website does not provide free scraping resources for agents.」（WebFetch 访问该 API 亦 403）；Wayback Machine 对抽查的 5 个帖子 ID 无快照；第三方 Redlib 镜像分别返回 429/410/不可达。因此这些社区数据仍按原调研的 PullPush 归档快照对待，文中已统一标注为归档快照与【用户经验】信号；Fortnite/Signulous 等关键单一自述仍保持「单一用户自述 + 同帖评论佐证」的表述，并保留在第五节「待验证」第 2 条，建议后续按该节用 Ego Lite 登录态或 Signulous 服务文档复核。
+- 隐私扫描：全文未发现手机号、住址、邮箱、密码/Token、私钥、公司内部信息或对调研者真实身份/雇主的提及；第 246 行「公开仓库不出现任何个人/雇主信息」是操作建议而非泄露。文中出现的 `Boulea7` 等为项目公开 GitHub 组织名与公开报道作者署名，属来源引用的一部分，未作删除。本次无需删除隐私内容。
+
+**核查统计**：本次对文档内 26 个不同 URL 发起独立核查请求（7 个 HN 条目 API、Klepton GitHub API 与 README、15 个 HTTP 状态/内容抽查 URL、Apple 企业文档 JSON、Peel YouTube oEmbed、Reddit 直连尝试），其中 25 个取得可核对响应并与文中数据比对；另经 PullPush 批量查询 20 个 Reddit 帖子 ID，但被限流未取得数据。外部 URL 无死链（Reddit 的 403 为本环境反爬/网络拦截，非链接失效，帖子 ID 规范且与原调研方法记录一致）；确认内容不符并更正 1 处（Stratechery 日期）；修复失效相对链接 3 处；因核查失败而删除或撤销的结论 0 条；隐私问题 0 处。

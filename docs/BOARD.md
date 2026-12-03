@@ -6,11 +6,11 @@
 
 ## 当前工作流
 
-最后更新：2026-12-04 03:15 CST（自动落库：每 5 分钟审计后提交推送 `docs/`）
+最后更新：2026-12-04 03:55 CST（自动落库：每 5 分钟审计后提交推送 `docs/`）
 
 | # | 工作流 | 模型 | 状态 | 产出位置 |
 |---|---|---|---|---|
-| W1 | 深读两段会话 + 审计全部项目仓库与设备（只读） | haiku→sonnet | ⏳ | `docs/handoff/`（汇总后） |
+| W1 | 深读两段会话 + 审计全部项目仓库与设备（只读） | haiku | ✅ 66 项主待办 | `docs/handoff/MASTER_BACKLOG.md` |
 | W2 | 全网调研 27 主题 + 逐篇事实核查 | haiku | ⏳ 7/27 已落库 | `docs/research/claude-sweep/` |
 | W3 | 三段会话全部用户提示词的抽象与拆分（意图地图） | haiku→opus | ⏳ | 私有笔记；脱敏版进看板 |
 | W4 | OpenLark 只读回扫（近 4 天 + 指定文档） | haiku | ⏳ | 私有笔记 + 可公开经验 |
@@ -22,7 +22,7 @@
 | W10 | 免费素材库（Poly Haven/Kenney/Quaternius/ambientCG/Khronos/音效/字体/图标） | haiku | ⏳ | 本机 `pico-asset-library/`（含许可清单） |
 | W11 | 白色液态玻璃设计系统：4 队竞争 → 评委 → 嫁接 v1 | haiku | ⏳ | `pico-design-lab/glass/` + `docs/design/GLASS_DESIGN_SYSTEM.md` |
 | W12 | GazeDrop 图标：6 位设计师竞争 → 两轮迭代 → 导出 | haiku | ⏳ | `pico-design-lab/gazedrop-icon/` |
-| W13 | 头脑风暴 +3 领域（商店复刻与变现、AI 原生 XR、跨设备生态） | haiku | ⏳ | `docs/research/claude-brainstorm/` |
+| W13 | 头脑风暴 +5 领域（沟通社交 ✅、开发者工具 ✅、游戏与梗 ✅、AI 原生 XR 重跑中、健康学习无障碍/重度用户进行中） | haiku | ⏳ | `docs/research/claude-brainstorm/` |
 | W14 | FlClash 同步失败原因与免泄露同步方案（只读分析；头显操作由 Codex 执行） | haiku | ⏳ | `docs/handoff/FLCLASH_SYNC_ANALYSIS.md` |
 | W15–W20 | 未完成/没做好核查 ×6 主题（连接网络、Agent 客户端、自研应用、游戏与复刻、Kit/CLI/文档、点子与生态）：双提取→逐项对照真实状态→怀疑论者复核“已完成” | haiku | ⏳ | `docs/handoff/GAPS_*.md` |
 | W21 | 内置创作平台调研（Vibe Lab / Story / 其他渠道）→ 作品清单与首批 8 个 | haiku | ⏳ | `docs/research/claude-sweep/creator-platforms.md` |
@@ -31,12 +31,21 @@
 | W24 | CLI：`spacepro mcp install/status`（四家 Agent 自动注册 + 工具策略） | haiku | ⏳ 实现中 | 分支 `claude/cli-mcp-install` |
 | W25 | CLI：`spacepro device snapshot` 只读巡检 + 健康结论 | haiku | ⏳ 实现中 | 分支 `claude/cli-device-snapshot` |
 | W26 | MCP 运行时：并发、超时、取消、写操作串行、图片返回 | haiku | ⏳ 实现中 | 分支 `claude/cli-mcp-concurrency` |
+| W27 | 开源复刻 · 空间单词卡 WordSpace：词库（ECDICT MIT）→ SDK 用法笔记 → 规格 → SM-2 核心+单测 → 空间界面 → 导入与设置 | haiku | ⏳ 实现中 | 新仓 `wordspace-xr`（本机，评审后再发布） |
+| W28 | 8 个在途 PR 最新 head 四视角独立评审（正确性/UIUX/安全隐私/用户意图），交 Codex 修 | haiku | ⏳ | `docs/handoff/reviews/` |
+| W29 | 上架合规包：平台要求核对、每应用权限说明、隐私政策中英草案、商店文案、签名清单（不提交） | haiku | ⏳ | `docs/compliance/` |
+| W30 | 收费应用干净室分析（Depthray、播放器、AnExplorer、描图类、其他工具）→ Top10 评分 → 前三规格 | haiku | ⏳ | `docs/clones/` |
+| W31 | FlClash 进沉浸模式被系统停止：只读日志取证 + 保活方案 + 官方反馈草稿（执行归 Codex） | haiku | ⏳ | `docs/handoff/FLCLASH_KEEPALIVE.md` |
+| W32 | 公开发布事实（101 条逐条附公开 URL）+ 早期用户主题（去标识） | haiku | ✅ | `docs/official/LAUNCH_PUBLIC_FACTS.md` `docs/community/EARLY_USER_THEMES.md` |
 
 ## 已落库
 
 - `docs/research/claude-sweep/`：15 篇已核查调研（比赛、开发者账号与上架、变现、官方能力、GitHub 仓库、游戏灵感、visionOS 设计迁移、AVP 踩坑/愿望/商店模式、B 站、YouTube、极客湾、商店收费应用复刻候选、Quest 自制生态）
 - `docs/research/claude-brainstorm/iot-hack.md`：IoT/设备 hack 领域 Top 10（GhostHand、LensWard、HomeBreach…）
 - `docs/community/EARLY_USER_THEMES.md`：早期用户关心的主题（去标识化）
+- `docs/official/LAUNCH_PUBLIC_FACTS.md`：发布会与官网公开事实，101 条逐条附来源
+- `docs/handoff/MASTER_BACKLOG.md`：66 项主待办（P0/P1/P2、是否需设备/用户、验收标准、与 Codex 的冲突说明）
+- `docs/research/claude-brainstorm/`：沟通社交、开发者工具、游戏与梗、IoT 等领域各 Top 10 方案（每篇约 600 行）
 
 ## 用户意图地图（摘要，完整版在本机私有笔记）
 
