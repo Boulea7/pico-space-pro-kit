@@ -58,6 +58,7 @@
 | W51 | 提交就绪度总表：12 个作品（Claude 8 + Codex 4）逐项核查赛道、测试、检查器、真实截图、推送、真机、IP；Codex 的 kit 示例 / Neon Coaster / Buffin 另表；临摹台与 Codex 描图台对比取舍 | haiku | ✅ 总表 630 行（第一版因提示词截断只评了 3 个，已按作品拆分重写，见自查第 19 条）。结论：WordSpace、专注舱、云息、眼神退退退、灯下回信 5 款代码与检查器无 FAIL，只差 GitHub 推送和真机 30 分钟验收；其余 7 款「差较多」（GazeDrop/NetSight 卡 IP 清理与隐私政策，HoloVoice 卡隐私与模型，Persona 卡检查器与素材，临摹台卡 MR 运行时未接线，抽象名画馆与激光派对卡真机与赛道归属）。建议主推 WordSpace、专注舱、眼神退退退、云息，灯下回信替补。对比结论：只有描图台已接通真实跟踪闭环，建议以它为参赛底版、临摹台转为功能供体（另见 W53）。机械收尾已做：7 款 Claude 应用的 README / vibelab.yaml 里过时的测试数、提交数和状态改为实测（各一个文档提交），release APK 全部重建，检查器复跑全部 0 FAIL（6 款 0 WARN；WordSpace 1 WARN 是本机 `local.properties`，已被 .gitignore 忽略）；测试数 WordSpace 112、云息 98、眼神退退退 83、临摹台 102，全绿 | `docs/SUBMISSION_READINESS.md` `docs/SUBMISSION_READINESS_CODEX_EXAMPLES.md` `docs/reviews/TRACING_APPS_COMPARE.md` |
 | W52 | 空间文件柜 SpatialFiles（复刻排名第 3，对标 AnExplorer VR Pro）：双窗文件柜、SAF 与 USB 存储、ZIP、图片/PDF/文本预览、接收 GazeDrop 文件；SMB 视时间放 v1.1 | haiku | 🔁 构建工作流进行中（规格 → 核心 + 测试 → 界面 → 三视角评审 → 修复 → 商店包 → 校验） | 新仓 `spatialfiles-xr`（本地） |
 | W53 | 临摹台接通 MR 运行时（与「以描图台为底」并行的另一选项）：在独立分支把描图台已验证的 MIT 跟踪内核（平面跟踪、头姿、3 秒三点取点、米制投影纸面、准星）接进临摹台 Stage，保留临摹台的 16 张线稿、中英双语、第二窗口控制台、锁定/五色/增强 | haiku | 🔁 进行中，分支 `claude/wire-mr-runtime`（工作树 `tracespace-xr-runtime`），不动主分支；完成后两种方案都有实物，由你选 | `tracespace-xr` 分支 |
+| W54 | Codex 工作记录增量复盘（03:00 之后，40 段会话含子代理，8 批） | haiku + 主线程复核 | ✅ 合并为 19 条（P0 1、P1 12、P2 6）。P0：头显共享存储里带凭据的 FlClash 配置仍在（主线程 07:20 只读复核属实），却先对你报了「安全送达」。反复出现的问题：网络验收只做到传输层；同一提示词被 4 个顶层会话重复启动；13 款 APK 批量写入头显，超出「在线了，你继续」的授权范围；HoloVoice 宣称「已修好」，被同一窗口的独立尾审推翻；固定超时盲等。也有进步：系统授权不代点，13 个安装包做了哈希回读与回滚 | `docs/handoff/TRACE_CRITIQUE_DELTA_20261204.md` |
 
 ## 已落库
 
@@ -90,13 +91,13 @@
 
 ## 待用户决定或授权
 
+- **安全 P0（最优先）**：头显 `/sdcard/Download/FlClash-Sync/` 残留一份带真实代理密码、UUID 和控制器密钥的 YAML（约 28.8 KB）。12-04 07:20 只读复核：文件仍在。Codex 03:55 的清理只删了新的私有暂存目录，最终汇报却写了「配置已安全送达」。需要你同意后由 Codex 删除文件和空目录，并轮换这些凭据和曾在设备日志里明文出现的 tailcat 密钥（详见 `docs/handoff/CODEX_FLCLASH_FIXES.md` 第 4 节、`docs/handoff/TRACE_CRITIQUE_DELTA_20261204.md` P0）。
 - **隐私（优先）**：一个已公开仓库的 README 动图首帧、以及同一仓库发布版演示视频的前 2 帧，含未打码的局域网设备名。替换文件都已备好（动图在本地分支，视频在私有目录）；推送、替换 Release 附件、是否清洗 Git 历史与重打 tag，需要你决定。另有一个仓库的宣传图底部露出少量真实房间画面（低风险）。具体位置见本机私有笔记。
 - 一个公开 PR 的工作台截图里有一项用量统计可能来自真实账户（会话标题已核实是演示数据），是否替换截图并更正正文措辞由你决定。
 - **临摹类应用只报一款（12-12 前）**：临摹台（Claude）和描图台（Codex）是同一类应用，同时报会分票。方案一：以描图台为底，Codex 把临摹台的线稿、双语、第二窗口控制台、锁定/五色/增强移植过去，但描图台在 kit 里，上 Vibe Lab 还要拆出独立仓库。方案二：临摹台接入描图台的 MIT 跟踪内核（W53 正在分支上做），临摹台本来就是独立仓库且检查器已通过。两种方案都要你本人戴头显做真机验收。详见 `docs/reviews/TRACING_APPS_COMPARE.md`。
 - **参赛组合**：建议主推 WordSpace、专注舱、眼神退退退、云息，灯下回信做替补。这 5 款只差两件事：你授权建仓推送；你戴头显做 30 分钟真机验收（可以在家做，不必约线下场次）。见 `docs/SUBMISSION_READINESS.md`。
 - **第三方 IP 名称（阻塞参赛与上架）**：GazeDrop（161 处）和 NetSight（142 处）把 Kiroshi/歧路司、ctOS、智子/面壁者等名称用在产品副标题、功能名、界面文字、商店横幅和公开 Release 标题里（GazeDrop v0.1.0 的 Release 标题已核实）。CDPR 粉丝准则不允许商用，也明确不允许做基于其游戏的 App。建议 12-12 前定下原创名并授权 Codex 改名、重做素材；类型化的视觉风格（切角面板、扫描线、黄青红配色、OFL 字体）可以保留。详见 `docs/handoff/IP_NAMING_RISK.md` 与 `docs/IP_RENAME_MAP.md`。
 
-- **安全 P0**：头显 `/sdcard/Download/FlClash-Sync/` 残留一份带真实代理密码的 YAML，需要你同意后由 Codex 删除（详见 `docs/handoff/CODEX_FLCLASH_FIXES.md` 第 4 节）。
 - 是否以 PICO 员工身份参加 Space Program（12-19 09:00 截止）、是否补报金陀螺奖（12-06 截止）。
 - 草稿 PR #2–#8 是否转为正式评审（#3、#6、#8 都把 MCP 只读工具数从 39 改到 41，后合入的要顺延计数）；GazeDrop 新图标 d5 是否采用。
 - `wear-guard` 修复（#7）需要你在场做一次真机验收：执行 `keepawake install`、戴上头显确认 Mac 不锁屏、拔 USB 后仍有效。
@@ -109,4 +110,5 @@
 
 - Codex 正在改：`examples/orbit-courier`、`examples/stereo-viewer`、`examples/tracing-table`、`examples/perspective-postcards`、`examples/echo-garden`、各应用仓库当前 PR 分支。Claude 不直接改这些工作树，评审意见以文档形式交付。
 - 给 Codex 的参赛与上架待办已汇总在 `docs/handoff/CODEX_SUBMISSION_TODO.md`（GazeDrop 商店名与包内名不一致、隐私草案漏报眼动权限与深链、审核员拿不到 macOS 伴侣；描图台审核备注是写给提交人的；Neon Coaster 有 16 个清单格式 FAIL 等）。国区商店材料评审见 `docs/reviews/CODEX_STORE_PREP_REVIEW.md`：两款的媒体硬规格全部通过，但都不建议原样提交。
+- Codex 增量复盘给出三条建议：安全与设备写操作做成硬门禁，汇报措辞与证据状态绑定；「完成」以真机一步一证据为准，终验产物冻结；用一份台账加事件驱动等待替代多会话盲轮询。见 `docs/handoff/TRACE_CRITIQUE_DELTA_20261204.md` 第 5 节。
 - 头显正被用户以三屏方式使用：Claude 的设备操作仅限只读查询；安装、启动应用、切换显示等需要与用户确认时间窗口。
