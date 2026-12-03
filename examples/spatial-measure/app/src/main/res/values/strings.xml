@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Point Ruler</string>
+  <string name="home_title">Measure between two points</string>
+  <string name="home_hint">Aim at a floor, wall or tabletop. Mark the start and end on surfaces detected by your headset.</string>
+  <string name="home_scope">Starts a passthrough space and asks for spatial data. Measurements stay here until you leave.</string>
+  <string name="start">Start measuring</string>
+  <string name="starting">Opening…</string>
+  <string name="permission_denied">Spatial data is required. You can enable it in the app’s system settings.</string>
+  <string name="permission_settings">App settings</string>
+  <string name="stage_unavailable">The measuring space could not open. Return to your workspace and try again.</string>
+  <string name="stage_scene_failed">Spatial markers are unavailable. Leave and reopen the measuring space.</string>
+  <string name="stage_instruction">Look at the point, then press A or X. Hands only? Use the 3-second timer to aim.</string>
+  <string name="tracking_start">Starting spatial tracking…</string>
+  <string name="tracking_scan">Look slowly across a floor, wall or tabletop to detect a surface.</string>
+  <string name="tracking_head">Waiting for a current headset pose. Move your head gently.</string>
+  <string name="tracking_out">Aim at a detected surface within 12 m.</string>
+  <string name="tracking_aim">Surface in range</string>
+  <string name="tracking_lost">Tracking paused. Wait for the headset to find the room again.</string>
+  <string name="tracking_unsupported">Plane tracking is unavailable on this device. Check the PICO OS version and spatial data permission.</string>
+  <string name="point_start">Mark the start</string>
+  <string name="point_end">Mark the end</string>
+  <string name="countdown">Marking in %1$d s</string>
+  <string name="last_missed">No fresh surface at capture time. Aim and try again.</string>
+  <string name="timer">3-second timer</string>
+  <string name="cancel">Cancel timer</string>
+  <string name="reset">Measure again</string>
+  <string name="exit">Exit</string>
+  <string name="done_hint">Straight-line distance between the two marks.</string>
+  <string name="m_to_cm">Use cm</string>
+  <string name="cm_to_m">Use m</string>
+  <string name="meters">%1$s m</string>
+  <string name="centimeters">%1$s cm</string>
+</resources>

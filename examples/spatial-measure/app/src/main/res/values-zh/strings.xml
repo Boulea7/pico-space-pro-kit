@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">点尺</string>
+  <string name="home_title">量两点间的距离</string>
+  <string name="home_hint">转头对准地面、墙面或桌面，在头显识别出的表面依次标记起点和终点。</string>
+  <string name="home_scope">进入透视测量空间时需要空间数据权限。退出后清除本次测量。</string>
+  <string name="start">开始测量</string>
+  <string name="starting">正在打开…</string>
+  <string name="permission_denied">需要空间数据权限。可在系统的应用权限设置中开启。</string>
+  <string name="permission_settings">应用设置</string>
+  <string name="stage_unavailable">测量空间暂时无法打开。请回到工作区后再试。</string>
+  <string name="stage_scene_failed">空间标记暂不可用。请退出后重新进入测量空间。</string>
+  <string name="stage_instruction">转头瞄准后按手柄 A 或 X 取点。也可点三秒定时，再转头瞄准。</string>
+  <string name="tracking_start">正在启动空间追踪…</string>
+  <string name="tracking_scan">请缓慢环视地面、墙面或桌面，等待识别平面。</string>
+  <string name="tracking_head">正在等待头显定位。请轻轻转头。</string>
+  <string name="tracking_out">请对准 12 米以内已识别的表面。</string>
+  <string name="tracking_aim">已对准平面</string>
+  <string name="tracking_lost">空间追踪已中断，等待头显重新定位。</string>
+  <string name="tracking_unsupported">本机暂时无法追踪平面。请核对 PICO OS 版本和空间数据权限。</string>
+  <string name="point_start">标记起点</string>
+  <string name="point_end">标记终点</string>
+  <string name="countdown">%1$d 秒后取点</string>
+  <string name="last_missed">取点时未对准有效平面。请重新瞄准。</string>
+  <string name="timer">三秒后取点</string>
+  <string name="cancel">取消定时</string>
+  <string name="reset">重新测量</string>
+  <string name="exit">退出</string>
+  <string name="done_hint">两点之间的直线距离。</string>
+  <string name="m_to_cm">换算厘米</string>
+  <string name="cm_to_m">换算米</string>
+  <string name="meters">%1$s 米</string>
+  <string name="centimeters">%1$s 厘米</string>
+</resources>
