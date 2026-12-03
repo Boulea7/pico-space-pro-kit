@@ -39,7 +39,7 @@
 
 两个容易踩的点：
 
-- **Unity Asset Store 免费资源不是"CC0"**。现行 [Unity Asset Store Terms of Service and EULA](https://unity.com/legal/as-terms) 第 2.2.1.1 条授予在自有 "Licensed Product" 中安装、嵌入、修改、 monetize（含 IAP）的权利；第 2.2.1.1 条明确禁止把 Asset 单独出售/分发/出租、禁止论坛拼单共享购买、**未经 Provider/Unity 明确同意禁止用 Asset 训练 AI/ML 模型**（2.2.1.1(g)，覆盖抓取、聚合、数据集与模型输入）。免费资源多为 `.unitypackage`（含 Unity 专用 shader/材质），用于 WebXR/three.js 或 Spatial Compose 原生管线时需要抽出 FBX/贴图并转换，转换后的几何/贴图仍受 EULA 约束。
+- **Unity Asset Store 免费资源不是"CC0"**。现行 [Unity Asset Store Terms of Service and EULA](https://unity.com/legal/as-terms) 第 2.2.1 条授予在自有 "Licensed Product" 中安装、嵌入、修改、 monetize（含 IAP）的权利；第 2.2.1.1 条明确禁止把 Asset 单独出售/分发/出租、禁止论坛拼单共享购买、**未经 Provider/Unity 明确同意禁止用 Asset 训练 AI/ML 模型**（2.2.1.1(g)，覆盖抓取、聚合、数据集与模型输入）。免费资源多为 `.unitypackage`（含 Unity 专用 shader/材质），用于 WebXR/three.js 或 Spatial Compose 原生管线时需要抽出 FBX/贴图并转换，转换后的几何/贴图仍受 EULA 约束。
 - **Sonniss 与 Quaternius QAL、Mixamo 都有"禁止再分发素材本身"条款**。Neon Coaster 等仓库是公开 MIT 仓库：把这些来源的原始文件直接 commit 进仓库会构成再分发风险。正确模式是"**CC0 直接入库；自定义许可走清单 + 构建期拉取**"。
 
 ### 二、四大 CC0 主力库（直链、格式、规模）
@@ -141,7 +141,7 @@
 - 入口：[Unity Asset Store](https://assetstore.unity.com/)（可按 Price=Free、3D/Audio/Fonts 筛选；"Top Free Assets" 是官方长期榜单）。
 - 条款要点（[Asset Store Terms of Service and EULA](https://unity.com/legal/as-terms)，2026 年仍在线，页脚 Copyright © 2026 Unity Technologies）：
   - 授权范围：END-USER 可在属于自己的无限台电脑上安装使用 Asset；可将 Asset "incorporated and embedded in that Licensed Product"，可修改、可在 Licensed Product 中 monetize（含 IAP）、可用于营销物料。
-  - 限制（2.2.1.1）：不得论坛拼单；不得让 Licensed Product 用户转售/分发/出租 Asset；**不得把 Asset 单独复制、分发、再许可、出售或商业化**；UGC 为主的产品未经授权不得 monetize Asset；**不得用 Asset 训练 AI/ML 模型**。
+  - 限制（2.2.1.1）：不得论坛拼单；不得让 Licensed Product 用户转售/分发/出租 Asset；**不得把 Asset 单独复制、分发、再许可、出售或商业化**；UGC 为主的产品未经授权不得 monetize Asset；**未经 Provider/Unity 明确同意不得用 Asset 训练 AI/ML 模型**（2.2.1.1(g)）。
   - 含义：把免费 Unity 资源用于 PICO 游戏（无论 Unity 还是导出到 WebXR）属于"嵌入成品"，合规；但 (a) 不要把 `.unitypackage` 解压出的原始资源放进公开仓库；(b) 个别发布者可在标准 EULA 之外附加条款，每个资源页的 License 字段要单独看；(c) Unity 专用 shader/材质迁移到 three.js/Spatial Compose 会有视觉损失，优先选含通用 FBX/glTF + 标准 PBR 贴图的包。
 - 对本项目群的定位：**兜底与灵感库**，不是 glTF 优先清单的主力；Neon Coaster 这类 WebXR 项目应优先 Kenney/Quaternius/Poly Haven 的原生 glTF/GLB。
 
@@ -263,7 +263,7 @@
 | Kenney Castle Kit | https://kenney.nl/assets/castle-kit | 2026-12-04 核对 | CC0，75 assets；镜像 76 GLB |
 | Kenney City Kit (Commercial) | https://kenney.nl/assets/city-kit-commercial | 2026-12-04 核对 | CC0；镜像 41 GLB |
 | Kenney 其余包直链（Roads/Industrial/Suburban/Fantasy Town/Modular Space/Space Station/Racing/Car/Toy Car/Train/Pirate/Marble/Furniture/Retro Urban/Modular Dungeon/Minigolf/Factory/Impact Sounds/Interface Sounds） | https://kenney.nl/assets/interface-sounds （索引入口 https://kenney.nl/assets ） | 2026-12-04 逐个 HTTP 核对标题与 CC0 标记 | 全部页面显示 CC0 License；格式以 GLB 为主（镜像核对） |
-| shorepine/kenney（第三方 CC0 镜像） | https://github.com/shorepine/kenney | 2026-12-04 经 GitHub API 核对 | 按包组织的 Kenney CC0 资产；`3d/kits.tsv` 列 47 个包与模型数；每包含 CC0 license 文本；现代包含 .glb |
+| shorepine/kenney（第三方 CC0 镜像） | https://github.com/shorepine/kenney | 2026-12-04 经 GitHub API 核对 | 按包组织的 Kenney CC0 资产；`3d/kits.tsv` 列 49 个包与模型数（2026-12-04 复核行数）；每包含 CC0 license 文本；现代包含 .glb |
 | Kenney All-in-1（itch） | https://kenney.itch.io/kenney-game-assets | 2026-12-04 引用 | 全量包入口；单包在 kenney.nl 免费 |
 | ゲームメーカーズ：Kenney Factory Kit 更新 | https://gamemakers.jp/article/2026_05_12_137064/ | 2026-05-12 | 媒体报道 Kenney 2026 年仍在更新（Factory Kit 140+ 模型） |
 | ゲームメーカーズ：Kenney Animated Characters 更新 | https://gamemakers.jp/article/2026_12_01_152430/ | 2026-12-01 | 媒体报道 Animated Characters Protagonists 更新 |
@@ -281,7 +281,7 @@
 | Poly Pizza Terms | https://poly.pizza/docs/tos | 2026-12-04 抓取 | 逐模型适用其 CC 许可；用户保留所有权；禁未授权抓取/AI 训练 |
 | Poly Pizza API 文档 | https://poly.pizza/docs/api/v1.1 | 2026-12-04；API 实测 | 调用 `api.poly.pizza/v1/models` 返回需 API key |
 | Poly Pizza 模型示例（Ferris wheel） | https://poly.pizza/m/1VmmK6Gus8f | 2026-12-04 抓取 | Poly by Google；CC BY 3.0；OBJ/GLTF |
-| Poly Pizza 搜索 roller coaster | https://poly.pizza/search/roller%20coaster | 2026-12-04 抓取 | 25 条游乐园/轨道模型；含一个 $25 Unity 付费包 |
+| Poly Pizza 搜索 roller coaster | https://poly.pizza/search/roller%20coaster | 2026-12-04 抓取 | 页面内嵌 25 个模型 ID（已复核）；含一个 Halberstram Art Unity 付费包（Poly Pizza 卡片标 $25，Unity 官网同日实测 $27.50） |
 | OpenGameArt FAQ | https://opengameart.org/content/faq | 2026-12-04 抓取 | 所有提交可商用但须守许可；CC0/CC-BY/OGA-BY/GPL；官方署名格式 |
 | Freesound FAQ | https://freesound.org/help/faq/ | 2026-12-04 抓取 | CC0/CC BY/CC BY-NC/Sampling+ 区别；登录下载；API；多种音频格式 |
 | Freesound API 文档 | https://freesound.org/docs/api/ | 2026-12-04 引用（FAQ 页有 Developers 入口） | 程序化检索/下载声音 |
@@ -390,7 +390,7 @@
 - **HoloVoice XR**：字幕 UI 的中文排版用子集化 Noto Sans SC（OFL），说话人定位/波形图标用 Lucide；状态提示音用 Kenney CC0；若做虚拟发言人头像是 Persona 方向，优先 Quaternius/KayKit CC0 角色与动画，Mixamo 因中国区账号限制不作为首选。**特别合规点**：Sonniss 许可与 Unity EULA 均禁止 AI/ML 训练——HoloVoice 虽使用 sherpa-onnx 通用模型、不训练音效，但应在文档/提交说明中明确"未使用任何受限音效训练或微调模型"。
 - **GazeDrop XR**：传输/配对/收件箱界面统一 Lucide/Material 图标与 Noto 字体；配对码符号（现有 X25519 四符号 Cyber-Sigil）可从 Phosphor/Lucide 取矢量灵感但应保持自研符号；传输完成/拒绝音用 Kenney Interface/Impact CC0；文件类型图标可用 game-icons.net（CC BY，需在致谢页署名）或自制 SVG。GazeDrop 演示中已使用 NPS 公开照片，图片素材同样要保留来源与许可记录。
 - **Persona / Buffin / OpenLark 客户端**：这些客户端的共性是跨端 UI 与头像/形象需求。建议统一图标/字体令牌（点子 5）；虚拟形象优先 CC0 带动画角色包（Quaternius Universal Animation、KayKit Characters/Animations、Kenney Blocky Characters/Animated Characters）；Ready Player Me 类 GLB 头像服务在条款核实前不接入公开参赛包。所有客户端若打包 Sonniss/Unity/Mixamo 资产，遵循"成品内可用、原始文件不进公开仓库"。
-- **空间小游戏（`SPATIAL_GAME_STUDIES.md` 系列）**：三关太空邮差直接用 Space Kit/Modular Space/Space Station（CC0 GLB）；花园回奏用 Nature Kit + Quaternius 植物 + Poly Haven 写实植物 + Freesound CC0 鸟鸣；潮汐灯塔用 Pirate Kit 与 Kenney 船/岛（Watercraft 包本次未核对到正确 slug，可从 https://kenney.nl/assets 分类页进入）；弹珠补桥用 Marble Kit；微缩侦探用 Furniture Kit + Retro Urban。现有文档已建立"每个点子附具体 Kenney 包与许可说明"的好范式，本报告提供了完整的替代/补充清单与署名工程化方案。
+- **空间小游戏（`SPATIAL_GAME_STUDIES.md` 系列）**：三关太空邮差直接用 Space Kit/Modular Space/Space Station（CC0 GLB）；花园回奏用 Nature Kit + Quaternius 植物 + Poly Haven 写实植物 + Freesound CC0 鸟鸣；潮汐灯塔用 Pirate Kit（镜像 72 GLB）与 Kenney [Watercraft Kit](https://kenney.nl/assets/watercraft-kit)（官方页 CC0、45 assets、2016-06-07 发布；镜像 `3d/watercraft` 46 GLB，2026-12-04 已核对直链与计数）；弹珠补桥用 Marble Kit；微缩侦探用 Furniture Kit + Retro Urban。现有文档已建立"每个点子附具体 Kenney 包与许可说明"的好范式，本报告提供了完整的替代/补充清单与署名工程化方案。
 
 ---
 
@@ -399,8 +399,8 @@
 1. **Mixamo 2026 年现行许可全文与中国区可用性**：现行 FAQ `https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html` 与 Adobe 法律页在本次自动化调研中对 WebFetch/curl 均返回 403/404；中国国家码限制的原文来自 2019 年官方 FAQ 存档。建议用 ego-browser/真实浏览器登录 Adobe 账号实测注册与下载，并以当前页面条款为准；海外区开发者账号体系下可评估海外 Adobe ID。
 2. **Quaternius CC0 与 QAL 的覆盖边界**：QAL v1.0（2026-08-28）称适用于 "released by Quaternius under this License" 的资产，而经典包页仍挂 CC0 徽章。需逐包确认下载 ZIP 内的 LICENSE 文件；本报告对 Cyberpunk Game Kit 与 Ultimate Space Kit 的 CC0 状态有页面徽章实证，其余包（尤其 2026 年新包）应在下载时核对。
 3. **Ready Player Me 条款**：调研环境无法连接 `readyplayer.me` / `docs.readyplayer.me`（DNS/连接失败），其 GLB 头像的商用授权、用户头像权利与再分发限制未取得官方来源；Persona 方向接入前需人工核实。
-4. **Sketchfab Store 关闭后的既有购买/许可处理**：官方有专文 "Sketchfab Store licenses (Store closed)"（`https://help.sketchfab.com/en/articles/16152225-sketchfab-store-licenses-store-closed`），本次未读全文；若历史上购买过模型需确认授权延续。
-5. **Sonniss GDC 2026 包内文件数量/编码**：官方页称 347+ Files、7.47GB+，曲目表证实 `.wav`；"347+ Files" 可能指分卷内条目或曲目数，下载后应以实际文件清单为准；License v2.0 适用于 2026-08-27 后下载，若使用旧届包以下载日版本为准。
+4. **Sketchfab Store 关闭后的既有购买/许可处理**：专文 "Sketchfab Store licenses (Store closed)"（`https://help.sketchfab.com/en/articles/16152225-sketchfab-store-licenses-store-closed`，页面日期 2026-10-07）已于 2026-12-04 读全文：正文仅两段，重申 Store 已关闭、不能买卖、可用 Downloadable 过滤找免费模型，**未说明历史购买许可的延续、下载或退款**；若历史上购买过模型，需以 [Sketchfab License Agreement](https://sketchfab.com/licenses) 或官方支持答复为准。
+5. **Sonniss GDC 2026 包内文件数量/编码**：官方页称 347+ Files、7.47GB+、5 个分卷；2026-12-04 复核官方曲目表 CSV，表头为 `FILENAME,LIBRARY NAME,SUPPLIER,URL`，恰含 347 条 `.wav` 记录（供应商含 344 Audio 等），与 "347+ Files" 口径一致；分卷内实际文件清单仍建议下载后以解压结果为准；License v2.0 适用于 2026-08-27 后下载，若使用旧届包以下载日版本为准。
 6. **Poly Pizza API key 申请与配额**：已确认无 key 返回错误；申请流程、速率限制与商用条款需在 `spacepro assets fetch` 集成时读 [API 文档](https://poly.pizza/docs/api/v1.1) 与控制台。
 7. **BBC Sound Effects RemArc 商用授权流程与费用**：仅取得官网首屏"personal/educational projects, or licence them for use"文案；商业上架前需联系 BBC 或其授权渠道。
 8. **Unity Asset Store 免费资源的逐包附加条款与引擎迁移损失**：EULA 为平台通用条款，个别发布者可能附加限制；Unity 专用 shader/材质导出到 glTF/WebXR 后的视觉与性能需实机对比。

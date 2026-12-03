@@ -294,3 +294,86 @@ PR 相对 main（merge-base 即 `67267ef`，命令 `git diff --stat main...HEAD`
 - 默认监听：`bridge/cmd/netdeck-bridge/main.go:30`、`bridge/internal/config/config.go:139,184`
 - 发现/适配器/流：`bridge/internal/discovery/`（mdns_browser.go、ssdp.go、onvif_disc.go、arp_probe.go、oui.go、scanner.go）、`bridge/internal/adapters/`（miio.go、homeassistant.go、matter.go、onvif.go、chromecast.go、webos.go、tizen.go、airplay.go）、`bridge/internal/stream/stream.go:284-313` 与 `stream_test.go:39-72`
 - 待修文案：`docs/CONTEST_SUBMISSION_KIT.md:3,37,50`、`README.md:1-18,26,74,307,375`、`android/vibelab.yaml:5-16,39-49`
+
+---
+
+## 复核（第二审）
+
+- 复核时间：2026-12-04。复核身份：独立第二审（只读）。方法：本人重跑 `git status/log/diff/show/grep`、`gh pr view/run view/release view/api` 只读查询，并在 `NS/bridge` 重跑 `go test -count=1 ./...`（仅写 Go 构建缓存；复核结束后 `git status --short` 仍为空，未向 NS 仓写入任何文件）。未跑 Gradle/npm，未接触头显，未在 GitHub 发评论。
+- 基线漂移检查：复核时刻 `NS` 仍在 `feat/paired-computer-panel`，HEAD 恰为 `c0b3339cde3754e792aab252f9dd496b7291354d`，工作区干净；`main` 仍为 `67267ef12a5e2be0d7f77d8125a53719ba798502`。备忘录引用的代码行号在当前代码上逐条可复现。
+- 总评：选取 8 条最承重的事实主张独立复核，结果 **✅ 属实 6 条、⚠️ 部分属实 2 条、❌ 不符 0 条**。备忘录的事实主干（空检测 stub、合成 1.65m 坐标、PR 入口替换与权限删除、安全缺口、真实协议/视频栈、设备平台事实）全部被代码或只读 API 证实；发现的问题集中在次要计数与个别行号/路径引用，无一推翻路线 C 的论证基础。
+
+### 主张 1（§1.1）：物理设备检测是空 stub，`pollDetections` 全仓无调用方，检测循环从未运行 —— ✅ 属实
+
+- `grep -rn "pollDetections" android --include="*.kt"` 仅命中两处：`spatial/SpatialTrackingController.kt:57`（接口声明 `fun pollDetections(): List<SpatialMlDetection>`）与 `:64`（`SpatialMlRelaxMrStubDetector.pollDetections() = emptyList()`）。
+- 逐行读 `SpatialTrackingController.kt:42-65`：`SpatialMlDetection` 数据类在 `:42-49`；接口 `:54-58`；stub 类 `:60-65`，`providerName = "SpatialML Hook (Ready)"`（`:61`）、`isHardwareBacked = false`（`:62`）；类注释「Extensible SpatialML / Camera2 physical device detector hook」在 `:51-53`，确无任何相机/SpatialML 接入。
+- stub 仅在 `:333` 作为构造默认参数实例化；对 `detectorHook` 的全部使用是 `:336` 与 `:370` 读取 `providerName` 填入遥测（默认 `detectorStatus` 同字符串见 `:78`），没有任何轮询调用。
+- 同控制器四个真实 Provider 在 `:355-358` 的 `runCatching { ...start() }.getOrNull()` 中启动，与备忘录一致。结论「输入是真的、物理设备定位环是空的」成立。
+
+### 主张 2（§1.2）：主 HUD「凝视」是 Compose 卡片 hover；Full Space 射线命中的是围绕用户固定 1.65m 的合成弧坐标；手动钉锚也固定 1.65m、无 Mesh 求交；Stage 无世界标记层 —— ✅ 属实
+
+- 合成弧逐字核对：`ui/NetSightViewModel.kt:1418` `fun effectiveAnchorsForCurrentDevices()`；`:1425` `val angleRad = ((vx - 0.5f) * 1.3f).toDouble()`；`:1432` `worldX = (sin(angleRad) * 1.65).toFloat()`；`:1434` `worldZ = (-cos(angleRad) * 1.65).toFloat()`，距离常量确为 1.65m。
+- 钉锚：`pinWorldAnchorForDevice`（`:837` 起）在 `:841` 调 `SpatialRayMath.projectAnchorPoint(ray, distanceMeters = 1.65f)`；无射线时回退 `Triple(existing?.worldX ?: 0f, existing?.worldY ?: 1.25f, existing?.worldZ ?: -1.65f)`（`:843`）。全 `android/app/src/main/kotlin` 树 grep `Mesh|Raycast|Plane`（与 mesh 变量名无关的模式）**零命中**，即不存在任何 Mesh/深度求交代码；`createWorldAnchor`（`SpatialTrackingController.kt:503`）直接接收 x/y/z。
+- 卡片缺省锚点：`ui/NetSightHudScreen.kt:603-612` 的 `SpatialDeviceAnchor(... worldX = 0f, worldY = 1.25f, worldZ = -1.65f)`（三行在 `:609-611`）。
+- 2D hover 链路：`NetSightHudScreen.kt:623-634` 的 `pointerInput` 内 `PointerEventType.Enter -> onHover(device.id)`（`:629`）、`Exit -> onHover(null)`（`:630`）；`:204` 接线 `onHover = controller::onPointerHover`；`NetSightViewModel.kt:612-614` 的 `onPointerHover` 仅赋值 `hoveredDeviceId`（字段声明 `:176`）。
+- Full Space 射线：`NetSightViewModel.kt:488` 与 `:496-498` 两处调 `SpatialRayMath.findRayHitDeviceId(it, effectiveAnchorsForCurrentDevices())`；非 POINTER 源在 `:500-502` 用射线结果覆盖 `hoveredDeviceId`。dwell 常量 `FAST_DWELL_MS = 420L`、`GEEKERWAN_DWELL_MS = 2000L` 在 companion 中属实；`fsm.onGazeTick(...)` 调用点在 **`NetSightViewModel.kt:424`**（`GazeOpticsFsm.kt:89` 定义）——备忘录 §3 写的「`NetSightHudScreen.kt:424` 的 `onGazeTick`」文件引用有误（Hud `:424` 是参数列表中的 `onRequestMjpegFallback`），但 dwell 机制本身真实存在。
+- Stage：`NetSightStageScreen.kt` 确为 215 行；grep 无 `Canvas`/3D 标记层；主体是居中 Hold-to-Breach 确认卡（`:61-100`，`HoldToBreachRing` 在 `:87`）与底部 PIN 按钮行，点击在 `:198` 调 `controller.pinWorldAnchorForDevice(device)`。备忘录对 Stage 的定性准确。
+
+### 主张 3（§1.3）：PR 相对 main 为 67 文件 +2713/-292；当前入口只注册 `ComputerPanel()` 单容器；main 版注册 HUD/视频窗/Stage 三容器；`LaunchActivity` 退化为空类；Manifest 删除五项权限且 back 回调标志残留 —— ✅ 属实
+
+- `git diff --stat main...HEAD` 末行原文：`67 files changed, 2713 insertions(+), 292 deletions(-)`；`git diff --name-only main...HEAD | wc -l` = 67；merge-base 即 `67267ef`。
+- 当前 `NetSightApp.kt` 全文 15 行：`:8-9` 保留 `VIDEO_STREAM_WINDOW_ID`/`NETSIGHT_MR_STAGE_ID` 常量；`:11-15` 仅 `DefaultWindowContainer { PicoTheme { ComputerPanel() } }`。`platform/SpatialApplication.kt:10`（备忘录只写 `SpatialApplication.kt:10`，实际路径在 `platform/` 下）仍调 `launch { netSightMainApp(this) }`，签名已简化为单参数。
+- `git show main:android/app/src/main/kotlin/dev/netsight/mr/NetSightApp.kt`（59 行）确有三容器：`DefaultWindowContainer { NetSightHudScreen(...) }`（`:32-36`）、`WindowContainer(id = VIDEO_STREAM_WINDOW_ID, defaultSize = WindowContainerSize(720.dp, 460.dp, ...))`（`:38-49`）、`Stage(id = NETSIGHT_MR_STAGE_ID, immersion = Immersion(0, 0, 100))`（`:51-58`），与备忘录引用一致。
+- 当前 `platform/LaunchActivity.kt` 全文 5 行，仅 `class LaunchActivity : SpatialLaunchActivity()`；main 版 53 行（含 OnBackInvoked/API32 分发），`git diff main...HEAD -- LaunchActivity.kt` 为 59 行 diff。
+- 权限逐项核对：当前 `AndroidManifest.xml:3` 只剩 `android.permission.INTERNET`，`android:enableOnBackInvokedCallback="true"` 在 `:10`（无对应回调注册）；`git show main:...AndroidManifest.xml` 中 `ACCESS_NETWORK_STATE` 在 `:5`、`CHANGE_WIFI_MULTICAST_STATE` 在 `:6`、`com.picovr.permission.SPATIAL_DATA` 在 `:8`、`com.picovr.permission.EYE_TRACKING` 在 `:9`、`com.picovr.permission.HAND_TRACKING` 在 `:10`，行号全部精确。
+
+### 主张 4（§1.3、§5）：MR 旧代码成死代码、README 半收敛、CONTEST_KIT 仍是 main 版夸大脚本、vibelab 口径与入口不一致 —— ⚠️ 部分属实（核心结论成立，多处行号/路径引用有误）
+
+- 死代码主体证实且比备忘录更强：`web/src/App.tsx` 实测 **28,163 字节**（与备忘录一致）、846 行；在 `web/src` 生产代码中 grep 不到任何 `import App`；唯一引用是测试 `web/src/components/__tests__/App.test.tsx`，但 import 在 **`:3`**（`import { App } from '../../App'`），备忘录写的 `:12` 是该测试内 mock WebSocket 的代码行，引用行号错误。
+- Android 三个屏幕行数精确：`NetSightHudScreen.kt` 1708、`NetSightStageScreen.kt` 215、`VideoStreamWindowScreen.kt` 214。对三个类名在整个 `android/app/src`（含 test/androidTest）做排除自身文件的 grep，**零命中**——即不仅无生产调用方，也没有任何 Android 测试按类名引用它们（备忘录「除自身和测试外无生产调用方」的措辞暗示有测试覆盖这三个屏幕，实际未见；CI 的 Android 测试覆盖的是控制器/FSM 等）。备忘录所称「grep 仅命中 `NetSightViewModel.kt:157-159` 的注释和 `NetSightApp.kt:8-9` 的常量」中，VM `:155-160` 注释提到的是三个**容器 ID**（`NetSightOpticsDeck`/`NetSightVideoStream`/`NetSightMRStage`）而非屏幕类名；且两个常量并非「已无使用方」——它们仍被死屏幕自身引用（`VideoStreamWindowScreen.kt:37,65,130`、`NetSightHudScreen.kt:76-77,138,151-152,268`）。准确表述是：常量与屏幕只在不可达的旧 MR 代码簇内部互相引用，从 `NetSightApp` 入口不可达。
+- 新面板文件规模全部核对无误：`ui/ComputerPanel.kt` 568 行且 `:77` `private enum class PanelPage { Home, Settings, Pair, History }`；`network/HostMonitor.kt` 136 行；`web/src/ComputerPanel.tsx` 312 行；`web/src/bridge/host.ts` 156 行；`ComputerPanel.test.tsx` 198 行但实际路径是 **`web/src/components/__tests__/ComputerPanel.test.tsx`**（备忘录路径列表写成 `web/src/ComputerPanel.test.tsx`）。PR 新增 5 张 `docs/media/*.webp`（`git diff --name-only` 列出 paired-computer-headset、paired-computer-opaque、host-metrics-headset、windows-recent-samples、windows-samples-decimal），与「5 张新图」一致；`docs/media/optics-hud.png` 实测 1,236,834 字节（≈1.2MB）。
+- README 半收敛证实：`:1-15` 为诚实中文面板说明（含 Windows 三次采样 7.4%/4.8%/4.6%、内存 59.4%，与 PR body 中数字一致——`gh pr view 1 --json body` grep 到全部四个数值）；`:17` `<details>`、`:18` `<summary>`、`:375` `</details>` 行号精确；折叠区内被点名的夸大句逐字命中：`:60` 英文「physical-device command deck」、`:74` 极客湾 `BV1KJkvzvEfP 07:20–07:46` 复刻暗示、`:293` 中文「多协议物理设备指令舱」、`:307`「凝视摄像头 2 秒即可凌空拉出第三人称实时监控画面与设备 HUD」。一处行号错误：「PICO Space Program 2026 Ready」徽章链接 `docs/CONTEST_SUBMISSION_KIT.md` 实际在 **`README.md:30`**（`:26` 是 PICO OS 6 徽章）；但徽章确实位于折叠区内且链接未修正的 CONTEST_KIT，实质判断成立。
+- `docs/CONTEST_SUBMISSION_KIT.md` 确不在 PR 改动文件列表中（`git diff --name-only main...HEAD | grep -i contest` 无结果）；`:3` 参赛标题前缀与产品名、`:37` 的 `0:00–0:15` 镜头脚本（「Gaze at a real LAN workstation/camera -> circular iris reticle … 2.0s dwell … Bézier tether pulls out … NetSightVideoStream」）、`:50` checklist 声称已有 `netsight-mr-v0.2.0-showcase.mp4` 均逐字核对无误。
+- `android/vibelab.yaml` 核对：`:5` name `NetSight MR`、`:6` slogan「A shared-space system monitor for your paired computer.」、`:16` `videos: []`、`:39-42` features 仍列 `hand_tracking`/`mixed_reality`/`controller_support`、`:47-49` containers 只剩 `NetSightOpticsDeck` 且 `form: "planar"`——与纯面板入口不一致的判断成立。
+
+### 主张 5（§1.5）：桥默认监听 `:9477`、CORS 默认 `*`、`RevokeToken` 已定义但无调用方且无撤销路由 —— ✅ 属实
+
+- `bridge/cmd/netdeck-bridge/main.go:30`：`flag.String("listen", ":9477", ...)`；`bridge/internal/config/config.go:139` `Listen: ":9477"`（同块 `:140` `CORSAllowOrigin: "*"`），`ApplyDefaults` 回填在 `:182-186`（Listen 赋值 `:183`、CORS 赋值 `:185`；备忘录引 `:184` 为回填位置，差 1–2 行）。
+- `bridge/internal/server/server.go`：`withCORS` 中 `allowOrigin := "*"`（`:100`），可由 `Config.Server.CORSAllowOrigin` 覆盖（`:101-102`），通配时写 `Access-Control-Allow-Origin: *`（`:107`）。
+- 路由表 `:72-88`：`/api/v1/host` 用 `pairing.HostReadScope`（`:77`，`HostReadScope = "host:read"` 定义于 `pairing.go:28`）；`/api/v1/anchors` 为 `s.handleAnchorsRoot`（`:83`）、`/api/v1/anchors/`  DELETE 要求 `config:write`（`:84`）；`/api/v1/actions/confirm|execute` 均要求 `actions:execute`（`:85-86`）；**没有** sessions/revoke 路由。`requireAuth` 在 `:126`，无 token 返 401 在 `:131`，旧 `telemetry:read` 兼容 host scope 在 `:139`，scope 不足返 403 在 `:141`，与备忘录引用一致。
+- `grep -rn "RevokeToken" bridge --include="*.go"` 仅命中 `pairing.go:294-295` 的注释与方法定义，全桥无调用方。配对参数：CodeTTL 10 分钟（`pairing.go:98-99`）、SessionTTL 7 天（`:100-101`）、ConfirmTTL 30 秒（`:102-103`）；`ClaimForPanel(..., hostOnly bool)` 在 `:187`，host-only 会话 scopes 被裁为 `[]string{HostReadScope}`（`:232-233`）；`IsLoopbackRequest` 在 `:352-353`。
+- 补充（实时治理状态，备忘录已声明未拉线程明细）：本次用 GraphQL 查 PR #1 reviewThreads 为 **42 条线程、38 条未解决**，按作者：`cubic-dev-ai` 34 条/30 未解决、`sourcery-ai` 7/7、`chatgpt-codex-connector` 1/1。备忘录引用看板快照的「25 条未解决」在当前时刻已不可复现且明显偏小（线程随 Codex 持续推送与机器人复审增长）；定性「大量未解决自动评审线程」成立且更严重。另注意备忘录 §1.3 称「CodeRabbit/Sourcery 因 <10 star 跳过」指 CI check 状态，而 Sourcery 实际留有 7 条评审线程，两者不矛盾但引用时宜区分。
+
+### 主张 6（§1.4）：五引擎发现、12 个协议适配器、miIO 加密、拒绝假帧的视频链路与 DLNA 缺失等「真能力」细节 —— ✅ 属实
+
+- 发现引擎行数与引用值**逐一精确**：`mdns_browser.go` 825、`ssdp.go` 256、`onvif_disc.go` 215、`arp_probe.go` 221、`oui.go` 215、`scanner.go` 982（六文件合计 2714 行，备忘录「约 2,500 行」偏保守但可接受）。`scanner.go:162` 有界探测超时 `260*time.Millisecond`；`:526` 注释「CastV2 on port 8009 works directly over local LAN without a pairing PIN!」；`protocolFromPort` 在 `:630`，`case 8123`（HA）`:632`、`case 8009`（CastV2）`:636`。Android `network/LanRadarDiscovery.kt` 331 行，`_netsight._tcp.`（`:32`）与 `_gazedrop._tcp.`（`:40`）属实。
+- 适配器数量核对：`bridge/internal/adapters/` 非测试 Go 文件 11 个、目录含测试共 5,088 行（非测试 4,557 行，「约 4,900 行」为约数）；`cmd/netdeck-bridge/main.go:93-111` 实际构造并在 `:114` 注册 **12 个 Adapter 实例**：homeassistant、matter、miio、onvif、webos、tizen、chromecast、airplay、local_host（macos_host.go）、ssh、adb、wol（后三个同在 `compute.go`）。备忘录「12 个协议适配器」按接线实例计数正确；其点名文件行数全部精确：homeassistant.go 791、matter.go 426、onvif.go 486、chromecast.go 490、webos.go 310、tizen.go 236、airplay.go 159、macos_host.go 296、compute.go 402、adapter.go 587。
+- miIO 加密核对：`miio.go:86-87` 强制 token 16 字节；`DeriveMiIOKeyIV`（`:84-97`）为 key=MD5(token)、IV=MD5(key||token)；`EncodeMiIOPacket` 注释（`:99-101`）明确 AES-128-CBC + MD5 校验和。
+- 视频诚实错误：`stream/stream.go` 774 行；快照/MJPEG 两条路径在 `:283-287` 与 `:309-313` 分别返回 503 `video_source_unavailable` / 404 `no_video_source` JSON；`stream_test.go:39` 测试名确为 `TestNonVideoDeviceReturnsHonestErrorNotProceduralFakeJPEG`，`:39-72` 断言非视频设备快照与 MJPEG 均 404 且 body `error=no_video_source`、绝不返回程序化假 JPEG。Android `ui/HardwareVideoPlayer.kt` 409 行、`actions/engine.go` 1112 行、`engine_test.go` 317 行均与引用一致；`.github/scripts/zero_leak_audit.py` 存在。
+- DLNA/UPnP 控制不存在：`find bridge -iname "*dlna*" -o -iname "*upnp*"` 无文件；全桥 grep `AVTransport|RenderingControl` 零命中；`upnp` 字样仅出现在 `ssdp.go` 的 M-SEARCH/设备描述 XML 解析（发现层），与 T42 待补判断一致。
+
+### 主张 7（§1.4 第 6 条、附录 A）：`go test` 全绿基线、PR/CI/Release 状态与资产清单 —— ⚠️ 部分属实（主结论与元数据精确，两处计数错误）
+
+- 本人在同一 HEAD `c0b3339` 重跑 `go test -count=1 ./...`：**无失败**；输出 10 个 `ok` 包（actions 0.319s、adapters 0.787s、config 0.684s、discovery 0.314s、mdns 0.668s、pairing 0.314s、server 2.111s、store 0.284s、stream 0.788s、telemetry 0.955s）加 2 个 `[no test files]`（`cmd/netdeck-bridge`、`internal/wsclient`），共 12 个包目标。备忘录「11 个包全部 ok」的计数与 `go test` 实际输出不符（既不是 11 个包，也不是 11 个 ok；但「测试全绿」的实质结论成立）。
+- `gh pr view 1` 实时返回：state `OPEN`、mergeable `MERGEABLE`、headRefOid `c0b3339cde3754e792aab252f9dd496b7291354d`，与备忘录完全一致。
+- CI run `47178747294`（headSha `c0b3339`，createdAt `2026-12-03T18:52:46Z`）经 `gh run view` 确认 4 个 job 全部 `success`：「Go Bridge (vet, race tests, cross-compile)」「Android Spatial Compose (test, lint, Debug/Release APK, 16KB ELF & R1001)」「Zero-Leak, Skill & Docs Hygiene Audit」「WebSpatial Client (typecheck, test, build)」，与备忘录的四 job 描述一致。
+- `gh release view v0.2.0`：publishedAt `2026-12-03T05:46:17Z` 精确；9 个资产；`netsight-mr-v0.2.0-showcase.mp4` 1,329,506B、`debug.apk` 45,416,134B、`release.apk` 36,524,454B 全部精确；`SHA256SUMS.txt` 内容与资产对应。
+- **计数错误（建议勘误）**：备忘录两处称 Release 含「四平台桥二进制 tar.gz」（§1.4 第 6 条与附录 A；`DIGEST_repos.md:41` 同样写法），但 Release 资产与 SHA256SUMS 中桥二进制只有 **3 个 tar.gz**：`netdeck-bridge-v0.2.0-darwin-arm64`（3,619,973B）、`linux-amd64`（3,848,633B）、`linux-arm64`（3,459,657B）。`.github/workflows/ci.yml:32-37` 的交叉编译矩阵确实构建 4 个目标（含 `GOOS=windows GOARCH=amd64` 的 `.exe` 与 Windows 测试二进制），但 Windows 桥未作为 v0.2.0 Release 资产上传。备忘录自己的资产计数「9 个资产」（2 APK + 3 桥 + mp4 + 2 banner + SHA）也与「四桥」矛盾。
+
+### 主张 8（§2、§2.5、附录 A）：PICO Space Pro 设备/平台事实（无 UWB、双 RGB 相机 1080p30 与 180° 旋转、OpenXR 厂商扩展清单、KIT 调研与看板行号） —— ✅ 属实
+
+- 复读 `/tmp/claude-takeover/understand/DIGEST_antigravity.md:55-56` 及 `:273` 附近：相机清单（4× OG0VE1B 角部 6DoF、2× OG01A1B 侧部、4× OV02C1B 眼动、2 路 RGB VST、1× Sony IMX611 dToF）、Camera2 仅 2 个 RGB（camera-id=0 后置 1920×1080@30、camera-id=1 前置）、scrcpy `--video-source=camera` 28.67fps 且画面旋转 180°、特性含 `android.hardware.bluetooth_le.channel_sounding` 与 FastRPC nsp1000、`libpxrruntime.so` 171/172 厂商扩展枚举含 `XR_PICO_camera_image`、`XR_PICO_image_tracking`、`XR_PICO_spatial_mesh/plane/anchor(_sharing)/sensing/room_tracking`、`XR_PICO_secure_mixed_reality`、`XR_PICO_readback_tensor_{opengl,vulkan}`、`XR_META_environment_depth` 及眼动/手/控制器全套——均与备忘录引用一致。
+- UWB 独立核查：`grep -rn "android.hardware.uwb" /tmp/claude-takeover` 无任何命中；在 `*.md/*.txt` 证据中大写 `UWB`（排除 research-lan 抓取的 HTML 转储）无硬件相关命中；唯一「超宽带」命中确为 `KIT/docs/research/claude-sweep/bili-space-pro.md:63` 的 B 站视频标题「评论区问能否像 Vision Pro 拉 32:9 超宽带鱼屏」，与 UWB 无线电无关。注意：不加过滤的大小写不敏感 `grep -i uwb` 会在 minified HTML/CSS 转储中产生大量子串噪声，备忘录的 grep 结论需以硬件特性字符串/大写词边界口径理解，但「设备无 UWB」的实质结论有 DIGEST 特性清单与本次精确 grep 双重支持。
+- KIT 侧引用抽查全部命中：`docs/research/claude-sweep/pico-official-dev.md:12`（感知矩阵：1024 锚点/召回 5m/应用私有、dToF、原始相机帧）、`:59`（6.3.4 Dokka 无独立 camera 包、`PXR_CameraImage` 路径）、`:60`（SpatialML securemr/readback 与 LiteRT）、`:120`（SpatialML Sample 2026-11-24 更新）、`:204`（Kotlin 直取相机帧【待验证】）、`:235`（模块清单 sense/base/world/mesh/plane/keyboard + tracking + ml）；`docs/CONTESTS_AND_AWARDS.md:15`（截稿 2026-12-19 09:00、Swan 测期 12-04–12-18）、`:40`（创新 25 分）、`:49`（30 分钟无崩溃红线）、`:111`（评分表第 1 条反对「把平面手机页塞进单块悬浮框」）；`docs/handoff/MASTER_BACKLOG.md:46-49` 即 T40–T43，T41（`:47`）确已命名分支 `claude/mr-gaze-real` 并要求从 `67267ef` 开工。
+
+### 复核发现的重要遗漏与勘误汇总
+
+1. **Release 桥二进制平台数**：「四平台 tar.gz」应为 **3 个**（darwin-arm64、linux-amd64、linux-arm64）；Windows 仅在 CI 矩阵交叉编译，未发布资产。
+2. **`go test` 计数**：本次重跑为 12 个包目标、10 个 `ok`、2 个无测试文件、0 失败；备忘录「11 个包全部 ok」数字不准，但全绿结论可复现。
+3. **PR 未解决线程数已漂移**：看板快照「25 条」→ 复核时刻 GraphQL 实测 42 线程/38 未解决（cubic 30、Sourcery 7、codex-connector 1）。备忘录已声明未拉明细，建议后续以实时 API 为准。
+4. **行号/路径勘误**（不影响结论）：`App.test.tsx` 的 import 在 `:3` 非 `:12`；`onGazeTick` 调用在 `NetSightViewModel.kt:424` 非 `NetSightHudScreen.kt:424`；「PICO Space Program 2026 Ready」徽章在 `README.md:30` 非 `:26`；`ComputerPanel.test.tsx` 位于 `web/src/components/__tests__/`；config 回填行 `:183-185`（备忘录引 `:184`）；`SpatialApplication.kt` 实际在 `platform/` 子目录。
+5. **死代码证据比备忘录所述更强**：三个 MR 屏幕类名在整个 Android 源码树（含测试）中除自身文件外零引用；两个窗口 ID 常量仅被这些不可达屏幕自身引用。「CI 全绿不代表入口可达」成立。
+6. **未复核边界**：按任务只读约束未运行 Android Gradle 与 web vitest/tsc（其当前 head 状态以本次确认的 CI run 47178747294 四 job 全绿为准）；未做 Release APK 签名核验（备忘录称 debug 签名来自 digest 记录，本次未下载 36MB APK 验签）；未接触头显，设备事实以既有取证 digest 与 KIT 调研文档的交叉核对为限。
+7. 本复核只验证事实主张，不裁决路线 A/B/C 的策略选择；但备忘录对「当前代码不能兑现物理凝视闭环」的核心诊断经独立验证无误，且其推荐路径所依赖的复用件（五引擎、12 适配器、视频链路、动作闸门、配对 scope、anchors 路由、WorldAnchor 骨架）均真实存在。
+
+**第二审计计数：✅ 属实 6 条（主张 1、2、3、5、6、8）；⚠️ 部分属实 2 条（主张 4、7）；❌ 不符 0 条。**
