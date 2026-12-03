@@ -2,7 +2,7 @@
 
 **Agent-First Developer Super-CLI, Rootless Wireless Parity Kit, CoreAudio Mic Guard, Offline AI/Air-Gap Playbook, Spatial UI Linter, and Definitive Field Bible for PICO Space Pro (`B3110` / Qualcomm `SM8850P` / PICO OS 6 / Android 16)**
 
-面向 **PICO Space Pro** 量产锁机固件（`ro.boot.flash.locked=1`，无需解锁 Bootloader 或 Root）的开源空间计算工程套件与 AI Agent 一键配置宝典：集 **Go 静态 CLI 与 64 项工具的 MCP 服务（`spacepro`）**、**防 `UsbFfs` 覆写的四层无线持久化桥接（支持 `ssh -R` 的 `spacepro-sshd` + 互信 `tailcat` 回环）**、**零轮询 macOS CoreAudio 护麦守护（`spacepro mac audio-guard`）**、**30 条 PICO OS 6 空间 UI 自动检查规则（`spatial-lint`）**、**零基础 3 行提示词与一键配置脚本** 以及 **22 篇工程指南和现场记录** 于一体。
+面向 **PICO Space Pro** 量产锁机固件（`ro.boot.flash.locked=1`，无需解锁 Bootloader 或 Root）的开源空间计算工程套件与 AI Agent 一键配置宝典：集 **Go 静态 CLI 与 64 项工具的 MCP 服务（`spacepro`）**、**防 `UsbFfs` 覆写的四层无线持久化桥接（支持 `ssh -R` 的 `spacepro-sshd` + 互信 `tailcat` 回环）**、**零轮询 macOS CoreAudio 护麦守护（`spacepro mac audio-guard`）**、**30 条 PICO OS 6 空间 UI 自动检查规则（`spatial-lint`）**、**零基础 3 行提示词与一键配置脚本** 以及 **工程指南和现场记录** 于一体。
 
 > **Scope.** This toolkit adds local setup, diagnostics and spatial examples to the PICO CLI and Android Platform Tools. The field guide records workarounds tested on a retail PICO Space Pro and calls out checks that need a second participant or device. [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) · [PICO developer plugins](https://github.com/Pico-Developer/PICO-Intelligent-Plugins) · [Field guide](docs/PITFALLS_AND_HARDWARE_BUGS.md)
 
@@ -200,6 +200,8 @@ node tools/spatial-lint/cli.mjs --strict examples/
 
 ### Core Hardware, Wireless, UX, Store & Contest Guides
 
+[七种短局空间游戏设计](docs/SPATIAL_GAME_STUDIES.md)记录了首局玩法、可复用机制、开放素材许可及头显验收条件。
+
 | Document | Coverage |
 | :--- | :--- |
 | [`docs/CONTESTS_AND_AWARDS.md`](docs/CONTESTS_AND_AWARDS.md) | **PICO Space Program 2026 CN** (`spaceprogram-cn.picoxr.com`), **Global "Build with AI" Devpost**, Vibe Lab, Store Early Access, 10-point 100/100 Award Rubric, employee COI boundaries, and 7-project v2 elevation playbooks (including `GazeDrop XR`) |
@@ -311,7 +313,7 @@ make clean              Remove build binaries from bin/
 | [`skills/spacepro-zero-to-hero/SKILL.md`](skills/spacepro-zero-to-hero/SKILL.md) | Turnkey beginner-to-expert agent onboarding & 6-app auto-provisioning playbook |
 | [`examples/`](examples/) | Upgraded `webspatial-react` & `spatial-compose-kotlin` token kits, Day-1 6DoF & 3-point Motion Tracker test harness ([`examples/controller-tracker-harness/`](examples/controller-tracker-harness/)), plus `webxr-webspatial`, `unity-spatial`, `spatialml-litert`, `openxr-native` |
 | [`scripts/`](scripts/) | Executable Bash automation including [`one-click-setup.sh`](scripts/one-click-setup.sh), [`verify-all-repos.sh`](scripts/verify-all-repos.sh), [`offline-llm-pack.sh`](scripts/offline-llm-pack.sh), gaming APK, workspace, audio, stay-awake, and zero-leak audit scripts |
-| [`docs/`](docs/) | 22 PICO Space Pro and PICO OS 6 engineering guides and field reports |
+| [`docs/`](docs/) | PICO Space Pro and PICO OS 6 engineering guides and field reports |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Automated CI for Go race tests, cross-builds, `spatial-lint`, script checks, zero-leak audit, and doc link validation |
 
 ---
