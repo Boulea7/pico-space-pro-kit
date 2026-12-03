@@ -15,7 +15,7 @@
 | W3 | 三段会话全部用户提示词的抽象与拆分（意图地图） | haiku→opus | ⏳ | 私有笔记；脱敏版进看板 |
 | W4 | OpenLark 只读回扫（近 4 天 + 指定文档） | haiku | ✅ | 私有笔记 + 可公开经验 |
 | W5 | 两段 trace 复盘 + 115 条提示词逐条验收 + 自我改进手册 | haiku | ✅ 复盘 23/29 段、验收 98/115（均分 7.6），漏掉的补跑中；手册含 25 条硬规则、30 项评审清单、25 项重做清单 | `docs/handoff/TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `AGENT_LESSONS.md` `SOURCES_FROM_TRACES.md` `AGENT_PLAYBOOK.md` |
-| W6 | 交付物视觉评审（94 组截图/视频 + 7 个 PR） | haiku | ✅ 74/94 组，均分 6.1；漏掉的 20 组补评中 | `docs/handoff/VISUAL_REVIEW.md`（含拍摄规范、白色玻璃规范 v0） |
+| W6 | 交付物视觉评审（94 组截图/视频 + 7 个 PR） | haiku | ✅ 94/94 组（首轮 74 组均分 6.1，补评 20 组均分 6.9）；含拍摄规范、白色玻璃规范 v0、9 条新共性问题 | `docs/handoff/VISUAL_REVIEW.md` |
 | W7 | 头脑风暴 ×12 领域（每领域 24 画像×6 点子→去重→三维评审） | haiku | ✅ 12/12，组合排名进行中 | `docs/research/claude-brainstorm/` |
 | W8 | OpenLark 热门群聊发现与排序（只读） | haiku | ⏳ | 私有笔记 |
 | W9 | 从 trace 挖掘重复手工操作 → spacepro CLI 新命令方案 | haiku | ✅ 25 项，Top 15 有完整规格 | `docs/handoff/CLI_PROPOSALS.md` |
@@ -51,7 +51,8 @@
 | W44 | 眼神退退退 Gaze Repel（Wave 1 第 2 件）：注视蓄力 + 捏合击退的 60~90 秒小游戏，结算分享卡，第二窗口排行榜 | haiku | ⏳ 构建中 | 新仓 `gaze-repel-xr`（本机） |
 | W45 | 灯下回信 Letters Under the Lamp（Wave 1 第 5 件）：暖灯书桌、注视启封、写给未来的信、三窗口 | haiku | ⏳ 构建中 | 新仓 `lamp-letters-xr`（本机） |
 | W46 | CLI 第三批：`toolchain resolve` + `app build`、`docs check-links` + `qa gallery`、`docs search` + `recipe` | haiku | ⏳ 实现中 | 分支 `claude/cli-app-build` `claude/cli-qa-gallery` `claude/cli-recipe` |
-| W47 | 补跑：视觉评审漏掉的 20 批、trace 复盘漏掉的 6 段与 17 条验收、Agent 客户端缺口文档 | haiku | ⏳ | `VISUAL_REVIEW.md` `TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `GAPS_agent-clients.md` |
+| W47 | 补跑：视觉评审 20 批、trace 复盘 6 段与 17 条验收、Agent 客户端缺口文档、调研 3 个主题与 13 篇核查 | haiku | 🔁 视觉/trace/缺口文档已完成（提示词验收 115/115）；调研补跑中 | `VISUAL_REVIEW.md` `TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `GAPS_agent-clients.md` `docs/research/claude-sweep/` |
+| W48 | 公开媒体隐私普查：5 个公开仓 + 2 个外部 PR 的全部图片、动图逐帧、视频首帧与关键帧 | haiku | ⏳ 已确认 1 处未打码帧并在本地备好修复（未推送，待你授权）；普查结果只进本机私有笔记 | 私有笔记 |
 
 ## 已落库
 
