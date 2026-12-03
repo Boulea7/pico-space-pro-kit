@@ -95,6 +95,13 @@ Capture your own real VR/MR screenshots & clips in one command:
 
 ---
 
+## Build the PICO OS 6 examples
+
+| Project | What you can try |
+| --- | --- |
+| [Parallax Studio · 视差放映室](examples/stereo-viewer/README.md) | Open a photo or video locally, compare the original and estimated depth, and adjust the left and right eye views. |
+| [Point Ruler · 点尺](examples/spatial-measure/README.md) | Mark two points on tracked surfaces in Full Space and read their distance in metres or centimetres. |
+
 ## `spacepro` Super-CLI & Full MCP Server
 
 One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** from the exact same Cobra command handlers:
@@ -201,6 +208,8 @@ node tools/spatial-lint/cli.mjs --strict examples/
 ### Core Hardware, Wireless, UX, Store & Contest Guides
 
 [七种短局空间游戏设计](docs/SPATIAL_GAME_STUDIES.md)记录了首局玩法、可复用机制、开放素材许可及头显验收条件。
+
+[PICO OS 6 商店应用与开发对照](docs/OS6_APP_EXPLORATIONS.md)列出公开商店条目、系统接口和四种可以独立复现的实验。
 
 | Document | Coverage |
 | :--- | :--- |
