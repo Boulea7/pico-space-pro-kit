@@ -43,6 +43,7 @@ func TestFLVStartUSBAnd24GHzWarning(t *testing.T) {
 			_, _ = io.WriteString(w, `{"code":0,"message":"success"}`)
 			return
 		}
+		t.Errorf("session start opened an unexpected endpoint: %s %s", r.Method, r.URL.Path)
 		http.NotFound(w, r)
 	}))
 	defer srv.Close()
@@ -83,6 +84,9 @@ func TestFLVStartUSBAnd24GHzWarning(t *testing.T) {
 	}
 	if !env.OK || !env.Data.ForwardActive {
 		t.Fatalf("expected forward_active=true, got %+v", env.Data)
+	}
+	if env.Data.MediaStatus != "not_checked" {
+		t.Fatalf("session wake should leave media unmeasured: %+v", env.Data)
 	}
 	if !strings.Contains(env.Data.FLVURL, "/test.flv?abr_pts=-800") {
 		t.Fatalf("unexpected FLVURL: %s", env.Data.FLVURL)

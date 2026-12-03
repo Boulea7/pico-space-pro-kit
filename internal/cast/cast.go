@@ -101,6 +101,7 @@ func RegisterCastCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Hook
 
 	castCmd.AddCommand(
 		newFLVStartCmd(app, hooks),
+		newFLVCheckCmd(app, hooks),
 		newCameraCmd(app),
 		newSpatialShotCmd(app),
 		newOBSDoctorCmd(app, hooks),
@@ -134,6 +135,7 @@ type FLVStartResult struct {
 	WakeStatusCode int           `json:"wake_status_code,omitempty"`
 	WakeResponse   string        `json:"wake_response,omitempty"`
 	FLVURL         string        `json:"flv_url"`
+	MediaStatus    string        `json:"media_status"`
 	WiFiBand       string        `json:"wifi_band,omitempty"`
 	WiFiFreqMHz    int           `json:"wifi_frequency_mhz,omitempty"`
 	WiFiLinkMbps   int           `json:"wifi_link_speed_mbps,omitempty"`
@@ -168,7 +170,7 @@ func newFLVStartCmd(app *cli.App, hooks Hooks) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "flv-start",
-		Short: "Wake PICO Space Pro 4K HTTP-FLV cast (:3342) over USB forward or Wi-Fi and print OBS setup",
+		Short: "Request a PicoCast session over USB or Wi-Fi and print OBS setup",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			transport = strings.ToLower(strings.TrimSpace(transport))
 			if transport != "usb" && transport != "wifi" {
@@ -220,6 +222,7 @@ func newFLVStartCmd(app *cli.App, hooks Hooks) *cobra.Command {
 
 			res := FLVStartResult{
 				Transport:   transport,
+				MediaStatus: "not_checked",
 				DryRun:      app.Options.DryRun,
 				WakeSkipped: skipWake || app.Options.DryRun,
 				WiFiBand:    wifiStatus.Band,
@@ -322,6 +325,7 @@ func newFLVStartCmd(app *cli.App, hooks Hooks) *cobra.Command {
 					cli.PrintKV(w, "Wake Status", "skipped (--dry-run or --skip-wake)")
 				}
 				cli.PrintKV(w, "OBS FLV URL", app.Redact(res.FLVURL))
+				cli.PrintKV(w, "Media packets", "not checked")
 				if res.WiFiBand != "" && res.WiFiBand != "unknown" {
 					cli.PrintKV(w, "Headset Wi-Fi", fmt.Sprintf("%s (%d MHz, %d Mbps)", res.WiFiBand, res.WiFiFreqMHz, res.WiFiLinkMbps))
 				}
