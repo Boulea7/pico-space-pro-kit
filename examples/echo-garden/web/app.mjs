@@ -113,7 +113,11 @@ function render(){
   by('season').textContent=(['listen','answer','bloom'].includes(phase)?(game.round+1)+' / '+SCORE.length+'　':'')+c[0];
   by('title').textContent=c[1];by('detail').textContent=c[2];by('status').textContent=c[3];by('progress').textContent=c[4];
   for(const [key,id] of [[5,'main-action'],[6,'secondary']]){const b=by(id);b.hidden=!c[key];b.textContent=c[key];}
-  by('main-action').disabled=phase==='listen'||(phase==='free'&&(!book.notes.length||playingFree));by('pause').hidden=!['listen','answer','bloom','free'].includes(phase);
+  const main=by('main-action');
+  main.disabled=phase==='listen'||(phase==='free'&&!book.notes.length);
+  // A keyboard player's focus stays on replay while the current interpretation finishes.
+  main.setAttribute('aria-disabled',String(main.disabled||(phase==='free'&&playingFree)));
+  by('pause').hidden=!['listen','answer','bloom','free'].includes(phase);
   by('mute').textContent=sound.muted?'已静音':'声音开启';by('mute').setAttribute('aria-pressed',String(sound.muted));
   by('quiet').setAttribute('aria-pressed',String(quiet));document.body.classList.toggle('quiet',quiet);document.body.dataset.phase=phase;
   by('instruction').textContent=phase==='welcome'?'坐着即可演奏。也可以用数字键 1–6。':phase==='free'?'试试同时弹起两个音。数字键 1–6 可组合演奏。':'数字键演奏　R 重听　M 静音　Esc 暂停';
@@ -126,7 +130,7 @@ function render(){
   }
   previousPhase=phase;
   book.render(phase==='free');
-  garden?.count(count);garden?.quiet(quiet);garden?.prompt(c[1],c[4]||c[2],{main:by('main-action').disabled?'':c[5],secondary:c[6],mute:sound.muted?'开声音':'静音',exit:'回到窗口'});
+  garden?.count(count);garden?.quiet(quiet);garden?.prompt(c[1],c[4]||c[2],{main:main.getAttribute('aria-disabled')==='true'?'':c[5],secondary:c[6],mute:sound.muted?'开声音':'静音',exit:'回到窗口'});
 }
 for(const [id,action] of [['main-action','main'],['secondary','secondary'],['mute','mute'],['quiet','quiet'],['pause','pause']])by(id).addEventListener('click',()=>act(action));
 function background(){if(!immersive&&['listen','answer','bloom','free'].includes(game.phase))act('pause');}
