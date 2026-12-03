@@ -44,7 +44,7 @@
 | W37 | CLI：`apk audit/compare`、`repo audit/redact`、戴头显自动解锁修复 | haiku | 🔁 草稿 PR #6 #8 #7 | 分支 `claude/cli-apk-audit` `claude/cli-repo-audit` `claude/cli-wear-guard-fix` |
 | W38 | 缺口文档 ×8（拓展坞、有线无线对照、bug 台账、Mac 连接排障、手柄矩阵、比赛台账、商标改名、变现计划） | haiku | ✅ 每篇经事实核查 | `docs/*.md` |
 | W39 | 12 领域点子组合排名 → 下一批开工 | haiku | ✅ 45 个方向，Top 6 已排 | `docs/research/claude-brainstorm/PORTFOLIO.md` |
-| W40 | 缺口文档第二批（能力地图、素材许可制度 + 扫描脚本、质量门、真机验收规范、游戏矩阵、Depthray 对比） | haiku | ⏳ | `docs/*.md` `docs/clones/` |
+| W40 | 缺口文档第二批（能力地图、素材许可制度 + 扫描脚本、质量门、真机验收规范、游戏矩阵、Depthray 对比） | haiku | ✅ 6 篇 + `scripts/license-audit.sh`；每篇经事实核查（能力地图 10/10 主张核实、修 7 处；许可制度修 19 处） | `docs/*.md` `docs/clones/` `scripts/license-audit.sh` |
 | W41 | 激光派对 Laser Party（组合排名第 4）：手机扫码零安装当操作员 + 头显激光穿越 + 热座计分 | haiku | ⏳ 实现中 | 新仓 `laser-party-xr`（本机） |
 | W42 | 云息 Cloudbreath（Wave 1 第 4 件，第二个在架作品）：发光云团呼吸练习 + CC0 音景 + 第二窗口打卡日历 | haiku | ⏳ 构建中（通用 `spatial-app-build` 工作流） | 新仓 `cloudbreath-xr`（本机） |
 | W43 | PICO Story 创作包：系列提示词、180° 镜头表、Story Studio 节点模板、发布清单（发布需本人登录） | haiku | ⏳ | `docs/creator/story/` |
