@@ -66,13 +66,25 @@ flowchart TB
 > **Real Device Capture Policy**: Every showcase asset is recorded directly from retail **PICO Space Pro** hardware via native 4K HTTP-FLV (`:13342/test.flv?abr_pts=-800`) and `pico-cli capture screenshot --spatial` — never fake AI concept renders, and strictly privacy-scrubbed before publishing. High-resolution MP4 clips are attached to [GitHub Releases](https://github.com/Boulea7/pico-space-pro-kit/releases).
 
 <!-- SHOWCASE_SLOT_START -->
+<p align="center">
+  <a href="https://github.com/Boulea7/pico-space-pro-kit/releases/download/v0.3.0/pico-space-pro-ecosystem-showcase.mp4">
+    <img src="docs/media/pico-space-pro-ecosystem-showcase-preview.webp" alt="PICO Space Pro Spatial Ecosystem — 7 Real On-Headset Spatial Apps &amp; WebXR Games" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <strong><a href="https://github.com/Boulea7/pico-space-pro-kit/releases/download/v0.3.0/pico-space-pro-ecosystem-showcase.mp4">Watch Full 49.8s 1080p30 Master Ecosystem Highlight Reel (MP4, Release <code>v0.3.0</code>)</a></strong> ·
+  <a href="https://github.com/Boulea7/pico-space-pro-kit/releases/tag/v0.3.0">Browse All <code>v0.3.0</code> Release Binaries &amp; Showcase Media</a>
+</p>
+
 | Showcase | Capture Pipeline | Where to View |
 | :--- | :--- | :--- |
-| **Wireless Parity & 6-App Spatial Cockpit** | `spacepro xr capture-video --duration 12 --preview-gif` | Attached to GitHub Release `v0.3.0+` |
-| **NetSight MR Kiroshi Live LAN & Video Deck** | Native 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/netsight-mr`](https://github.com/Boulea7/netsight-mr/releases) |
-| **HoloVoice XR Offline 3D Bilingual Subtitles** | Native 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/holovoice-xr`](https://github.com/Boulea7/holovoice-xr/releases) |
-| **GazeDrop XR Kiroshi Gaze-Lock & Context Beam** | Native 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/gazedrop-xr`](https://github.com/Boulea7/gazedrop-xr/releases) |
-| **Neon Coaster XR (90fps VR/MR Coaster)** | Native 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/neon-coaster-xr`](https://github.com/Boulea7/neon-coaster-xr/releases) |
+| **All-7-App Master Ecosystem Highlight Reel (49.8s, 1080p30)** | Live PICO Space Pro 4K `:13342` HTTP-FLV + spatial FOV captures | [MP4 Showcase (`v0.3.0`)](https://github.com/Boulea7/pico-space-pro-kit/releases/download/v0.3.0/pico-space-pro-ecosystem-showcase.mp4) · [WebP Preview](docs/media/pico-space-pro-ecosystem-showcase-preview.webp) |
+| **NetSight MR — Kiroshi Live LAN Optics & Video Deck** | Live PICO Space Pro 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/netsight-mr` `v0.2.0`](https://github.com/Boulea7/netsight-mr/releases/tag/v0.2.0) |
+| **HoloVoice XR — 100% Offline ARM64 3D Bilingual Subtitles** | Live PICO Space Pro 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/holovoice-xr` `v0.2.0`](https://github.com/Boulea7/holovoice-xr/releases/tag/v0.2.0) |
+| **GazeDrop XR — Kiroshi Gaze-Lock & Agent Context Telepathy** | Live PICO Space Pro 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/gazedrop-xr` `v0.1.0`](https://github.com/Boulea7/gazedrop-xr/releases/tag/v0.1.0) |
+| **Neon Coaster XR — 90fps 2077 & Arcane Castle VR/MR Coaster** | Live PICO Space Pro 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/neon-coaster-xr` `v0.1.0`](https://github.com/Boulea7/neon-coaster-xr/releases/tag/v0.1.0) |
+| **OpenLark / Persona / Buffin — Live Mac Agent Spatial Cockpits** | Live wireless `127.0.0.1:15555` PICO OS 6 Cloud Crystal captures | [Attached to Release `v0.3.0`](https://github.com/Boulea7/pico-space-pro-kit/releases/tag/v0.3.0) |
 <!-- SHOWCASE_SLOT_END -->
 
 Capture your own real VR/MR screenshots & clips in one command:
