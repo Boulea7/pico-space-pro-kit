@@ -104,7 +104,7 @@
 - 正式签名密钥的管理方式（建议放 1Password，CI 用环境变量）。
 - 参赛形态（主线程已核对赛事官网与官方规则 PDF，2026-12-04）：规则设三条赛道（Spatial 空间应用创作、Unity 空间应用创作、沉浸内容创作），作品类型分四种（Android 空间应用＝用 Android Spatial SDK 开发、Unity 空间应用、Unity XR、Unreal XR）；规则和官网都没有提到 WebXR 或网页应用。我们的 Kotlin Spatial Compose 应用（WordSpace、云息、眼神退退退、灯下回信、专注舱、临摹台）属于 Spatial 赛道；抽象名画馆的宿主也是用 Spatial SDK 写的（Spatial 面板里放 WebView），按定义可算 Android 空间应用，规则写明「技术栈或应用形态存在交叉时，由主办方在正式评审前确认赛道归属」；激光派对目前是浏览器 WebXR，不在作品类型内。「最佳创意创作者」是跨赛道奖项，官网写明技术实现是加分项而非硬性门槛。同一作品只能报一条赛道，每份作品须独立满足要求。报名与提交 12-19 09:00 同时截止，截止前可更新作品。12-04 至 12-18 每周五到周日，北京/上海/广州字节办公室开放线下真机调试（每天 3 个时段、每时段最多 3 组，官网「真机预约」入口，先约先得）。激光派对是否投入 10~16 人日做 Vibe Lab 版，由你决定。
   - 旧文档里「四赛道」的说法已按官方口径改为「三条赛道、四种作品类型」：8 个本地仓库各一个文档提交（vibelab-starter `99611b4`，meme-museum `bf24791`，cloudbreath `fe38fa4`，gaze-repel `25847c2`，lamp-letters `4506f70`，focusspace `8a863b5`，tracespace `8700aca`，laser-party `77cc4bb`），看板仓库 5 篇文档随自动同步提交；复查 grep 0 处残留。
-- 是否在 GitHub 创建并推送本机新仓库：`vibelab-starter`、`wordspace-xr`、`cloudbreath-xr`、`gaze-repel-xr`、`lamp-letters-xr`、`meme-museum-xr`、`focusspace-xr`、`tracespace-xr`、`laser-party-xr`、`spatialfiles-xr`（都已通过构建与测试，Android 应用均通过 Vibe Lab 检查器；海报里写的 `github.com/Boulea7/<仓库名>` 地址目前还不存在）。新仓库公开后才能走 Vibe Lab 的「一个仓库一个应用」提交流程。推送前主线程会统一提交尾注（9 个新仓库已全部统一为一行标准尾注；改写前各打了本地备份 tag，改写前后文件树逐一比对相同）。
+- 是否在 GitHub 创建并推送本机新仓库：`vibelab-starter`、`wordspace-xr`、`cloudbreath-xr`、`gaze-repel-xr`、`lamp-letters-xr`、`meme-museum-xr`、`focusspace-xr`、`tracespace-xr`、`laser-party-xr`、`spatialfiles-xr`（都已通过构建与测试，Android 应用均通过 Vibe Lab 检查器；海报里写的 `github.com/Boulea7/<仓库名>` 地址目前还不存在）。新仓库公开后才能走 Vibe Lab 的「一个仓库一个应用」提交流程。推送前主线程会统一提交尾注（10 个新仓库所有分支上的每个提交都只有一行标准尾注（12-04 07:50 复核）；4 个仓库的本地备份 tag `backup/pre-trailer-normalize` 指向改写前的旧提交，推送时只推 `main`，不要带 `--tags`；改写前各打了本地备份 tag，改写前后文件树逐一比对相同）。
 
 ## 与 Codex 的分工约定
 
