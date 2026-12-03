@@ -109,14 +109,21 @@ type buildPlan struct {
 
 // RegisterAppCommands attaches the `spacepro app` command group.
 func RegisterAppCommands(root *cobra.Command, app *cli.App) {
-	group := cli.NewGroupCommand(
-		"app",
-		"Build, inspect and package PICO Space Pro applications",
-		"Application build orchestration for Android/Gradle projects (with JUnit stats and APK "+
-			"artifact manifests) and Go projects (reproducible CGO_ENABLED=0 builds).",
-	)
-	group.AddCommand(newBuildCmd(app))
-	root.AddCommand(group)
+	appGroup(root).AddCommand(newBuildCmd(app))
+}
+
+// appGroup returns the shared `spacepro app` group, creating it on first use.
+// Several packages attach leaves to this group, so registration must not add a
+// second top-level `app` command.
+func appGroup(root *cobra.Command) *cobra.Command {
+	for _, c := range root.Commands() {
+		if c.Name() == "app" {
+			return c
+		}
+	}
+	g := cli.NewGroupCommand("app", "Build, install and manage PICO Space Pro apps", "Application tools for PICO Space Pro: reproducible Android/Go builds with toolchain discovery, JUnit stats and artifact hashes, plus rootless install/launch/stop/uninstall/clear/grant lifecycle actions. Read-only commands are safe for MCP --readonly; every headset write supports --dry-run and requires --confirm/--yes (or answer y at the interactive [y/N] prompt).")
+	root.AddCommand(g)
+	return g
 }
 
 func newBuildCmd(app *cli.App) *cobra.Command {
