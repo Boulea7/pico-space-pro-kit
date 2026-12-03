@@ -151,6 +151,8 @@ func TestSensorsAndPhantomFixConfirmGuard(t *testing.T) {
 			"info: 16, NV12, 2720, 3056, 90, RGB_LEFT",
 			"info: 256, RAW16, 672, 1200, 0, IMX611",
 			"info: 2097152, NV12, 3840, 1440, 270, DP_IN0",
+			"info: 2097152, 36, 2880, 1080, 270, , 0, 0.",
+			"info: 4194304, 36, 5760, 2160, 270, , 0, 0.",
 		}, "\n"),
 	}, nil)
 	runner.StubContains("dumpsys display", cli.CmdResult{
@@ -179,8 +181,16 @@ func TestSensorsAndPhantomFixConfirmGuard(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &sensEnv); err != nil {
 		t.Fatal(err)
 	}
-	if sensEnv.Data.TotalStreams != 5 || sensEnv.Data.RoleCounts["dtof"] != 1 || sensEnv.Data.Display.RenderFrameRateHz != 90.0 || !sensEnv.Data.Display.WideColor {
+	if sensEnv.Data.TotalStreams != 7 || sensEnv.Data.RoleCounts["dtof"] != 1 || sensEnv.Data.Display.RenderFrameRateHz != 90.0 || !sensEnv.Data.Display.WideColor {
 		t.Fatalf("unexpected sensors data: %+v", sensEnv.Data)
+	}
+	if sensEnv.Data.RoleCounts["dp_in"] != 3 {
+		t.Fatalf("expected the named and unnamed dock modes, got %v", sensEnv.Data.RoleCounts)
+	}
+	for _, mode := range sensEnv.Data.Cameras[5:] {
+		if mode.SensorName != "" || mode.Rotation != 270 || mode.Role != "dp_in" {
+			t.Fatalf("unexpected fields for unnamed dock mode: %+v", mode)
+		}
 	}
 
 	// phantom-fix without --confirm in non-TTY -> ExitAuthOrConfirm (4)

@@ -410,7 +410,7 @@ type DockStatusResult struct {
 	SourceSignal        string        `json:"source_signal"`
 }
 
-var reCamInfoLine = regexp.MustCompile(`info:\s*(\d+),\s*([^,]+),\s*(\d+),\s*(\d+),\s*(\d+),\s*([^,\s]+)`)
+var reCamInfoLine = regexp.MustCompile(`info:\s*(\d+),\s*([^,]+),\s*(\d+),\s*(\d+),\s*(\d+),\s*([^,]*)`)
 var reExternalDisplayType = regexp.MustCompile(`,\s*type\s+(EXTERNAL|HDMI|WIFI)\s*[,}]`)
 
 func newDockStatusCmd(app *cli.App) *cobra.Command {

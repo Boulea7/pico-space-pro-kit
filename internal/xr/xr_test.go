@@ -3,6 +3,7 @@ package xr
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -46,7 +47,12 @@ func TestOpenXRProbeAndDockStatus(t *testing.T) {
 		}, "\n"),
 	}, nil)
 	runner.StubContains("SensorTest getcaminfo", cli.CmdResult{
-		Stdout: "info: 2097152, NV12, 3840, 1440, 270, DP_IN0\ninfo: 4194304, NV12, 5760, 2160, 270, DP_IN1\nRET: 0",
+		Stdout: strings.Join([]string{
+			"info: 2097152, NV12, 3840, 1440, 270, DP_IN0",
+			"info: 2097152, 36, 2880, 1080, 270, , 0, 0.",
+			"info: 4194304, 36, 5760, 2160, 270, , 0, 0.",
+			"RET: 0",
+		}, "\n"),
 	}, nil)
 	runner.StubContains("/sys/class/typec", cli.CmdResult{Stdout: "data_role=host"}, nil)
 	runner.StubContains("dumpsys display", cli.CmdResult{Stdout: strings.Join([]string{
@@ -97,6 +103,10 @@ func TestOpenXRProbeAndDockStatus(t *testing.T) {
 	}
 	if dockEnv.Data.SourceSignal != "unmeasured" {
 		t.Fatalf("unexpected source signal from a HAL capability listing: %q", dockEnv.Data.SourceSignal)
+	}
+	if !slices.Contains(dockEnv.Data.Channels[0].Resolutions, "2880x1080") ||
+		!slices.Contains(dockEnv.Data.Channels[1].Resolutions, "5760x2160") {
+		t.Fatalf("missing unnamed dock modes: %+v", dockEnv.Data.Channels)
 	}
 	displays := dockEnv.Data.ExternalDisplays
 	if len(displays) != 3 || !strings.Contains(displays[0], "Desk") ||
