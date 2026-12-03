@@ -49,10 +49,12 @@
 | W42 | 云息 Cloudbreath（Wave 1 第 4 件，第二个在架作品）：发光云团呼吸练习 + CC0 音景 + 第二窗口打卡日历 | haiku | ✅ 7 个提交；93 个 JVM 测试通过；JDK21/JDK17 构建通过；Vibe Lab 检查器 20 PASS / 0 FAIL；评审 25 条（必改 10）已处理。图标已重画（`b49d7bd`：去掉多余圆环，云团占卡片宽 69%、四边留白约 15%）；详情图目前是示意界面，真机截图要等可以装机时补 | 新仓 `cloudbreath-xr`（本机，未推送） |
 | W43 | PICO Story 创作包：5 个系列（房间变世界 5 期、雨廊 3、云鲸 3、老照片 3、山海经 5）、Story Studio 十分钟出片节点模板、发布清单（发布需本人登录） | haiku | ✅ 19 期中英提示词 + 镜头表 + 文案；合规与 IP 评审 6 条已修（不出现任何第三方 IP 名称）；首发建议 12-06 房间变世界 EP01 | `docs/creator/story/` |
 | W44 | 眼神退退退 Gaze Repel（Wave 1 第 2 件）：注视蓄力 + 捏合击退的 60~90 秒小游戏，结算分享卡，第二窗口排行榜 | haiku | ✅ 6 个提交；76 个 JVM 测试通过；检查器 20 PASS / 0 FAIL；评审 32 条（必改 16）已处理。图标与海报已修（`aef8995`：团子放进一张陶土色玻璃卡片，占卡宽 68.5%，去掉海报里的三角辅助线）。待办：真机 30 局稳定性待装机后验收 | 新仓 `gaze-repel-xr`（本机，未推送） |
-| W45 | 灯下回信 Letters Under the Lamp（Wave 1 第 5 件）：暖灯书桌、注视启封、写给未来的信、三窗口 | haiku | ✅ 7 个提交；106 个 JVM 测试通过；检查器 22 PASS / 0 FAIL；评审 30 条（必改 14）已处理。示例信只用已进入公有领域的书信。待办：海报是示意界面（信封后有一块绿色色块、黑色按钮偏重），正在试用 JVM 渲染真实界面截图替换 | 新仓 `lamp-letters-xr`（本机，未推送） |
+| W45 | 灯下回信 Letters Under the Lamp（Wave 1 第 5 件）：暖灯书桌、注视启封、写给未来的信、三窗口 | haiku | ✅ 7 个提交；106 个 JVM 测试通过；检查器 22 PASS / 0 FAIL；评审 30 条（必改 14）已处理。示例信只用已进入公有领域的书信。试点成功（`9bc5631`）：用 Roborazzi + Robolectric 在 JVM 上渲染真实 Compose 界面（5 张），商店图已换成真实界面。真实界面暴露 5 个问题（第三张信封卡被硬切、滑杆轨道几乎看不见、台灯被卡片挡住、主按钮近黑、页眉图标与商店图标不一致），正在修 | 新仓 `lamp-letters-xr`（本机，未推送） |
 | W46 | CLI 第三批：`toolchain resolve` + `app build`、`docs check-links` + `qa gallery`、`docs search` + `recipe` | haiku | 🔁 草稿 PR #9（recipe + docs search）、#10（qa gallery + docs check-links，两者共用 `docs` 组，已试合并验证）、#11（toolchain resolve + app build，与 #4 共用 `app` 组，试合并后测试通过，合并计数只读 42 / 总数 79） | 分支 `claude/cli-app-build` `claude/cli-qa-gallery` `claude/cli-recipe` |
 | W47 | 补跑：视觉评审 20 批、trace 复盘 6 段与 17 条验收、Agent 客户端缺口文档、调研 3 个主题与 13 篇核查 | haiku | ✅ 视觉/trace/缺口文档已完成（提示词验收 115/115）；调研 3 个主题与 13 篇核查全部完成（19 个代理 0 失败） | `VISUAL_REVIEW.md` `TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `GAPS_agent-clients.md` `docs/research/claude-sweep/` |
 | W48 | 公开媒体隐私普查：5 个公开仓 + 2 个外部 PR，共 282 个图片/视频（动图逐帧、视频首帧与关键帧、OCR） | haiku + 主线程复核 | ✅ 无 P0；P1 两处（同一仓库的动图首帧与发布版视频前 2 帧），修复文件已备好未上传；P2 两处待你确认；一处疑似内部群名经只读核对为虚构演示名 | 私有笔记 |
+| W49 | 真实界面截图推广：云息、眼神退退退、WordSpace 接入 JVM 截图 → 真实界面评审 → 修 UI → 商店图换真图；最后把这套做成 vibelab-starter 默认能力 | haiku | ⏳ | 四个应用仓 + `vibelab-starter` |
+| W50 | 临摹台 TraceSpace（复刻排名第 1，对标收费描图/墙绘投影应用）与专注舱 FocusSpace（复刻排名第 2，复用云息呼吸核心） | haiku | ⏳ 两个都在构建中（通用 `spatial-app-build` 工作流，按 `docs/clones/` 规格） | 新仓 `tracespace-xr` `focusspace-xr`（本机） |
 
 ## 已落库
 
