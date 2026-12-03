@@ -109,40 +109,58 @@ func renderTLSEnable(cmd *cobra.Command, app *cli.App, devInfo *cli.DeviceInfo, 
 
 // WirelessStatusResult is the read-only payload returned by `spacepro wireless status`.
 type WirelessStatusResult struct {
-	Devices         []adb.Device   `json:"devices"`
-	WiFi            adb.WiFiStatus `json:"wifi"`
-	ADBWifiEnabled  string         `json:"adb_wifi_enabled"`
-	ADBTCPPort      string         `json:"adb_tcp_port,omitempty"`
-	ADBTLSPort      string         `json:"adb_tls_port,omitempty"`
-	SSHDRunning     bool           `json:"sshd_running"`
-	SSHDPID         string         `json:"sshd_pid,omitempty"`
-	TailcatRunning  bool           `json:"tailcat_running"`
-	TailcatPID      string         `json:"tailcat_pid,omitempty"`
-	TailcatAddr     string         `json:"tailcat_addr,omitempty"`
-	MDNSServices    []string       `json:"mdns_services"`
-	ListeningPorts  []string       `json:"listening_ports"`
-	BandWarning     string         `json:"band_warning,omitempty"`
+	Devices        []adb.Device   `json:"devices"`
+	WiFi           adb.WiFiStatus `json:"wifi"`
+	ADBWifiEnabled string         `json:"adb_wifi_enabled"`
+	ADBTCPPort     string         `json:"adb_tcp_port,omitempty"`
+	ADBTLSPort     string         `json:"adb_tls_port,omitempty"`
+	SSHDRunning    bool           `json:"sshd_running"`
+	SSHDPID        string         `json:"sshd_pid,omitempty"`
+	TailcatRunning bool           `json:"tailcat_running"`
+	TailcatPID     string         `json:"tailcat_pid,omitempty"`
+	TailcatAddr    string         `json:"tailcat_addr,omitempty"`
+	MDNSServices   []string       `json:"mdns_services"`
+	ListeningPorts []string       `json:"listening_ports"`
+	BandWarning    string         `json:"band_warning,omitempty"`
 }
 
 func newStatusCmd(app *cli.App) *cobra.Command {
+	var wifiOnly bool
 	cmd := &cobra.Command{
 		Use:   "status",
-		Short: "Inspect headset Wi-Fi band, ADB TCP/TLS ports, spacepro-sshd, tailcat, and mDNS services",
+		Short: "Inspect headset Wi-Fi and MLO link rates, ADB TCP/TLS ports, SSH, tailcat, and mDNS",
+		Long:  "Inspect the current wireless connection. RX and TX PHY rates are negotiated radio link speeds in Mbps. Each affiliated MLO link has its own readings.",
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
 			base := adb.NewClient(app.Runner, app.DeviceSerial())
+			client, dev, err := base.ResolveClient(ctx)
+			if err != nil {
+				if wifiOnly {
+					safe := *cli.AsCLIError(err)
+					safe.Detail.Message = "Could not select an online ADB headset for Wi-Fi diagnostics."
+					return &safe
+				}
+				return err
+			}
+
+			ws, err := client.WiFiStatus(ctx)
+			if err != nil {
+				return err
+			}
+			if wifiOnly {
+				ws.IPv4 = ""
+				return app.WriteResult(cmd, nil, map[string]any{"wifi": ws}, func(w io.Writer, color bool) {
+					cli.PrintHeader(w, "Headset Wi-Fi", color)
+					printWiFiStatus(w, ws)
+				})
+			}
+			devInfo := adb.ToDeviceInfo(dev, ws.IPv4)
+			app.SetLastDevice(devInfo)
 			devices, err := base.Devices(ctx)
 			if err != nil {
 				return err
 			}
-			client, dev, err := base.ResolveClient(ctx)
-			if err != nil {
-				return err
-			}
-
-			ws, _ := client.WiFiStatus(ctx)
-			devInfo := adb.ToDeviceInfo(dev, ws.IPv4)
-			app.SetLastDevice(devInfo)
 
 			props, _ := client.GetProps(ctx, "service.adb.tcp.port", "service.adb.tls.port")
 			adbWifi, _ := client.Shell(ctx, "settings get global adb_wifi_enabled 2>/dev/null || true")
@@ -176,14 +194,14 @@ func newStatusCmd(app *cli.App) *cobra.Command {
 				}
 			}
 			if ws.Band == "2.4GHz" {
-				res.BandWarning = fmt.Sprintf("Headset is on 2.4GHz (%d MHz, %d Mbps); switch to 5GHz/6GHz for optimal throughput.", ws.FrequencyMHz, ws.LinkSpeedMbps)
+				res.BandWarning = "The headset reports 2.4 GHz Wi-Fi."
 			}
 
 			return app.WriteResult(cmd, devInfo, res, func(w io.Writer, color bool) {
 				cli.PrintHeader(w, "PICO Space Pro Wireless Status", color)
 				cli.PrintKV(w, "Active Transport", fmt.Sprintf("%s (%s)", dev.Transport, dev.State))
 				cli.PrintKV(w, "LAN IPv4", app.Redact(emptyFallback(ws.IPv4, "(none)")))
-				cli.PrintKV(w, "Wi-Fi Band", fmt.Sprintf("%s (%d MHz, %d Mbps)", ws.Band, ws.FrequencyMHz, ws.LinkSpeedMbps))
+				printWiFiStatus(w, ws)
 				cli.PrintKV(w, "ADB TCP / TLS Port", fmt.Sprintf("tcp=%s tls=%s (adb_wifi_enabled=%s)", emptyFallback(res.ADBTCPPort, "-"), emptyFallback(res.ADBTLSPort, "-"), emptyFallback(res.ADBWifiEnabled, "-")))
 				cli.PrintKV(w, "spacepro-sshd", fmt.Sprintf("running=%t pid=%s", res.SSHDRunning, emptyFallback(res.SSHDPID, "-")))
 				cli.PrintKV(w, "tailcat", fmt.Sprintf("running=%t pid=%s addr=%s", res.TailcatRunning, emptyFallback(res.TailcatPID, "-"), app.Redact(emptyFallback(res.TailcatAddr, "-"))))
@@ -196,6 +214,7 @@ func newStatusCmd(app *cli.App) *cobra.Command {
 			})
 		},
 	}
+	cmd.Flags().BoolVar(&wifiOnly, "wifi-only", false, "Show only radio measurements, omitting device and network identifiers")
 	cli.AnnotateReadOnly(cmd)
 	return cmd
 }

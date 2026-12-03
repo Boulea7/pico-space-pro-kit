@@ -3,7 +3,6 @@ package adb
 import (
 	"context"
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -19,18 +18,6 @@ type Device struct {
 	Product     string `json:"product,omitempty"`
 	DeviceID    string `json:"device_id,omitempty"`
 	TransportID string `json:"transport_id,omitempty"`
-}
-
-// WiFiStatus holds parsed wlan0 and `cmd wifi status` diagnostics.
-type WiFiStatus struct {
-	Connected     bool   `json:"connected"`
-	SSID          string `json:"ssid,omitempty"`
-	IPv4          string `json:"ipv4,omitempty"`
-	FrequencyMHz  int    `json:"frequency_mhz,omitempty"`
-	Band          string `json:"band,omitempty"` // 2.4GHz | 5GHz | 6GHz | unknown
-	LinkSpeedMbps int    `json:"link_speed_mbps,omitempty"`
-	RSSI          int    `json:"rssi,omitempty"`
-	Raw           string `json:"raw,omitempty"`
 }
 
 // Client wraps ADB operations on top of cli.CommandRunner for full offline testability.
@@ -390,17 +377,6 @@ func (c *Client) MDNSServices(ctx context.Context) (string, error) {
 	return strings.TrimSpace(strings.ReplaceAll(res.Stdout, "\r", "")), nil
 }
 
-// WiFiStatus inspects headset wlan0 IPv4 and `cmd wifi status` (frequency, band, link speed, RSSI).
-func (c *Client) WiFiStatus(ctx context.Context) (WiFiStatus, error) {
-	ipOut, err := c.Shell(ctx, `ip -4 -o addr show wlan0 2>/dev/null | awk '{split($4,a,"/"); print a[1]; exit}'`)
-	if err != nil {
-		return WiFiStatus{}, err
-	}
-	statusOut, _ := c.Shell(ctx, `cmd wifi status 2>/dev/null || true`)
-	ws := ParseWiFiStatus(strings.TrimSpace(ipOut), statusOut)
-	return ws, nil
-}
-
 // ProximityPositive checks whether the headset is currently worn (`mProximityPositive=true`).
 func (c *Client) ProximityPositive(ctx context.Context) (bool, string, error) {
 	out, err := c.Shell(ctx, `dumpsys power 2>/dev/null | grep -m1 'mProximityPositive=' || true`)
@@ -473,57 +449,4 @@ func ParseDevicesOutput(out string) []Device {
 		devices = append(devices, dev)
 	}
 	return devices
-}
-
-var (
-	reFreq      = regexp.MustCompile(`(?i)Frequency:\s*(\d+)\s*MHz`)
-	reLinkSpeed = regexp.MustCompile(`(?i)(?:Link speed|Tx Link speed):\s*(\d+)\s*Mbps`)
-	reRSSI      = regexp.MustCompile(`(?i)RSSI:\s*(-?\d+)`)
-	reSSID      = regexp.MustCompile(`(?i)SSID:\s*"([^"]*)"`)
-)
-
-// ParseWiFiStatus parses wlan0 IPv4 and `cmd wifi status` output.
-func ParseWiFiStatus(ipv4, statusOut string) WiFiStatus {
-	ws := WiFiStatus{
-		IPv4: strings.TrimSpace(ipv4),
-		Band: "unknown",
-		Raw:  strings.TrimSpace(statusOut),
-	}
-	if ws.IPv4 != "" || strings.Contains(strings.ToLower(statusOut), "connected to") {
-		ws.Connected = true
-	}
-	if m := reFreq.FindStringSubmatch(statusOut); len(m) == 2 {
-		if f, err := strconv.Atoi(m[1]); err == nil {
-			ws.FrequencyMHz = f
-			ws.Band = ParseWiFiBand(f)
-		}
-	}
-	if m := reLinkSpeed.FindStringSubmatch(statusOut); len(m) == 2 {
-		if spd, err := strconv.Atoi(m[1]); err == nil {
-			ws.LinkSpeedMbps = spd
-		}
-	}
-	if m := reRSSI.FindStringSubmatch(statusOut); len(m) == 2 {
-		if rssi, err := strconv.Atoi(m[1]); err == nil {
-			ws.RSSI = rssi
-		}
-	}
-	if m := reSSID.FindStringSubmatch(statusOut); len(m) == 2 {
-		ws.SSID = m[1]
-	}
-	return ws
-}
-
-// ParseWiFiBand classifies a Wi-Fi center frequency in MHz as 2.4GHz, 5GHz, or 6GHz.
-func ParseWiFiBand(freqMHz int) string {
-	switch {
-	case freqMHz >= 2400 && freqMHz <= 2500:
-		return "2.4GHz"
-	case freqMHz >= 4900 && freqMHz <= 5900:
-		return "5GHz"
-	case freqMHz >= 5925 && freqMHz <= 7125:
-		return "6GHz"
-	default:
-		return "unknown"
-	}
 }
