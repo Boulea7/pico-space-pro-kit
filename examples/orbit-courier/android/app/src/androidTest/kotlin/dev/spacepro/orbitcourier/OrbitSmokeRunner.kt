@@ -53,8 +53,21 @@ class OrbitSmokeRunner : Instrumentation() {
                 check(phase == "\"flight\"") { "Normal launch button returned $phase" }
                 val paused = evaluate(game, "window.OrbitGame.suspend(); window.OrbitGame.state().phase")
                 check(paused == "\"paused\"") { "Pause returned $paused" }
+                val spatialBase = android.net.Uri.parse("${host.origin}/")
+                val target = spatialLaunchUri(spatialBase, """{"route":2,"angle":-15,"speed":112,"ignored":"private history"}""")
+                check(target.queryParameterNames == setOf("route", "angle", "speed", "xr"))
+                check(spatialLaunchUri(spatialBase, """{"route":2,"angle":0,"speed":999}""").getQueryParameter("angle") == null)
+                runOnMainSync { game.loadUrl(target.toString()) }
+                val handoffDeadline = SystemClock.elapsedRealtime() + 10000
+                var resumedAim = false
+                while (!resumedAim && SystemClock.elapsedRealtime() < handoffDeadline) {
+                    resumedAim = evaluate(game,
+                        "Boolean(location.search.includes('xr=1') && window.OrbitGame?.state()?.route===2 && window.OrbitGame.state().angle===-15 && window.OrbitGame.state().speed===112)") == "true"
+                    if (!resumedAim) SystemClock.sleep(100)
+                }
+                check(resumedAim) { "Selected route and aim did not survive the browser handoff" }
                 val spatial = frameworkBrowserAvailable()
-                report.putString("stream", "BUNDLED_WEBVIEW_OK secureOrigin=true normalButton=flight nativePause=paused spatialBrowserInstalled=$spatial")
+                report.putString("stream", "BUNDLED_WEBVIEW_OK secureOrigin=true normalButton=flight nativePause=paused handoffRoute=2 handoffAngle=-15 handoffSpeed=112 spatialBrowserInstalled=$spatial")
                 code = Activity.RESULT_OK
             } catch (e: Exception) {
                 report.putString("stream", "FAIL ${e.javaClass.simpleName} ${e.message}")

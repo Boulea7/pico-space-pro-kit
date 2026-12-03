@@ -28,6 +28,7 @@
   function control(point) {
     if (!point || point.y<522) return null;
     if (point.x>=35&&point.x<=172) return 'reset';
+    if (point.x>=190&&point.x<=340&&game.state().previousTick>0&&game.state().phase!=='flight') return 'replay';
     if (point.x>=425&&point.x<=625) return 'primary';
     if (point.x>=844&&point.x<=1000) return 'exit';
     return null;

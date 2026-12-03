@@ -8,6 +8,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script defer src="flight.js"></script>
+  <script defer src="logbook.js"></script>
   <script defer src="art.js"></script>
   <script defer src="app.js"></script>
   <script defer src="xr.js"></script>
@@ -20,16 +21,25 @@
     </header>
     <section class="workspace" aria-label="邮路">
       <div class="stage">
-        <canvas id="board" width="1024" height="600" tabindex="0" aria-label="轨道图。按住并向航向反方向拖动，松开发射。方向键微调，空格投递。">请打开支持 Canvas 的浏览器。</canvas>
+        <canvas id="board" width="1024" height="600" tabindex="0" aria-label="轨道图。按住反向拖动，松开发射。方向键调整，空格投递。" aria-describedby="forecast-result">请打开支持 Canvas 的浏览器。</canvas>
         <div class="board-title" aria-hidden="true"><span id="chart-code">L01 / 03</span><h2 id="chart-name">潮汐港</h2><span id="chart-sub" lang="en">Tide Harbour</span></div>
       </div>
       <section class="controls" aria-label="投递控制">
-        <div class="status"><div class="status-line"><span class="signal" aria-hidden="true"></span><h2 id="status" aria-live="polite">等待投递</h2><span id="tally">第 1 次</span></div><p id="hint">在星图上反向拖动、松开发射，也可用下方控制微调。</p></div>
+        <div class="status" role="status" aria-live="polite" aria-atomic="true"><div class="status-line"><span class="signal" aria-hidden="true"></span><h2 id="status">等待投递</h2><span id="tally">第 1 次</span></div><p id="hint">在星图上反向拖动、松开发射，也可用下方控制微调。</p></div>
         <div class="actions"><button id="primary" class="primary">投递 <span aria-hidden="true">↗</span></button><button id="secondary" hidden>重试</button></div>
-        <div class="adjust">
-          <label for="angle"><span>航向 <output id="angle-out" for="angle"></output></span><input id="angle" type="range" min="-180" max="180" step="1" value="-28"></label>
-          <label for="speed"><span>推力 <output id="speed-out" for="speed"></output></span><input id="speed" type="range" min="55" max="240" step="1" value="160"></label>
+        <div class="adjust" id="adjust">
+          <div class="dial"><label for="angle">航向 <output id="angle-out" for="angle"></output></label><div class="dial-input"><button type="button" data-adjust="angle" data-step="-1" aria-label="航向减少一度">−</button><input id="angle" type="range" min="-180" max="180" step="1" value="-28"><button type="button" data-adjust="angle" data-step="1" aria-label="航向增加一度">＋</button></div></div>
+          <div class="dial"><label for="speed">推力 <output id="speed-out" for="speed"></output></label><div class="dial-input"><button type="button" data-adjust="speed" data-step="-1" aria-label="推力减一">−</button><input id="speed" type="range" min="55" max="240" step="1" value="160"><button type="button" data-adjust="speed" data-step="1" aria-label="推力加一">＋</button></div></div>
+          <p id="forecast-result" aria-live="polite" aria-atomic="true"></p>
         </div>
+        <details class="logbook" id="logbook"><summary><strong id="log-title">投递记录与挑战</strong><span id="best-line"></span></summary>
+          <div id="saved-runs" hidden><label for="history-choice">选择历史航迹</label><select id="history-choice"></select>
+            <p id="record-note"></p><div class="history-actions"><button type="button" id="replay-record">回放这趟</button><button type="button" id="use-record">用这组参数</button></div>
+            <div id="outgoing" hidden><label for="out-code">这趟的挑战码</label><div class="code-row"><input id="out-code" readonly spellcheck="false" aria-label="这趟的挑战码"><button type="button" id="copy-code">复制</button></div></div>
+          </div>
+          <form id="load-challenge"><label for="in-code">朋友的挑战码</label><div class="code-row"><input id="in-code" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OC1.…"><button type="submit" id="accept-code">载入挑战</button></div></form>
+          <p id="code-feedback" role="status" hidden></p><button type="button" id="leave-challenge" hidden>结束好友挑战</button>
+        </details>
         <div class="route-row"><h2>邮路</h2><nav id="routes" aria-label="选择邮路">
             <button type="button" data-route="0" aria-current="true"><b>01</b> 潮汐港</button><button type="button" data-route="1"><b>02</b> 双星潮汐</button><button type="button" data-route="2"><b>03</b> 晨昏接力</button>
         </nav></div>

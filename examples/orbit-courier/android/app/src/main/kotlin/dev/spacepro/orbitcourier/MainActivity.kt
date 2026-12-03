@@ -57,11 +57,9 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun openSpatial() = runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
-            game.evaluateJavascript("window.OrbitGame?.state()?.route") { route ->
+            game.evaluateJavascript("window.OrbitGame?.state()") { setup ->
                 if (isFinishing || isDestroyed) return@evaluateJavascript
-                val index = route.toIntOrNull()?.takeIf { it in 0..2 } ?: 0
-                val uri = Uri.parse("${host.origin}/").buildUpon()
-                    .appendQueryParameter("route", index.toString()).appendQueryParameter("xr", "1").build()
+                val uri = spatialLaunchUri(Uri.parse("${host.origin}/"), setup)
                 for (browser in listOf("com.picoxr.browser", "com.pico.browser")) {
                     try {
                         startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(browser))
@@ -77,7 +75,7 @@ class MainActivity : Activity() {
     override fun onBackPressed() = pauseOrExit()
 
     private fun pauseOrExit() {
-        game.evaluateJavascript("(function(){if(window.OrbitGame?.state()?.phase==='flight'){window.OrbitGame.suspend();return true}return false})()") {
+        game.evaluateJavascript("(function(){if(['flight','replay'].includes(window.OrbitGame?.state()?.phase)){window.OrbitGame.suspend();return true}return false})()") {
             if (it != "true" && !isFinishing) finish()
         }
     }
@@ -99,4 +97,22 @@ class MainActivity : Activity() {
         game.destroy()
         super.onDestroy()
     }
+}
+
+/** Only this flight's controls cross the app boundary. All player history stays in its own app. */
+internal fun spatialLaunchUri(base: Uri, setup: String?): Uri {
+    val uri = base.buildUpon().appendQueryParameter("xr", "1")
+    val state = try {
+        org.json.JSONObject(setup ?: "")
+    } catch (_: org.json.JSONException) {
+        return uri.build()
+    }
+    val route = (state.opt("route") as? Int)?.takeIf { it in 0..2 } ?: return uri.build()
+    uri.appendQueryParameter("route", route.toString())
+    val angle = (state.opt("angle") as? Int)?.takeIf { it in -180..180 }
+    val speed = (state.opt("speed") as? Int)?.takeIf { it in 55..240 }
+    if (angle != null && speed != null) {
+        uri.appendQueryParameter("angle", angle.toString()).appendQueryParameter("speed", speed.toString())
+    }
+    return uri.build()
 }

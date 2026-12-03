@@ -7,11 +7,18 @@
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const captions = {ready:'等待投递',flight:'邮船在途',paused:'已暂停',docked:'邮件已签收',impact:'邮船碰撞',lost:'与收件站错过',replay:'航迹回放'};
   const placeNames = {selene:'月华',nix:'冰轮',ember:'余烬',lyra:'天琴',mira:'刍蒿',io:'金乌'};
-  const attempts = [0,0,0], previous = [null,null,null];
-  let completed;
-  try { completed = JSON.parse(localStorage.getItem('orbit-courier.completed.v1') || '[]'); } catch { completed = []; }
-  if (!Array.isArray(completed)) completed = [];
-  let current = 0, route, aim, forecast, phase = 'ready', shot, activeTrace, replayRecord, replayTick = 0;
+  let storage;
+  try { storage=window.localStorage; } catch { /* Browsers can disallow persistent storage. */ }
+  const archive=window.OrbitLogbook, book=archive.open(storage);
+  const completed=()=>book.state.charts.flatMap((chart,i)=>chart.done?[i]:[]);
+  let friend=archive.parseChallenge(book.state.challenge);
+  const target=()=>friend?.index===current?friend:null;
+  const hydrate=run=>run?{...run,points:archive.decode(run)}:null;
+  const previous=book.state.charts.map(chart=>hydrate(chart.runs[0]));
+  const seconds=tick=>(tick*step).toFixed(2);
+  const resultName={docked:'签收',impact:'碰撞',lost:'错过'};
+  let current=0,route,aim,forecast,phase='ready',shot,activeTrace,replayRecord,replayTick=0;
+  let compare=null,selectedRun='',activeAttempt=0,recordDelta=null,continuing=false,draftTimer=null,saveWarning=false;
   let pausedPhase = '', accumulator = 0, lastFrame = null, lastPaint = -1, drag = null, xr = false, xrCursor = null;
   let sound = false, audio = null, viewTime = 0;
   const clamp = (x,l,h) => Math.max(l,Math.min(h,x));
@@ -41,21 +48,38 @@
   function showNotice(message) {
     $('notice').textContent = message; $('notice').hidden = !message;
   }
-  function choose(index, resetAim = true) {
-    if (index < 0 || index >= F.routes.length) return;
-    current = index; route = F.routes[index];
-    if (resetAim) aim = {...route.aim};
-    phase = 'ready'; shot = null; activeTrace = []; replayRecord = null; drag = null; accumulator = 0;
-    forecast = F.predict(route,aim); sync();
+  function put(id,value) {
+    const node=$(id);if(node.textContent!==value)node.textContent=value;
+  }
+  function storageStatus() {
+    if(!book.writable&&!saveWarning){saveWarning=true;showNotice('此窗口暂时无法保存投递记录。本次仍可飞行和回放。');}
+  }
+  function flushDraft() {
+    if(draftTimer===null)return;
+    clearTimeout(draftTimer);draftTimer=null;book.save();storageStatus();
+  }
+  function rememberAim() {
+    book.remember(current,aim);clearTimeout(draftTimer);draftTimer=setTimeout(flushDraft,180);
+  }
+  function choose(index,resetAim=true,seed=null,returnVisit=false) {
+    if(index<0||index>=F.routes.length)return;
+    flushDraft();current=index;route=F.routes[index];
+    const chart=book.state.charts[index];
+    if(resetAim)aim={...(seed||chart.draft)};
+    previous[index]=hydrate(chart.runs[0]);compare=resetAim?(hydrate(book.best(index))||previous[index]):previous[index];selectedRun=chart.runs[0]?.id||'';
+    continuing=returnVisit||chart.attempts>0||chart.editedAt>0||chart.done;
+    phase='ready';shot=null;activeTrace=[];replayRecord=null;drag=null;accumulator=0;recordDelta=null;
+    forecast=F.predict(route,aim);rememberAim();sync();
   }
   function restoreDrag() {
-    if (!drag) return;
-    aim = drag.old; drag = null; forecast = F.predict(route,aim); sync();
+    if(!drag)return;
+    aim=drag.old;drag=null;forecast=F.predict(route,aim);sync();
   }
-  function setAim(a) {
-    if (phase !== 'ready') return;
-    aim = {angle: clamp(Math.round(a.angle),-180,180),speed:clamp(Math.round(a.speed),55,240)};
-    forecast = F.predict(route,aim); sync();
+  function setAim(a,save=true) {
+    if(phase!=='ready')return;
+    const next={angle:clamp(Math.round(a.angle),-180,180),speed:clamp(Math.round(a.speed),55,240)};
+    if(aim.angle===next.angle&&aim.speed===next.speed)return;
+    aim=next;forecast=F.predict(route,aim);if(save)rememberAim();sync();
   }
   function startDrag(point) {
     if (phase !== 'ready' || !point || drag) return false;
@@ -65,7 +89,7 @@
     if (!drag || !point || phase !== 'ready') return;
     const dx = point.x-drag.start.x, dy = point.y-drag.start.y;
     if (Math.hypot(dx,dy) < 9) return;
-    drag.moved = true; setAim(F.aimFromPull(dx,dy));
+    drag.moved = true; setAim(F.aimFromPull(dx,dy),false);
   }
   function endDrag(point) {
     if (!drag) return;
@@ -76,21 +100,30 @@
   function launch() {
     if (phase !== 'ready') return;
     drag = null; shot = F.start(route,aim); activeTrace = [{x:shot.x,y:shot.y,tick:0}]; phase = 'flight';
-    attempts[current]++; accumulator = 0; lastFrame = null; chime([330,465]); sync();
+    flushDraft();activeAttempt=book.begin(current,aim);storageStatus();accumulator=0;lastFrame=null;chime([330,465]);sync();
   }
   function finishFlight() {
-    phase = shot.state;
-    previous[current] = {points:activeTrace.slice(), outcome:phase, tick:shot.tick,attempt:attempts[current], aim:{...aim}};
-    if (phase === 'docked') {
-      if (!completed.includes(current)) completed.push(current);
-      try { localStorage.setItem('orbit-courier.completed.v1',JSON.stringify(completed)); } catch { /* Private browsing can disable storage. */ }
-      chime([523.25,659.25,783.99]);
-    } else chime([245,196]);
-    sync();
+    phase=shot.state;
+    const oldBest=book.best(current);
+    recordDelta=oldBest?shot.tick-oldBest.tick:null;
+    const saved=book.finish(current,activeAttempt,aim,phase,shot.tick,activeTrace);
+    previous[current]=saved?{...saved,points:activeTrace.slice()}:{points:activeTrace.slice(),outcome:phase,tick:shot.tick,attempt:activeAttempt,aim:{...aim}};
+    selectedRun=saved?.id||'';storageStatus();
+    chime(phase==='docked'?[523.25,659.25,783.99]:[245,196]);sync();
   }
-  function replay() {
-    if (!previous[current]) return;
-    replayRecord = previous[current]; replayTick = 0; accumulator = 0; lastFrame = null; phase = 'replay'; sync();
+  function replay(record=previous[current]) {
+    if(!record||phase==='flight')return;
+    if(phase==='ready')flushDraft();
+    replayRecord=record;replayTick=0;accumulator=0;lastFrame=null;phase='replay';sync();
+  }
+  function selectedHistory() {
+    return book.state.charts[current].runs.find(r=>r.id===selectedRun)||book.state.charts[current].runs[0];
+  }
+  function useHistory() {
+    const chosen=selectedHistory();if(!chosen||phase==='flight')return;
+    const record=hydrate(chosen);
+    choose(current,true,record.aim,true);compare=record;selectedRun=chosen.id;sync();
+    $('logbook').open=false;$('primary').focus({preventScroll:true});
   }
   function suspend() {
     restoreDrag();
@@ -102,7 +135,7 @@
     if (phase === 'ready') launch();
     else if (phase === 'flight' || phase === 'replay') suspend();
     else if (phase === 'paused') resume();
-    else if (phase === 'docked') choose((current+1)%F.routes.length);
+    else if(phase==='docked'){const next=nextRoute();choose(next===null?current:next,next!==null);}
     else choose(current,false);
   }
   function secondary() {
@@ -110,29 +143,76 @@
     if (phase !== 'ready') replay();
     else if (previous[current]) replay();
   }
-  function sync() {
-    $('chart-name').textContent = route.name[0]; $('chart-sub').textContent = route.name[1];
-    $('chart-code').textContent = 'L0'+(current+1)+' / 03';
-    $('status').textContent = captions[phase];
-    $('tally').textContent = phase === 'ready' ? '第 '+(attempts[current]+1)+' 次' : '第 '+attempts[current]+' 次';
-    let tip = route.tip[0];
-    if (phase === 'ready' && current === 0 && !previous[current]) tip = '这封邮件已瞄准。试投一封，或在星图上反向拖动、松手发射。';
-    if (phase === 'ready' && previous[current]) tip += ' 灰色虚线是上一趟。';
-    if (phase === 'flight') tip = '浅色实线是本次航迹，薄荷色虚线是出发前的预报。';
-    if (phase === 'docked') tip = '飞行 '+(previous[current].tick*step).toFixed(1)+' 秒，'+route.name[0]+' 已收到你的邮件。'+(completed.length===3?' 三条邮路已全部送达。':'');
-    if (phase === 'impact') tip = '再投一次，试着从星球更外侧掠过。';
-    if (phase === 'lost') tip = '最近相距 '+Math.round(shot.minRange)+' 个星图单位。重试可与灰色旧航迹对照。';
-    if (phase === 'paused') tip = '继续后，邮船会从同一位置前进。';
-    if (phase === 'replay') tip = '正在重放上一趟的真实航迹。';
-    $('hint').textContent = tip;
-    const actions = {ready:['投递 ↗',previous[current]?'回放':''],flight:['暂停','重新瞄准'],paused:['继续','重新瞄准'],replay:['暂停回放','返回瞄准'],docked:[current === 2 ? '返回首站' : '下一封 →','回放'],impact:['再投一次','回放'],lost:['再投一次','回放']};
-    const [main,other] = actions[phase]; $('primary').textContent = main; $('secondary').hidden = !other; $('secondary').textContent = other;
-    $('angle').value = aim.angle; $('angle-out').textContent = (aim.angle > 0 ? '+' : '')+aim.angle+'°';
-    $('speed').value = aim.speed; $('speed-out').textContent = aim.speed;
-    $('angle').disabled = $('speed').disabled = phase !== 'ready';
-    for (const button of $('routes').querySelectorAll('button')) {
-      const i = Number(button.dataset.route); button.setAttribute('aria-current',String(i===current)); button.dataset.done = String(completed.includes(i));
+  function nextRoute() {
+    for(let n=1;n<F.routes.length;n++) {
+      const i=(current+n)%F.routes.length;if(!book.state.charts[i].done)return i;
     }
+    return null;
+  }
+  function updateHistory() {
+    const chart=book.state.charts[current],record=book.best(current);
+    const available=chart.runs.length>0,locked=phase==='flight'||phase==='paused'||phase==='replay';
+    $('logbook').hidden=locked;$('saved-runs').hidden=!available;$('load-challenge').hidden=locked;
+    $('leave-challenge').hidden=!target()||locked;
+    put('log-title',available?'投递记录与挑战':'输入好友挑战码');
+    put('best-line',record?'最快 '+seconds(record.tick)+' 秒':available?chart.runs.length+' 趟':'');
+    if(!available)return;
+    const selector=$('history-choice'),signature=chart.runs.map(r=>r.id).join('/');
+    if(selector.dataset.runs!==signature){
+      selector.replaceChildren(...chart.runs.map((run,i)=>{
+        const option=document.createElement('option');option.value=run.id;
+        option.textContent=(i===0?'最近 · ':'')+'第 '+run.attempt+' 次 · '+resultName[run.outcome]+' '+seconds(run.tick)+' 秒'+(run.id===record?.id?' · 最快':'');
+        return option;
+      }));selector.dataset.runs=signature;
+    }
+    const chosen=selectedHistory();selectedRun=chosen.id;selector.value=chosen.id;
+    put('record-note','航向 '+chosen.aim.angle+'°  ·  推力 '+chosen.aim.speed);
+    const share=archive.challengeCode(current,chosen);$('outgoing').hidden=!share||locked;$('out-code').value=share;
+    selector.disabled=$('replay-record').disabled=$('use-record').disabled=locked;
+  }
+  function sync() {
+    const chart=book.state.charts[current],record=book.best(current),latest=previous[current];
+    put('chart-name',route.name[0]);put('chart-sub',route.name[1]);put('chart-code','L0'+(current+1)+' / 03');
+    put('status',phase==='ready'&&continuing?'继续'+route.name[0]:captions[phase]);
+    const count=phase==='replay'||phase==='paused'&&pausedPhase==='replay'?replayRecord.attempt:phase==='ready'?Math.min(chart.attempts+1,9999999):activeAttempt;
+    put('tally','第 '+count+' 次');
+    let tip=route.tip[0];
+    if(phase==='ready'&&current===0&&!continuing)tip='这封邮件已瞄准。试投一封，或在星图上反向拖动、松手发射。';
+    if(phase==='ready'&&record)tip='个人最快 '+seconds(record.tick)+' 秒。改动航向或推力，试着更早签收。';
+    else if(phase==='ready'&&latest)tip='上趟'+resultName[latest.outcome]+'。灰色虚线保留了当时的实际航迹。';
+    else if(phase==='ready'&&chart.done)tip='你已签收过这条邮路。下一趟将保存可回放的航迹。';
+    if(phase==='ready'&&target())tip='好友目标 '+seconds(target().tick)+' 秒。调整航线，争取更早签收。';
+    if(phase==='flight')tip='浅色实线是本次航迹，薄荷色虚线是出发前的预报。';
+    if(phase==='docked'){
+      tip='飞行 '+seconds(shot.tick)+' 秒。';
+      if(recordDelta===null)tip+='首次建立本线纪录。';
+      else if(recordDelta<0)tip+='比原纪录快 '+seconds(-recordDelta)+' 秒。';
+      else if(recordDelta===0)tip+='追平个人最快纪录。';
+      else tip+='比个人最快慢 '+seconds(recordDelta)+' 秒。';
+      if(target()){
+        const gap=shot.tick-target().tick;
+        tip+=gap===0?' 已追平好友目标。':gap<0?' 比好友目标快 '+seconds(-gap)+' 秒。':' 距好友目标还差 '+seconds(gap)+' 秒。';
+      } else if(completed().length===3)tip+=' 三条邮路已全部签收。';
+    }
+    if(phase==='impact')tip='邮船撞上星体。试着从星球更外侧掠过。';
+    if(phase==='lost')tip='最近相距 '+Math.round(shot.minRange)+' 个星图单位。可以调整后再投。';
+    if(phase==='paused')tip='继续后，邮船会从同一位置前进。';
+    if(phase==='replay')tip='正重放第 '+replayRecord.attempt+' 次的真实航迹，'+resultName[replayRecord.outcome]+'用时 '+seconds(replayRecord.tick)+' 秒。';
+    put('hint',tip);
+    const actions={ready:[target()?'挑战好友 ↗':record?'挑战纪录 ↗':'投递 ↗',''],flight:['暂停','重新瞄准'],paused:['继续','重新瞄准'],replay:['暂停回放','返回瞄准'],docked:[nextRoute()===null?'再挑战一次':'下一封 →','回放'],impact:['调整再投','回放'],lost:['调整再投','回放']};
+    const [main,other]=actions[phase];put('primary',main);$('secondary').hidden=!other;put('secondary',other);
+    $('angle').value=aim.angle;put('angle-out',(aim.angle>0?'+':'')+aim.angle+'°');
+    $('speed').value=aim.speed;put('speed-out',String(aim.speed));
+    $('angle').setAttribute('aria-valuetext',aim.angle+' 度');$('speed').setAttribute('aria-valuetext','推力 '+aim.speed);
+    $('angle').disabled=$('speed').disabled=phase!=='ready';
+    for(const control of $('adjust').querySelectorAll('button'))control.disabled=phase!=='ready'||(control.dataset.adjust==='angle'?aim.angle:aim.speed)===(control.dataset.adjust==='angle'?(+control.dataset.step<0?-180:180):(+control.dataset.step<0?55:240));
+    $('adjust').hidden=phase!=='ready';$('forecast-result').hidden=phase!=='ready';
+    let predicted=resultName[forecast.end.state];
+    if(forecast.end.state==='lost')predicted+='，最近相距 '+Math.round(forecast.end.minRange)+' 单位';
+    else predicted+=' · '+seconds(forecast.end.tick)+' 秒';
+    put('forecast-result','预报 '+predicted);
+    for(const button of $('routes').querySelectorAll('button')) {const i=Number(button.dataset.route);button.setAttribute('aria-current',String(i===current));button.dataset.done=String(book.state.charts[i].done);}
+    updateHistory();
   }
   function advanceClock(seconds) {
     accumulator += Math.min(seconds,.12);
@@ -179,7 +259,7 @@
       A.planet(ctx,body.x,body.y,body.radius,body,viewTime);
       diagramLabel(body.x,body.y+body.radius+22,placeNames[body.id], 'center', '#b0c6b8');
     }
-    if (previous[current] && (phase === 'ready' || phase === 'flight')) strokePath(previous[current].points,'rgba(236,218,201,.52)',[12,8],2.1);
+    if (compare && (phase === 'ready' || phase === 'flight')) strokePath(compare.points,'rgba(236,218,201,.52)',[12,8],2.1);
     if (phase === 'ready' || phase === 'flight' || phase === 'paused' && !replaying) {
       strokePath(forecast.points,'#a7ebc5',[2,8],2.4);
       if (route.to.omega) circle(forecast.target.x,forecast.target.y,route.to.radius+7,'#d2c4a5',1.7,[2,5]);
@@ -211,6 +291,8 @@
       diagramLabel(40,43,'L0'+(current+1)+'   '+route.name[0],'left','#f1f1df');
       diagramLabel(40,69,captions[phase],'left');
       const controls=[['重置',40,124],[$('primary').textContent,444,164],['退出空间',860,124]];
+      if(previous[current]&&phase!=='flight')controls.push(['回放',204,124]);
+      if(book.best(current))diagramLabel(40,91,'最快 '+seconds(book.best(current).tick)+' 秒','left');
       ctx.font='600 16px sans-serif';
       for(const [label,x,w] of controls) {
         ctx.fillStyle='#19372f';ctx.fillRect(x,524,w,64);diagramLabel(x+w/2,563,label);
@@ -242,15 +324,47 @@
   canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);
   $('angle').addEventListener('input',e=>setAim({...aim,angle:+e.target.value}));
   $('speed').addEventListener('input',e=>setAim({...aim,speed:+e.target.value}));
+  $('adjust').addEventListener('click',e=>{
+    const button=e.target.closest('[data-adjust]');if(!button)return;
+    const field=button.dataset.adjust;setAim({...aim,[field]:aim[field]+Number(button.dataset.step)});
+  });
+  function codeFeedback(message){
+    put('code-feedback',message);$('code-feedback').hidden=!message;
+  }
+  $('copy-code').addEventListener('click',async()=>{
+    const code=$('out-code').value;if(!code)return;
+    try{await navigator.clipboard.writeText(code);codeFeedback('已复制挑战码，可以发给朋友。');}
+    catch{$('out-code').focus();$('out-code').select();codeFeedback('挑战码已选中，可以使用系统复制。');}
+  });
+  $('load-challenge').addEventListener('submit',e=>{
+    e.preventDefault();
+    const challenge=archive.parseChallenge($('in-code').value);
+    if(!challenge){codeFeedback('挑战码无效，请核对整段字符。');$('in-code').focus();return;}
+    friend=challenge;book.setChallenge(friend.code);choose(friend.index,true,friend.aim,true);
+    $('in-code').value='';codeFeedback('');$('logbook').open=false;$('primary').focus({preventScroll:true});
+  });
+  $('leave-challenge').addEventListener('click',()=>{
+    book.setChallenge('');friend=null;codeFeedback('已结束好友挑战。');sync();
+  });
+  $('history-choice').addEventListener('change',e=>{selectedRun=e.target.value;updateHistory();});
+  $('replay-record').addEventListener('click',()=>{const chosen=selectedHistory();if(chosen){replay(hydrate(chosen));$('logbook').open=false;$('primary').focus({preventScroll:true});}});
+  $('use-record').addEventListener('click',useHistory);
   $('primary').addEventListener('click',primary);$('secondary').addEventListener('click',secondary);
   $('routes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.route);});
   window.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,button'))return;
-    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','Enter','Escape','r','R','p','P'].includes(e.key)) e.preventDefault(); else return;
-    if (e.repeat && !e.key.startsWith('Arrow')) return;
-    if (e.key===' '||e.key==='Enter') primary();
-    else if(e.key.toLowerCase()==='r')choose(current,false);
-    else if(e.key==='Escape'||e.key.toLowerCase()==='p'){if(drag)restoreDrag();else if(phase==='paused')resume();else suspend();}
+    if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('textarea,[contenteditable="true"],input:not([type="range"]),select'))return;
+    const local=e.target.closest('input,button,summary,a');
+    const key=e.key.toLowerCase();
+    if(['p','r','escape'].includes(key)){
+      e.preventDefault();if(e.repeat)return;
+      if(key==='r')choose(current,false);
+      else if(drag)restoreDrag();else if(phase==='paused')resume();else suspend();
+      return;
+    }
+    if(local)return;
+    if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','Enter'].includes(e.key))return;
+    e.preventDefault();if(e.repeat&&!e.key.startsWith('Arrow'))return;
+    if(e.key===' '||e.key==='Enter')primary();
     else if(e.key==='ArrowUp'||e.key==='ArrowDown')setAim({...aim,speed:aim.speed+(e.key==='ArrowUp'?2:-2)});
     else setAim({...aim,angle:aim.angle+(e.key==='ArrowRight'?1:-1)});
   });
@@ -260,22 +374,26 @@
     if (canvas.width!==nextWidth || canvas.height!==nextHeight) {canvas.width=nextWidth;canvas.height=nextHeight;lastPaint=-1;}
   }
   if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas); else window.addEventListener('resize',resize);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden && !xr)suspend();lastFrame=null;});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){flushDraft();if(!xr)suspend();}lastFrame=null;});
+  window.addEventListener('pagehide',flushDraft);
   window.addEventListener('blur',()=>{if(!xr)restoreDrag();});
   window.OrbitGame = {
-    state:()=>({route:current,phase,tick:shot?.tick??0,attempts:attempts[current],completed:[...completed],angle:aim.angle,speed:aim.speed,forecast:forecast.end.state,forecastTick:forecast.end.tick,previousTick:previous[current]?.tick??0,aiming:!!drag}),
+    state:()=>({route:current,phase,tick:shot?.tick??0,attempts:book.state.charts[current].attempts,completed:completed(),bestTick:book.best(current)?.tick??0,challengeTick:target()?.tick??0,recordCount:book.state.charts[current].runs.length,angle:aim.angle,speed:aim.speed,forecast:forecast.end.state,forecastTick:forecast.end.tick,previousTick:previous[current]?.tick??0,aiming:!!drag}),
     suspend,frame,showNotice, canvas,
     setXR(on){restoreDrag();xr=on;xrCursor=null;lastFrame=null;lastPaint=-1;},
     cursor(point){xrCursor=point;}, dragStart:startDrag, dragMove:moveDrag, dragEnd:endDrag, dragCancel:restoreDrag,
     xrAction(p) {
       if (!p || p.y < 522) return false;
       if(p.x>=35&&p.x<=172){choose(current,false);return true;}
+      if(p.x>=190&&p.x<=340&&previous[current]&&phase!=='flight'){replay();return true;}
       if(p.x>=425&&p.x<=625){primary();return true;}
       if(p.x>=844&&p.x<=1000){window.OrbitXR?.exit();return true;}
       return false;
     },
   };
-  const requested = Number(new URLSearchParams(location.search).get('route'));
-  choose(Number.isInteger(requested) && requested>=0 && requested<F.routes.length ? requested : 0);
+  const entry=archive.launchParams(location.search);
+  const index=entry.explicit?(entry.index??0):book.state.current;
+  const seed=entry.explicit?(entry.aim||F.routes[index].aim):book.state.charts[index].draft;
+  choose(index,true,seed,!entry.explicit&&book.state.selectedAt>0);
   resize(); draw(); requestAnimationFrame(desktopFrame);
 })();

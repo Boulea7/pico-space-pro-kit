@@ -26,8 +26,8 @@ android {
         minSdk = 32
         targetSdk = 35
         ndk { abiFilters.add("arm64-v8a") }
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         testInstrumentationRunner = "dev.spacepro.orbitcourier.OrbitSmokeRunner"
     }
     sourceSets.getByName("main").assets.srcDir(webAssets)

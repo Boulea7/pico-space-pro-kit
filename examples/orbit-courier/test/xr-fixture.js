@@ -3,6 +3,11 @@
  */
 (() => {
   'use strict';
+  // A hardware fixture must never change the host player's real local records.
+  const volatile=new Map();
+  Object.defineProperty(window,'localStorage',{configurable:true,value:{
+    getItem:key=>volatile.get(key)??null,setItem:(key,value)=>volatile.set(key,String(value))
+  }});
   const identity=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
   const width=1280,height=640,tableWidth=.96,tableHeight=.96*600/1024;
   const reference=new EventTarget(), source={targetRaySpace:{}};

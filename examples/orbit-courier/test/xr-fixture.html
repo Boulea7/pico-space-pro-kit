@@ -28,6 +28,10 @@
     try {
       const g=w.OrbitGame,fixture=w.orbitXRFixture,states={};
       w.document.querySelector('[data-route="2"]').click();
+      for(const [id,value] of [['angle',-7],['speed',110]]){
+        const control=w.document.getElementById(id);control.value=value;
+        control.dispatchEvent(new w.Event('input',{bubbles:true}));
+      }
       const baseline=g.state().attempts;
       w.document.querySelector('#spatial').click();
       await until(()=>fixture.readings().eyeDrawCount>4);
