@@ -187,6 +187,8 @@ spacepro wireless flclash stage --profile /private/path/mobile.yaml --dry-run
 spacepro wireless flclash stage --profile /private/path/mobile.yaml --confirm
 ```
 
+如需直接从 FlClash 的系统文件选择器读取同一份私人文件，可使用仓库自带的临时文档提供方。构建并安装本人审核的辅助包后，给 `stage` 增加 `--picker-apk <同一个本地 APK>`。命令核对签名及整包散列，限时提供一个私有文档，并在接收方关闭文件或超时后清理。[构建、导入与清理](../tools/flclash-picker/README.md)
+
 | 用户动作 | 能证实的结果 |
 | --- | --- |
 | 查状态 | `status` 报告头显是否安装 FlClash、主进程当时是否存在，以及应用专用外部目录是否有 CLI 暂存件。 |

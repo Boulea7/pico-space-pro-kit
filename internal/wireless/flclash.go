@@ -31,6 +31,7 @@ type flClashState struct {
 	ProfileImport  string `json:"profile_import"`
 	ActiveProfile  string `json:"active_profile"`
 	Inbound        string `json:"proxy_inbound"`
+	Picker         string `json:"picker,omitempty"`
 	NextStep       string `json:"next_step"`
 }
 
@@ -51,7 +52,7 @@ func newFlClashCmd(app *cli.App) *cobra.Command {
 		},
 	}
 	cli.AnnotateReadOnly(status)
-	var profile string
+	var profile, pickerAPK string
 	stage := &cobra.Command{
 		Use: "stage --profile <local.yaml>", Short: "Deliver and verify a private YAML copy in FlClash's own external files directory", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -72,6 +73,12 @@ func newFlClashCmd(app *cli.App) *cobra.Command {
 			if !state.Installed {
 				return cli.ValidationError("FLCLASH_NOT_INSTALLED", "The selected headset does not have FlClash installed.")
 			}
+			if pickerAPK != "" {
+				if err := verifyPrivatePicker(ctx, app, client, pickerAPK); err != nil {
+					return err
+				}
+				state.Picker = "signed_apk_matched"
+			}
 			if app.Options.DryRun {
 				state.PrivateStaging = "planned"
 			} else {
@@ -83,7 +90,13 @@ func newFlClashCmd(app *cli.App) *cobra.Command {
 					return err
 				}
 				defer cleanup()
-				state.PrivateStaging, err = stageFlClashProfile(ctx, client, snapshot, digest)
+				if pickerAPK == "" {
+					state.PrivateStaging, err = stageFlClashProfile(ctx, client, snapshot, digest)
+				} else {
+					state.Picker, err = handoffFlClashPicker(ctx, app, client, snapshot, digest, 2*time.Minute)
+					state.PrivateStaging = "cleared"
+					state.NextStep = "In FlClash verify the saved profile, then check its active rules and HTTPS inbound."
+				}
 				if err != nil {
 					return err
 				}
@@ -92,6 +105,7 @@ func newFlClashCmd(app *cli.App) *cobra.Command {
 		},
 	}
 	stage.Flags().StringVar(&profile, "profile", "", "Local Android-ready YAML. Its original name and contents are omitted from output")
+	stage.Flags().StringVar(&pickerAPK, "picker-apk", "", "Match the installed helper against your reviewed, signed local APK, then open FlClash's file picker within two minutes")
 	_ = stage.MarkFlagRequired("profile")
 	cli.AnnotateMutating(stage, true)
 	group.AddCommand(status, stage, newFlClashProbeCmd(app))
@@ -250,6 +264,9 @@ func renderFlClash(cmd *cobra.Command, app *cli.App, state flClashState) error {
 		cli.PrintKV(w, "Installed", fmt.Sprint(state.Installed))
 		cli.PrintKV(w, "Main process running", fmt.Sprint(state.MainProcess))
 		cli.PrintKV(w, "Private staging", state.PrivateStaging)
+		if state.Picker != "" {
+			cli.PrintKV(w, "Private file picker", state.Picker)
+		}
 		cli.PrintKV(w, "Profile import", state.ProfileImport)
 		cli.PrintKV(w, "Active profile", state.ActiveProfile)
 		cli.PrintKV(w, "Proxy inbound", state.Inbound)
