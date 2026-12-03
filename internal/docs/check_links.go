@@ -67,13 +67,22 @@ var (
 
 // RegisterDocsCommands registers the `spacepro docs` group on root.
 func RegisterDocsCommands(root *cobra.Command, app *cli.App) {
-	docsCmd := cli.NewGroupCommand(
-		"docs",
-		"Documentation maintenance: Markdown link, anchor and code-fence checks",
-		"Read-only documentation gates that stay compatible with the CI Markdown link check.",
-	)
+	docsCmd := docsGroup(root)
 	docsCmd.AddCommand(newCheckLinksCmd(app))
-	root.AddCommand(docsCmd)
+}
+
+// docsGroup returns the shared `spacepro docs` group, creating it on first use.
+// Several packages attach leaves to this group, so registration must not add a
+// second top-level `docs` command.
+func docsGroup(root *cobra.Command) *cobra.Command {
+	for _, c := range root.Commands() {
+		if c.Name() == "docs" {
+			return c
+		}
+	}
+	g := cli.NewGroupCommand("docs", "Documentation tools: offline search and Markdown checks", "Documentation tools for people and agents: offline full-text search over the bundled docs/ and skills/ Markdown, and read-only Markdown link, anchor and code-fence checks.")
+	root.AddCommand(g)
+	return g
 }
 
 func newCheckLinksCmd(app *cli.App) *cobra.Command {
