@@ -77,7 +77,7 @@
   - [`madebywild/konterball`](https://github.com/madebywild/konterball)（MIT，156★）：Google VR Chrome Experiment，单人/双人 WebVR 球戏；
   - [`moar-tech/spacerocks`](https://github.com/moar-tech/spacerocks)（MIT，22★）：小行星射击；
   - [`PillCrew/voyager-simulator`](https://github.com/PillCrew/voyager-simulator)（MIT，25★，2026-09-04 仍推送）：A-Frame WebXR 太空射击；
-  - [`waytzhang/tidal-loom`](https://github.com/waytzhang/tidal-loom)：清单标注 MIT 源码与手部控制水路由谜题，但本次 GitHub API 查询该仓库返回 404（可能改名/删除，**需复核**，在线 demo 为 https://waytzhang.github.io/tidal-loom/ ）；
+  - [`waytzhang/tidal-loom`](https://github.com/waytzhang/tidal-loom)：清单标注 MIT 源码与手部控制水路由谜题；2026-12-04 复核时该 GitHub 仓库仍返回 404（已登录 GitHub API 同样返回 Not Found，仓库搜索未发现改名后的对应项目），其在线 demo `https://waytzhang.github.io/tidal-loom/` 也返回 404——**原始来源已不可访问，MIT 许可与项目内容均未能核实，从可移植候选中剔除**；
   - 同清单的 [`CadenzaVR/cadenza`](https://github.com/CadenzaVR/cadenza)（AGPL-3.0，19★，2025-12）是 WebXR 节奏游戏，**copyleft 且与商业上架冲突，只做玩法参考**；[`timriker/bzo`](https://github.com/timriker/bzo)（Battlezone Online 多人坦克，43★，2026-12-01 活跃）许可证为 NOASSERTION，需查 LICENSE。
 - **[`brianpeiris/RiftSketch`](https://github.com/brianpeiris/RiftSketch)**（MIT，899★）：WebXR 实时 VR 编码环境（在 VR 里写代码）。在 Space Pro 上"空间编程"题材极酷，但虚拟键盘是已知痛点（本仓库 visionOS 迁移文档坑 4），适合做"语音+眼动+外接键盘/拓展坞"的差异化版本——Space Pro 官方拓展坞带全功能 USB-C/DP，可接物理键盘，这是相对 Vision Pro 的独特优势。
 - **[`sonictruth/vr-dos`](https://github.com/sonictruth/vr-dos)**（460★，**无 LICENSE**）："Virtual Reality DOS"，情怀向演示；无许可意味着默认保留权利，只能在线体验/找作者授权，不能直接拷代码。
@@ -152,7 +152,7 @@
 
 ### 5. PICO/Quest 社区原生项目与相邻生态信号
 
-- **媒体与平台动态**：PICO 官方开发者博客宣布"PICO Unveils OS 6 and Previews 2026 Flagship Project Swan: Launching Global Early Access Program"（【官方】[PICO Developer Blog](https://developer.picoxr.com/blog/en_pico-developer-special-event-2026/)，页面正文为 JS 渲染，本次仅取到标题/导航与 SDK 入口）；官方 FAQ 入口 [Project Swan & PICO OS 6 FAQ](https://developer.picoxr.com/document/discover/faqs-for-project-swan-and-pico-os-6/) 与 [PICO devices 文档](https://developer.picoxr.com/document/discover/xr-devices/) 建议用浏览器复核。媒体侧（【媒体】）：[Road to VR 2026-12-02](https://roadtovr.com/pico-space-pro-launch-date-specs-price/) 给出完整规格表（双 1.35" Micro-OLED、3840×3552/眼、3875 PPI、90Hz、105°×85° FOV、六鱼眼+一眼动 RGB+一 dToF+四红外眼动、16GB LPDDR5X、256/512GB UFS3.1、7000mAh/54.32Wh、264g 头显+390g 计算单元、中国 ¥15,999/¥17,499、企业版 ¥25,000/¥26,000、海外 2027 且 likely >$2,000）；[The Ghost Howls 2026-12-02](https://skarredghost.com/2026/12/02/pico-space-pro-launch-price/) 补充首发促销价、定制光纤 DP 线（声称 10µs 延迟）、自研 Luna 感知芯片（声称 10ms 透视延迟）、9000 nits、约 40 PPD（中心峰值 45）、52 表情参数、Cloud Crystal 视觉、Doubao 集成、**面向 Claude/Codex/Copilot 的 Agent 开发生态与 Vibe Lab（AI/vibe-coded 应用商店）**、Meshy/Hyper3D/Tripo3D/Hitem3D 3D 生成集成、Seedance Space 180° 立体视频、Pico Story Studio、Connect Dock（DP/HDMI/USB-C）；[AIBase 2026-12-03](https://news.aibase.com/news/32681) 确认支持 SteamVR PC 串流与 SMB/DLNA NAS 视频（含左右 3D）。
+- **媒体与平台动态**：PICO 官方开发者博客宣布"PICO Unveils OS 6 and Previews 2026 Flagship Project Swan: Launching Global Early Access Program"（【官方】[PICO Developer Blog](https://developer.picoxr.com/blog/en_pico-developer-special-event-2026/)，页面正文为 JS 渲染，本次仅取到标题/导航与 SDK 入口）；官方 FAQ 入口 [Project Swan & PICO OS 6 FAQ](https://developer.picoxr.com/document/discover/faqs-for-project-swan-and-pico-os-6/) 与 [PICO devices 文档](https://developer.picoxr.com/document/discover/xr-devices/) 建议用浏览器复核。媒体侧（【媒体】）：[Road to VR 2026-12-02](https://roadtovr.com/pico-space-pro-launch-date-specs-price/) 给出完整规格表（双 1.35" Micro-OLED、3840×3552/眼、3875 PPI、90Hz、105°×85° FOV、六鱼眼+一眼动 RGB+一 dToF+四红外眼动、16GB LPDDR5X、256/512GB UFS3.1、7000mAh/54.32Wh、264g 头显+390g 计算单元、中国 ¥15,999/¥17,499、企业版 ¥25,000/¥26,000、海外 2027 且 likely >$2,000）；[The Ghost Howls 2026-12-02](https://skarredghost.com/2026/12/02/pico-space-pro-launch-price/) 补充首发促销价、定制光纤 DP 线（声称 10µs 延迟）、自研 Luna 感知芯片（声称 10ms 透视延迟）、9000 nits、约 40 PPD（中心峰值 45）、52 表情参数、Cloud Crystal 视觉、Doubao 集成、**面向 Claude/Codex/Copilot 的 Agent 开发生态与 Vibe Lab（AI/vibe-coded 应用商店）**、Meshy/Hyper3D/Tripo3D/Hitem3D 3D 生成集成、Seedance Space 180° 立体视频、Pico Story Studio、Connect Dock（Ghost Howls 正文仅泛述该扩展坞可接主机/手机，未列端口；DP/HDMI/全功能 USB-C 三路视频输入为 PICO 官方功能口径，已由本仓库 `docs/DOCK_AND_DISPLAY_GUIDE.md` 记录核验）；[AIBase 2026-12-03](https://news.aibase.com/news/32681) 确认支持 SteamVR PC 串流与 SMB/DLNA NAS 视频（含左右 3D）。
 - **社区 PICO 原生/双平台项目**（本次 GitHub API 实测，许可证混杂）：
   - [`NorthBoundWisdom/immivio`](https://github.com/NorthBoundWisdom/immivio)（GPL-3.0，8★，GDScript，2026-12-03）：Quest & PICO 开源 VR 播放器，硬件解码——媒体播放器方向的 Godot 参考。
   - [`SgtBilko76/VPinball-VR`](https://github.com/SgtBilko76/VPinball-VR)（16★，C，NOASSERTION，2026-12-01）：Visual Pinball X 独立版，**一个 APK 同时支持 Quest 3 与 PICO（OpenXR）**；同作者还有 Wipeout/FotG/FreeSpace2/GT4 等 VR 移植。
@@ -162,7 +162,7 @@
   - [`sandraschi/teleoperator-mcp`](https://github.com/sandraschi/teleoperator-mcp)（MIT，4★，Python，2026-10）：WebXR 遥操 MCP 网关，把 Pico/Meta Quest 的 VR 位姿发布给机器人 fleet——与本仓库 MCP 路线及 [`XR-Robotics/XRoboToolkit-Teleop-ROS`](https://github.com/XR-Robotics/XRoboToolkit-Teleop-ROS)（已在本仓库文档）同方向。
   - [`nkanf-dev/pico-store-lab`](https://github.com/nkanf-dev/pico-store-lab)（MIT，14★，2026-11-30）：下载 PICO 版 VRChat/YouTube VR 等的指南与工具（生态情报）。
   - [`chaixshot/Pico2DockAndroid`](https://github.com/chaixshot/Pico2DockAndroid)（MIT，16★）/[`PicoDockShortcut`](https://github.com/chaixshot/PicoDockShortcut)（MIT，5★）：把 Pico 4/Neo3 普通悬浮 App 转为 Dashboard 式 dock 应用——窗口形态 hack 参考。
-  - [`pocket-xr/pocket-xr`](https://github.com/pocket-xr/pocket-xr)（**MPL-2.0**，56★，2026-12-03）："把 Android 手机与 AR 眼镜变成空间桌面"，基于 XREAL Aura——与 Space Pro"眼镜+计算单元"分体形态最接近的开源产品形态参照，值得研究其多屏/空间桌面架构。
+  - [`pocket-xr/pocket-xr`](https://github.com/pocket-xr/pocket-xr)（**GPL-3.0**，56★，2026-12-03；2026-12-04 复核根目录 LICENSE 与 README 徽章/正文均明确为 GNU GPL v3，原报告误记为 MPL-2.0，已更正）："把 Android 手机与 AR 眼镜变成空间桌面"，基于 XREAL Aura（README 另列 XREAL One 系列与 1.3.0 新增 PC VR）——与 Space Pro"眼镜+计算单元"分体形态最接近的开源产品形态参照，值得研究其多屏/空间桌面架构；但 GPL-3.0 为强传染许可，只能作形态与架构参考，不能把代码并入商业上架包。
   - [`DisplayXR/displayxr-runtime`](https://github.com/DisplayXR/displayxr-runtime)（BSL-1.0，11★，2026-12-03）：面向 3D 显示器的轻量 OpenXR runtime（Windows/macOS/Android）——观察"非头显 XR 显示"方向。
   - [`NeoNatural/xr-3d-viewer`](https://github.com/NeoNatural/xr-3d-viewer)（GPL-3.0，14★）：Android/OpenXR 查看本地与 SMB 照片/视频并转 3D——与 AIBase 报道的 NAS 播放需求直接对应。
   - [`prostir-app/prostir`](https://github.com/prostir-app/prostir)（GPL-3.0，16★）：VR 中环绕你的额外显示器，PC 经 Wi-Fi/USB 串流——与本仓库 NetSight/虚拟屏方向竞争/互补。
@@ -176,10 +176,10 @@
 | MIT | three.js、R3F、`pmndrs/xr`、A-Frame、a-painter、Moonrider、webxr-samples、networked-aframe、spark、GaussianSplats3D、supersplat、godot-xr-tools、swan-lake-xr、NorthStar、SpatialLingo、webxr-to-native、Viro、IvanCampos 示例 | 可商用/修改/分发，保留版权与许可声明即可；注意**资产（音乐/模型/贴图）可能另有许可** |
 | Apache-2.0 | Babylon.js、model-viewer、xrblocks、three-live、android/xr-samples、OpenXR-SDK、open-brush、open-blocks、sceneview、unity-webxr-export、pico-bridge、PICO 的 pySpatialML/SpatialMP4/splat | 可商用，需保留 NOTICE、声明修改、专利授权条款 |
 | CC0 / Unlicense | awesome-webxr-development、awesome-visionOS-apps、metal-spatial-dynamic-mesh | 几乎无限制（仍建议署名） |
-| MPL-2.0 | Hubs、Spoke、pocket-xr | 文件级 copyleft：修改的 MPL 文件需开源；可与专有代码同仓但需隔离 |
-| GPL-2/3.0 / AGPL-3.0 | Holofold(GPL2)、DreamGrid/PicoZen/immivio/xr-3d-viewer/prostir(GPL3)、cadenza(AGPL3)、open?（Open Brush 实为 Apache） | 强传染；商业商店包应避免直接并入，可独立开源衍生或干净重写 |
+| MPL-2.0 | Hubs、Spoke（Spoke 的 LICENSE 正文为 MPL-2.0，另含少量源自 three.js editor 的 MIT 片段，GitHub 检测器显示 NOASSERTION） | 文件级 copyleft：修改的 MPL 文件需开源；可与专有代码同仓但需隔离 |
+| GPL-2/3.0 / AGPL-3.0 | Holofold(GPL2)、DreamGrid/PicoZen/immivio/xr-3d-viewer/prostir/pocket-xr(GPL3)、cadenza(AGPL3) | 强传染；商业商店包应避免直接并入，可独立开源衍生或干净重写（Open Brush 实为 Apache-2.0，不在此列） |
 | CC BY-NC-SA 4.0 | SystemAnimatorOnline 源码、PicchiKevin/WebXR-games 清单 | **禁止商业使用**；参赛若涉及奖金/商业上架需法务判断，仅作参考 |
-| 无 LICENSE / NOASSERTION | VisionCraft、HandsRuler、vr-dos、android/xr-unity-samples、Unity-Spatial-Samples-ForProjectSwan、多数 PICO Spatial SDK 样例、VPinball-VR、bzo、WorldBuilder | 默认"保留所有权利"；学习/内部验证可以，复制代码/再分发/上架前必须取得授权或确认仓库条款 |
+| 无 LICENSE / NOASSERTION | VisionCraft、HandsRuler、vr-dos、android/xr-unity-samples、Unity-Spatial-Samples-ForProjectSwan、多数 PICO Spatial SDK 样例、VPinball-VR、bzo | 默认"保留所有权利"；学习/内部验证可以，复制代码/再分发/上架前必须取得授权或确认仓库条款 |
 
 ---
 
@@ -190,7 +190,7 @@
 | PICO Unveils OS 6 and Previews 2026 Flagship "Project Swan"（官方博客） | https://developer.picoxr.com/blog/en_pico-developer-special-event-2026/ | 2026 年（页面版权 2026） | 官方确认 PICO OS 6、Project Swan 为 2026 旗舰、启动 Global Early Access；导航含 PICO CLI/Emulator/Spatial Editor/SpatialCore/Cloud Crystal/Vibe Lab |
 | Project Swan & PICO OS 6 FAQ（官方） | https://developer.picoxr.com/document/discover/faqs-for-project-swan-and-pico-os-6/ | 2026 | 官方 FAQ 入口；正文 JS 渲染本次未取全，待浏览器复核 |
 | PICO WebXR 文档总览（官方） | https://developer.picoxr.com/document/web/webxr/ | 持续更新 | PICO WebXR 官方文档入口；能力基线以本仓库现场核验文档为准 |
-| Road to VR：Pico's Vision Pro Competitor Launches Outside China Next Year, Likely Priced Over $2,000 | https://roadtovr.com/pico-space-pro-launch-date-specs-price/ | 2026-12-02（Scott Hayden） | 12-02 北京发布、中国售价四档、完整规格表、海外 2027、Wi-Fi 6E/7、PCVR |
+| Road to VR：Pico's Vision Pro Competitor Launches Outside of China Next Year, Likely Priced Over $2,000（标题按原页校正，原引述漏 "of"） | https://roadtovr.com/pico-space-pro-launch-date-specs-price/ | 2026-12-02（Scott Hayden） | 12-02 北京发布、中国售价四档（¥15,999/¥17,499、企业 ¥25,000/¥26,000）、完整规格表、海外 2027、Wi-Fi 6E/7、PCVR（正文未提 SteamVR） |
 | The Ghost Howls：Pico unveils the Space Pro: a great headset for a $2000+ price | https://skarredghost.com/2026/12/02/pico-space-pro-launch-price/ | 2026-12-02（Skarredghost） | 首发促销价、分体/光纤线/Luna/9000 nits/40-45 PPD、Cloud Crystal、Doubao、Agent 生态、Vibe Lab、3D 生成与 Seedance、Connect Dock |
 | AIBase：Weighs only 264g! PICO Space Pro debuts with support for Doubao and SteamVR | https://news.aibase.com/news/32681 | 2026-12-03 | 264g、Snapdragon Elite+Luna、¥15,999/首发 ¥13,499、SteamVR 串流、SMB/DLNA NAS、Seedance Space |
 | Reality Atlas：Open Source XR Projects 2026 Directory | https://www.reality-atlas.com/blog/open-source-xr-ar-vr-projects-directory | 2026-07-18 | 27 个 XR 开源项目目录与许可证/星标约数；生态交叉验证 |
@@ -229,7 +229,7 @@
 | shu223/visionOS-Sampler | https://github.com/shu223/visionOS-Sampler | 2024-07-03 推送 | MIT；128★ ARKit visionOS 示例 |
 | maxxfrazer/RealityUI | https://github.com/maxxfrazer/RealityUI | 2024-01-02 推送 | MIT；702★ RealityKit UI 包 |
 | furnacecreek/awesome-visionOS-apps | https://github.com/furnacecreek/awesome-visionOS-apps | 2024-09-15 推送 | CC0-1.0；137★ visionOS 原生 App 目录（多为闭源） |
-| pocket-xr/pocket-xr | https://github.com/pocket-xr/pocket-xr | 2026-12-03 推送 | MPL-2.0；56★；Android 手机+AR 眼镜空间桌面（XREAL Aura） |
+| pocket-xr/pocket-xr | https://github.com/pocket-xr/pocket-xr | 2026-12-03 推送 | **GPL-3.0**（根 LICENSE 实测，原误记 MPL-2.0 已更正）；56★；Android 手机+AR 眼镜空间桌面（XREAL Aura/One） |
 | BotRunner64/pico-bridge | https://github.com/BotRunner64/pico-bridge | 2026-08-06 推送 | Apache-2.0；17★；PICO 手/全身/相机流传输 |
 | sandraschi/teleoperator-mcp | https://github.com/sandraschi/teleoperator-mcp | 2026-10-24 推送 | MIT；4★；Pico 位姿→机器人的 WebXR MCP 网关 |
 | NorthBoundWisdom/immivio | https://github.com/NorthBoundWisdom/immivio | 2026-12-03 推送 | GPL-3.0；8★；Quest&PICO Godot 硬件解码播放器 |
@@ -238,6 +238,8 @@
 | 本仓库空间开发路线（内部文档） | https://github.com/Boulea7/pico-space-pro-kit/blob/main/docs/SPATIAL_DEV_ROUTES.md | 核验基线 2026-12-02 | WebSpatial 2.0.0、Chromium M138、170 OpenXR 扩展、WebXR 能力边界 |
 
 > 检索过程说明：本次共执行 6 轮 WebSearch、6 次 WebFetch 深度阅读、30 余次 GitHub Search/Repos API 查询（覆盖 visionOS topic、WebXR、Android XR、OpenXR Android、Godot XR、PICO 组织、WebSpatial、PICO topic、WebXR 游戏等查询式），完整下载并阅读了 15 个关键仓库 README/许可证与 4 篇媒体/目录长文；Reddit 与 HN 在本环境对 PICO Space Pro 尚无有效讨论（Reddit JSON 接口返回 403 反爬，HN Algolia 无相关条目），故未引用社区帖作为事实来源。
+>
+> 2026-12-04 事实核查复核（QA 轮）：对全文 142 个 URL 做可达性检查，并用已登录 GitHub API 全量复核 126 个仓库路径的星标/推送日期/许可证，深度核对了三篇发布报道（Road to VR、The Ghost Howls、AIBase）、Devpost 赛事页、PICO 官方博客、Reality Atlas 目录、Android XR DP4 博客及 xrblocks/three-live/swan-lake-xr/NorthStar/Klepton/SystemAnimator 等关键 README 的价格、日期、参数与原话。结果：绝大多数数字与引语与来源一致（星标为数小时内的快照漂移，已在"待验证 11"声明）；已更正——① `pocket-xr/pocket-xr` 许可证实为 GPL-3.0（原三处误记 MPL-2.0，含正文、许可证表、来源表）；② `waytzhang/tidal-loom` 仓库与其 demo 均 404 且无改名线索，相关结论标注"未能核实"并移出移植候选；③ Road to VR 标题引述按原页补回 "of"，并在要点中注明其正文未提 SteamVR；④ Connect Dock 端口归属改注为 PICO 官方口径（见 `docs/DOCK_AND_DISPLAY_GUIDE.md`）而非 Ghost Howls 原文；⑤ 删除无任何出处/链接的 "WorldBuilder" 枚举与许可证表中残留的 "open?" 草稿痕迹。未发现手机号、住址、密码、凭据或用户身份/雇主信息。
 
 ---
 

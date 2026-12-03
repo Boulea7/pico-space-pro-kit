@@ -9,7 +9,7 @@
 ## 结论速览
 
 1. **中国区 PICO Space Program 2026 正处在提交冲刺期，截止 2026-12-19 09:00（UTC+8），距今仅 15 天**；官方规则 PDF 明确**允许同一团队提交多份不同作品**，每份独立满足要求、按主技术栈分赛道评审，提交数量不直接决定获奖资格——这意味着我们可以用「2 个主攻 + 1–2 个梯队」的组合打法，而不是押注单一作品。【官方】[赛事官网](https://spaceprogram-cn.picoxr.com/) · [规则 PDF](https://spaceprogram-cn.picoxr.com/docs/pico-space-program-rules.pdf)
-2. **今天（12 月 4 日，周五）正是北京/上海/广州字节工区线下真机调试预约的第一天**，开放日仅 12/4–12/18 的周五/六/日共 7 天、每天 3 个时段（每段 2 小时）、每时段每城最多 3 组、先约先得。我们已有首批 PICO Space Pro，自有真机是相对绝大多数参赛者的结构性优势；预约通道主要服务无设备的协作方或学生团队。【官方】[赛事官网](https://spaceprogram-cn.picoxr.com/)
+2. **今天（12 月 4 日，周五）正是北京/上海/广州字节工区线下真机调试预约的第一天**，开放日仅 12/4–12/18 的周五/六/日共 7 天、每天 3 个时段（每段 2 小时）、官网口径为每时段最多 3 组（三城同步开放，是否按城分别限额以预约系统为准）、先约先得。我们已有首批 PICO Space Pro，自有真机是相对绝大多数参赛者的结构性优势；预约通道主要服务无设备的协作方或学生团队。【官方】[赛事官网](https://spaceprogram-cn.picoxr.com/)
 3. **中国区奖金池 ¥462,400+ 与奖项结构已被官网与规则 PDF 双重核验**：最佳 PICO Spatial（Kotlin Spatial SDK）2 组各 ¥60,000 + Space Pro；最佳 Unity Spatial 2 组各 ¥20,000 + 设备；最佳沉浸内容（Unity/Unreal OpenXR）2 组各 ¥20,000 + 设备；优秀 PICO Spatial 5 组各 ¥10,000；跨赛道最佳创意创作者 5 组各 ¥10,000（学生团队优先）。【官方】[赛事官网](https://spaceprogram-cn.picoxr.com/)
 4. **规则 PDF 有若干此前文档未细化的硬条款**：所有作品必须关联 GitHub 仓库并填写**参赛版本 Commit ID**；私有库可配只读 Deploy Key，**不构成著作权转让、不强制开源**；提交素材精确规格为图标 JPG 1024×1024 ≤4MB、16:9 海报 2560×1440 与 1:1 海报 1024×1024 均 JPG ≤5MB、详情图至少 1 张 2560×1440 ≤5MB；6 条准入门槛含「连续运行 30 分钟无崩溃/卡死/数据丢失（短时体验可重复完整流程验证）」；获奖者**必须以真实信息注册 Vibe Lab 并发布作品**，否则 PICO 有权要求 15 个工作日内全额退还奖金；奖金由 PICO 依法代扣个税，**团队每位获奖者都需提供姓名与身份证号**；决赛交通住宿餐食自理。【官方】[规则 PDF](https://spaceprogram-cn.picoxr.com/docs/pico-space-program-rules.pdf)
 5. **海外 "Build with AI" 赛区（Devpost，$50,000 / 32 个奖）法律主体与中国区完全不同**：由德国 **XR Bootcamp GmbH（波茨坦）作为唯一赞助商与主办方/奖金发放方**，Pico Immersive Pte. Ltd. 仅为品牌与软硬件合作伙伴、不参与评审与发奖；评委含 2 名 ByteDance 员工及 Unity、NVIDIA、AMD 代表与 Khronos 主席 Neil Trevett。资格地区为美/加（魁北克除外）/EU-EEA/英/瑞士/土耳其，**中国大陆不在合格地区**；中国境内团队可协作，但团队代表须符合资格且现金只发给合格成员。提交窗口 2026-11-18 至 **2027-02-01 12:00 PT**，评审 2/1–2/15，约 2/25 公布，Q1 硅谷 San Jose 决赛（最多 20 组，北美/欧洲入围者差旅有支持）。【媒体转述官方规则】[VR.org 2026-11-21](https://vr.org/articles/pico-space-program-build-with-ai-50000-kotlin-double-unity-2026) · [Auganix 2026-11-19](https://www.auganix.org/xr-news-pico-build-with-ai-competition/) · [Devpost](https://pico-space-program.devpost.com/)
@@ -35,7 +35,7 @@
 | 材料检查/预审 | 2026-12-19 起 | 不影响截止前更新 | 规则 PDF 第 1 页 |
 | 评审/初筛 | 2026-12-19 – 12-23 | 线上 | 官网 |
 | 决赛入围公布 | 2026-12-24 09:00 | 官网日程 | 官网 |
-| 线下真机调试 | **2026-12-04 – 12-18，仅周五/六/日** | 北京/上海/广州字节办公室；每天 3 个时段、每段 2 小时、每时段每城最多 3 组；线上预约、先约先得 | 官网 FAQ |
+| 线下真机调试 | **2026-12-04 – 12-18，仅周五/六/日** | 北京/上海/广州字节办公室；每天 3 个时段、每段 2 小时、每时段最多 3 组（官网原文未写「每城」限额，放号与城市名额以预约系统为准）；线上预约、先约先得 | 官网 FAQ |
 | 决赛路演暨颁奖 | **2026-12-26** | 线下一场，**北京大钟寺 F3 Lecture Room**；入围者交通/住宿/餐食自理 | 官网/规则 PDF 第 1 页 |
 
 媒体报道（[VRAR 星球 2026-10-30](https://www.vrarworld.cn/xinwenrili/14150.html)）与官方口径一致，并补充「1–4 人自由组队、仅组长完成报名」「官方提供样例工程、Demo、文档、源码、教程与社群」。
@@ -93,13 +93,13 @@
 既有文档已整理奖项表与四维评分；本次通过两篇 2026 年 11 月下旬的媒体深度报道（均引用 Devpost 官方规则原文）补全以下关键事实：
 
 - **主办/法律主体**：Devpost 规则写明 **XR Bootcamp GmbH（德国波茨坦）是赛事唯一赞助商（sole sponsor）与管理员**，奖金由 XR Bootcamp 发放；**Pico Immersive Pte. Ltd. 仅为品牌与硬件/软件合作伙伴，不是 Hackathon 的赞助商或管理员，不参与评审与奖金履行**。XR Bootcamp 自述为德国 XR 开发在线学院。【媒体】[VR.org 2026-11-21](https://vr.org/articles/pico-space-program-build-with-ai-50000-kotlin-double-unity-2026)
-- **评委**：Devpost 列出 6 名评委，包括 2 名 ByteDance 员工，以及 Unity、NVIDIA、AMD 各代表和 Khronos 集团主席 Neil Trevett（OpenXR 标准负责人）。【媒体】[VR.org](https://vr.org/articles/pico-space-program-build-with-ai-50000-kotlin-double-unity-2026)
+- **评委**：Devpost 评委页 2026-12-04 直接核验列出 **8 名评委**：2 名 ByteDance 员工（David Gene Oh，Global Developer Advocacy；Matt Belland，Senior Android Engineer），以及 Unity（Joe Gabriel，Sr. Technical Product Manager）、NVIDIA 兼 Khronos 主席 Neil Trevett（VP Developer Ecosystems at NVIDIA / Khronos President，OpenXR 标准核心人物）、AMD（John Canning，Director of Strategic Partnerships–M&E）代表，另有 World Labs（Ian Curtis，Product Design）、Keywords Studios（Melissa Brown，Global Client Partner）、The Trade Desk（Chris Banes，Senior Staff Software Engineer）各 1 人。2026-11-21 VR.org 报道时称 Devpost 列出 6 名评委（其点名的 2 名 ByteDance + Unity/NVIDIA/AMD + Neil Trevett 均在现名单内）。【官方】[Devpost 赛事页](https://pico-space-program.devpost.com/) · 【媒体】[VR.org 2026-11-21](https://vr.org/articles/pico-space-program-build-with-ai-50000-kotlin-double-unity-2026)
 - **资格地区**：年满 18 岁且为美国、加拿大（魁北克省除外）、EU/EEA 成员国、英国、瑞士、土耳其的合法居民；**中国大陆被排除**；设置文档要求 Agent 在选择下载渠道时「Default to Global outside mainland China」。【媒体】[VR.org](https://vr.org/articles/pico-space-program-build-with-ai-50000-kotlin-double-unity-2026)
 - **精确时间线**：2026-11-18 06:00 PT 开放注册；11-24 起 Live sessions；**2027-02-01 12:00 PT 注册/提交截止**；2/1–2/15 评审；约 2027-02-25 公布；San Jose 决赛在 2027 年 2 月（Devpost）/Q1（落地页），最多 20 组入围，北美与欧洲入围者提供差旅。【媒体】[VR.org](https://vr.org/articles/pico-space-program-build-with-ai-50000-kotlin-double-unity-2026)
-- **提交数量与福利**：每名参赛者最多提交 **5 份实质不同的作品**；每份需 GitHub 仓库、可安装 APK、测试说明、<3 分钟 YouTube 公开演示视频；可全新作品、移植或重大更新（移植/更新须建于 2026-11-18 之后）；注册开发者可获 **$100+ 前沿模型额度**、1:1 导师、Discord 社区与每周教程；12 月第一周公布注册者的 AI credits 与 perk 细则。【媒体】[Auganix 2026-11-19](https://www.auganix.org/xr-news-pico-build-with-ai-competition/)
+- **提交数量与福利**：每名参赛者最多提交 **5 份实质不同的作品**；每份需 GitHub 仓库（About 区展示许可证，私有库加 `@picospaceprogram-judge` 只读协作者）、可安装 APK（Release 或下载链接，保持可用至获奖公布）、测试说明、<3 分钟且**公开可见的 YouTube** 演示视频；可全新作品、移植或重大更新（移植/更新须建于 2026-11-18 之后）。官方落地页（picospaceprogram.com，2026-12-04 核验）标明 **Frontier Model Credits「>$100」**，但额度面向**前 200 份提交**、细则 12 月在 Discord 公布；落地页另列 **1:1 Mentors**，Devpost/Auganix 口径为 Discord 社区、mentor office hours 与每周教程，12 月第一周公布注册者 AI credits 与 perk 细则。【官方】[Devpost](https://pico-space-program.devpost.com/) · 【媒体】[Auganix 2026-11-19](https://www.auganix.org/xr-news-pico-build-with-ai-competition/)
 - **奖项结构复核（合计 $50,000 / 32 个奖）**：Android/Kotlin 赛道 10 奖（$10,000 / $5,000 / 8×$1,000 = $23,000）；Unity 赛道 10 奖（$5,000 / $2,000 / 8×$1,000 = $15,000）；四个专项（Frontier Models、Agentic Workflow、Mobile App Port、XR App Port）各 $1,500+$1,000 = $10,000；Most Viral on Social 4×$500 = $2,000。【媒体】[Auganix](https://www.auganix.org/xr-news-pico-build-with-ai-competition/) · [VR.org](https://vr.org/articles/pico-space-program-build-with-ai-50000-kotlin-double-unity-2026)
 - **平台战略信号（媒体观点，非官方说法）**：Kotlin 头奖是 Unity 头奖的 2 倍、Kotlin 是落地页默认 Tab、原生 Spatial Agent 工具为 Apache-2.0 且围绕 PICO OS 6/Spatial SDK，而 Unity 集成包仍为 0.1.1 且依赖 Unity 仅预览版的 AI Assistant；VR.org 称这是「PICO 对原生 Kotlin/Spatial 方向最直白的定价信号」。其 setup 文档中 pico-cli 版本为 0.7.0（2026-11-11 前后），且原生工作流仅在 macOS 验证、Windows 端标注未完成冒烟测试。【媒体测评/分析】[VR.org](https://vr.org/articles/pico-space-program-build-with-ai-50000-kotlin-double-unity-2026)（本仓库文档记录 2026-12-03 已核验 `@picoxr/pico-cli@1.0.0`，版本演进很快，参赛时以 npm latest 与官网文档为准）
-- **COI 硬边界**：Devpost 官方规则排除赛事主办/执行/平台合作直接相关机构（XR Bootcamp GmbH、Pico Immersive Pte. Ltd. / ByteDance 及关联实体）的在职员工、代表、代理、评审团成员及其直系亲属/同住家庭成员参与现金奖角逐。【媒体转述规则】[VR.org](https://vr.org/articles/pico-space-program-build-with-ai-50000-kotlin-double-unity-2026)；中国区规则则以实名身份证+个税代扣+合规审查兜底。**任何与 PICO/字节或关联方存在雇佣/关联关系的成员，报名带奖金赛道前必须先走个人合规审批**（详见既有文档第三节）。
+- **COI 硬边界**：Devpost《Official Rules》第 3 节（2026-12-04 直接核验全文）明确排除参与赛事设计、制作、付费推广、执行或分发的机构（含唯一赞助商兼管理员 **XR Bootcamp GmbH（德国波茨坦）**、PICO 及其关联公司等「Promotion Entities」）的员工、代表、代理，以及参与赛事相关工作的其他个人及其**直系亲属**（配偶、子女/继子女、父母/继父母、兄弟姐妹/继兄弟姐妹）与**同住家庭成员**（同一住所满 3 个月）；任何会造成真实或表面利益冲突的个人/机构亦可被 Sponsor 酌情取消资格；规则另禁止使用 Sponsor/Administrator/PICO 资金或优先支持开发的项目参赛。[Devpost Official Rules](https://pico-space-program.devpost.com/rules)；VR.org 报道亦证实评委中有 2 名 ByteDance 员工。中国区规则则以实名身份证+个税代扣+合规审查兜底。**任何与 PICO/字节或关联方存在雇佣/关联关系的成员，报名带奖金赛道前必须先走个人合规审批**（详见既有文档第三节）。
 
 ### 三、往届 PICO/字节系 XR 赛事与获奖作品类型谱系
 
@@ -115,7 +115,7 @@
 
 这是 Space Program 之前 PICO 最近一届大型开发者赛事，也是最直接的「往届获奖类型」参照。
 
-**中国区挑战赛**（2023-09-25 北京媒体启动会开启报名；作品提报 10/2–11/10；11/30 前评审；12/5 颁奖，12/6 名单公布）：PICO 首次面向全球开发者的大型挑战赛事，欧洲/北美/东南亚/日韩/中国同期；英特尔为技术合作伙伴（为获奖作品提供搭载 Intel ARC dGPU 的运行环境）；中国区设前五名 + 游戏类、创新类、MR 赛道、手势识别四个专项；**冠军最高奖金 6 万元**，额外支持技术大咖指导、投资圆桌、**PICO 创投基金**与面试直通。获奖名单（[93913 2023-12-06](https://www.93913.com/95349.html)，Wayback 存档核验）：
+**中国区挑战赛**（2023-09-25 北京媒体启动会开启报名；作品提报 10/2–11/10；11/30 前评审；12/5 颁奖，12/6 名单公布）：PICO 首次面向全球开发者的大型挑战赛事，欧洲/北美/东南亚/日韩/中国同期；英特尔为技术合作伙伴（为获奖作品提供搭载 Intel ARC dGPU 的运行环境）；中国区设前五名 + 游戏类、创新类、MR 赛道、手势识别四个专项；**冠军最高奖金 6 万元**，额外支持技术大咖指导、投资圆桌、**PICO 创投基金**与面试直通。获奖名单（[93913 2023-12-06 原文，Wayback 2024-02-21 存档](https://web.archive.org/web/20240221223024/https://www.93913.com/95349.html)；核查注：该 URL 实时页面 2026-12-04 已被站点替换为另一篇 VRChat 报道，下列名单以存档原文为准）：
 
 | 奖项 | 作品 | 团队 | 类型 |
 | :--- | :--- | :--- | :--- |
@@ -155,7 +155,7 @@
 
 #### 5. 「PICO 商店年度评选」与其他扶持计划的存在性证据
 
-- Space Program 规则 PDF 两处提及「PICO 商店年度评选获奖作品」，证明该年度评选是 PICO 商店侧的固定荣誉机制；公开网络可见 2024 年「PICO 应用商店年度佳作精荐」类内容（如 B 站视频 `BV193CAY5ErV`，本次 yt-dlp 元数据抓取未成功，名单待核验）。【官方规则】[规则 PDF](https://spaceprogram-cn.picoxr.com/docs/pico-space-program-rules.pdf)
+- Space Program 规则 PDF 两处提及「PICO 商店年度评选获奖作品」（第 4 页「已有作品与曾获奖作品」条款），证明该年度评选是 PICO 商店侧的固定荣誉机制；B 站视频 `BV193CAY5ErV` 经 B 站 API 于 2026-12-04 核验，为 PICO 官方账号「PICO-VR官方」2024-12-25 发布的《2024 PICO应用商店年度佳作精荐》，与该评选对应；视频内具体获奖名单未逐条转录，引用具体应用前仍需核对视频或官方公告。【官方规则】[规则 PDF](https://spaceprogram-cn.picoxr.com/docs/pico-space-program-rules.pdf) · [B 站视频](https://www.bilibili.com/video/BV193CAY5ErV)
 - 官方开发者平台（[developer-cn.picoxr.com](https://developer-cn.picoxr.com/) / [developer.picoxr.com](https://developer.picoxr.com/)）设有「账号与计划 / PICO Developer」入口与分发文档（[应用分发概览](https://developer-cn.picoxr.com/document/distribute/app-distribution-overview/)）；本仓库 [`DISTRIBUTION_AND_STORE.md`](../DISTRIBUTION_AND_STORE.md) 已核验 Vibe Lab CLI 全流程、Early Access 承接旧 PICO Lab、付费/IAP 能力与 PXRC 审核门槛。**公开页面未检索到统一的商店分成比例数字**，分成以开发者协议签署条款为准（既有文档「70% 量级」为行业通行推测，不应作为官方事实引用）。
 - 2023 届大赛配套的 **PICO 创投基金、投资圆桌、技术大咖指导、面试直通**是 PICO 官方扶持资源的历史形态；2026 届官网与规则未提现金外的基金配套，但合作伙伴区与社群（Discord/官方开发者社群）承担导师与对接功能。
 
@@ -168,7 +168,7 @@
 
 ### 五、相邻赛事与变现通道（PICO 之外但可复用作品）
 
-- **Meta VR Start Developer Competition 2026**（最直接的对标与备选）：$1,000,000 / 20 奖、头奖 $100,000；2026-11-18 与 PICO 全球赛区同日截止；Devpost 画廊 **2,105 个项目、7,247 名注册者**（2025 届为 655 项目/2,860 人、$1.5M/32 奖）；要求 hands-only（无控制器）、构建须可在 Quest 3/3S 运行、<3 分钟视频；技术栈分布 Unity 51.5%、Web 栈 34.6%（Meta Immersive Web SDK 被 416 个项目使用）、Unreal 3.8%、Godot 51 个、Android 原生仅 2.7%；355 个项目列出 AI 编程助手（Claude 282 个）。2026 获奖约 2026-12-11 公布。【媒体分析】[VR.org 2026-11-23](https://vr.org/articles/meta-vr-start-competition-2105-entries-20-prizes-one-in-three-web-2026) · [UploadVR 启动报道](https://www.uploadvr.com/meta-launches-1-million-competition-for-hands-first-apps-ahead-of-vr-glasses/)。**对我们的意义**：Neon Coaster（Three.js/WebXR）与 WebSpatial 架构的项目在 2027 届 Meta VR Start 是一等公民；且 PICO 全球赛区的 Web 技术栈不被赛道接受，Meta 侧正好互补。
+- **Meta VR Start Developer Competition 2026**（最直接的对标与备选）：$1,000,000 / 20 奖、头奖 $100,000；**2026-11-18 截止——恰为 PICO 全球赛区开放注册之日**（VR.org 原文称 Meta 赛「closed on the day this one opened」，注意 PICO 全球赛区截止是 2027-02-01，二者并非同日截止）；Devpost 画廊 **2,105 个项目、7,247 名注册者**（2025 届为 655 项目/2,860 人、$1.5M/32 奖）；要求 hands-only（无控制器）、构建须可在 Quest 3/3S 运行、<3 分钟视频；技术栈分布 Unity 51.5%、Web 栈 34.6%（Meta Immersive Web SDK 被 416 个项目使用）、Unreal 3.8%、Godot 51 个、Android 原生仅 2.7%（57 个，以上比例与计数经 VR.org 图表原图核验）；355 个项目列出 AI 编程助手（Claude 282 个）。2026 获奖约 2026-12-11 公布。【媒体分析】[VR.org 2026-11-23](https://vr.org/articles/meta-vr-start-competition-2105-entries-20-prizes-one-in-three-web-2026) · [UploadVR 启动报道（2026-09-26）](https://www.uploadvr.com/meta-launches-1-million-competition-for-hands-first-apps-ahead-of-vr-glasses/)。**对我们的意义**：Neon Coaster（Three.js/WebXR）与 WebSpatial 架构的项目在 2027 届 Meta VR Start 是一等公民；且 PICO 全球赛区的 Web 技术栈不被赛道接受，Meta 侧正好互补。
 - **火山引擎「火山杯」大赛矩阵**：[火山引擎开发者社区大赛页](https://developer.volcengine.com/competition)显示共 77 条赛事、当前 6 个「比赛中」，多数为企业联名 AI Agent 大赛（如华正新材×火山杯 AI Agent 应用创新大赛、Nexchip/悦普 Agent 创新大赛等），另有[火山引擎 Agent 竞赛 2026 专题](https://www.volcengine.com/activity/agent/competition/2026)；[飞书 AI 校园挑战赛](https://bytedance.aiforce.cloud/app/app_4jv6kvy942afr)面向校园。Persona/Buffin 的多 Agent 编排叙事可筛选主题匹配的赛事投递，但涉及飞书/字节品牌与接口的项目须先做合规与脱敏评估。【平台页面核验】
 - **行业奖与创投**：金陀螺奖（见上，12/6 截止）、93913 等机构的 XR 产业评选/FA 服务（[93913](https://www.93913.com/)）、PICO 创投基金历史通道；Space Pro 企业版 + 具身智能遥操作/数采的 10 倍增长赛道，与 NetSight（设备雷达/协议适配）、Persona/Buffin（Agent 编排）的 B 端化方向有商业协同。【媒体】[每经](http://www.nbd.com.cn/articles/2026-12-03/4667529.html)
 
@@ -204,7 +204,7 @@
 
 ### 点子 4：以「开源工具链 + 参赛作品」双仓联动，把开源加分与 Agentic 叙事做成护城河
 
-- **做法**：在每个参赛仓库 README 顶部加入「PICO Space Program 2026 参赛作品」区块与一条命令复现指南；把 `pico-space-pro-kit` 的 `spacepro doctor`、`spatial-lint`（含 R1001/16KB 规则）、`xr soak-test`、`zero-leak-audit.sh` 作为各项目 CI 的一部分并在提交说明中贴实测结果；为 NetSight/GazeDrop 暴露插件/适配器接口（设备协议适配器、胶囊类型插件），提供 `CONTRIBUTING.md` 与扩展示例；核验四个 Boulea7 仓库的 LICENSE 文件被 GitHub 正确识别（API 显示 license 为 None，需检查 LICENSE 文本与仓库设置）。
+- **做法**：在每个参赛仓库 README 顶部加入「PICO Space Program 2026 参赛作品」区块与一条命令复现指南；把 `pico-space-pro-kit` 的 `spacepro doctor`、`spatial-lint`（含 R1001/16KB 规则）、`xr soak-test`、`zero-leak-audit.sh` 作为各项目 CI 的一部分并在提交说明中贴实测结果；为 NetSight/GazeDrop 暴露插件/适配器接口（设备协议适配器、胶囊类型插件），提供 `CONTRIBUTING.md` 与扩展示例；核验四个 Boulea7 仓库的 LICENSE 文件与 GitHub 识别一致（2026-12-04 经 GitHub API 复核四个仓库均已识别为 MIT；提交前再本地核对 LICENSE 文本）。
 - **所需能力**：开源治理（许可证、贡献指南、Issue 模板）；CI 集成；文档。
 - **预期收益**：直接对应中国区完成度 10 分中的「开源二次开发额外加分」与全球 Technical Implementation/Agentic Workflow 评分；工具仓本身虽不能作为应用参赛，但可成为所有作品的差异化证据，并吸引社区二次开发与官方生态关注。
 
@@ -243,15 +243,15 @@
 1. **报名入口跳转**：`spaceprogram-cn.picoxr.com` 的「立即报名/报名参赛/真机预约」按钮为 JS 事件，静态 HTML 未暴露表单 URL；需用浏览器实际点击确认报名系统（PICO 开发者平台活动页或第三方表单）、是否要求先登录/绑定开发者账号、组队信息如何填写。
 2. **金陀螺奖 12/6 截止后的状态**：第十一届金陀螺报名是否已关闭、是否有延期或补报通道、14 个奖项的完整类目名称与申报主体要求，需查 [VR 陀螺专题](https://www.vrtuoluo.cn/546329.html) 或联系主办方确认（本报告不收录任何个人联系方式）。
 3. **Neon Coaster（WebXR/Three.js + 薄 Android 壳）能否参评中国区 Space Program**：规则赛道按 Android Spatial SDK / Unity Spatial / Unity·Unreal OpenXR 定义，WebXR 形态未明文列入；需在官方开发者社群提问并保留主办方书面/群聊答复，必要时按其指引调整包体形态或改投其他赛事。
-4. **海外赛区资格的团队结构**：中国大陆居民作为团队成员/协作方、由合格地区成员任代表时，奖金发放与 Devpost 团队规则的具体执行；以及 XR Bootcamp 对中国区参与者是否有额外限制，需以 Devpost 官方 Rules 全文（本次 Devpost 页面对脚本抓取返回 Cloudflare 挑战，细节经两篇媒体转述）与报名时表单为准。
+4. **海外赛区资格的团队结构**：Devpost 官方 Rules 全文（<https://pico-space-program.devpost.com/rules>，2026-12-04 已可直接抓取核验）明确：非合格地区者可加入团队，但团队代表必须是合格居民、奖金只发给合格成员；规则另含 COI 排除、获奖身份核验（可能要求政府签发身份证件）与德国法/波茨坦管辖条款。中国大陆居民作为协作方时奖金的税务与发放执行细节，仍以报名表单与 Sponsor 通知为准。
 5. **COI/合规自查**：任何团队成员若受雇于 PICO/字节跳动/XR Bootcamp 或其关联方、或为评审团亲属，中国区实名领奖与全球 Devpost 现金奖均可能被取消资格/追回；需在报名前完成个人/机构合规确认。本报告不掌握团队成员雇佣关系，不作判断。
 6. **PICO Store/Vibe Lab 分成与 Developer Program 资助条款**：公开文档未给出统一分成比例与资助金额；需登录 [PICO Developer 平台](https://developer.picoxr.com/) 查看开发者协议与 Early Access/Developer Program 申请页。
-7. **四个 Boulea7 仓库的开源许可证识别**：GitHub API 返回 `licenseInfo=null`，但本地目录存在 LICENSE 文件；需确认许可证文本（MIT/Apache-2.0）与 GitHub 识别一致，以满足 Devpost Stage-1「包含开源许可证」与中国区开源加分。
+7. **参赛仓库开源许可证识别**：2026-12-04 经 GitHub API（已认证）复核：四个 Boulea7 公开仓库（gazedrop-xr、holovoice-xr、neon-coaster-xr、netsight-mr）与 `nwverse/persona` 均被 GitHub 识别为 **MIT**，私有仓库 `buffin-ai/buffin` 识别为 **Apache-2.0**（此前一次未认证抓取曾返回 `licenseInfo=null`，应为限流或检测延迟所致）；提交前仍应本地核对 LICENSE 文本与所选协议一致，并满足 Devpost「许可证展示在仓库 About 区顶部」的要求。
 8. **2024/2025 届 Qualcomm XR 创新应用挑战赛是否举办**：本次检索仅证实 2022 届（PICO 专项）与 2023 第五届（YVR 协办、PICO 仍有游戏专项），未找到 2024/2025 届公开信息；需关注 [Qualcomm 开发者专区](https://qualcomm.csdn.net/m/zone/qualcomm2016/news) 与玩出梦想/PICO 官方公告。
-9. **2024 PICO 商店年度佳作名单**：仅找到 B 站推荐视频 `BV193CAY5ErV` 线索，yt-dlp 元数据抓取失败；如需引用具体获奖应用，应在 PICO Store 官方公告或视频内核对。
-10. **规则 PDF 第 6 页奖项金额表**：PDF 文本层提取时奖项表格未完整转出（金额已由官网奖项卡片与媒体报道双重核验，不影响结论）；如需在对外材料中逐字引用表格，建议以 PDF 原页或官网为准。
-11. **pico-cli 版本与工作流兼容性**：媒体 11 月报道为 0.7.0、本仓库文档 12-03 核验 1.0.0；参赛环境应以 `npm view @picoxr/pico-cli version` 与官方文档为准，并在干净环境复现 README 一条命令流程。
-12. **线下真机预约的实际可约时段**：官网称 12/4 起仅周五六日、每时段每城最多 3 组；预约系统的放号节奏与城市选择需实际操作确认（我们自有 Space Pro，此项主要服务协作方）。
+9. **2024 PICO 商店年度佳作名单**：B 站 `BV193CAY5ErV` 已通过 B 站 API 核验为 PICO 官方账号「PICO-VR官方」2024-12-25 发布的《2024 PICO应用商店年度佳作精荐》（2026-12-04）；视频内完整获奖名单尚未逐条转录，如需引用具体获奖应用，应核对视频内容或 PICO Store 官方公告。
+10. **规则 PDF 第 6 页奖项金额表**：该表为特殊排版，纯文本层提取漏表；2026-12-04 已将 PDF 第 6 页渲染为图像逐格核验，金额/数量/非现金奖励与官网奖项卡片完全一致——最佳 Spatial（Spatial SDK）60,000×2=120,000、最佳 Unity 空间应用 20,000×2=40,000、最佳沉浸体验内容（OpenXR）20,000×2=40,000、优秀 Spatial 10,000×5=50,000、最佳创意创作者 10,000×5=50,000；三个头部档非现金奖励均为「每组一台 Swan」（即 PICO Space Pro）。现金合计 300,000 元，官网「¥462,400+」为现金加 Space Pro 设备与周边估值的总池口径。对外逐字引用表格时建议附 PDF 原页。
+11. **pico-cli 版本与工作流兼容性**：npm registry 于 2026-12-04 核验：包首次发布于 2026-06-19，`0.7.0` 发布于 2026-11-11（与 VR.org 报道一致），最新版 **`1.0.0`** 发布于 2026-12-02；官方 setup 文档（revision 2026-10-08）要求每次运行查询 npm latest 而非锁定版本。参赛环境仍应以 `npm view @picoxr/pico-cli version` 与官方文档为准，并在干净环境复现 README 一条命令流程。
+12. **线下真机预约的实际可约时段**：官网称 12/4 起仅周五六日、每天 3 时段（每段 2 小时）、每时段最多 3 组（未明确是否按城分别限额）；预约系统的放号节奏、城市名额与是否需登录开发者账号需实际操作确认（我们自有 Space Pro，此项主要服务协作方）。
 
 ---
 
@@ -263,11 +263,11 @@
 | 2 | 《PICO Space Program 规则说明，奖励发放以及评选标准》官方 PDF | https://spaceprogram-cn.picoxr.com/docs/pico-space-program-rules.pdf | 2026 赛事规则（8 页），2026-12-04 下载提取 | 赛道定义、多作品提交、Commit ID/Deploy Key、素材规格、六条准入门槛、30 分钟红线、个税代扣、VibeLab 发布义务与奖金追回、授权/保密条款 |
 | 3 | PICO Space Program 2026 中国区开发者大赛正式上线（官方博客） | https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/ | 2026-10-29 前后 | 报名开启、三赛道、PICO CLI + 五类 AI 助手、奖金 46 万+、Vibe Coding 叙事 |
 | 4 | PICO Space Program 2026 报名通道正式开启（VRAR 星球） | https://www.vrarworld.cn/xinwenrili/14150.html | 2026-10-30 | 赛程复述、1–4 人组队、北京大钟寺 F3、三地真机调试、配套资源 |
-| 5 | PICO Space Program — Build with AI（Devpost 赛事页） | https://pico-space-program.devpost.com/ | 2026-11-18 开放，2027-02-01 截止 | 全球赛区官方入口（脚本抓取遇 Cloudflare，规则细节经来源 6/7 转述） |
+| 5 | PICO Space Program — Build with AI（Devpost 赛事页 + Official Rules） | https://pico-space-program.devpost.com/ ；https://pico-space-program.devpost.com/rules | 2026-11-18 开放，2027-02-01 12:00 PT 截止；2026-12-04 直接抓取核验 | 全球赛区官方入口：$50k/32 奖结构、8 名评委、资格地区与团队规则、COI 排除条款、提交要求（GitHub/APK/YouTube<3 分钟/`@picospaceprogram-judge`）、四维评分均已直接核验 |
 | 6 | PICO Launches 'Build with AI' Competition With $50,000 in Prizes（Auganix） | https://www.auganix.org/xr-news-pico-build-with-ai-competition/ | 2026-11-19 | 32 奖/$50k 结构复核、最多 5 份提交、交付物、时间线、18+ 资格、AI credits、San Jose 决赛 |
-| 7 | PICO's $50,000 Build With AI Competition Pays Its Kotlin Winner Double Its Unity Winner（VR.org） | https://vr.org/articles/pico-space-program-build-with-ai-50000-kotlin-double-unity-2026 | 2026-11-21 | XR Bootcamp 主办/发奖主体、Pico Immersive 角色、评委名单、资格国、精确日程、Kotlin 溢价信号、macOS-only 验证、COI 排除条款 |
+| 7 | PICO's $50,000 Build With AI Competition Pays Its Kotlin Winner Double Its Unity Winner（VR.org） | https://vr.org/articles/pico-space-program-build-with-ai-50000-kotlin-double-unity-2026 | 2026-11-21（2026-12-04 复核全文） | XR Bootcamp 唯一赞助商/管理员与发奖主体、Pico Immersive 角色、当时 6 名评委口径（含 2 名 ByteDance、Neil Trevett）、资格国、精确日程、Kotlin 头奖双倍信号、setup 文档 revision 2026-10-08、pico-cli 0.7.0（2026-11-11）、Windows 未完成冒烟测试 |
 | 8 | 2023 PICO Dev Jam Award Announcement（PICO Newsroom，Wayback 存档） | https://web.archive.org/web/20240419062955/https://www.picoxr.com/global/about/newsroom/dev-jam-award-announcement | 原文 2023-12；存档 2024-04-19 | 600+ 注册/100+ 提交、大学巡讲、评委、EMEA/美洲/亚洲三区完整获奖名单与专项 |
-| 9 | PICO 2023 首届 XR 开发者挑战赛获奖名单公布（93913，Wayback 存档） | https://www.93913.com/95349.html | 2023-12-06（存档 2024-02-21） | 中国区前五 + 四专项完整名单、冠军 PixelHack、最高 6 万、创投基金/面试直通、英特尔合作 |
+| 9 | PICO 2023 首届 XR 开发者挑战赛获奖名单公布（93913，Wayback 存档核验） | https://web.archive.org/web/20240221223024/https://www.93913.com/95349.html （原链 https://www.93913.com/95349.html 实时页 2026-12-04 已换为他文） | 2023-12-06（存档 2024-02-21，2026-12-04 复核） | 中国区前五 + 四专项完整名单、冠军 PixelHack、最高 6 万、创投基金/面试直通、英特尔合作 |
 | 10 | PICO 首届 XR 开发者挑战赛正式启动（VRAR 星球） | https://www.vrarworld.cn/guoneizixun/3129.html | 2023-09-25 | 报名/提报/评审/颁奖时间、全球赛区、中国区奖项、生态收入数据（180 款游戏收入超 10 万等）、开发者计划/创作者激励计划 |
 | 11 | PICO 首届 XR 开发者挑战赛正式启动（北京商报） | http://www.bbtnews.com.cn/2023/0928/490747.shtml | 2023-09-28 | 启动会、英特尔技术合作、PICO OS 负责人马杰思「VR+MR」表述 |
 | 12 | 对话左目互娱 CEO 王健：三年 7 款 VR 作品（VR 陀螺，OFweek 转载） | https://mp.m.ofweek.com/ce/a656714294457 | 2024-01-09 | PixelHack 连获 Qualcomm PICO 专项银奖、PICO 中国冠军、金陀螺奖；12 人团队/3–4 人项目/4–6 月周期；线上线下双版本 |
@@ -287,3 +287,5 @@
 | 26 | 候选项目仓库（GitHub 平台数据） | https://github.com/Boulea7/gazedrop-xr ；https://github.com/Boulea7/holovoice-xr ；https://github.com/Boulea7/neon-coaster-xr ；https://github.com/Boulea7/netsight-mr ；https://github.com/nwverse/persona ；https://github.com/buffin-ai/buffin | 2026-12-04 API 核验 | 可见性/活跃度/许可证元数据；本机工作副本均有近期提交与 APK 产物（仅作内部成熟度判断，不在公开报告中披露任何本地路径） |
 
 > 检索与阅读量说明：本次调研执行 14 次以上 Web 检索、抓取并解析 20+ 个不同来源（含官方 PDF 全文 8 页、官网完整文本、Wayback 存档的 2023 获奖公告与名单、多篇媒体深度报道、GitHub/HN API），满足深度调研要求。Reddit 与 Devpost 页面对自动化抓取返回登录/Cloudflare 挑战，相关事实已用可访问的媒体转述与官方 PDF/官网交叉验证，并在「待验证」中标注。
+>
+> **2026-12-04 事实核查 sweep 补记**：本轮对文中 30 余个 URL 重新做了可达性与内容比对（含官方规则 PDF 下载并渲染第 6 页奖项表逐格核验、Devpost 赛事页与 Rules 全文、两篇 VR.org/Auganix 报道、金陀螺两篇、每经、93913 实时页与 Wayback 存档、OFweek 访谈、VRAR 两篇、凤凰网/中华网/YVR/腾讯/北京商报、Meta 报道图表原图、npm registry、B 站 API 与 GitHub API）。结果：价格、日期、规格、名单、引用原话等关键事实与来源一致；已修正 1 处日期表述（Meta 赛 11/18 是截止日兼 PICO 海外赛区开放日，非同日截止）、更新 Devpost 评委数（11/21 报道口径 6 人，当前页面 8 人）、把 93913 获奖名单链接改指经核验的 Wayback 存档（原 URL 实时页已换文）、将 COI 条款改引 Devpost Rules 原文、补核许可证/B 站视频/pico-cli 版本等待验证项。未发现编造的 URL 或无法核实的关键结论；全文无手机号、住址、密码、内部凭据或雇主信息（唯一邮箱为金陀螺公开投稿箱 `tougao@youxituoluo.com`，已在两篇主办方文章中核对）。

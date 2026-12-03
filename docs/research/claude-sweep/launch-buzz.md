@@ -96,11 +96,11 @@
 | @小白测评 | [发布前投票「大家觉得多少钱会入手？」](https://m.weibo.cn/detail/5371690164947346) | 12-02 14:49 | 3 / 25 / 117 | 发布前价格预期调研；评论已有「家里一台 pico 吃灰」「除了看电影还有别的什么用吗」 |
 | @差评君（254.5 万粉） | [自费下单+压力测试长文](https://m.weibo.cn/detail/5371727552708954) | 12-02 17:18 | 0 / 5 / 6 | 互动不高但可信度叙事强：「听说媒体机评测完会回收之后，就光速自费下单」；自建万元压力传感器装置 |
 | @UGREEN绿联（品牌） | [×PICO 联名 NAS 观影帖](https://m.weibo.cn/detail/5371979575332358) | 12-03 10:00 | **619** / 442 / 433 | 互动量最大但评论区被易烊千玺粉丝「电影打卡」与抽奖平台占据，真实产品讨论稀薄——品牌联名流量与目标受众错位 |
-| @PICO-XR（官方，792.6 万粉级矩阵外的官方号 uid 5605498451） | [×绿联联名帖](https://m.weibo.cn/detail/5371984797242183) | 12-03 10:20 | 140 / 77 / 58 | 官方号互动远低于头部 KOL |
+| @PICO-XR（官方号，约 52 万粉，uid 5605498451，认证主体北京灵境跃动科技有限公司） | [×绿联联名帖](https://m.weibo.cn/detail/5371984797242183) | 12-03 10:20 | 140 / 77 / 58 | 官方号互动远低于头部 KOL |
 | @微博数码（792.6 万粉） | [发布快讯](https://m.weibo.cn/detail/5371719894433969) | 12-02 16:48 | 1 / 0 / 1 | 大账号快讯互动极低，且 512 价格写错 |
 | @IT之家（616.4 万粉） | [价格快讯](https://m.weibo.cn/detail/5371719059507631) | 12-02 16:44 | 0 / 1 / 1 | 同上，媒体官博在微博的发布期互动有限 |
 | @IT之家 | [歌尔代工消息](https://m.weibo.cn/detail/5372181514816759) | 12-03 23:22 | 0 / 2 / 2 | 供应链信息 |
-| @肉呆大魔王 | [发布会总结+1200 人调研预告](https://m.weibo.cn/detail/5372083261408900) | 12-03 16:52 | 0 / 0 / 3 | 称参加发布会、做了 1200 人头显用户调研、评测 12 月 10 日见 |
+| @肉呆大魔王 | [发布会总结+1200 人调研预告](https://m.weibo.cn/detail/5372083261408900) | 12-03 16:52 | 0 / 1 / 3 | 称参加发布会、做了 1200 人头显用户调研、评测 12 月 10 日见 |
 | @Isle海盗船 | [转大神评测室深度评测](https://m.weibo.cn/detail/5372060706013495) | 12-03 15:22 | 0 / 15 / 5 | 评论区技术问题质量高（外接 5090、DP、注视点渲染、延迟发货） |
 | 用户 @_阿楠_ | [个人购买反应](https://m.weibo.cn/detail/5372193338036960) | 12-04 00:09 | 0/0/0 | 「心动，但还是有点小贵了……看了下京东已经售罄了」 |
 
@@ -119,7 +119,7 @@
 
 - **可达性事实**：本环境对 X 的一手采集全部失败——`x.com/search` 与状态页经 WebFetch 返回 402/登录拦截；X 公开 Guest Token 激活成功（拿到 guest_token）但 `api.x.com` / `api.twitter.com` 的 `1.1/search/adaptive.json` 均返回 404（访客搜索接口在 2026 年已不可用）；`syndication.twitter.com` 时间线端点返回 429；Nitter 生态已整体死亡：[nitter.net 首页公告](https://nitter.net/)写明「2026 年 8 月 24 日 X Corp. 发出要求永久下架 Nitter 实例与仓库的停止侵权函，9 月 8 日再次发函；10 月 10 日更新称项目目前没有法律顾问、正在寻求资金与法律帮助」；实测 nitter.cz 403、nitter.pufe.org 500、nitter.kavin.rocks 502、其余实例连接失败。WebSearch 对 `x.com`/`twitter.com` 域名限定查询返回「No links found」，且共享搜索预算随后耗尽。
 - **已核验的 X 讨论（经文章内嵌引用读取原文）**：@Kurosa4995 的两条推文是本次调研能读到的唯一完整 X 一手讨论链，内容为芯片型号纠错（引文见结论第 7 条），原帖日期 2026-12-02，URL 为 [status/2128210177228956068](https://x.com/Kurosa4995/status/2128210177228956068) 与 [status/2128221856935383373](https://x.com/Kurosa4995/status/2128221856935383373)；The Ghost Howls 文章在正文与更新注中完整引用并致谢（[文章](https://skarredghost.com/2026/12/02/pico-space-pro-launch-price/)）。该链的意义：英文 XR 硬核圈在发布当天就在做规格交叉核查，且纠错方向（Gen 5 vs Reality Elite）被中文媒体独立印证——**规格准确性是跨语言社区的信任焦点，官方/媒体参数表中的芯片命名需要在开发者文档中给出唯一、可核验的型号表述**。
-- **英文媒体评论区**：Road to VR 文章页显示 20 条 Disqus 评论但评论内容未随页面加载（Disqus 异步），本报告未取得评论正文；SkarredGhost 页面评论区同样未渲染。英文社交的大众讨论量级（转发/点赞/quote）未能量化，列入待验证。
+- **英文媒体评论区**：Road to VR 文章页显示 21 条 Disqus 评论（页面内嵌 `commentCount=21`，2026-12-04 复查与调研快照一致）但评论内容未随页面加载（Disqus 异步），本报告未取得评论正文；SkarredGhost 页面评论区同样未渲染。英文社交的大众讨论量级（转发/点赞/quote）未能量化，列入待验证。
 - **阶段性判断**：发布仅 2 天、中国首发、海外 2027，X 上的可见讨论目前以硬核观察者（芯片、规格、爆料跟进者）和英文 XR 媒体账号为主，尚未出现类似中文微博/B 站的大众价格辩论；PICO 官方 X 账号 @PICOXR 的时间线因上述限制未抓取。
 
 ### 2.4 Hacker News：零提交、零讨论（重要渠道信号）
@@ -292,7 +292,7 @@
 | @屏幕美学派「10 秒售罄」 | https://m.weibo.cn/detail/5372166963200150 | 2026-12-03 22:24 | 「10 秒售罄」口径来源之一 |
 | @字母AI 转 36kr《15999 的新PICO…》摘录 | https://m.weibo.cn/detail/5372054234728956 | 2026-12-03 14:56 | 「价格涨到上一代三倍以上、PICO 迄今最贵消费级硬件」 |
 | 新浪科技转 IT之家《15999 元：PICO Space Pro 头显发布…》 | https://finance.sina.com.cn/tech/digi/2026-12-02/doc-inkatrpa6933492.shtml （原文 https://www.ithome.com/1/035/779.htm） | 2026-12-02 16:40 | 完整参数：9000nit/3875PPI/95%P3/13 颗摄像头/CPU+20%/3000 分钟内容 |
-| Road to VR — Pico's Vision Pro Competitor Launches Outside China Next Year | https://roadtovr.com/pico-space-pro-launch-date-specs-price/ | 2026-12-02（Scott Hayden） | 英文事实稿：中美价格、企业版价格、2027 海外与市场列表、完整规格、VP $3700/Galaxy XR $1800 锚点、20 条 Disqus |
+| Road to VR — Pico's Vision Pro Competitor Launches Outside China Next Year | https://roadtovr.com/pico-space-pro-launch-date-specs-price/ | 2026-12-02（Scott Hayden） | 英文事实稿：中美价格、企业版价格、2027 海外与市场列表、完整规格、VP $3700/Galaxy XR $1800 锚点、21 条 Disqus |
 | The Ghost Howls — Pico unveils the Space Pro: a great headset for a $2000+ price | https://skarredghost.com/2026/12/02/pico-space-pro-launch-price/ | 2026-12-02 | 评论+规格整理；Kurosa 纠错推文完整引用；四大保留批评；Vibe Lab/Agent 生态 |
 | X @Kurosa4995 芯片纠错帖 1 | https://x.com/Kurosa4995/status/2128210177228956068 | 2026-12-02 | 认为实为 Snapdragon 8 Elite Gen 5 而非 Reality Elite |
 | X @Kurosa4995 芯片纠错帖 2 | https://x.com/Kurosa4995/status/2128221856935383373 | 2026-12-02 | 高通命名体系科普（Gen4/Gen5、Oryon） |
