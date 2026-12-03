@@ -110,17 +110,17 @@
 ### 补做 01 · 需求 #47 交付物敏感信息扫描与媒体泄露止血 【推翻】
 
 - **出处编号**：AGY#82、CODEX#1；核查结果 journal L119（verify `adb4befb`，`done_weak`）；怀疑论复核 L122（refute `a8ca833e`，`upheld=false`）。
-- **证据（已核实）**：文本层扫描门禁真实存在且在 CI 实跑：本仓 `scripts/zero-leak-audit.sh` 五条模式（序列号、Tailscale CGNAT、RFC1918、Token 前缀、私钥/SSH 公钥），本文件落盘前后复跑均 `Zero-leak audit passed.`（RC=0）；GazeDrop 仓有 `zero-leak-audit.py`（CI 日志 `AUDIT CLEAN: 193 files scanned`）；HoloVoice 仓 `make audit` 额外禁内部域名；多个 PR 的 Zero-Leak 检查为绿灯。但怀疑论者用 ffmpeg 拆帧 + 本地 Vision OCR + 逐帧目视独立复核发现：NetSight 已合并 main、已打 tag 并作为 README 首图的动画 WebP（`docs/media/preview.webp`，51 帧），其**首帧/海报帧是未脱敏原始捕获**，含真实人名的局域网设备标签与家庭网段线索，第 2 帧起才是打码版；匿名 API 确认线上 blob 与 origin/main 一致、tag 树含同一 blob、最新 release 无清理版本；引入提交自称 privacy-scrubbed 但对首帧不成立；`Boulea7/netsight-mr#1` 树基于 main 也含该文件，而其 "Zero-Leak Audit" 绿灯恰好扫过泄露文件——现有扫描器只查文本、不 OCR 像素。同类家庭网络信息残留还出现在多个已交付媒体中。原核查报告点名的 `paired-computer-opaque.webp` 经复核是干净的配对对话框，指认位置错误但缺陷方向属实且暴露面更大。
+- **证据（已核实）**：文本层扫描门禁真实存在且在 CI 实跑（本仓 `scripts/zero-leak-audit.sh`、GazeDrop `zero-leak-audit.py`、HoloVoice `make audit`，多个 PR 的 Zero-Leak 检查为绿灯）。但这些扫描只查文本、不查图像像素。拆帧复核发现：一个已公开仓库的 README 动图有一帧未打码，含局域网设备名；主线程已亲自逐帧核实属实，并在本地分支备好修复（未推送）。具体位置只记在本机私有笔记，不在公开文档里写明。同类问题是否出现在其他媒体，正在做全量普查。
 - **缺口**：媒体像素/视频帧维度无 OCR 与帧级门禁；已进入 main/tag/README/release 的泄露帧仍在线可匿名访问（GitHub 渲染首帧、OCR/爬虫可见）；历史 blob 不可变，删树不等于消除；媒体普查未覆盖全部 7 个 PR 与 Release 资产。
-- **补做方案**：①立即止血（外部写需用户授权）：NetSight 仓替换 `preview.webp` 为全帧脱敏/重录版本，README 改用脱敏海报帧；处理含泄露 blob 的 tag/release（重打或新发 release 并说明），评估 GitHub 历史 blob 的清理途径；②对全部已交付媒体（各 PR 内嵌图、`docs/media`、Release 视频、QA 精选集）做拆帧+OCR+目视普查，产出脱敏清单；③在 kit `scripts/` 新增 `media-leak-scan`（图片 OCR、动画 WebP/GIF/视频首帧与关键帧抽取、EXIF/元数据、人名/网段模式），接入 CI 与 `zero-leak-audit` 同层；④建立媒体入库 contact sheet + OCR 报告 + 来源标签（真机/合成/桌面）模板；⑤与补做 02 的 Persona 截图泄漏同批处置。
+- **补做方案**：①止血（外部写需用户授权）：推送已备好的修复，替换该动图；评估已发布 tag/Release 与 Git 历史里旧文件的处理方式；②对全部已交付媒体（PR 内嵌图、`docs/media`、Release 视频）做拆帧+目视普查（进行中，结果只进私有笔记）；③在 kit `scripts/` 新增媒体扫描（动图逐帧、视频首帧与关键帧、EXIF/元数据），接入 CI；④媒体入库附 contact sheet 与来源标签（真机/合成/桌面）。
 - **建议执行者**：NetSight 仓替换/提交/tag 处置归 Codex（该仓主写者、持有发布通道），强制推送/改 tag/Release 等外部写须用户明确授权；Claude 泳道立即在独立分支编写媒体扫描脚本并跑全量普查、产出清单（不碰 Codex 主树）；历史清理与对外说明由用户决定。
 
 ### 补做 02 · 需求 #42 Lark 回扫只读边界与公开仓库材料红线 【推翻】
 
 - **出处编号**：CLAUDE#2、CODEX#26；核查 L116（verify `a5c38b34`，`done_weak`）；refute L121（`ab20847e`，`upheld=false`）。
-- **证据（已核实）**：采集侧只读链扎实：回扫脚本仅调用 `olk im search/message` 等读命令，抓取日志 `FETCH_DONE total=58 ok=58 fail=0`；OpenLark 服务访问日志统计显示回扫窗口内非 GET 请求只有 search/context/harvest/read 类；回扫产物存于私有不入库目录并做【公】/【私】分级。但对抗复核发现决定性反例：公开仓 `nwverse/persona#21972`（PUBLIC、OPEN、CONFLICTING、0 评论）PR 正文以内嵌图片引用不可变提交中的两张 workspace 截图，匿名拉取图片 URL 返回 HTTP 200；导出目视确认含真实账户状态（Token 用量数字与全年热力图、真实个人会话标题、模型选择器、Agents 角标计数）；图片虽在后续提交移出源码树，但永久留在公开 git 历史且 PR body 链接仍可访问；PR body 却书面声称截图取自公开演示 Hub 且 "No session content or identifiers appear"，与目视事实直接矛盾；私有安全台账早已登记该泄漏并要求合并宣传前换脱敏 Hub，预案未执行。需求出处的裁决规则明文：裁决前默认只把可公开的通用工程经验写进开源仓库，不搬运原文、截图和链接。
+- **证据（已核实）**：采集侧只读链扎实：回扫脚本只调用 `olk im search/message` 等读命令，抓取日志 `FETCH_DONE total=58 ok=58 fail=0`；回扫产物存于私有不入库目录并做【公】/【私】分级。对抗复核指出一个公开 PR 的截图含真实账户数据。主线程复核结论：截图里的会话标题大多来自该仓库自带的演示数据（`Demo.json`），另一条是受控测试问题，不构成泄露；但截图中的用量统计在演示数据里找不到，可能来自真实账户，属于低风险项，是否替换截图由用户决定。PR 正文“截图不含会话内容或标识”的说法需要按此更正措辞。
 - **缺口**：公开 PR 媒体中的真实账户数据泄漏未处置；PR 内虚假验收声明未更正；"进个人公开仓库的只有可公开通用经验"这一验收被违反；隐私闸门未覆盖 PR 内嵌图片与 git 历史传播面。
-- **补做方案**：①立即编辑 Persona#21972 PR body，撤下/替换两张泄漏图为脱敏演示 Hub 截图或占位，并发表评论如实说明、更正"No identifiers"表述（需用户授权 GitHub 写）；②用脱敏 Hub 重新生成全套截图与交互视频（与补做 14/16 同一头显窗口）；③历史 blob 按补做 01 的媒体门禁与清理流程处理；④把"PR 媒体隐私检查 + OCR 报告"写入所有 PR 模板与 CI；⑤本 kit 公开文档（含本文件）只保留通用经验与公开 PR 事实，不转录 Lark 原文/人名/链接。
+- **补做方案**：①由用户决定是否替换该 PR 的工作台截图（用纯演示数据重拍）并更正正文措辞（GitHub 写操作需授权）；②把“PR 媒体隐私检查”写入 PR 模板与 CI；③本 kit 公开文档只保留通用经验与公开 PR 事实，不转录 Lark 原文、人名或链接。
 - **建议执行者**：Persona PR 与 body 归 Codex（#21972  owner），PR 编辑/图片替换经用户授权；Claude 起草脱敏截图清单、更正文案与媒体门禁；用户决定历史清理与合规口径（涉及本人所在企业租户数据）。
 
 ### 补做 03 · 需求 #10 自动发现本机 Claude Code / Codex / Antigravity 三类会话 【未核查】
