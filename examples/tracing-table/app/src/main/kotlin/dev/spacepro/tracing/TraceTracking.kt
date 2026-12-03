@@ -35,13 +35,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private data class HeadSample(val data: HMDTrackingData, val observedAt: Long)
 private data class RoomSurface(val basis: List<V3>, val faces: List<PlanePatch>)
+internal data class TraceAim(val point: V3, val right: V3, val up: V3, val normal: V3)
+private data class TrackedHit(val hit: SurfaceHit, val reticle: TraceAim)
 private val LocalBasis = listOf(V3(0f, 0f, 0f), V3(1f, 0f, 0f), V3(0f, 1f, 0f), V3(0f, 0f, 1f))
 // The PICO plane provider is process-wide. Let the previous stage finish stopping it before starting another.
 private val planeProviderLock = Mutex()
 
 internal class TraceTracking {
-    var target by mutableStateOf<SurfaceHit?>(null)
-        private set
+    private var trackedHit by mutableStateOf<TrackedHit?>(null)
+    private val target get() = trackedHit?.hit
+    val aim get() = trackedHit?.reticle
     private var paper by mutableStateOf(PaperRegistration())
     val marks: List<V3> get() = paper.marks
     val frame: PaperFrame? get() = paper.frame
@@ -91,7 +94,7 @@ internal class TraceTracking {
 
     private fun loseTracking(reason: String) {
         paper = PaperRegistration()
-        target = null
+        trackedHit = null
         sampledAt = null
         feedbackUntil = 0L
         message = reason
@@ -221,7 +224,13 @@ internal class TraceTracking {
             return loseTracking("头部位置不可用，请重新定位")
         }
         sampledAt = sample.observedAt
-        target = nearestSurfaceHit(origin, forward, faces, 8f)
+        val hit = nearestSurfaceHit(origin, forward, faces, 8f)
+        trackedHit = hit?.let {
+            val right = pose.rotation.rotateVector(Vector3(1f, 0f, 0f)).toV3()
+            val up = pose.rotation.rotateVector(Vector3(0f, 1f, 0f)).toV3()
+            // The hit and its head-facing basis must disappear together on the next invalid pose.
+            if (right.finite() && up.finite()) TrackedHit(it, TraceAim(it.point, right, up, forward * -1f)) else null
+        }
         if (now < feedbackUntil) return
         message = when {
             frame != null -> guidance()
@@ -233,7 +242,7 @@ internal class TraceTracking {
     }
 
     private fun invalidate(id: String, reason: String) {
-        if (target?.id == id) target = null
+        if (target?.id == id) trackedHit = null
         if (paper.anchorId == id) {
             paper = paper.withoutAnchor(id)
             showFeedback(reason)
@@ -269,7 +278,7 @@ internal class TraceTracking {
             invalidate(id, "平面位置已更新，请重新取点")
         } else if (pending != null && pending.id == id && !coversPoint(pending.point, triangles)) {
             // A new boundary can exclude a pending hit even when no corner has been placed.
-            target = null
+            trackedHit = null
         }
         room[id] = RoomSurface(if (moved || previous == null) basis else previous.basis, triangles)
         faces = room.values.flatMap { it.faces }

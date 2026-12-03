@@ -186,7 +186,7 @@ private fun PaperStage(reference: TraceReference, reportFailure: () -> Unit) {
         }
     }
     val ready = active && permitted && !failed
-    TraceScene(reference.bitmap, tracker.frame.takeIf { ready }, tracker.target?.point.takeIf { ready },
+    TraceScene(reference.bitmap, tracker.frame.takeIf { ready }, tracker.aim.takeIf { ready },
         opacity, scale, rotation.toFloat(), visible, onSceneFailure = { failed = true; tracker.reset() },
         exitStage = {
             seconds = 0

@@ -19,12 +19,8 @@ import com.pico.spatial.core.container.SpatialViewContent
 import com.pico.spatial.core.ecs.AnchorComponent
 import com.pico.spatial.core.ecs.AnchorEntity
 import com.pico.spatial.core.ecs.Entity
-import com.pico.spatial.core.ecs.ModelEntity
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.anchor.AnchorTarget
-import com.pico.spatial.core.ecs.resource.MeshResource
-import com.pico.spatial.core.ecs.resource.UnlitMaterial
-import com.pico.spatial.core.math.Color4
 import com.pico.spatial.core.math.Matrix4
 import com.pico.spatial.core.math.Quat
 import com.pico.spatial.core.math.Transform
@@ -32,6 +28,7 @@ import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.ui.foundation.content.SpatialView
 import com.pico.spatial.ui.foundation.content.SpatialViewAttachments
 import com.pico.spatial.ui.foundation.content.panelSize
+import com.pico.spatial.ui.foundation.spatialhittest.enableSpatialHittestProvider
 import dev.spacepro.measure.V3
 import kotlin.math.abs
 import kotlin.math.cos
@@ -41,13 +38,14 @@ import kotlin.math.sin
 
 private const val PaperId = "tracing-paper-image"
 private const val ControlsId = "tracing-controls"
+private const val ReticleId = "tracing-open-reticle"
 private const val PanelSideMeters = 0.5f
 
 @Composable
 internal fun TraceScene(
     bitmap: Bitmap?,
     frame: PaperFrame?,
-    target: V3?,
+    target: TraceAim?,
     opacity: Float,
     scale: Float,
     rotationDegrees: Float,
@@ -63,6 +61,7 @@ internal fun TraceScene(
     val onClose by rememberUpdatedState(exitStage)
     val controls by rememberUpdatedState(hud)
     val paperSize = panelSize(PanelSideMeters, PanelSideMeters)
+    val reticleSize = panelSize(ReticlePanelMeters, ReticlePanelMeters)
     DisposableEffect(scene) { onDispose { scene.close() } }
     SpatialView(
         modifier = Modifier.fillMaxSize(),
@@ -74,6 +73,13 @@ internal fun TraceScene(
             AttachmentPanel(id = ControlsId) {
                 StageBack(onClose)
                 controls(onClose)
+            }
+            AttachmentPanel(id = ReticleId, size = reticleSize) {
+                StageBack(onClose)
+                val painter = remember { TraceReticlePainter() }
+                Canvas(Modifier.fillMaxSize().enableSpatialHittestProvider(false)) {
+                    drawIntoCanvas { painter.draw(it.nativeCanvas, size.width, size.height) }
+                }
             }
         },
         initial = { content, attachments ->
@@ -140,9 +146,7 @@ private class TraceStage : AutoCloseable {
     private var paper: Entity? = null
     private var controls: Entity? = null
     private var fixedControls = false
-    private var cursor: ModelEntity? = null
-    private var cursorMesh: MeshResource? = null
-    private var cursorMaterial: UnlitMaterial? = null
+    private var cursor: Entity? = null
     private var failed = false
 
     fun attach(next: SpatialViewContent) {
@@ -151,7 +155,7 @@ private class TraceStage : AutoCloseable {
         content = next
     }
 
-    fun update(attachments: SpatialViewAttachments, art: TraceArtwork, aim: V3?, onFailure: () -> Unit) {
+    fun update(attachments: SpatialViewAttachments, art: TraceArtwork, aim: TraceAim?, onFailure: () -> Unit) {
         val content = content ?: return
         try {
             bindControls(content, attachments)
@@ -160,7 +164,8 @@ private class TraceStage : AutoCloseable {
                 root = it
                 content.addEntity(it)
             }
-            bindPaper(parent, attachments)
+            paper = bindWorldPanel(parent, attachments.entity(PaperId), paper)
+            cursor = bindWorldPanel(parent, attachments.entity(ReticleId), cursor)
             val frame = art.frame
             paper?.let { sheet ->
                 if (art.drawable && frame != null) {
@@ -171,12 +176,13 @@ private class TraceStage : AutoCloseable {
                     sheet.enabled = false
                 }
             }
-            if (aim == null || frame != null) {
-                cursor?.enabled = false
-            } else {
-                val marker = cursor ?: createCursor(parent)
-                place(parent, marker, Transform(Vector3(aim.x, aim.y, aim.z), Quat.identity(), Vector3(1f)))
-                marker.enabled = true
+            cursor?.let { marker ->
+                if (aim != null && frame == null) {
+                    place(parent, marker, reticleTransform(aim))
+                    marker.enabled = true
+                } else {
+                    marker.enabled = false
+                }
             }
         } catch (_: Exception) {
             fail(onFailure)
@@ -185,18 +191,17 @@ private class TraceStage : AutoCloseable {
         }
     }
 
-    private fun bindPaper(parent: Entity, attachments: SpatialViewAttachments) {
-        attachments.entity(PaperId)?.let { next ->
-            if (next.id != paper?.id) {
-                paper?.let {
-                    it.enabled = false
-                    parent.removeChild(it)
-                }
-                next.enabled = false
-                check(parent.addChild(next))
-                paper = next
-            }
+    private fun bindWorldPanel(parent: Entity, next: Entity?, previous: Entity?): Entity? {
+        if (next?.id == previous?.id) return previous
+        previous?.let {
+            it.enabled = false
+            parent.removeChild(it)
         }
+        next?.let {
+            it.enabled = false
+            check(parent.addChild(it))
+        }
+        return next
     }
 
     private fun bindControls(content: SpatialViewContent, attachments: SpatialViewAttachments) {
@@ -227,19 +232,6 @@ private class TraceStage : AutoCloseable {
         controls = next
     }
 
-    private fun createCursor(parent: Entity): ModelEntity {
-        val mesh = MeshResource.createSphere(0.005f).also { cursorMesh = it }
-        val material = UnlitMaterial.create().also {
-            cursorMaterial = it
-            it.setBaseColor(Color4(1f, 0.74f, 0.39f, 1f))
-        }
-        return ModelEntity(mesh, material).also {
-            cursor = it
-            it.enabled = false
-            check(parent.addChild(it))
-        }
-    }
-
     private fun place(parent: Entity, entity: Entity, stageTransform: Transform) {
         val local = parent.convertTransformFrom(stageTransform, null)
         requireNotNull(entity.components[TransformComponent::class.java]).apply {
@@ -258,27 +250,19 @@ private class TraceStage : AutoCloseable {
     }
 
     override fun close() {
-        // SpatialView owns both attachment compositions. Detach them before destroying their parents.
-        paper?.let { sheet ->
-            runCatching { sheet.enabled = false }
-            runCatching { root?.removeChild(sheet) }
+        // SpatialView owns the compositions and their entities. Detach them before destroying their parents.
+        listOfNotNull(paper, cursor).forEach { child ->
+            runCatching { child.enabled = false }
+            runCatching { root?.removeChild(child) }
         }
         controls?.let { child ->
             runCatching { if (fixedControls) content?.removeEntity(child) else camera?.removeChild(child) }
-        }
-        cursor?.let { model ->
-            runCatching { root?.removeChild(model) }
-            runCatching { model.destroy(recursively = false) }
         }
         listOfNotNull(root, camera).forEach { parent ->
             runCatching { content?.removeEntity(parent) }
             runCatching { parent.destroy(recursively = false) }
         }
-        runCatching { cursorMaterial?.close() }
-        runCatching { cursorMesh?.close() }
         cursor = null
-        cursorMaterial = null
-        cursorMesh = null
         paper = null
         controls = null
         camera = null
@@ -297,17 +281,25 @@ internal fun fittedPixelMeters(width: Int, height: Int, paperWidth: Float, paper
 }
 
 internal fun paperTransform(frame: PaperFrame): Transform {
-    val r = frame.right
-    val u = frame.up
     val n = frame.normal
-    val rotation = Matrix4(
-        r.x, u.x, n.x, 0f,
-        r.y, u.y, n.y, 0f,
-        r.z, u.z, n.z, 0f,
-        0f, 0f, 0f, 1f,
-    ).rotation
     val center = frame.center
     // The transparent attachment has zero model thickness. Lift its face 1 mm off the measured surface.
     val position = Vector3(center.x + n.x * 0.001f, center.y + n.y * 0.001f, center.z + n.z * 0.001f)
-    return Transform(position, rotation, Vector3(frame.width / PanelSideMeters, frame.height / PanelSideMeters, 1f))
+    return Transform(position, stageRotation(frame.right, frame.up, n),
+        Vector3(frame.width / PanelSideMeters, frame.height / PanelSideMeters, 1f))
 }
+
+internal fun reticleTransform(aim: TraceAim): Transform {
+    val hit = aim.point
+    // Draw on a larger backing surface, then shrink uniformly so all four ticks stay sharp on the 8 mm target.
+    val ratio = ReticleSideMeters / ReticlePanelMeters
+    return Transform(Vector3(hit.x, hit.y, hit.z), stageRotation(aim.right, aim.up, aim.normal),
+        Vector3(ratio, ratio, 1f))
+}
+
+private fun stageRotation(r: V3, u: V3, n: V3): Quat = Matrix4(
+    r.x, u.x, n.x, 0f,
+    r.y, u.y, n.y, 0f,
+    r.z, u.z, n.z, 0f,
+    0f, 0f, 0f, 1f,
+).rotation

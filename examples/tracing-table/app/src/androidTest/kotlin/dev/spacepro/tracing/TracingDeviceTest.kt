@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.net.Uri
@@ -29,6 +30,43 @@ class QuietTestRunner : AndroidJUnitRunner() {
 
 @RunWith(AndroidJUnit4::class)
 class TracingDeviceTest {
+    @Test
+    fun keepsThePaperCornerVisibleOnLightAndDarkBackgrounds() {
+        val side = 320
+        val painter = TraceReticlePainter()
+        for (background in listOf(Color.rgb(248, 246, 240), Color.rgb(24, 26, 27))) {
+            val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(background)
+            painter.draw(canvas, side.toFloat(), side.toFloat())
+            val pixels = IntArray(side * side)
+            bitmap.getPixels(pixels, 0, side, 0, 0, side, side)
+            val backgroundLuminance = Color.luminance(background)
+            var clearPixels = 0
+            var contrastingPixels = 0
+            for (y in 0 until side) {
+                for (x in 0 until side) {
+                    val pixel = pixels[y * side + x]
+                    val dx = x + .5 - side / 2
+                    val dy = y + .5 - side / 2
+                    // At 40 pixels/mm, the inner 1.6 mm radius must leave the underlying paper untouched.
+                    if (dx * dx + dy * dy < 64.0 * 64.0) {
+                        assertEquals(background, pixel)
+                        clearPixels++
+                    }
+                    if (pixel != background) {
+                        val luminance = Color.luminance(pixel)
+                        val ratio = (maxOf(backgroundLuminance, luminance) + .05f) /
+                            (minOf(backgroundLuminance, luminance) + .05f)
+                        if (ratio >= 4.5f) contrastingPixels++
+                    }
+                }
+            }
+            assertTrue(clearPixels > 12000)
+            assertTrue(contrastingPixels > 100)
+        }
+    }
+
     @Test
     fun checksReferenceAndTenCentimetresWithoutOpeningAWindow() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
