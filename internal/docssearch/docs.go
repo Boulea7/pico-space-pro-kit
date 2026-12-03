@@ -20,12 +20,7 @@ func RegisterDocsCommands(root *cobra.Command, app *cli.App) {
 
 // RegisterDocsCommandsWithHooks attaches the `spacepro docs` group with injected hooks.
 func RegisterDocsCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Hooks) {
-	docsCmd := cli.NewGroupCommand(
-		"docs",
-		"Offline full-text search over the bundled docs/ and skills/ Markdown",
-		"Search the Markdown corpus embedded in the spacepro binary (repository docs/*.md and skills/*/SKILL.md). "+
-			"Results return file path, Markdown heading path, line number and a snippet. The search is fully offline: no ripgrep, network, or repository checkout is required at run time.",
-	)
+	docsCmd := docsGroup(root)
 
 	var limit int
 	var scope string
@@ -57,5 +52,18 @@ func RegisterDocsCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Hook
 	cli.AnnotateReadOnly(searchCmd)
 
 	docsCmd.AddCommand(searchCmd)
-	root.AddCommand(docsCmd)
+}
+
+// docsGroup returns the shared `spacepro docs` group, creating it on first use.
+// Several packages attach leaves to this group, so registration must not add a
+// second top-level `docs` command.
+func docsGroup(root *cobra.Command) *cobra.Command {
+	for _, c := range root.Commands() {
+		if c.Name() == "docs" {
+			return c
+		}
+	}
+	g := cli.NewGroupCommand("docs", "Documentation tools: offline search and Markdown checks", "Documentation tools for people and agents: offline full-text search over the bundled docs/ and skills/ Markdown, and read-only Markdown link, anchor and code-fence checks.")
+	root.AddCommand(g)
+	return g
 }
