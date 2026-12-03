@@ -77,7 +77,15 @@
 
 ## 3. WebSpatial + React + DOM 开发路线
 
-PICO OS 6 内置三套均基于 **Chromium for Android M138** 的内核（**Web App Runtime** / **PICO Browser** / **WebView**）。其中**仅 Web App Runtime 完整支持 WebSpatial API**，系统自带运行时**无需任何 Xcode/Android 原生打包壳**即可通过 Manifest 直接将网页升级为多窗体 3D 空间应用。
+PICO OS 6 的 Web App Runtime、PICO Browser 和原生应用内的 WebView 共享 Chromium，并支持系统统一渲染、自然输入和手柄输入。三者可随系统或独立更新。WebSpatial API 目前由独立的 Web App Runtime 提供。[PICO Web 运行环境说明](https://developer.picoxr.com/document/web/)
+
+### 已有 Web 应用如何接入
+
+| 想在头显完成的操作 | 实现入口 | 真机核验 |
+| --- | --- | --- |
+| 继续电脑上的对话、任务或文件操作 | 在平面窗口载入同一份正式 Web 工作区，沿用原路由、会话协议和权限。在窄窗提供能重新打开的导航。 | 从列表打开已有任务，收起导航、调整窗口，再从详情返回。两端核对同一任务的结果。 |
+| 在处理任务时将终端、字幕或差异单独摆在旁边 | APK 由原生宿主注册第二个 `WindowContainer`，携带当前任务标识打开。独立 Web App 可在自己的运行时用 WebSpatial scene 打开新窗。 | 同时观察主窗和副窗，从副窗关闭后在主窗继续同一项任务。[原生双窗示例](../examples/spatial-compose-kotlin/app/src/main/kotlin/com/example/spacepro/Main.kt) · [WebSpatial 场景](https://webspatial.dev/docs/introduction/getting-started) |
+| 从系统文件选择器加附件，或从其他应用分享进草稿 | Android WebView 宿主将页面的文件选择回调接到系统选择器。系统分享由应用接收 intent，交给正式编辑器处理，由用户选择目标并确认发送。 | 分别实际选取一个文件、取消选择、分享一段文字。检查附件名、已有草稿与收件人，并在发送前退出。[Android WebChromeClient](https://developer.android.com/reference/android/webkit/WebChromeClient#onShowFileChooser(android.webkit.WebView,android.webkit.ValueCallback,android.webkit.WebChromeClient.FileChooserParams)) · [接收分享](https://developer.android.com/training/sharing/receive) |
 
 ### 快速工程配置
 ```bash
