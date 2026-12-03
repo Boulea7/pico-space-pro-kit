@@ -26,6 +26,15 @@ func TestParseBadging(t *testing.T) {
 		"launchable-activity: name='org.legacy.demo.Launch' label='Legacy' icon=''",
 		"native-code: 'armeabi-v7a'",
 	})
+	// build-tools 37 aapt2 can emit the label only on the `application:` line
+	// for APKs whose label is a literal string; the feature-group line is a decoy.
+	applicationLineLabel := stringsJoin([]string{
+		"package: name='dev.boulea.xr.qawebentry' versionCode='1' versionName='1' compileSdkVersion='36'",
+		"minSdkVersion:'34'",
+		"targetSdkVersion:'36'",
+		"application: label='本地网页入口检查' icon=''",
+		"feature-group: label=''",
+	})
 	tests := []struct {
 		name string
 		out  string
@@ -49,6 +58,14 @@ func TestParseBadging(t *testing.T) {
 				MinSDK: "24", TargetSDK: "28", Label: "Legacy",
 				LauncherActivity: "org.legacy.demo.Launch",
 				ABIs:             []string{"armeabi-v7a"},
+			},
+		},
+		{
+			name: "build-tools 37 application label line",
+			out:  applicationLineLabel,
+			want: apkBadging{
+				Package: "dev.boulea.xr.qawebentry", VersionName: "1", VersionCode: "1",
+				MinSDK: "34", TargetSDK: "36", Label: "本地网页入口检查",
 			},
 		},
 		{name: "empty output", out: "", want: apkBadging{ABIs: nil}},

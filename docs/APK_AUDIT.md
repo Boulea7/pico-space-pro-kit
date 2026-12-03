@@ -58,7 +58,7 @@ Each artifact receipt contains:
 | :--- | :--- | :--- |
 | `file`, `bytes`, `sha256` | Go `crypto/sha256` | Whole-file size and digest |
 | `kind` | ZIP layout | `apk` (has `AndroidManifest.xml`) or `zip` (delivery bundle) |
-| `package`, `split`, `version_name`, `version_code`, `min_sdk`, `target_sdk`, `label`, `launcher_activity`, `abis` | `aapt2 dump badging` (legacy `aapt` output also parsed) | Build identity and launch surface; `split` is the `split='...'` marker for split APKs and empty for the base APK |
+| `package`, `split`, `version_name`, `version_code`, `min_sdk`, `target_sdk`, `label`, `launcher_activity`, `abis` | `aapt2 dump badging` (legacy `aapt` output also parsed; label accepts both `application-label:'...'` and the build-tools 37 `application: label='...'` line) | Build identity and launch surface; `split` is the `split='...'` marker for split APKs and empty for the base APK |
 | `signer` | `apksigner verify --verbose --print-certs` (only with `--check-signer`) | `scheme_v2`/`scheme_v3`/`scheme_v3_1`, normalized `cert_sha256` (no colons), `cert_dn` |
 | `zipalign_16k` | `zipalign -c -P 16 4 <apk>` | 4-byte entry alignment plus 16 KiB `.so` page alignment |
 | `elf_page_align` | Go `debug/elf` over every `lib/<abi>/*.so` | Every `PT_LOAD` must have `p_align >= 0x4000`; corrupt ELFs are listed separately (names normalized) |

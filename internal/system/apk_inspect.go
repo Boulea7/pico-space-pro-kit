@@ -35,6 +35,7 @@ var (
 	apkMinSDKRe           = regexp.MustCompile(`(?m)^(?:minSdkVersion|sdkVersion):'([^']+)'`)
 	apkTargetSDKRe        = regexp.MustCompile(`(?m)^targetSdkVersion:'([^']+)'`)
 	apkLabelRe            = regexp.MustCompile(`(?m)^application-label:'([^']*)'`)
+	apkApplicationLabelRe = regexp.MustCompile(`(?m)^application:\s+label='([^']*)'`)
 	apkLauncherRe         = regexp.MustCompile(`(?m)^launchable-activity:\s+name='([^']*)'`)
 	apkNativeCodeRe       = regexp.MustCompile(`(?m)^native-code:\s+(.+)$`)
 	apkQuotedTokenRe      = regexp.MustCompile(`'([^']+)'`)
@@ -60,6 +61,9 @@ type apkBadging struct {
 
 // parseBadging extracts the delivery metadata the audit receipt needs. It accepts
 // both aapt2 output (minSdkVersion:'30') and legacy aapt output (sdkVersion:'24').
+// The label is read from the classic application-label line and falls back to the
+// build-tools 37 `application: label='...'` form (the `feature-group: label=`
+// line is not matched because the regex anchors on the application: prefix).
 func parseBadging(out string) apkBadging {
 	var b apkBadging
 	if m := apkBadgingPackageRe.FindStringSubmatch(out); len(m) == 2 {
@@ -84,6 +88,11 @@ func parseBadging(out string) apkBadging {
 	}
 	if m := apkLabelRe.FindStringSubmatch(out); len(m) == 2 {
 		b.Label = m[1]
+	}
+	if b.Label == "" {
+		if m := apkApplicationLabelRe.FindStringSubmatch(out); len(m) == 2 {
+			b.Label = m[1]
+		}
 	}
 	if m := apkLauncherRe.FindStringSubmatch(out); len(m) == 2 {
 		b.LauncherActivity = m[1]
