@@ -1,11 +1,11 @@
 {
-  "name": "PICO Space Pro · WebSpatial 2.0 空间模板",
-  "short_name": "SpaceReact",
+  "name": "空间练习",
+  "short_name": "空间练习",
   "lang": "zh-CN",
   "start_url": "/",
   "display": "standalone",
   "background_color": "transparent",
-  "theme_color": "#0f172a",
+  "theme_color": "#f4f5f2",
   "icons": [
     {
       "src": "/icon-spatial.svg",

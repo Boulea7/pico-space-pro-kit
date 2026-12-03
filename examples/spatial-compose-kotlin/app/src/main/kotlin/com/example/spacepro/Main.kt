@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.spacepro.i18n.StarterCopy
 import com.example.spacepro.spatial.ZeroHoverBuzzHapticConfiguration
 import com.example.spacepro.spatial.rememberSpatialAudioCuePlayer
@@ -147,12 +147,6 @@ private fun SpatialWorkspaceRoot(
                     fontWeight = SpatialTokens.StrongWeight,
                     color = SpatialTokens.TextPrimary,
                 )
-                Text(
-                    text = copy.subtitleSpec,
-                    fontSize = SpatialTokens.MetaSize,
-                    fontWeight = SpatialTokens.BodyWeight,
-                    color = SpatialTokens.TextSecondary,
-                )
             }
 
             AnimatedContent(
@@ -176,8 +170,6 @@ private fun SpatialWorkspaceRoot(
                         SpatialRoute.WORKSPACE -> WorkspaceCards(
                             copy = copy,
                             commitCount = controller.commitCount,
-                            audioCueCount = controller.audioCueCount,
-                            statusText = controller.statusText,
                             onCommit = {
                                 haptic.commitPinch()
                                 audioCue.playCommitCue()
@@ -187,11 +179,6 @@ private fun SpatialWorkspaceRoot(
                                 haptic.confirmSelection()
                                 audioCue.playCommitCue()
                                 controller.recordAudioCue(audioCue.isAudioResourceLoaded)
-                            },
-                            onOpenInspector = {
-                                haptic.confirmSelection()
-                                audioCue.playClickCue()
-                                controller.openInspector()
                             },
                         )
 
@@ -275,7 +262,7 @@ private fun SpatialWorkspaceRoot(
             offset = DpOffset3D(x = 0.dp, y = (-24).dp, z = 24.dp),
             followViewpoints = followPoints,
             cornerRadius = SpatialTokens.RadiusPill,
-            enableMaterialBackground = true,
+            enableMaterialBackground = false,
         ) {
             Row(
                 modifier = Modifier
@@ -296,24 +283,14 @@ private fun SpatialWorkspaceRoot(
                 Button(
                     onClick = {
                         haptic.confirmSelection()
-                        audioCue.playCommitCue()
-                        controller.recordAudioCue(audioCue.isAudioResourceLoaded)
-                    },
-                    modifier = Modifier.spatialHitTarget(),
-                ) {
-                    Text(
-                        text = copy.ornamentAudioCue,
-                        fontSize = SpatialTokens.MetaSize,
-                        fontWeight = SpatialTokens.StrongWeight,
-                    )
-                }
-                Button(
-                    onClick = {
-                        haptic.confirmSelection()
                         audioCue.playClickCue()
                         controller.toggleInspector()
                     },
                     modifier = Modifier.spatialHitTarget(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SpatialTokens.GlassSurface,
+                        contentColor = SpatialTokens.TextPrimary,
+                    ),
                 ) {
                     Text(
                         text = copy.ornamentInspector,
@@ -374,17 +351,13 @@ private fun SpatialWorkspaceRoot(
 private fun WorkspaceCards(
     copy: StarterCopy,
     commitCount: Int,
-    audioCueCount: Int,
-    statusText: String,
     onCommit: () -> Unit,
     onPlayAudioCue: () -> Unit,
-    onOpenInspector: () -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .spatialGlassSurface()
-            .padding(SpatialTokens.CardPadding),
+            .padding(vertical = SpatialTokens.CardPadding),
         verticalArrangement = Arrangement.spacedBy(SpatialTokens.GapMin),
     ) {
         Text(
@@ -394,7 +367,13 @@ private fun WorkspaceCards(
             color = SpatialTokens.TextPrimary,
         )
         Text(
-            text = copy.workspaceBody(commitCount, audioCueCount, statusText),
+            text = commitCount.toString(),
+            fontSize = 64.sp,
+            fontWeight = SpatialTokens.BodyWeight,
+            color = SpatialTokens.TextPrimary,
+        )
+        Text(
+            text = copy.workspaceBody,
             fontSize = SpatialTokens.BodySize,
             fontWeight = SpatialTokens.BodyWeight,
             color = SpatialTokens.TextSecondary,
@@ -409,7 +388,7 @@ private fun WorkspaceCards(
                 ),
             ) {
                 Text(
-                    text = copy.commitButton(commitCount),
+                    text = copy.commitButton,
                     fontSize = SpatialTokens.BodySize,
                     fontWeight = SpatialTokens.StrongWeight,
                 )
@@ -417,19 +396,13 @@ private fun WorkspaceCards(
             Button(
                 onClick = onPlayAudioCue,
                 modifier = Modifier.spatialHitTarget(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SpatialTokens.GlassSurface,
+                    contentColor = SpatialTokens.TextPrimary,
+                ),
             ) {
                 Text(
                     text = copy.audioCueButton,
-                    fontSize = SpatialTokens.BodySize,
-                    fontWeight = SpatialTokens.BodyWeight,
-                )
-            }
-            Button(
-                onClick = onOpenInspector,
-                modifier = Modifier.spatialHitTarget(),
-            ) {
-                Text(
-                    text = copy.openInspectorButton,
                     fontSize = SpatialTokens.BodySize,
                     fontWeight = SpatialTokens.BodyWeight,
                 )
@@ -443,8 +416,7 @@ private fun TokenSummaryCard(copy: StarterCopy) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .spatialGlassSurface()
-            .padding(SpatialTokens.CardPadding),
+            .padding(vertical = SpatialTokens.CardPadding),
         verticalArrangement = Arrangement.spacedBy(SpatialTokens.GapMin),
     ) {
         Text(
@@ -476,8 +448,7 @@ private fun MultiWindowGuidanceCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .spatialGlassSurface()
-            .padding(SpatialTokens.CardPadding),
+            .padding(vertical = SpatialTokens.CardPadding),
         verticalArrangement = Arrangement.spacedBy(SpatialTokens.GapMin),
     ) {
         Text(
@@ -487,7 +458,7 @@ private fun MultiWindowGuidanceCard(
             color = SpatialTokens.TextPrimary,
         )
         Text(
-            text = copy.multiWinBody(VOLUMETRIC_BOX_ID),
+            text = copy.multiWinBody,
             fontSize = SpatialTokens.BodySize,
             fontWeight = SpatialTokens.BodyWeight,
             color = SpatialTokens.TextSecondary,
@@ -571,7 +542,6 @@ private fun SpatialInspectorSubwindowContent(
                     fontWeight = SpatialTokens.StrongWeight,
                 )
             }
-            Spacer(modifier = Modifier.width(SpatialTokens.GapMin))
             Button(
                 onClick = onDismissRequest,
                 modifier = Modifier.spatialHitTarget(),

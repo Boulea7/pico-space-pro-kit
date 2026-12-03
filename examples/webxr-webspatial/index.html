@@ -1,230 +1,70 @@
 <!doctype html>
-<html lang="en" class="is-spatial">
+<html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PICO Space Pro · WebXR & WebSpatial Probe</title>
-  <link rel="manifest" href="./manifest.json" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="manifest" href="/manifest.json">
+  <title>空间模式检测</title>
   <style>
     :root {
-      color-scheme: dark;
+      color-scheme: light;
+      font: 500 17px/1.5 system-ui, -apple-system, "PingFang SC", sans-serif;
+      color: #252928;
       --sp-hit-min: 60px;
       --sp-gap-min: 16px;
-      --bg: rgba(18, 25, 39, 0.66);
-      --border: rgba(196, 222, 255, 0.24);
-      --accent: #e0f2fe;
-      --accent-ink: #082f49;
-      --ok: #6ee7b7;
-      --warn: #fbbf24;
-      /* WebSpatial CSS properties lift elements cleanly in spatialized browsers */
       --xr-background-material: transparent;
-      --xr-back: 18px;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 17px;
-      font-weight: 500;
-      background: transparent;
-      color: #f4f8ff;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-    }
-    .panel {
-      width: min(820px, 100%);
-      background: var(--bg);
-      border: 1px solid var(--border);
+    body { margin: 0; }
+    main {
+      max-width: 720px;
+      margin: clamp(12px, 5vw, 52px) auto;
+      padding: clamp(24px, 5vw, 48px);
+      background: rgba(253,253,252,.97);
+      border: 1px solid rgba(37,41,43,.17);
       border-radius: 28px;
-      padding: 24px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.36);
-      backdrop-filter: blur(26px);
-      --xr-background-material: translucent;
+      --xr-back: 8px;
     }
-    h1 { margin: 0 0 8px; font-size: 24px; font-weight: 600; }
-    p.sub { margin: 0 0 20px; color: #cbd9f0; font-size: 17px; line-height: 1.5; }
-    .actions { display: flex; flex-wrap: wrap; gap: var(--sp-gap-min); margin-bottom: 20px; }
+    h1 { margin: 0; font-size: clamp(30px, 5vw, 40px); }
+    h1 + p { margin: 8px 0 28px; color: #4d5551; }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--sp-gap-min); }
+    button, summary { min-width: var(--sp-hit-min); min-height: var(--sp-hit-min); cursor: pointer; }
     button {
-      min-width: var(--sp-hit-min);
-      min-height: var(--sp-hit-min);
-      border: 1px solid var(--border);
-      background: rgba(34, 48, 74, 0.68);
-      color: #f4f8ff;
       padding: 0 20px;
+      font: inherit;
+      color: inherit;
+      background: #e9ece7;
       border-radius: 16px;
-      cursor: pointer;
-      font-size: 16px;
-      font-weight: 600;
+      border: 1px solid transparent;
     }
-    button.primary { background: var(--accent); color: var(--accent-ink); border-color: rgba(125, 211, 252, 0.52); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: var(--sp-gap-min);
-      margin-bottom: 18px;
-    }
-    .card {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(196, 222, 255, 0.16);
-      border-radius: 16px;
-      padding: 16px;
-      --xr-back: 12px;
-    }
-    .card .k { font-size: 14px; color: #a8bbd9; }
-    .card .v { font-size: 17px; font-weight: 600; margin-top: 4px; }
-    .ok { color: var(--ok); }
-    .warn { color: var(--warn); }
-    pre {
-      margin: 0;
-      padding: 16px;
-      border-radius: 16px;
-      background: rgba(10, 15, 26, 0.64);
-      border: 1px solid rgba(196, 222, 255, 0.14);
-      color: #cbd5e1;
-      font-size: 14px;
-      overflow-x: auto;
-      max-height: 220px;
-    }
+    button.primary { background: #303c37; color: #f9faf8; }
+    button:disabled { color: #67706a; background: #f0f1ee; cursor: default; }
+    button:focus-visible, summary:focus-visible { outline: 3px solid #216549; outline-offset: 3px; }
+    [role=status] { margin: 16px 0; color: #4d5551; }
+    dl { padding: 0; margin: 24px 0; }
+    dl div { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid #d9ddda; padding: 14px 0; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; }
+    summary { padding-top: 16px; }
+    pre { overflow-wrap: anywhere; white-space: pre-wrap; font: 14px/1.5 ui-monospace, monospace; }
     canvas { display: none; }
+    @media(max-width: 760px) { main { margin: 12px; } }
   </style>
 </head>
 <body>
-  <main class="panel" enable-xr>
-    <h1>PICO Space Pro · WebXR & Spatial DOM Starter</h1>
-    <p class="sub">
-      Probes <code>navigator.xr</code> capabilities (<code>immersive-ar</code> VST passthrough,
-      <code>immersive-vr</code>, <code>bounded-floor</code> guardian bounds, hand-tracking, depth-sensing)
-      and launches a WebGL 3D spatial cube on headset browsers.
-    </p>
-
+  <main enable-xr>
+    <h1>空间模式检测</h1>
+    <p>选择一种模式，在你前方放置一个小方块。</p>
     <div class="actions">
-      <button id="btn-probe">Re-Probe XR Features</button>
-      <button id="btn-ar" class="primary" disabled>Enter AR Passthrough</button>
-      <button id="btn-vr" disabled>Enter VR Mode</button>
-      <button id="btn-exit" disabled>Exit XR</button>
+      <button id="btn-ar" class="primary" disabled>进入透视模式</button>
+      <button id="btn-vr" disabled>进入虚拟现实</button>
+      <button id="btn-exit" hidden>退出空间</button>
     </div>
-
-    <section class="grid" id="matrix"></section>
-    <pre id="log">Initializing capability probe...</pre>
+    <p id="status" role="status">正在检查此浏览器支持的模式…</p>
+    <dl id="matrix"></dl>
+    <div class="actions"><button id="btn-probe">重新检测</button></div>
+    <details><summary>运行记录</summary><pre id="log"></pre></details>
   </main>
-
   <canvas id="xr-canvas"></canvas>
-
-  <script>
-    const logEl = document.getElementById('log');
-    const matrixEl = document.getElementById('matrix');
-    const btnAR = document.getElementById('btn-ar');
-    const btnVR = document.getElementById('btn-vr');
-    const btnExit = document.getElementById('btn-exit');
-    const canvas = document.getElementById('xr-canvas');
-
-    let activeSession = null;
-
-    function log(msg) {
-      const ts = new Date().toLocaleTimeString();
-      logEl.textContent = `[${ts}] ${msg}\n` + logEl.textContent;
-    }
-
-    function addCard(label, value, ok) {
-      const div = document.createElement('div');
-      div.className = 'card';
-      div.setAttribute('enable-xr', '');
-      div.innerHTML = `<div class="k">${label}</div><div class="v ${ok ? 'ok' : 'warn'}">${value}</div>`;
-      matrixEl.appendChild(div);
-    }
-
-    async function probeCapabilities() {
-      matrixEl.innerHTML = '';
-      if (!navigator.xr) {
-        addCard('navigator.xr', 'Unavailable (HTTPS or localhost required)', false);
-        log('WebXR API unavailable. Forward via adb reverse tcp:8080 tcp:8080 and open http://localhost:8080/.');
-        return;
-      }
-
-      const ar = await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
-      const vr = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
-      const inline = await navigator.xr.isSessionSupported('inline').catch(() => false);
-
-      btnAR.disabled = !ar;
-      btnVR.disabled = !vr;
-
-      addCard('immersive-ar (VST Passthrough)', ar ? 'Supported' : 'Unsupported', ar);
-      addCard('immersive-vr', vr ? 'Supported' : 'Unsupported', vr);
-      addCard('inline', inline ? 'Supported' : 'Unsupported', inline);
-      addCard('WebSpatial DOM Hint', CSS.supports('--xr-back', '10px') ? 'CSS Props Parsed' : 'Standard CSS', true);
-
-      log(`Probe complete: immersive-ar=${ar}, immersive-vr=${vr}, inline=${inline}`);
-    }
-
-    function drawFrame(gl, t) {
-      const pulse = 0.25 + 0.15 * Math.sin(t * 0.002);
-      gl.clearColor(0.0, 0.0, 0.0, 0.0);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(Math.floor(gl.drawingBufferWidth * 0.4), Math.floor(gl.drawingBufferHeight * 0.4),
-                 Math.floor(gl.drawingBufferWidth * 0.2), Math.floor(gl.drawingBufferHeight * 0.2));
-      gl.clearColor(0.15, 0.55 + pulse, 0.95, 0.85);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.disable(gl.SCISSOR_TEST);
-    }
-
-    async function startSession(mode) {
-      if (activeSession) return;
-      try {
-        const session = await navigator.xr.requestSession(mode, {
-          optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking', 'hit-test', 'anchors', 'depth-sensing'],
-          depthSensing: { usagePreference: ['cpu-optimized'], dataFormatPreference: ['luminance-alpha'] }
-        });
-        activeSession = session;
-        btnExit.disabled = false;
-
-        const gl = canvas.getContext('webgl2', { xrCompatible: true }) || canvas.getContext('webgl', { xrCompatible: true });
-        await gl.makeXRCompatible();
-        session.updateRenderState({ baseLayer: new XRWebGLLayer(session, gl) });
-
-        let refSpace = null;
-        let boundsSummary = 'unbounded/local';
-        try {
-          refSpace = await session.requestReferenceSpace('bounded-floor');
-          const pts = refSpace.boundsGeometry ? refSpace.boundsGeometry.length : 0;
-          boundsSummary = `bounded-floor (${pts} boundary vertices)`;
-        } catch {
-          refSpace = await session.requestReferenceSpace('local-floor');
-          boundsSummary = 'local-floor (fallback)';
-        }
-        log(`Session started (${mode}), referenceSpace=${boundsSummary}, blendMode=${session.environmentBlendMode}`);
-
-        session.addEventListener('end', () => {
-          activeSession = null;
-          btnExit.disabled = true;
-          log(`Session ended (${mode})`);
-        });
-
-        const onFrame = (time, frame) => {
-          if (!activeSession) return;
-          const pose = frame.getViewerPose(refSpace);
-          const layer = session.renderState.baseLayer;
-          gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
-          if (pose) {
-            drawFrame(gl, time);
-          }
-          session.requestAnimationFrame(onFrame);
-        };
-        session.requestAnimationFrame(onFrame);
-      } catch (err) {
-        log(`Session error (${mode}): ${err.message || err}`);
-      }
-    }
-
-    document.getElementById('btn-probe').addEventListener('click', probeCapabilities);
-    btnAR.addEventListener('click', () => startSession('immersive-ar'));
-    btnVR.addEventListener('click', () => startSession('immersive-vr'));
-    btnExit.addEventListener('click', () => activeSession && activeSession.end());
-
-    probeCapabilities();
-  </script>
+  <script type="module" src="./probe.js"></script>
 </body>
 </html>

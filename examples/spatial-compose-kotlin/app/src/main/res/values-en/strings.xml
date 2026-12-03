@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SpacePro Compose Flagship</string>
+    <string name="app_name">Spatial practice</string>
     <string name="tab_workspace">Home</string>
     <string name="tab_tokens">Tokens</string>
     <string name="tab_multiwin">3D Multi</string>

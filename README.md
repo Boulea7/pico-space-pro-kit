@@ -4,7 +4,7 @@
 
 面向 **PICO Space Pro** 量产锁机固件（`ro.boot.flash.locked=1`，无需解锁 Bootloader 或 Root）的开源空间计算工程套件与 AI Agent 一键配置宝典：集 **Go 静态 Super-CLI & 61 工具 MCP Server（`spacepro`）**、**防 `UsbFfs` 覆写的四层无线持久化桥接（支持 `ssh -R` 的 `spacepro-sshd` + 互信 `tailcat` 回环）**、**零轮询 macOS CoreAudio 护麦守护（`spacepro mac audio-guard`）**、**30 条 PICO OS 6 空间 UI 自动检查规则（`spatial-lint`）**、**零基础 3 行提示词与一键配置脚本** 以及 **19 篇真机实测工程圣经** 于一体。
 
-> **Ecosystem Positioning**: `pico-space-pro-kit` is a **value-add layer** built atop [`@picoxr/pico-cli`](https://www.npmjs.com/package/@picoxr/pico-cli) (`1.0.0`), [`Pico-Developer/PICO-Intelligent-Plugins`](https://github.com/Pico-Developer/PICO-Intelligent-Plugins) (`CE-001`–`CE-016`), and Android Platform Tools (`adb`). It solves every real-world locked-device pitfall on retail Android 16 builds (macOS `ps_server` mic hardware-mute bug, `UsbFfs` reverse-tunnel wipe, macOS Local Network privacy blocks, Snapdragon 8 Elite `sherpa-onnx` `SIGILL`, 100% offline GMS-free AI/speech, air-gap travel workflows, Store 16 KB ELF / `PXRC-Package-R1001` gates, and autonomous MCP orchestration).
+> **Scope.** This toolkit adds local setup, diagnostics and spatial examples to the PICO CLI and Android Platform Tools. The field guide records workarounds tested on a retail PICO Space Pro and calls out checks that need a second participant or device. [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) · [PICO developer plugins](https://github.com/Pico-Developer/PICO-Intelligent-Plugins) · [Field guide](docs/PITFALLS_AND_HARDWARE_BUGS.md)
 
 ---
 
@@ -46,7 +46,7 @@ flowchart TB
         NetSight["Boulea7/netsight-mr (:9477)\nKiroshi LAN Scanner & Multi-Protocol MR Control"]
         HoloVoice["Boulea7/holovoice-xr (:9488)\nOffline ARM64 3D Speaker-Anchored Bilingual Subtitles"]
         GazeDrop["Boulea7/gazedrop-xr (:9499)\nTrisolaran Gaze-Lock AirDrop & Agent Context Capsules"]
-        NeonCoaster["Boulea7/neon-coaster-xr\n90fps WebXR 2077 & Arcane Castle VR/MR Coaster"]
+        NeonCoaster["Boulea7/neon-coaster-xr\nWebXR VR/MR Coaster"]
     end
 
     Host --> Official
@@ -63,7 +63,7 @@ flowchart TB
 
 ## Real On-Headset VR/MR Demo Showcase
 
-> **Real Device Capture Policy**: Every showcase asset is recorded directly from retail **PICO Space Pro** hardware via native 4K HTTP-FLV (`:13342/test.flv?abr_pts=-800`) and `pico-cli capture screenshot --spatial` — never fake AI concept renders, and strictly privacy-scrubbed before publishing. High-resolution MP4 clips are attached to [GitHub Releases](https://github.com/Boulea7/pico-space-pro-kit/releases).
+> Release v0.3.0 contains an edited 49.8-second overview exported at 1080p30 from headset recordings and spatial screenshots. It shows the UI available in that release. The OpenLark segment reached the owner login page. A receiving meeting participant’s picture and audio, HoloVoice translation accuracy, a file delivered to a second GazeDrop peer, and Neon Coaster frame timing require separate measurements. [Release media](https://github.com/Boulea7/pico-space-pro-kit/releases/tag/v0.3.0)
 
 <!-- SHOWCASE_SLOT_START -->
 <p align="center">
@@ -77,14 +77,14 @@ flowchart TB
   <a href="https://github.com/Boulea7/pico-space-pro-kit/releases/tag/v0.3.0">Browse All <code>v0.3.0</code> Release Binaries &amp; Showcase Media</a>
 </p>
 
-| Showcase | Capture Pipeline | Where to View |
-| :--- | :--- | :--- |
-| **All-7-App Master Ecosystem Highlight Reel (49.8s, 1080p30)** | Live PICO Space Pro 4K `:13342` HTTP-FLV + spatial FOV captures | [MP4 Showcase (`v0.3.0`)](https://github.com/Boulea7/pico-space-pro-kit/releases/download/v0.3.0/pico-space-pro-ecosystem-showcase.mp4) · [WebP Preview](docs/media/pico-space-pro-ecosystem-showcase-preview.webp) |
-| **NetSight MR — Kiroshi Live LAN Optics & Video Deck** | Live PICO Space Pro 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/netsight-mr` `v0.2.0`](https://github.com/Boulea7/netsight-mr/releases/tag/v0.2.0) |
-| **HoloVoice XR — 100% Offline ARM64 3D Bilingual Subtitles** | Live PICO Space Pro 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/holovoice-xr` `v0.2.0`](https://github.com/Boulea7/holovoice-xr/releases/tag/v0.2.0) |
-| **GazeDrop XR — Kiroshi Gaze-Lock & Agent Context Telepathy** | Live PICO Space Pro 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/gazedrop-xr` `v0.1.0`](https://github.com/Boulea7/gazedrop-xr/releases/tag/v0.1.0) |
-| **Neon Coaster XR — 90fps 2077 & Arcane Castle VR/MR Coaster** | Live PICO Space Pro 4K `:13342` HTTP-FLV compositor capture | [`Boulea7/neon-coaster-xr` `v0.1.0`](https://github.com/Boulea7/neon-coaster-xr/releases/tag/v0.1.0) |
-| **OpenLark / Persona / Buffin — Live Mac Agent Spatial Cockpits** | Live wireless `127.0.0.1:15555` PICO OS 6 Cloud Crystal captures | [Attached to Release `v0.3.0`](https://github.com/Boulea7/pico-space-pro-kit/releases/tag/v0.3.0) |
+| Showcase | Release media |
+| --- | --- |
+| Seven-app overview, edited at 1080p30 | [Full video](https://github.com/Boulea7/pico-space-pro-kit/releases/download/v0.3.0/pico-space-pro-ecosystem-showcase.mp4) · [Preview](docs/media/pico-space-pro-ecosystem-showcase-preview.webp) |
+| NetSight MR device panel | [NetSight MR v0.2.0](https://github.com/Boulea7/netsight-mr/releases/tag/v0.2.0) |
+| HoloVoice XR subtitle controls and model selection | [HoloVoice XR v0.2.0](https://github.com/Boulea7/holovoice-xr/releases/tag/v0.2.0) |
+| GazeDrop XR pairing and file sharing UI | [GazeDrop XR v0.1.0](https://github.com/Boulea7/gazedrop-xr/releases/tag/v0.1.0) |
+| Neon Coaster XR cockpit | [Neon Coaster XR v0.1.0](https://github.com/Boulea7/neon-coaster-xr/releases/tag/v0.1.0) |
+| OpenLark, Persona and Buffin headset clients | [PICO kit v0.3.0](https://github.com/Boulea7/pico-space-pro-kit/releases/tag/v0.3.0) |
 <!-- SHOWCASE_SLOT_END -->
 
 Capture your own real VR/MR screenshots & clips in one command:
@@ -178,7 +178,7 @@ node tools/spatial-lint/cli.mjs --strict examples/
 | [**`Boulea7/netsight-mr`**](https://github.com/Boulea7/netsight-mr) | Real Multi-Protocol Kiroshi Mixed-Reality LAN Scanner, Smart-Home Control (HA / Matter / Mi Home / TV / ONVIF / SSH) & Live Video Stream Deck (`:9477`) | Managed via `spacepro netdeck {run,status,discover,tunnel}` and validated with `spatial-lint` + `spacepro system preflight` |
 | [**`Boulea7/holovoice-xr`**](https://github.com/Boulea7/holovoice-xr) | 100% Offline Snapdragon 8 Elite (`sherpa-onnx v2.0.3` + `CAM++` + `HY-MT1.5-1.8B`) & 4-Tier Compute 3D Speaker-Anchored Bilingual MR Subtitles (`:9488`) | Managed via `spacepro captions {run,status,speakers,enroll,stream}` and offline model push (`push-offline-models.sh`) |
 | [**`Boulea7/gazedrop-xr`**](https://github.com/Boulea7/gazedrop-xr) | "面壁者 vs 三体人": Kiroshi Gaze-Lock LAN AirDrop (X25519 4-Symbol Cyber-Sigil), Kiroshi World Scanner & Consent-Gated `.agctx.json` AI Agent Context Telepathy (`:9499`, `gazedrop mcp`) | Managed via `spacepro gazedrop {run,status,peers,send,tunnel}` + wireless loopback tunnel `:9499` |
-| [**`Boulea7/neon-coaster-xr`**](https://github.com/Boulea7/neon-coaster-xr) | 90fps Dual-World WebXR VR/MR Interactive Roller Coaster (*Night-City 2077* & *Arcane Castle Express*) with Comfort Vignette, Passthrough Cockpit & Offline Android APK | Built with `spatial-lint` & 16 KB ELF compliance; sideloadable offline via `spacepro offline sideload` |
+| [**`Boulea7/neon-coaster-xr`**](https://github.com/Boulea7/neon-coaster-xr) | Dual-World WebXR VR/MR Interactive Roller Coaster (*Night-City 2077* & *Arcane Castle Express*) with Comfort Vignette, Passthrough Cockpit & Offline Android APK | Built with `spatial-lint` & 16 KB ELF compliance; sideloadable offline via `spacepro offline sideload` |
 
 ---
 

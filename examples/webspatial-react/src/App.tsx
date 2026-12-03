@@ -1,423 +1,242 @@
-import React, { useCallback, useEffect, useState } from 'react'
-import {
-  BoxEntity,
-  Entity,
-  Reality,
-  SceneGraph,
-  SphereEntity,
-  UnlitMaterial,
-  initScene,
-  useSpatialReady,
-} from '@webspatial/react-sdk'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { Reality, SceneGraph, BoxEntity, SphereEntity, UnlitMaterial, initScene, useSpatialReady } from '@webspatial/react-sdk'
+import { CounterReading, DetachedInspector } from './DetachedInspector'
+import { Glyph } from './components/Glyph'
 import { Ornament } from './components/Ornament'
-import { DetachedInspector } from './DetachedInspector'
 import { MESSAGES, persistLocale, resolveInitialLocale, type Locale } from './i18n/messages'
 import { SPATIAL_TOKENS, spatialSurfaceStyle } from './tokens/spatialTokens'
 
-type SpatialRoute = 'workspace' | 'scene' | 'tokens'
+const storeKey = 'spacepro.webspatial.counter'
+const presets = [
+  { id: 'slate', color: '#67727a' },
+  { id: 'ocean', color: '#407c90' },
+  { id: 'clay', color: '#a45c45' },
+]
+const measures = [
+  SPATIAL_TOKENS.ergonomics.hitMinPx, SPATIAL_TOKENS.ergonomics.gapMinPx,
+  SPATIAL_TOKENS.ergonomics.destructiveGapPx, SPATIAL_TOKENS.typography.bodyPx,
+]
+type Counter = { name: string; count: number }
+type Panel = 'edit' | 'reset' | 'display'
 
-const INSPECTOR_SCENE_NAME = 'spaceproInspector'
-
-function isDetachedInspectorMode(): boolean {
-  if (typeof window === 'undefined') return false
-  return new URLSearchParams(window.location.search).get('panel') === 'inspector'
+function readCounter(): Counter {
+  try {
+    const data = JSON.parse(localStorage.getItem(storeKey) || 'null')
+    if (data && typeof data.name === 'string' && Number.isSafeInteger(data.count) && data.count >= 0) {
+      return { name: data.name, count: data.count }
+    }
+  } catch {
+    // Storage can be unavailable in a private window, or belong to an older sample.
+  }
+  return { name: '', count: 0 }
 }
 
 export function App() {
   const spatialReady = useSpatialReady()
   const [locale, setLocale] = useState<Locale>(resolveInitialLocale)
   const t = MESSAGES[locale]
-
-  const [route, setRoute] = useState<SpatialRoute>('workspace')
-  const [tapCount, setTapCount] = useState(0)
-  const [materialId, setMaterialId] = useState<string>(t.scene.materials[0].id)
-  const [inspectorOpen, setInspectorOpen] = useState(false)
-  const [workspaceNote, setWorkspaceNote] = useState<string>(() => MESSAGES[resolveInitialLocale()].workspace.defaultNote)
-  const [statusFeedback, setStatusFeedback] = useState<string>(() => MESSAGES[resolveInitialLocale()].workspace.defaultStatus)
-
-  useEffect(() => {
-    document.body.dataset.spatial = spatialReady ? 'true' : 'false'
-  }, [spatialReady])
+  const [view, setView] = useState(0)
+  const [counter, setCounter] = useState(readCounter)
+  const [material, setMaterial] = useState(0)
+  const [surface, setSurface] = useState<'frosted' | 'solid'>(() => {
+    try {
+      return localStorage.getItem('spacepro.webspatial.surface') === 'solid' ? 'solid' : 'frosted'
+    } catch {
+      return 'frosted'
+    }
+  })
+  const [reducedTransparency, setReducedTransparency] = useState(() => matchMedia('(prefers-reduced-transparency: reduce)').matches)
+  const glassAvailable = !reducedTransparency && (CSS.supports('backdrop-filter: blur(8px)') || CSS.supports('-webkit-backdrop-filter: blur(8px)'))
+  const shownSurface = glassAvailable ? surface : 'solid'
+  const [panel, setPanel] = useState<Panel | null>(null)
+  const [draft, setDraft] = useState('')
+  const dialog = useRef<HTMLDialogElement>(null)
+  const detached = new URLSearchParams(location.search).get('panel') === 'inspector'
 
   useEffect(() => {
     document.documentElement.lang = locale
-    document.title = t.documentTitle
-    persistLocale(locale)
-  }, [locale, t.documentTitle])
+    document.title = detached ? t.detached : t.title
+    document.body.dataset.spatial = String(spatialReady)
+  }, [locale, t, spatialReady, detached])
 
   useEffect(() => {
-    if (!inspectorOpen) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setInspectorOpen(false)
-      }
+    const sync = (event: StorageEvent) => {
+      if (event.key === storeKey || event.key === null) setCounter(readCounter())
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [inspectorOpen])
-
-  const handleToggleLocale = useCallback(() => {
-    setLocale(prev => {
-      const next: Locale = prev === 'zh-CN' ? 'en-US' : 'zh-CN'
-      const prevDefaults = MESSAGES[prev].workspace
-      const nextMessages = MESSAGES[next]
-      setWorkspaceNote(curr => (curr === prevDefaults.defaultNote ? nextMessages.workspace.defaultNote : curr))
-      setStatusFeedback(nextMessages.feedback.localeSwitched)
-      return next
-    })
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
   }, [])
 
-  const handleSpatialCommit = useCallback(() => {
-    setTapCount(count => {
-      const next = count + 1
-      setStatusFeedback(MESSAGES[locale].feedback.pinchCommitted(next))
-      return next
-    })
-  }, [locale])
+  useEffect(() => {
+    if (!panel || !dialog.current) return
+    const element = dialog.current
+    if (!element.open) element.showModal()
+  }, [panel])
 
-  const handleOpenDetachedWindow = useCallback(() => {
+  useEffect(() => {
+    const preference = matchMedia('(prefers-reduced-transparency: reduce)')
+    const changed = () => setReducedTransparency(preference.matches)
+    preference.addEventListener('change', changed)
+    return () => preference.removeEventListener('change', changed)
+  }, [])
+
+  function chooseSurface(next: 'frosted' | 'solid') {
+    setSurface(next)
     try {
-      initScene(INSPECTOR_SCENE_NAME, prev => ({
-        ...prev,
-        defaultSize: { width: 540, height: 500 },
-      }))
-      const url = new URL(window.location.href)
-      url.searchParams.set('panel', 'inspector')
-      url.searchParams.set('lang', locale)
-      window.open(url.toString(), INSPECTOR_SCENE_NAME)
-      setStatusFeedback(t.feedback.detachedOpened)
+      localStorage.setItem('spacepro.webspatial.surface', next)
     } catch {
-      setInspectorOpen(true)
-      setStatusFeedback(t.feedback.inlineOpened)
+      // The selection still applies for the life of this window.
     }
-  }, [locale, t.feedback.detachedOpened, t.feedback.inlineOpened])
-
-  const handleResetSession = useCallback(() => {
-    setTapCount(0)
-    setMaterialId(t.scene.materials[0].id)
-    setWorkspaceNote(t.workspace.defaultNote)
-    setStatusFeedback(t.feedback.sessionReset)
-    setInspectorOpen(false)
-  }, [t])
-
-  if (isDetachedInspectorMode()) {
-    return (
-      <DetachedInspector
-        spatialReady={spatialReady}
-        locale={locale}
-        onToggleLocale={handleToggleLocale}
-      />
-    )
   }
 
+  function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
+    const destinations: Partial<Record<string, number>> = { ArrowRight: (view + 1) % 3, ArrowLeft: (view + 2) % 3, Home: 0, End: 2 }
+    const next = destinations[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    setView(next)
+    event.currentTarget.querySelector<HTMLButtonElement>('#view-tab-' + next)?.focus()
+  }
+
+  function saveCounter(next: Counter) {
+    setCounter(next)
+    try {
+      localStorage.setItem(storeKey, JSON.stringify(next))
+    } catch {
+      // Edits remain available in this window.
+    }
+  }
+
+  function openDisplay() {
+    try {
+      // Both windows read this value. With storage disabled, keep the live display inline.
+      localStorage.setItem(storeKey, JSON.stringify(counter))
+      if (spatialReady) {
+        initScene('spaceproInspector', previous => ({ ...previous, defaultSize: { width: 480, height: 420 } }))
+      }
+      const url = new URL(location.href)
+      url.searchParams.set('panel', 'inspector')
+      url.searchParams.set('lang', locale)
+      if (window.open(url, 'spaceproInspector')) return
+    } catch {
+      // Some embedded runtimes only support a single window.
+    }
+    setPanel('display')
+  }
+
+  if (detached) return <DetachedInspector {...counter} locale={locale} />
+
   return (
-    <>
-      <div className="sp-stage">
-        {/* Collapsed Leading Vertical Rail (<= 3 primary views, >= 60px targets, >= 16px gaps) */}
-        <nav className="sp-rail" aria-label={t.navAriaLabel} enable-xr>
-          <button
-            type="button"
-            className="sp-rail-btn"
-            aria-current={route === 'workspace' ? 'page' : undefined}
-            onClick={() => setRoute('workspace')}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="16" rx="4" />
-              <path d="M9 4v16" />
-            </svg>
-            <span>{t.rail.workspace}</span>
-          </button>
-
-          <button
-            type="button"
-            className="sp-rail-btn"
-            aria-current={route === 'scene' ? 'page' : undefined}
-            onClick={() => setRoute('scene')}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z" />
-              <path d="M12 12 20 7.5M12 12v9M12 12 4 7.5" />
-            </svg>
-            <span>{t.rail.scene}</span>
-          </button>
-
-          <button
-            type="button"
-            className="sp-rail-btn"
-            aria-current={route === 'tokens' ? 'page' : undefined}
-            onClick={() => setRoute('tokens')}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="8" cy="8" r="3" />
-              <circle cx="16" cy="16" r="3" />
-              <path d="M11 8h7M6 16h7" />
-            </svg>
-            <span>{t.rail.tokens}</span>
-          </button>
-        </nav>
-
-        {/* Single Cloud Crystal Primary Window */}
-        <main className="sp-window" enable-xr style={spatialSurfaceStyle(SPATIAL_TOKENS.elevation.window, 'transparent')}>
-          <header className="sp-header">
-            <div>
-              <h1>{t.headings[route]}</h1>
-              <p className="sp-subtitle">{t.subtitles[route]}</p>
-            </div>
-            <span className={spatialReady ? 'sp-badge ok' : 'sp-badge'}>
-              {spatialReady ? t.badge.active : t.badge.preview}
-            </span>
-          </header>
-
-          <div className="sp-body" enable-xr-monitor>
-            <div key={`${route}-${locale}`} className="sp-view-panel">
-              {route === 'workspace' && (
-                <section className="sp-grid">
-                  <article
-                    className="sp-card"
-                    enable-xr
-                    style={spatialSurfaceStyle(SPATIAL_TOKENS.elevation.card, 'transparent')}
-                  >
-                    <h2>{t.workspace.commitTitle}</h2>
-                    <p>{t.workspace.commitBody}</p>
-                    <p className="sp-meta">
-                      {t.workspace.activeNoteLabel}：<strong>{workspaceNote}</strong> ·{' '}
-                      {t.workspace.commitCountLabel}：<strong>{tapCount}</strong>
-                    </p>
-                    <div className="sp-actions">
-                      <button
-                        type="button"
-                        className="sp-btn primary"
-                        onClick={handleSpatialCommit}
-                      >
-                        {t.workspace.commitButton(tapCount)}
-                      </button>
-                      <button
-                        type="button"
-                        className="sp-btn"
-                        onClick={() => setRoute('scene')}
-                      >
-                        {t.workspace.open3dButton}
-                      </button>
-                    </div>
-                  </article>
-
-                  <article
-                    className="sp-card"
-                    enable-xr
-                    style={spatialSurfaceStyle(SPATIAL_TOKENS.elevation.card, 'transparent')}
-                  >
-                    <h2>{t.workspace.multiWinTitle}</h2>
-                    <p>{t.workspace.multiWinBody}</p>
-                    <p className="sp-meta">
-                      {t.workspace.lastEventLabel}：{statusFeedback}
-                    </p>
-                    <div className="sp-actions">
-                      <button
-                        type="button"
-                        className="sp-btn"
-                        onClick={handleOpenDetachedWindow}
-                      >
-                        {t.workspace.detachButton}
-                      </button>
-                      <button
-                        type="button"
-                        className="sp-btn"
-                        onClick={() => setInspectorOpen(true)}
-                      >
-                        {t.workspace.inspectButton}
-                      </button>
-                    </div>
-                  </article>
-                </section>
-              )}
-
-              {route === 'scene' && (
-                <article
-                  className="sp-card"
-                  enable-xr
-                  style={spatialSurfaceStyle(SPATIAL_TOKENS.elevation.card, 'transparent')}
-                >
-                  <h2>{t.scene.title}</h2>
-                  <p>{t.scene.body}</p>
-
-                  <div className="sp-reality-stage">
-                    <Reality
-                      style={
-                        {
-                          width: '100%',
-                          height: 248,
-                          '--xr-depth': 124,
-                          '--xr-back': 56,
-                          '--xr-background-material': 'transparent',
-                        } as React.CSSProperties
-                      }
-                    >
-                      {t.scene.materials.map(preset => (
-                        <UnlitMaterial key={preset.id} id={preset.id} color={preset.color} />
-                      ))}
+    <div className="sp-stage" data-surface={shownSurface}>
+      <main className="sp-window" enable-xr style={spatialSurfaceStyle(SPATIAL_TOKENS.elevation.window)}>
+        <header className="sp-header">
+          <span className="sp-brand"><Glyph name="layers" />{t.title}</span>
+          <button type="button" className="sp-quiet" aria-label={t.langAria} onClick={() => {
+            const next = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
+            persistLocale(next)
+            setLocale(next)
+          }}><Glyph name="globe" />{t.language}</button>
+        </header>
+        <div className="sp-body" enable-xr-monitor>
+          <section className="sp-view-panel" id="active-view" role="tabpanel" aria-labelledby={'view-tab-' + view} key={view}>
+            <h1>{[t.counter, t.glass, t.sizes][view]}</h1>
+            {view === 0 && <>
+              <CounterReading {...counter} locale={locale} actions={{
+                increment: () => saveCounter({ ...counter, count: counter.count + 1 }),
+                decrement: () => saveCounter({ ...counter, count: counter.count - 1 }),
+                rename: () => { setDraft(counter.name); setPanel('edit') },
+              }} />
+              <button type="button" className="sp-link" onClick={openDisplay}><Glyph name="external-link" />{t.detach}</button>
+            </>}
+            {view === 1 && <>
+              <p className="sp-intro">{glassAvailable ? t.surfaceHelp : t.reduce}</p>
+              <figure className="sp-swatch-stage">
+                <img className="sp-landscape" src="/mesquite-dunes.webp" width="1024" height="768" alt={t.pictureAlt} />
+                <div className="sp-surface-options" role="group" aria-label={t.surfaceLabel}>
+                  {(['frosted', 'solid'] as const).map(kind => (
+                    <button key={kind} type="button" className={'sp-sample sp-sample-' + kind}
+                      aria-pressed={shownSurface === kind} disabled={kind === 'frosted' && !glassAvailable}
+                      onClick={() => chooseSurface(kind)}>
+                      <Glyph name={kind === 'frosted' ? 'droplet' : 'square'} />
+                      <span className="sp-sample-label"><strong>{t[kind]}</strong><span>{kind === 'frosted' ? t.frostedNote : t.solidNote}</span></span>
+                      {shownSurface === kind && <span className="sp-chosen"><Glyph name="check" /></span>}
+                    </button>
+                  ))}
+                </div>
+              </figure>
+              <p className="sp-credit">{t.picture} · NPS</p>
+              <details className="sp-geometry">
+                <summary><Glyph name="box" />{t.geometry}</summary>
+                <p>{t.sceneHint}</p>
+                <div className="sp-preview" style={{ '--swatch': presets[material].color } as CSSProperties}>
+                  {spatialReady ? (
+                    <Reality style={{ width: '100%', height: 220, '--xr-depth': 124, '--xr-back': 56 } as CSSProperties}>
+                      {presets.map(item => <UnlitMaterial key={item.id} id={item.id} color={item.color} />)}
                       <SceneGraph>
-                        <Entity position={{ x: -0.09, y: 0, z: 0 }}>
-                          <BoxEntity
-                            width={0.13}
-                            height={0.13}
-                            depth={0.13}
-                            materials={[materialId]}
-                          />
-                        </Entity>
-                        <Entity position={{ x: 0.1, y: 0.01, z: 0 }}>
-                          <SphereEntity radius={0.075} materials={[materialId]} />
-                        </Entity>
+                        <BoxEntity position={{ x: -0.09, y: 0, z: 0 }} width={0.13} height={0.13} depth={0.13} materials={[presets[material].id]} />
+                        <SphereEntity position={{ x: 0.1, y: 0, z: 0 }} radius={0.075} materials={[presets[material].id]} />
                       </SceneGraph>
                     </Reality>
-                  </div>
-
-                  <div className="sp-actions">
-                    {t.scene.materials.map(preset => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        className={materialId === preset.id ? 'sp-btn primary' : 'sp-btn'}
-                        onClick={() => {
-                          setMaterialId(preset.id)
-                          setStatusFeedback(t.scene.materialApplied(preset.label))
-                        }}
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-                </article>
-              )}
-
-              {route === 'tokens' && (
-                <article
-                  className="sp-card"
-                  enable-xr
-                  style={spatialSurfaceStyle(SPATIAL_TOKENS.elevation.card, 'transparent')}
-                >
-                  <h2>{t.tokens.title}</h2>
-                  <p>
-                    {t.tokens.bodyPrefix}
-                    <code>./tokens/spatial-tokens.css</code>
-                    {t.tokens.bodyConnector}
-                    <code>./tokens/spatialTokens.ts</code>
-                    {t.tokens.bodySuffix}
-                  </p>
-                  <div className="sp-token-table" role="table" aria-label={t.tokens.tableAria}>
-                    <div className="sp-token-head" role="row">
-                      <span role="columnheader">{t.tokens.colToken}</span>
-                      <span role="columnheader">{t.tokens.colValue}</span>
-                      <span role="columnheader">{t.tokens.colGuarantee}</span>
-                    </div>
-                    {t.tokens.rows.map(row => (
-                      <div className="sp-token-row" role="row" key={row.token}>
-                        <code role="cell">{row.token}</code>
-                        <strong role="cell">{row.value}</strong>
-                        <span role="cell">{row.role}</span>
-                      </div>
-                    ))}
-                  </div>
-                </article>
-              )}
-            </div>
-          </div>
-        </main>
-      </div>
-
-      {/* Native WebSpatial 2.0 Bottom Pill Ornament (strictly bottom/back; zero banned top anchors) */}
-      <Ornament
-        attachmentAnchor="bottom"
-        contentAlignment="back"
-        aria-label={t.ornamentAriaLabel}
-      >
-        <span className="sp-meta sp-ornament-status">{statusFeedback}</span>
-        <button
-          type="button"
-          className="sp-pill-btn"
-          onClick={() => setInspectorOpen(true)}
-        >
-          {t.ornament.inspector}
-        </button>
-        <button
-          type="button"
-          className="sp-pill-btn"
-          onClick={handleOpenDetachedWindow}
-        >
-          {t.ornament.multiWindow}
-        </button>
-        <button
-          type="button"
-          className="sp-pill-btn accent"
-          aria-label={t.ornament.langAria}
-          onClick={handleToggleLocale}
-        >
-          {t.ornament.langToggle}
-        </button>
-      </Ornament>
-
-      {/* Inspector Modal (zero autoFocus + complete CE-011 open/save/reset/close lifecycle) */}
-      {inspectorOpen && (
-        <div
-          className="sp-modal-backdrop"
-          onClick={event => {
-            if (event.target === event.currentTarget) {
-              setInspectorOpen(false)
-            }
-          }}
-        >
-          <section
-            className="sp-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="inspector-title"
-            enable-xr
-            style={spatialSurfaceStyle(SPATIAL_TOKENS.elevation.modal, 'transparent')}
-          >
-            <h2 id="inspector-title" className="sp-modal-title">
-              {t.modal.title}
-            </h2>
-            <p className="sp-subtitle">{t.modal.subtitle}</p>
-
-            <label className="sp-meta" htmlFor="workspace-note-input">
-              {t.modal.inputLabel}
-            </label>
-            <input
-              id="workspace-note-input"
-              className="sp-input"
-              type="text"
-              value={workspaceNote}
-              onChange={event => setWorkspaceNote(event.target.value)}
-            />
-
-            <div className="sp-destructive-actions" data-destructive="true">
-              <button
-                type="button"
-                className="sp-btn danger"
-                onClick={handleResetSession}
-              >
-                {t.modal.reset}
-              </button>
-              <button
-                type="button"
-                className="sp-btn"
-                onClick={() => setInspectorOpen(false)}
-              >
-                {t.modal.cancel}
-              </button>
-              <button
-                type="button"
-                className="sp-btn primary"
-                onClick={() => {
-                  setStatusFeedback(t.feedback.noteSaved)
-                  setInspectorOpen(false)
-                }}
-              >
-                {t.modal.save}
-              </button>
-            </div>
+                  ) : <div className="sp-shapes" aria-hidden="true"><i /><i /></div>}
+                  <span className="sp-preview-mode">{spatialReady ? t.spatial : t.flat}</span>
+                </div>
+                <div className="sp-actions">
+                  {presets.map((item, index) => (
+                    <button type="button" key={item.id} aria-pressed={material === index} onClick={() => setMaterial(index)}>
+                      <span className="sp-swatch" style={{ backgroundColor: item.color }} />{t.colors[index]}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </>}
+            {view === 2 && <>
+              <dl className="sp-measures">
+                {measures.map((value, index) => <div key={index}><dt>{t.sizeLabels[index]}</dt><dd>{value} px</dd></div>)}
+              </dl>
+            </>}
           </section>
         </div>
-      )}
-    </>
+      </main>
+
+      <Ornament attachmentAnchor="bottom" contentAlignment="back" aria-label={t.tools}>
+        <div className="sp-segments" role="tablist" aria-label={t.nav} onKeyDown={navigateTabs} style={{ '--view': view } as CSSProperties}>
+          {t.tabs.map((label, index) => (
+            <button key={index} id={'view-tab-' + index} type="button" role="tab" aria-controls="active-view"
+              aria-selected={view === index} tabIndex={view === index ? 0 : -1} onClick={() => setView(index)}>
+              <Glyph name={(['hash', 'layers', 'sliders'] as const)[index]} />{label}
+            </button>
+          ))}
+        </div>
+      </Ornament>
+
+      <dialog ref={dialog} className="sp-dialog" aria-labelledby="panel-title" onClose={() => setPanel(null)}>
+        {panel && <>
+          <h2 id="panel-title" tabIndex={-1}>{panel === 'edit' ? t.edit : panel === 'reset' ? t.resetTitle : t.detached}</h2>
+          {panel === 'display' ? <>
+            <p>{t.inline}</p>
+            <CounterReading {...counter} locale={locale} />
+            <button type="button" onClick={() => dialog.current?.close()}>{t.close}</button>
+          </> : panel === 'reset' ? <>
+            <p>{t.resetHint}</p>
+            <div className="sp-actions sp-confirm">
+              <button type="button" onClick={() => setPanel('edit')}>{t.cancel}</button>
+              <button type="button" className="sp-danger" onClick={() => { saveCounter({ ...counter, count: 0 }); dialog.current?.close() }}>{t.reset}</button>
+            </div>
+          </> : <form onSubmit={event => {
+            event.preventDefault()
+            saveCounter({ ...counter, name: draft.trim() })
+            dialog.current?.close()
+          }}>
+            <label htmlFor="counter-name">{t.name}</label>
+            <input id="counter-name" value={draft} placeholder={t.unnamed} maxLength={48} onChange={event => setDraft(event.target.value)} />
+            <div className="sp-actions">
+              <button type="button" onClick={() => dialog.current?.close()}>{t.cancel}</button>
+              <button type="submit" className="sp-primary">{t.save}</button>
+            </div>
+            <button type="button" className="sp-link sp-danger" disabled={counter.count === 0} onClick={() => setPanel('reset')}>{t.reset}</button>
+          </form>}
+        </>}
+      </dialog>
+    </div>
   )
 }

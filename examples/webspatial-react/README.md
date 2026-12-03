@@ -1,40 +1,46 @@
-# WebSpatial + React 2.0 Flagship Starter (`@webspatial/react-sdk@2.0.0`)
+# WebSpatial 空间练习
 
-2026 flagship Vite + React 18 + TypeScript starter calibrated for **PICO OS 6 / PICO Space Pro** (`SpaceWebAppRuntime`, Chromium M138) — zero native Android/Xcode wrappers required.
+这是一个 React + TypeScript 示例。首页用加减键计数，支持编辑名称、归零和独立显示。计数与名称保存在当前浏览器的本地存储，同源的显示窗口会随主窗口更新。浏览器限制弹窗或存储时，可在当前窗口查看计数。界面默认使用简体中文，支持切换英语。
 
-## 2026 Flagship Spatial Highlights
+“材质”在同一张沙丘照片上并排显示磨砂和不透明试片。选中的材质会应用到底部导航，系统启用减少透明度时使用不透明背景。展开“查看空间几何体”可切换球体与方块的颜色，普通浏览器显示二维色块。“规格”列出示例的间距与字号。
 
-- **Native Bottom `<Ornament>` (`SP-WEBSPATIAL-001`)**: [`src/components/Ornament.tsx`](./src/components/Ornament.tsx) renders `<Ornament attachmentAnchor="bottom" contentAlignment="back">` with compile-time TypeScript enforcement that excludes disallowed `top` / `topFront` / `topBack` anchors.
-- **Transparent Host Baseplate (`CE-001` & `#1209`)**: [`public/app.webmanifest`](./public/app.webmanifest) declares `"xr_main_scene": { "baseplate_visibility": "hidden" }` (strictly `snake_case`) paired with `--xr-background-material: transparent` on `html`, `body`, `#root`, windows, cards, and ornaments.
-- **Smooth Spring Motion (`SP-ERG-003`)**: Calibrated Cloud Crystal spring curves (`--sp-spring-enter`, `--sp-spring-snappy`, `--sp-spring-settle`) animate view panels, modals, and ornaments cleanly while respecting `prefers-reduced-motion` and keeping gaze hover 100% calm (zero hover-spam layout shifts).
-- **Simplified Chinese (`zh-CN` Default) + English i18n**: [`src/i18n/messages.ts`](./src/i18n/messages.ts) defaults to Simplified Chinese (`zh-CN`) with a live `EN / 中文` toggle in the bottom `<Ornament>` and automatic `?lang=` propagation to detached `initScene()` windows.
-- **Reusable Token Kit**: [`src/tokens/spatial-tokens.css`](./src/tokens/spatial-tokens.css) and [`src/tokens/spatialTokens.ts`](./src/tokens/spatialTokens.ts) lock `--sp-hit-min: 60px`, `--sp-gap-min: 16px`, `--sp-destructive-gap: 24px`, concentric radii (`32px / 22px / 16px`), positive `--xr-back` Z-elevation (`#1340`), and `>= 17px` Medium+ typography.
+![桌面浏览器中的空间计数器，显示计数、编辑名称及独立查看操作](../../docs/media/webspatial-counter-desktop.webp)
 
-## Verify, Lint & Build Locally
+![相同照片上的磨砂与实底试片，桌面浏览器实拍](../../docs/media/webspatial-material-desktop.webp)
+
+[查看 360 px 宽度下的材质试片](../../docs/media/webspatial-material-narrow.webp) · [查看窄屏交互规格页](../../docs/media/webspatial-spec-narrow.webp)
+
+## 本地运行
+
+在本目录执行以下命令，然后打开终端打印的本机地址。
 
 ```bash
-cd examples/webspatial-react
 npm install
-npm run typecheck
-npm run build
-
-# Verify zero CE-001..CE-016 / SP-ERG / SP-WEBSPATIAL-001 violations
-node ../../tools/spatial-lint/cli.mjs --strict .
-```
-
-## Launch Directly on PICO Space Pro (`adb reverse`)
-
-1. Start the local dev server bound to `127.0.0.1:5173`:
-
-```bash
 npm run dev
 ```
 
-2. Forward port `5173` and launch via `pico-cli` (or `spacepro xr webspatial-dev` which auto-detects `/app.webmanifest`):
+```bash
+npm run build
+node ../../tools/spatial-lint/cli.mjs --strict .
+```
+
+## 在头显运行
+
+启动开发服务器并连接已授权的头显后，可执行以下命令。修改清单后，重新打开头显应用以读取新窗口配置。
 
 ```bash
 adb reverse tcp:5173 tcp:5173
 pico-cli url launch --manifest-url http://localhost:5173/app.webmanifest
 ```
 
-> Tip: After changing `public/app.webmanifest`, force-stop the cached runtime (`adb shell am force-stop com.picoxr.webapp.runtime`) before relaunching, and inspect live spatial DOM at `chrome://inspect/#devices` under `com.picoxr.webapp.*`.
+## 复用界面
+
+- 主窗口使用近白色阅读面，悬浮导航使用轻微模糊和细边框。浏览器不支持模糊时，导航仍由自身底色保证对比度。
+- 本例为眼手输入保留至少 60 px 的点击区域、16 px 的相邻按钮间距和 24 px 的重置操作间距。可以从同一组变量取值。[CSS 变量](src/tokens/spatial-tokens.css) · [TypeScript 参数](src/tokens/spatialTokens.ts)
+- 编辑面板在保存时才写入名称。按取消或 Esc 会保留原值。打开面板时由浏览器管理焦点，只有选中输入框才会调出键盘。
+
+## 素材与界面参考
+
+照片取自美国国家公园管理局的《Dead Mesquite》，原始素材标为公共领域。本例随包提供 1024 × 768 的 WebP，可在离线运行时使用。照片用于观察玻璃背后的纹理，文档插图则截自实际浏览器预览。[NPS 原图与使用权](https://npgallery.nps.gov/AssetDetail/F44FF828-155D-4519-3E8CDA6F43338416)
+
+线性图标来自 Feather 4.29.2，采用 MIT 许可证。主窗口与悬浮导航的分层参考 Apple 的材质指引，Web 版以 CSS 实现轻微模糊，保留系统减少透明度和减少动效选项。[Feather](https://github.com/feathericons/feather/tree/v4.29.2) · [随包许可证](public/FEATHER-LICENSE.txt) · [Apple Materials](https://developer.apple.com/design/human-interface-guidelines/materials)

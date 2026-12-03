@@ -96,9 +96,9 @@ make bootstrap-tailcat
    - **USB Camera-id=0**（`scrcpy --no-audio --video-source=camera --camera-id=0`）：约 29 fps 物理 VST 相机原图（图像上下颠倒，OBS 可垂直翻转 `180°` 纠正），适合硬件光学与手势实拍。
    - **`tools/spatial-cast/spatial_cast.swift`**：通过 `adb exec-out screencap --spatial -j` 直接吐出合成画面 MJPEG/JPEG（受限于系统 `ISpatialScreencapProxy` 回读，约 1.8–4 fps），无任何光流插帧伪影，适合自动化截屏巡检与低频备用源。
 
-### 4.2 OBS 原生 4K（`3840×2160 @ 30fps`）+ HTTP-FLV + 飞书高清分享方案（实测定型）
+### 4.2 在 OBS 中接收 4K HTTP-FLV 并共享投影窗口
 
-在用飞书/腾讯会议共享头显视野中的小字界面时，**不要直接把 `OBS Virtual Camera` 当作参会摄像头发送**——会议软件服务端会把普通摄像头流按人像大幅压低到 ~360p–540p，导致空间文字发糊甚至左右镜像（飞书本地自视「镜像我的视频」）。改用以下组合可保留原生 4K 文字锐利度且零镜像：
+会议摄像头模式曾出现文字模糊与本地自视镜像。下面的步骤将 HTTP-FLV 接入 OBS，再共享独立的预览窗口。该次测试在本机观察到了投影和共享选择器，接收端的清晰度、方向和帧率需要另行测量。
 
 1. **USB 端口映射 + 唤醒推流**：
    ```bash
@@ -111,13 +111,13 @@ make bootstrap-tailcat
 2. **OBS 原生 4K 媒体源配置**：
    - Profile 画布与输出统一设为 **`3840×2160`、`30 fps`**，场景项 Transform 用 `OBS_BOUNDS_SCALE_INNER` 设为 **`3840×2160`** 1:1 铺满画布；
    - `ffmpeg_source` 参数：`hw_decode: true`、`buffering_mb: 1`、`reconnect_delay_sec: 1`，静音该源（人声独立走实体麦克风），并叠加轻量 **`sharpness_filter_v2`（`0.12`）** 提升小字边缘对比度；
-   - macOS M5 Max 实测稳定 `30.00 fps`、渲染耗时 ~5–8.5 ms、CPU ~1%。
+   - 一次重连恢复后，Mac 的 OBS 状态显示 `30.00 fps`、渲染耗时 `6.63 ms`、零输出丢帧。
 3. **OBS `33.0.3` macOS 自动化避坑**：
    - **禁止通过 `obs-websocket` 调用 `SetVideoSettings`**：macOS OBS `33.0.3` 会触发 Qt 跨线程 `QBasicTimer::start` 断言崩溃。如需改分辨率/帧率，退出 OBS 后直接修改对应 profile 的 `basic.ini`；
    - 若因异常退出被崩溃恢复弹窗卡住，OBS `33.0.3` **不识别** `--disable-shutdown-check`；应先清理 `obs-studio/.sentinel/run_*` 残留锁文件再启动。
 4. **飞书「共享窗口」高质量出流**：
    - 通过 OBS 右键菜单或 `obs-websocket` 的 `OpenVideoMixProjector`（建议显式传 Retina 大尺寸 Qt `projectorGeometry`，例如 `1600×900` 或 `1152×648` 逻辑尺寸）弹出干净的 **`投影 - 预览`** 窗口；
-   - 在飞书会议点 **共享 → 桌面与窗口 → 选中 OBS 投影窗口**，取消勾选「共享音频」与「流畅模式」（保持清晰度优先），即可走屏幕内容编码（SCC）实现清晰可读且不镜像的效果。
+   - 在飞书会议点 **共享 → 桌面与窗口 → 选中 OBS 投影窗口**，取消勾选「共享音频」与「流畅模式」（保持清晰度优先），再点击“开始共享”。在第二台参会设备上检查运动、文字方向及收音。
 
 ### 4.3 纯 Wi-Fi 无线全控与无线 4K 投屏实验结论
 
