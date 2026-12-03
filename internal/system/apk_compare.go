@@ -47,9 +47,10 @@ func newApkCompareCmd(app *cli.App) *cobra.Command {
 		Use:   "apk-compare <a.apk> <b.apk>",
 		Short: "Compare two APK/ZIP archives entry-by-entry by SHA-256 under repeatable prefixes",
 		Long: "Hashes every entry matching each --prefix (boundary-aware, e.g. assets/spatial-web or lib) in both archives and " +
-			"reports changed and one-sided files. Without --prefix the whole archives are compared.\n\n" +
+			"reports changed and one-sided files. Entry names are normalized (./ prefixes tolerated). Without --prefix the whole archives are compared.\n\n" +
 			"Identical selected content exits 0. Any difference exits 1 with code APK_CONTENT_MISMATCH and lists the first " +
-			"four differing files (counts cover all differences).",
+			"four differing files (counts cover all differences). An explicit --prefix that matches no entry in either archive " +
+			"exits 2 with APK_COMPARE_NO_MATCHED_ENTRIES instead of a false identical result.",
 		Example: "  spacepro system apk-compare app-7.apk app-32.apk --prefix assets/spatial-web --prefix lib --json",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -63,6 +64,14 @@ func newApkCompareCmd(app *cli.App) *cobra.Command {
 			report, err := compareZipPrefixes(a, b, prefixes)
 			if err != nil {
 				return cli.ValidationError("APK_COMPARE_NOT_ARCHIVE", fmt.Sprintf("Could not read compare inputs as ZIP/APK archives: %v", err))
+			}
+			// Fail closed: a typo'd or stale prefix must not look like a perfect
+			// identical comparison (compared_entries=0, match=true, exit 0).
+			if len(prefixes) > 0 && report.Compared == 0 {
+				return cli.ValidationError(
+					"APK_COMPARE_NO_MATCHED_ENTRIES",
+					fmt.Sprintf("No archive entries match --prefix %s in either %s or %s; check the prefix spelling and remember prefixes are boundary-aware (do not start with '/').", strings.Join(prefixes, ", "), a, b),
+				)
 			}
 			render := apkCompareRender(report)
 			if !report.Match {
@@ -103,10 +112,12 @@ func compareZipPrefixes(aPath, bPath string, prefixes []string) (*ApkCompareRepo
 		return nil, err
 	}
 
+	prefixList := make([]string, 0, len(prefixes))
+	prefixList = append(prefixList, prefixes...)
 	report := &ApkCompareReport{
 		A:           aPath,
 		B:           bPath,
-		Prefixes:    append([]string(nil), prefixes...),
+		Prefixes:    prefixList,
 		EntriesA:    totalA,
 		EntriesB:    totalB,
 		Differences: []PrefixDiff{},
@@ -126,7 +137,7 @@ func compareZipPrefixes(aPath, bPath string, prefixes []string) (*ApkCompareRepo
 	sort.Strings(sortedNames)
 	report.Compared = len(sortedNames)
 
-	var allDiffs []PrefixDiff
+	allDiffs := []PrefixDiff{}
 	for _, name := range sortedNames {
 		ea, inA := hashesA[name]
 		eb, inB := hashesB[name]

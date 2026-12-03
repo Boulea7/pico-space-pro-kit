@@ -215,13 +215,18 @@ Then provision each installed app so the user lands directly into live, real dat
    ```bash
    # Full audit: badging, signer cert SHA-256, zipalign -P 16, ELF PT_LOAD 0x4000, ZIP CRC
    ./bin/spacepro system apk-audit /path/to/app-release.apk --check-signer --json
-   # Delivery ZIP: entry hashes + packages.json/SHA256SUMS reconciliation
+   # Delivery ZIP: entry hashes + packages.json/SHA256SUMS reconciliation;
+   # --expect-package is asserted against the package IDs in packages.json (fail-closed)
    ./bin/spacepro system apk-audit /path/to/delivery.zip --expect-package <pkg> --json
+   # Base + split APKs against the installed package (pm path once per package;
+   # base/split digests matched role-by-role; unmapped splits are skip, not fail)
+   ./bin/spacepro system apk-audit --apk /path/to/app.apk --apk /path/to/split_config.arm64_v8a.apk \
+     --match-installed -s <serial> --json
    # Prove the shared web assets + native libs are identical across two builds
    ./bin/spacepro system apk-compare app-7.apk app-32.apk \
      --prefix assets/spatial-web --prefix lib --json
    ```
-   `apk-audit` exits `2` with `APK_AUDIT_FAILED` when any check fails (missing build-tools mark checks `skipped`); `apk-compare` exits `1` with `APK_CONTENT_MISMATCH`. See [`docs/APK_AUDIT.md`](../../docs/APK_AUDIT.md).
+   `apk-audit` exits `2` with `APK_AUDIT_FAILED` when any check fails (missing build-tools mark checks `skipped`; a per-file hash failure is a receipt error that still gates via `APK_AUDIT_FAILED`; `--out` is written even when device matching aborts with exit 3/4/5). `apk-compare` exits `1` with `APK_CONTENT_MISMATCH`; a `--prefix` that matches nothing exits `2` with `APK_COMPARE_NO_MATCHED_ENTRIES` (check prefix spelling; do not pass a leading `/`). See [`docs/APK_AUDIT.md`](../../docs/APK_AUDIT.md).
 2. **Real Spatial Visual Acceptance & Demo Recording**:
    ```bash
    # Capture a real spatial FOV screenshot and inspect it!

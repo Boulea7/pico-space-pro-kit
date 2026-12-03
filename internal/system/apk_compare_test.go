@@ -166,3 +166,84 @@ func TestApkCompareInputErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestApkCompareNoMatchedPrefixErrors(t *testing.T) {
+	a, b := compareFixturePair(t)
+	tests := []struct {
+		name   string
+		prefix string
+	}{
+		{"typo drift", "assets/does-not-exist"},
+		{"stale renamed dir", "assets/spatialweb"},
+		{"leading slash", "/lib"},
+		{"unrelated top dir", "res/drawable"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := cli.NewFakeRunner()
+			code, env, stdout := runApkCompare(t, r, a, b, "--prefix", tt.prefix)
+			if code != cli.ExitValidation || env.OK || env.Error == nil || env.Error.Code != "APK_COMPARE_NO_MATCHED_ENTRIES" {
+				t.Fatalf("expected exit 2 APK_COMPARE_NO_MATCHED_ENTRIES for prefix %q, got code=%d env=%+v stdout=%s", tt.prefix, code, env.Error, stdout)
+			}
+			if !strings.Contains(env.Error.Message, tt.prefix) {
+				t.Fatalf("error message should name the prefix %q: %+v", tt.prefix, env.Error)
+			}
+		})
+	}
+}
+
+func TestApkCompareEmptySlicesSerializeAsArrays(t *testing.T) {
+	dir := t.TempDir()
+	a := dir + "/same-a.apk"
+	b := dir + "/same-b.apk"
+	entries := []zipFixtureEntry{
+		{name: "assets/spatial-web/index.html", data: []byte("same")},
+		{name: "lib/arm64-v8a/libcore.so", data: minimalELFFixture(t, 0x4000)},
+	}
+	writeZipFixture(t, a, entries)
+	writeZipFixture(t, b, entries)
+	r := cli.NewFakeRunner()
+	code, env, stdout := runApkCompare(t, r, a, b)
+	if code != cli.ExitOK || !env.OK || env.Error != nil {
+		t.Fatalf("expected identical full compare success, got %d %+v", code, env.Error)
+	}
+	if env.Data.Prefixes == nil {
+		t.Fatalf("prefixes must decode to a non-nil slice (wire shape must be [] not null): %+v", env.Data)
+	}
+	if env.Data.Differences == nil {
+		t.Fatalf("differences must decode to a non-nil slice (wire shape must be [] not null): %+v", env.Data)
+	}
+	if !strings.Contains(stdout, `"prefixes":[]`) {
+		t.Fatalf("raw envelope must contain prefixes:[], got %s", stdout)
+	}
+	if !strings.Contains(stdout, `"differences":[]`) {
+		t.Fatalf("raw envelope must contain differences:[], got %s", stdout)
+	}
+
+	// With explicit prefixes the array must carry the supplied values.
+	code, env, _ = runApkCompare(t, r, a, b, "--prefix", "lib")
+	if code != cli.ExitOK || env.Data.Prefixes == nil || len(env.Data.Prefixes) != 1 || env.Data.Prefixes[0] != "lib" {
+		t.Fatalf("explicit prefixes should serialize as a one-element array: code=%d %+v", code, env.Data.Prefixes)
+	}
+}
+
+func TestApkCompareDotSlashEntries(t *testing.T) {
+	dir := t.TempDir()
+	a := dir + "/dot-a.zip"
+	b := dir + "/dot-b.zip"
+	sharedSo := minimalELFFixture(t, 0x4000)
+	entries := []zipFixtureEntry{
+		{name: "./lib/arm64-v8a/libcore.so", data: sharedSo},
+		{name: "./assets/spatial-web/index.html", data: []byte("<html>same</html>")},
+	}
+	writeZipFixture(t, a, entries)
+	writeZipFixture(t, b, entries)
+	r := cli.NewFakeRunner()
+	code, env, stdout := runApkCompare(t, r, a, b, "--prefix", "lib")
+	if code != cli.ExitOK || !env.OK || env.Error != nil {
+		t.Fatalf("normalized ./ entries should match --prefix lib and compare equal: code=%d %+v stdout=%s", code, env.Error, stdout)
+	}
+	if env.Data.Compared != 1 || env.Data.SameCount != 1 || env.Data.Match != true {
+		t.Fatalf("expected one matching identical lib entry, got %+v", env.Data)
+	}
+}

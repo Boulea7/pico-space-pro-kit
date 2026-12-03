@@ -68,6 +68,106 @@ func TestParseBadging(t *testing.T) {
 	}
 }
 
+func TestParseBadgingSplitMarker(t *testing.T) {
+	// Real aapt2 output for a split APK carries the split= attribute on the
+	// package line; the shared package name must still be extracted.
+	out := stringsJoin([]string{
+		"package: name='com.example.app' split='config.arm64_v8a' versionCode='42' versionName='1.2.3'",
+		"minSdkVersion:'30'",
+		"native-code: 'arm64-v8a'",
+	})
+	got := parseBadging(out)
+	if got.Package != "com.example.app" {
+		t.Fatalf("shared package not parsed from split badging: %+v", got)
+	}
+	if got.Split != "config.arm64_v8a" {
+		t.Fatalf("split marker not parsed: %q", got.Split)
+	}
+
+	base := parseBadging(apkBadgingFixture())
+	if base.Split != "" {
+		t.Fatalf("base APK badging must have empty split marker, got %q", base.Split)
+	}
+}
+
+func TestNormalizeZipMember(t *testing.T) {
+	tests := []struct {
+		in   string
+		want string
+	}{
+		{"packages.json", "packages.json"},
+		{"./packages.json", "packages.json"},
+		{"./lib/arm64-v8a/libcore.so", "lib/arm64-v8a/libcore.so"},
+		{"/lib/arm64-v8a/libcore.so", "lib/arm64-v8a/libcore.so"},
+		{"lib//arm64-v8a//lib.so", "lib/arm64-v8a/lib.so"},
+		{"./a/../b/c.txt", "b/c.txt"},
+		{".", ""},
+		{"./", ""},
+		{"/", ""},
+		{`.\lib\arm64\lib.so`, "lib/arm64/lib.so"},
+	}
+	for _, tt := range tests {
+		if got := normalizeZipMember(tt.in); got != tt.want {
+			t.Fatalf("normalizeZipMember(%q) = %q, want %q", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestScanZipArchiveNormalizesDotSlashEntries(t *testing.T) {
+	zipPath := filepath.Join(t.TempDir(), "dot-slash.zip")
+	writeZipFixture(t, zipPath, []zipFixtureEntry{
+		{name: "./app.apk", data: []byte("fake-apk-bytes")},
+		{name: "./packages.json", data: []byte(`{"packages":[{"package":"com.example.app","file":"app.apk","sha256":"` + stringsRepeat("a", 64) + `"}]}`)},
+		{name: "./SHA256SUMS", data: []byte(stringsRepeat("b", 64) + "  app.apk\n")},
+		{name: "./lib/arm64-v8a/libbad.so", data: []byte("not-an-elf-binary")},
+	})
+	scan, err := scanZipArchive(zipPath, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !scan.hasPackagesJSON || !scan.hasSHA256SUMS {
+		t.Fatalf("dot-prefixed manifests must be recognized: packages=%v sums=%v", scan.hasPackagesJSON, scan.hasSHA256SUMS)
+	}
+	if len(scan.entries) != 4 {
+		t.Fatalf("expected 4 normalized entries, got %d: %+v", len(scan.entries), scan.entries)
+	}
+	for _, e := range scan.entries {
+		if strings.HasPrefix(e.Name, "./") || strings.HasPrefix(e.Name, "/") {
+			t.Fatalf("entry name not normalized: %q", e.Name)
+		}
+	}
+	names := map[string]bool{}
+	for _, e := range scan.entries {
+		names[e.Name] = true
+	}
+	if !names["packages.json"] || !names["SHA256SUMS"] || !names["lib/arm64-v8a/libbad.so"] {
+		t.Fatalf("normalized entry names missing: %v", names)
+	}
+	if scan.elf.SoCount != 1 || len(scan.elf.Unreadable) != 1 || scan.elf.Unreadable[0] != "lib/arm64-v8a/libbad.so" {
+		t.Fatalf("dot-prefixed lib must enter ELF scan with normalized name: %+v", scan.elf)
+	}
+
+	hashes := make(map[string]ZipEntryHash, len(scan.entries))
+	for _, e := range scan.entries {
+		hashes[e.Name] = e
+	}
+	rec := reconcilePackagesJSON(scan.packagesJSON, hashes)
+	// The declared sha is all 'a' while app.apk hashes to its real digest, so the
+	// digest mismatches; the key assertion is that the ./packages.json manifest and
+	// the declared app.apk member resolve through normalization (a missing member
+	// would produce "member missing from archive" instead of a sha mismatch).
+	if rec.Status != "mismatch" || rec.Declared != 1 || rec.Matched != 0 || len(rec.PackageIDs) != 1 || rec.PackageIDs[0] != "com.example.app" {
+		t.Fatalf("packages.json ./ paths should resolve and collect package IDs: %+v", rec)
+	}
+	if len(rec.Mismatches) != 1 || !strings.Contains(rec.Mismatches[0], "app.apk: sha256 mismatch") {
+		t.Fatalf("expected only a sha mismatch for app.apk, got %+v", rec.Mismatches)
+	}
+	sums := reconcileChecksumsFile(scan.sha256sums, "SHA256SUMS", hashes)
+	if sums.Status != "mismatch" || sums.Matched != 0 || len(sums.Mismatches) != 1 {
+		t.Fatalf("SHA256SUMS ./ member should resolve and report digest mismatch: %+v", sums)
+	}
+}
+
 func TestParseApkSignerOutput(t *testing.T) {
 	cert := bytes.Repeat([]byte("ab"), 32) // 64 hex chars: abab...
 	colonCert := ""

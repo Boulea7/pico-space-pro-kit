@@ -660,3 +660,334 @@ func TestApkAuditDeliveryZipPackagesJSON(t *testing.T) {
 		}
 	})
 }
+
+func apkSplitBadgingFixture(split string) string {
+	return stringsJoin([]string{
+		"package: name='com.example.app' split='" + split + "' versionCode='42' versionName='1.2.3' platformBuildVersionName='16'",
+		"minSdkVersion:'30'",
+		"targetSdkVersion:'35'",
+		"application-label:'Example Split App'",
+		"launchable-activity: name='com.example.app.MainActivity'  label='' icon=''",
+		"native-code: 'arm64-v8a'",
+	})
+}
+
+// TestApkAuditSplitAPKMatchInstalled covers the documented base+split batch:
+// pm path is queried once per unique package, every device path is hashed, and
+// each local artifact matches its role-mapped path (base<->base, split<->split).
+func TestApkAuditSplitAPKMatchInstalled(t *testing.T) {
+	dir := t.TempDir()
+	basePath := filepath.Join(dir, "app.apk")
+	splitPath := filepath.Join(dir, "split_config.arm64_v8a.apk")
+	writeZipFixture(t, basePath, []zipFixtureEntry{
+		{name: "AndroidManifest.xml", data: []byte("base-manifest")},
+		{name: "classes.dex", data: []byte("base-dex")},
+		{name: "lib/arm64-v8a/libgood.so", data: minimalELFFixture(t, 0x4000)},
+	})
+	writeZipFixture(t, splitPath, []zipFixtureEntry{
+		{name: "AndroidManifest.xml", data: []byte("split-manifest")},
+		{name: "lib/arm64-v8a/libconfig.so", data: minimalELFFixture(t, 0x4000)},
+	})
+	baseSHA := sha256FileHex(t, basePath)
+	splitSHA := sha256FileHex(t, splitPath)
+	const pkg = "com.example.app"
+	const serial = "sample"
+	shell := "adb -s " + serial + " shell "
+	baseDevicePath := "/data/app/com.example.app-abc==/base.apk"
+	splitDevicePath := "/data/app/com.example.app-abc==/split_config.arm64_v8a.apk"
+	pathsOut := "package:" + baseDevicePath + "\npackage:" + splitDevicePath
+	pmLine := shell + "pm path --user current " + pkg
+
+	t.Run("base and split both matched with one package query", func(t *testing.T) {
+		r := cli.NewFakeRunner()
+		r.Binaries["aapt2"] = "aapt2"
+		r.StubExact("aapt2 dump badging "+basePath, cli.CmdResult{Stdout: apkBadgingFixture()}, nil)
+		r.StubExact("aapt2 dump badging "+splitPath, cli.CmdResult{Stdout: apkSplitBadgingFixture("config.arm64_v8a")}, nil)
+		r.StubExact("adb devices -l", cli.CmdResult{Stdout: "sample device"}, nil)
+		r.StubExact(pmLine, cli.CmdResult{Stdout: pathsOut}, nil)
+		r.StubExact(shell+"dumpsys package "+pkg, cli.CmdResult{Stdout: "Package [com.example.app]\n  versionCode=42 minSdk=30"}, nil)
+		r.StubExact(shell+"sha256sum < '"+baseDevicePath+"'", cli.CmdResult{Stdout: baseSHA + "  -"}, nil)
+		r.StubExact(shell+"sha256sum < '"+splitDevicePath+"'", cli.CmdResult{Stdout: splitSHA + "  -"}, nil)
+
+		code, env, stdout := runApkAudit(t, r, "-s", serial, "--apk", basePath, "--apk", splitPath, "--match-installed")
+		if code != cli.ExitOK || !env.OK || env.Error != nil {
+			t.Fatalf("expected base+split match success, got code=%d env=%+v stdout=%s", code, env.Error, stdout)
+		}
+		if len(env.Data.Artifacts) != 2 || !env.Data.Summary.AllPassed || env.Data.Summary.Passed != 2 {
+			t.Fatalf("expected 2 passing receipts: %+v", env.Data.Summary)
+		}
+		byFile := map[string]ApkAuditReceipt{}
+		for _, rec := range env.Data.Artifacts {
+			byFile[rec.File] = rec
+		}
+		baseRec := byFile[basePath]
+		splitRec := byFile[splitPath]
+		if baseRec.Split != "" || splitRec.Split != "config.arm64_v8a" {
+			t.Fatalf("split markers wrong: base=%q split=%q", baseRec.Split, splitRec.Split)
+		}
+		if baseRec.InstalledOnDevice == nil || baseRec.InstalledOnDevice.Status != "matched" ||
+			baseRec.InstalledOnDevice.DeviceSHA256 != baseSHA || baseRec.InstalledOnDevice.DevicePath != baseDevicePath {
+			t.Fatalf("base match wrong: %+v", baseRec.InstalledOnDevice)
+		}
+		if splitRec.InstalledOnDevice == nil || splitRec.InstalledOnDevice.Status != "matched" ||
+			splitRec.InstalledOnDevice.DeviceSHA256 != splitSHA || splitRec.InstalledOnDevice.DevicePath != splitDevicePath {
+			t.Fatalf("split match wrong: %+v", splitRec.InstalledOnDevice)
+		}
+		if c := findCheck(splitRec, "installed_match"); c == nil || c.Status != "ok" {
+			t.Fatalf("split installed_match check should be ok: %+v", c)
+		}
+
+		var pmCalls, dumpCalls, shaCalls int
+		var shaLines []string
+		for _, c := range r.Calls() {
+			line := c.CommandLine()
+			switch {
+			case strings.Contains(line, "pm path --user current"):
+				pmCalls++
+			case strings.Contains(line, "dumpsys package"):
+				dumpCalls++
+			case strings.Contains(line, "sha256sum"):
+				shaCalls++
+				shaLines = append(shaLines, line)
+			}
+		}
+		if pmCalls != 2 || dumpCalls != 1 || shaCalls != 2 {
+			t.Fatalf("wanted pm=2 (initial+race re-check), dumpsys=1, sha=2; got pm=%d dumpsys=%d sha=%d calls=%+v", pmCalls, dumpCalls, shaCalls, r.Calls())
+		}
+		if !slices.Contains(shaLines, shell+"sha256sum < '"+baseDevicePath+"'") ||
+			!slices.Contains(shaLines, shell+"sha256sum < '"+splitDevicePath+"'") {
+			t.Fatalf("expected hashes for both device paths: %v", shaLines)
+		}
+	})
+
+	t.Run("unmapped split records skip with summary instead of fail", func(t *testing.T) {
+		r := cli.NewFakeRunner()
+		r.Binaries["aapt2"] = "aapt2"
+		r.StubExact("aapt2 dump badging "+basePath, cli.CmdResult{Stdout: apkBadgingFixture()}, nil)
+		r.StubExact("aapt2 dump badging "+splitPath, cli.CmdResult{Stdout: apkSplitBadgingFixture("config.arm64_v8a")}, nil)
+		r.StubExact("adb devices -l", cli.CmdResult{Stdout: "sample device"}, nil)
+		// The device reports only the base path; nothing carries the split marker.
+		r.StubExact(pmLine, cli.CmdResult{Stdout: "package:" + baseDevicePath}, nil)
+		r.StubExact(shell+"dumpsys package "+pkg, cli.CmdResult{Stdout: "versionCode=42"}, nil)
+		r.StubExact(shell+"sha256sum < '"+baseDevicePath+"'", cli.CmdResult{Stdout: baseSHA + "  -"}, nil)
+
+		code, env, stdout := runApkAudit(t, r, "-s", serial, "--apk", basePath, "--apk", splitPath, "--match-installed")
+		if code != cli.ExitOK || !env.OK {
+			t.Fatalf("unmapped split should be a skip (exit 0), got code=%d env=%+v stdout=%s", code, env.Error, stdout)
+		}
+		var splitRec ApkAuditReceipt
+		for _, rec := range env.Data.Artifacts {
+			if rec.File == splitPath {
+				splitRec = rec
+			}
+		}
+		if splitRec.InstalledOnDevice == nil || splitRec.InstalledOnDevice.Status != "skip" || splitRec.InstalledOnDevice.Match {
+			t.Fatalf("expected skip InstalledMatch for unmapped split: %+v", splitRec.InstalledOnDevice)
+		}
+		c := findCheck(splitRec, "installed_match")
+		if c == nil || c.Status != "skip" || !strings.Contains(c.Summary, "config.arm64_v8a") {
+			t.Fatalf("expected explicit skip check naming the split marker: %+v", c)
+		}
+		if env.Data.Summary.Failed != 0 || !env.Data.Summary.AllPassed {
+			t.Fatalf("skip must not fail the batch: %+v", env.Data.Summary)
+		}
+	})
+}
+
+// TestApkAuditDeliveryZipExpectPackage makes the advertised ZIP package
+// assertion real: it is evaluated against packages.json and fails closed when
+// the manifest is missing or invalid.
+func TestApkAuditDeliveryZipExpectPackage(t *testing.T) {
+	memberSHA := fmt.Sprintf("%x", sha256.Sum256([]byte("fake-apk-bytes")))
+	manifestOK := fmt.Sprintf(`{"packages":[{"package":"com.example.app","file":"app.apk","sha256":"%s"}]}`, memberSHA)
+
+	t.Run("matching package asserted ok", func(t *testing.T) {
+		zipPath := filepath.Join(t.TempDir(), "delivery.zip")
+		writeZipFixture(t, zipPath, []zipFixtureEntry{
+			{name: "app.apk", data: []byte("fake-apk-bytes")},
+			{name: "packages.json", data: []byte(manifestOK)},
+		})
+		r := cli.NewFakeRunner()
+		code, env, _ := runApkAudit(t, r, "--apk", zipPath, "--expect-package", "com.example.app")
+		if code != cli.ExitOK || !env.OK {
+			t.Fatalf("expected ZIP expect-package match success, got code=%d %+v", code, env.Error)
+		}
+		rec := env.Data.Artifacts[0]
+		if c := findCheck(rec, "expect_package"); c == nil || c.Status != "ok" {
+			t.Fatalf("expect_package should be ok for matching packages.json: %+v", c)
+		}
+		if rec.PackagesJSON == nil || !slices.Contains(rec.PackagesJSON.PackageIDs, "com.example.app") {
+			t.Fatalf("declared package IDs should be retained on the reconcile: %+v", rec.PackagesJSON)
+		}
+	})
+
+	t.Run("different declared package fails gate", func(t *testing.T) {
+		zipPath := filepath.Join(t.TempDir(), "delivery-other.zip")
+		manifestOther := fmt.Sprintf(`{"packages":[{"package":"com.other.pkg","file":"app.apk","sha256":"%s"}]}`, memberSHA)
+		writeZipFixture(t, zipPath, []zipFixtureEntry{
+			{name: "app.apk", data: []byte("fake-apk-bytes")},
+			{name: "packages.json", data: []byte(manifestOther)},
+		})
+		r := cli.NewFakeRunner()
+		code, env, _ := runApkAudit(t, r, "--apk", zipPath, "--expect-package", "com.example.app")
+		if code != cli.ExitValidation || env.Error == nil || env.Error.Code != "APK_AUDIT_FAILED" {
+			t.Fatalf("expected APK_AUDIT_FAILED for wrong ZIP package, got %d %+v", code, env.Error)
+		}
+		rec := env.Data.Artifacts[0]
+		c := findCheck(rec, "expect_package")
+		if c == nil || c.Status != "fail" || !strings.Contains(c.Summary, "com.other.pkg") {
+			t.Fatalf("expect_package should fail and name the declared package: %+v", c)
+		}
+	})
+
+	t.Run("missing packages.json fails closed", func(t *testing.T) {
+		zipPath := filepath.Join(t.TempDir(), "delivery-nomanifest.zip")
+		writeZipFixture(t, zipPath, []zipFixtureEntry{
+			{name: "app.apk", data: []byte("fake-apk-bytes")},
+		})
+		r := cli.NewFakeRunner()
+		code, env, _ := runApkAudit(t, r, "--apk", zipPath, "--expect-package", "com.example.app")
+		if code != cli.ExitValidation || env.Error == nil || env.Error.Code != "APK_AUDIT_FAILED" {
+			t.Fatalf("expected APK_AUDIT_FAILED for missing packages.json, got %d %+v", code, env.Error)
+		}
+		rec := env.Data.Artifacts[0]
+		if rec.PackagesJSON != nil {
+			t.Fatalf("PackagesJSON should be absent: %+v", rec.PackagesJSON)
+		}
+		c := findCheck(rec, "expect_package")
+		if c == nil || c.Status != "fail" || !strings.Contains(c.Summary, "no packages.json") {
+			t.Fatalf("expect_package should fail closed without a manifest: %+v", c)
+		}
+	})
+
+	t.Run("invalid packages.json fails closed", func(t *testing.T) {
+		zipPath := filepath.Join(t.TempDir(), "delivery-badjson.zip")
+		writeZipFixture(t, zipPath, []zipFixtureEntry{
+			{name: "app.apk", data: []byte("fake-apk-bytes")},
+			{name: "packages.json", data: []byte("{not json")},
+		})
+		r := cli.NewFakeRunner()
+		code, env, _ := runApkAudit(t, r, "--apk", zipPath, "--expect-package", "com.example.app")
+		if code != cli.ExitValidation || env.Error == nil || env.Error.Code != "APK_AUDIT_FAILED" {
+			t.Fatalf("expected APK_AUDIT_FAILED for invalid packages.json, got %d %+v", code, env.Error)
+		}
+		rec := env.Data.Artifacts[0]
+		if c := findCheck(rec, "expect_package"); c == nil || c.Status != "fail" {
+			t.Fatalf("expect_package should fail closed for invalid manifest: %+v", c)
+		}
+		if c := findCheck(rec, "packages_json"); c == nil || c.Status != "fail" {
+			t.Fatalf("packages_json check should fail for invalid JSON: %+v", c)
+		}
+	})
+
+	t.Run("match-installed on ZIP records explicit skip", func(t *testing.T) {
+		zipPath := filepath.Join(t.TempDir(), "delivery-device.zip")
+		writeZipFixture(t, zipPath, []zipFixtureEntry{
+			{name: "app.apk", data: []byte("fake-apk-bytes")},
+			{name: "packages.json", data: []byte(manifestOK)},
+		})
+		r := cli.NewFakeRunner()
+		r.StubExact("adb devices -l", cli.CmdResult{Stdout: "sample device"}, nil)
+		code, env, stdout := runApkAudit(t, r, "-s", "sample", "--apk", zipPath, "--match-installed")
+		if code != cli.ExitOK || !env.OK {
+			t.Fatalf("ZIP match-installed should skip and pass, got code=%d %+v stdout=%s", code, env.Error, stdout)
+		}
+		rec := env.Data.Artifacts[0]
+		c := findCheck(rec, "installed_match")
+		if c == nil || c.Status != "skip" || !strings.Contains(c.Summary, "Delivery ZIPs") {
+			t.Fatalf("ZIP should get an explicit installed_match skip check: %+v", c)
+		}
+		if rec.InstalledOnDevice == nil || rec.InstalledOnDevice.Status != "skip" {
+			t.Fatalf("ZIP installed_on_device should be skip: %+v", rec.InstalledOnDevice)
+		}
+		for _, call := range r.Calls() {
+			line := call.CommandLine()
+			if strings.Contains(line, "pm path") || strings.Contains(line, "sha256sum") {
+				t.Fatalf("ZIP must not trigger device package queries: %+v", r.Calls())
+			}
+		}
+	})
+}
+
+// TestApkAuditDotSlashDeliveryZip proves archives created with `zip -r .`
+// (./-prefixed member names) are recognized for manifest reconciliation and
+// the 16KB ELF scan.
+func TestApkAuditDotSlashDeliveryZip(t *testing.T) {
+	zipPath := filepath.Join(t.TempDir(), "dot-slash-delivery.zip")
+	memberSHA := fmt.Sprintf("%x", sha256.Sum256([]byte("fake-apk-bytes")))
+	manifest := fmt.Sprintf(`{"packages":[{"package":"com.example.app","file":"./app.apk","sha256":"%s"}]}`, memberSHA)
+	sums := memberSHA + "  ./app.apk\n"
+	writeZipFixture(t, zipPath, []zipFixtureEntry{
+		{name: "./app.apk", data: []byte("fake-apk-bytes")},
+		{name: "./packages.json", data: []byte(manifest)},
+		{name: "./SHA256SUMS", data: []byte(sums)},
+		{name: "./lib/arm64-v8a/libbad.so", data: []byte("garbage-elf")},
+	})
+	r := cli.NewFakeRunner()
+	code, env, stdout := runApkAudit(t, r, "--apk", zipPath)
+	if code != cli.ExitValidation || env.Error == nil || env.Error.Code != "APK_AUDIT_FAILED" {
+		t.Fatalf("expected gate failure from the corrupt ./ lib, got code=%d %+v stdout=%s", code, env.Error, stdout)
+	}
+	rec := env.Data.Artifacts[0]
+	if rec.Kind != "zip" {
+		t.Fatalf("expected delivery zip kind, got %q", rec.Kind)
+	}
+	if c := findCheck(rec, "packages_json"); c == nil || c.Status != "ok" {
+		t.Fatalf("./packages.json should be recognized and reconciled ok: %+v", c)
+	}
+	if c := findCheck(rec, "sha256sums"); c == nil || c.Status != "ok" {
+		t.Fatalf("./SHA256SUMS should be recognized and reconciled ok: %+v", c)
+	}
+	if c := findCheck(rec, "apk_elf_16kb"); c == nil || c.Status != "fail" {
+		t.Fatalf("./lib garbage .so should enter the ELF scan and fail: %+v", c)
+	}
+	if rec.ElfPageAlign == nil || !slices.Contains(rec.ElfPageAlign.Unreadable, "lib/arm64-v8a/libbad.so") {
+		t.Fatalf("unreadable ELF list should carry the normalized name: %+v", rec.ElfPageAlign)
+	}
+}
+
+// TestApkAuditMatchInstalledOutWrittenOnDeviceFailure covers the abort path:
+// when device resolution fails, --out must still be written and the report must
+// already contain the expect_* checks.
+func TestApkAuditMatchInstalledOutWrittenOnDeviceFailure(t *testing.T) {
+	apkPath := fixtureGoodAPK(t)
+	outPath := filepath.Join(t.TempDir(), "audit-on-device-fail.json")
+	r := cli.NewFakeRunner()
+	delete(r.Binaries, "adb") // simulate an environment with no adb on PATH
+	wantSHA := sha256FileHex(t, apkPath)
+
+	code, env, stdout := runApkAudit(t, r,
+		"--apk", apkPath,
+		"--match-installed",
+		"--expect-package", "com.example.app",
+		"--expect-sha256", wantSHA,
+		"--out", outPath,
+	)
+	if code != cli.ExitOffline || env.Error == nil || env.Error.Code != "ADB_NOT_FOUND" {
+		t.Fatalf("expected exit 3 ADB_NOT_FOUND, got code=%d env=%+v stdout=%s", code, env.Error, stdout)
+	}
+	if env.Data.ArtifactPath != outPath {
+		t.Fatalf("envelope report should carry artifact path even on device abort: %q", env.Data.ArtifactPath)
+	}
+	raw, err := os.ReadFile(outPath)
+	if err != nil {
+		t.Fatalf("--out file must be written when device resolution fails: %v", err)
+	}
+	var onDisk ApkAuditReport
+	if err := json.Unmarshal(raw, &onDisk); err != nil {
+		t.Fatalf("on-disk report invalid: %v", err)
+	}
+	if len(onDisk.Artifacts) != 1 {
+		t.Fatalf("on-disk report missing the local receipt: %+v", onDisk.Artifacts)
+	}
+	rec := onDisk.Artifacts[0]
+	if c := findCheck(rec, "expect_package"); c == nil {
+		t.Fatalf("expect_package check must be present in the aborted report: %+v", rec.Checks)
+	}
+	if c := findCheck(rec, "expect_sha256"); c == nil || c.Status != "ok" {
+		t.Fatalf("expect_sha256 check must be present and ok: %+v", c)
+	}
+	if onDisk.Summary.Total != 1 {
+		t.Fatalf("on-disk summary should cover the local artifact: %+v", onDisk.Summary)
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -75,17 +76,19 @@ type ManifestReconcile struct {
 	Status     string   `json:"status"` // absent | ok | mismatch | invalid
 	Declared   int      `json:"declared"`
 	Matched    int      `json:"matched"`
+	PackageIDs []string `json:"package_ids,omitempty"` // declared package IDs (packages.json only)
 	Mismatches []string `json:"mismatches,omitempty"`
 	Error      string   `json:"error,omitempty"`
 }
 
-// InstalledMatch is the optional read-only device comparison for one APK.
+// InstalledMatch is the optional read-only device comparison for one APK artifact.
 type InstalledMatch struct {
 	Package      string           `json:"package"`
-	Status       string           `json:"status"` // matched | mismatch | not_installed | query_failed
+	Status       string           `json:"status"` // matched | mismatch | not_installed | query_failed | skip
 	VersionCode  string           `json:"version_code,omitempty"`
 	LocalSHA256  string           `json:"local_sha256"`
 	DeviceSHA256 string           `json:"device_sha256,omitempty"`
+	DevicePath   string           `json:"device_path,omitempty"`
 	Match        bool             `json:"match"`
 	Error        *cli.ErrorDetail `json:"error,omitempty"`
 }
@@ -97,6 +100,7 @@ type ApkAuditReceipt struct {
 	Bytes             int64               `json:"bytes"`
 	SHA256            string              `json:"sha256"`
 	Package           string              `json:"package,omitempty"`
+	Split             string              `json:"split,omitempty"` // badging split marker for split APKs
 	VersionName       string              `json:"version_name,omitempty"`
 	VersionCode       string              `json:"version_code,omitempty"`
 	MinSDK            string              `json:"min_sdk,omitempty"`
@@ -165,10 +169,11 @@ func newApkAuditCmd(app *cli.App) *cobra.Command {
 			"full ZIP CRC verification; entry-level hashes plus packages.json/SHA256SUMS reconciliation for delivery ZIPs.\n\n" +
 			"Build-tools are resolved from $ANDROID_HOME/build-tools (newest version) then PATH; a missing tool marks its check skipped.\n" +
 			"With --match-installed the selected device is queried read-only (pm path + dumpsys + sha256sum, no pull).\n" +
-			"Audit findings return exit code 2 with code APK_AUDIT_FAILED; transport/auth failures return 3/4.",
+			"Audit findings return exit code 2 with code APK_AUDIT_FAILED; device resolution/transport/auth/conflict failures return 3/4/5, and device read errors that are not classified return 1.",
 		Example: "  spacepro system apk-audit ./app-release.apk --check-signer --json\n" +
-			"  spacepro system apk-audit ./delivery.zip --expect-package org.example.app --match-installed --ndjson\n" +
-			"  spacepro system apk-audit --apk app.apk --apk split.apk --expect-sha256 <64-hex>",
+			"  spacepro system apk-audit ./delivery.zip --expect-package org.example.app --json\n" +
+			"  spacepro system apk-audit ./app-release.apk --expect-sha256 <64-hex> --json\n" +
+			"  spacepro system apk-audit --apk app.apk --apk split_config.arm64_v8a.apk --match-installed -s <serial> --ndjson",
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts := apkAuditOptions{
@@ -192,52 +197,33 @@ func newApkAuditCmd(app *cli.App) *cobra.Command {
 				report.Artifacts = append(report.Artifacts, receipt)
 			}
 
+			// Device matching is best-effort per artifact but its transport errors
+			// abort the batch with the classified exit code. The report is finalized
+			// (expectation checks, summary, --out) on every terminal path below.
 			var device *cli.DeviceInfo
+			var deviceErr error
 			if opts.matchInstalled {
 				client, dev, err := adb.NewClient(app.Runner, app.DeviceSerial()).ResolveClient(ctx)
 				device = adb.ToDeviceInfo(dev, "")
 				if err != nil {
-					finalizeApkAuditSummary(report)
-					return app.WriteFailedResult(cmd, device, report, err, apkAuditRender(report))
-				}
-				var firstDeviceErr error
-				for i := range report.Artifacts {
-					rec := &report.Artifacts[i]
-					if rec.Kind != "apk" || rec.Package == "" {
-						continue
-					}
-					if err := matchInstalledOnDevice(ctx, client, rec); err != nil {
-						ce := cli.AsCLIError(err)
-						rec.Error = &ce.Detail
-						if firstDeviceErr == nil {
-							firstDeviceErr = err
-						}
-						if ce.ExitCode == cli.ExitOffline || ce.ExitCode == cli.ExitAuthOrConfirm || ce.ExitCode == cli.ExitConflict || ctx.Err() != nil {
-							break
-						}
-					}
-				}
-				if firstDeviceErr != nil {
-					finalizeApkAuditSummary(report)
-					if err := writeAuditOut(report, opts.outPath); err != nil {
-						return app.WriteFailedResult(cmd, device, report, err, apkAuditRender(report))
-					}
-					return app.WriteFailedResult(cmd, device, report, firstDeviceErr, apkAuditRender(report))
+					deviceErr = err
+				} else {
+					deviceErr = matchInstalledBatch(ctx, client, report)
 				}
 			}
 
-			applyApkExpectations(report, opts)
-			finalizeApkAuditSummary(report)
-			if err := writeAuditOut(report, opts.outPath); err != nil {
+			if err := finalizeApkAuditReport(report, opts); err != nil {
 				return app.WriteFailedResult(cmd, device, report, err, apkAuditRender(report))
+			}
+			if deviceErr != nil {
+				return app.WriteFailedResult(cmd, device, report, deviceErr, apkAuditRender(report))
 			}
 
 			if !report.Summary.AllPassed {
 				gateErr := cli.ValidationError(
 					"APK_AUDIT_FAILED",
 					fmt.Sprintf("APK audit found %d failing artifact(s) across %d input(s); see data.artifacts[].checks.", report.Summary.Failed, report.Summary.Total),
-				).WithRemediation("Inspect the failed check IDs (archive_integrity, apk_elf_16kb, zipalign_16k, apk_signer, expect_*, installed_match) and rebuild or re-deliver the artifact.").
-					WithNextCommands("spacepro system apk-compare <a.apk> <b.apk> --prefix assets/spatial-web --json")
+				).WithRemediation("Inspect the failed check IDs (archive_integrity, apk_elf_16kb, zipalign_16k, apk_signer, expect_*, installed_match) and rebuild or re-deliver the artifact.")
 				return app.WriteFailedResult(cmd, device, report, gateErr, apkAuditRender(report))
 			}
 			return app.WriteResult(cmd, device, report, apkAuditRender(report))
@@ -245,11 +231,11 @@ func newApkAuditCmd(app *cli.App) *cobra.Command {
 	}
 
 	cmd.Flags().StringArrayVar(&apkFiles, "apk", nil, "APK or delivery ZIP to audit (repeatable; positional paths are also accepted)")
-	cmd.Flags().StringVar(&expectPackage, "expect-package", "", "Require every audited APK to declare this package ID")
-	cmd.Flags().StringVar(&expectSHA, "expect-sha256", "", "Require each audited artifact whole-file SHA-256 to equal this 64-hex digest")
-	cmd.Flags().BoolVar(&matchInstalled, "match-installed", false, "Compare each APK with the installed base APK on the selected device using read-only adb")
+	cmd.Flags().StringVar(&expectPackage, "expect-package", "", "Require an APK's badging package ID, or a delivery ZIP's packages.json to declare this package ID")
+	cmd.Flags().StringVar(&expectSHA, "expect-sha256", "", "Require every audited artifact whole-file SHA-256 to equal this 64-hex digest (one global digest; audit distinct base/split files in separate invocations)")
+	cmd.Flags().BoolVar(&matchInstalled, "match-installed", false, "Compare each APK (base and splits) with the installed package on the selected device using read-only adb; delivery ZIPs record an explicit skip")
 	cmd.Flags().BoolVar(&checkSigner, "check-signer", false, "Run apksigner verify --verbose --print-certs and record signing schemes and certificate SHA-256")
-	cmd.Flags().StringVar(&outPath, "out", "", "Write the full audit report JSON to this file (the Envelope still prints the report)")
+	cmd.Flags().StringVar(&outPath, "out", "", "Write the full audit report JSON to this file (the Envelope still prints the report; the file is written even when device matching aborts)")
 	cli.AnnotateReadOnly(cmd)
 	return cmd
 }
@@ -408,6 +394,7 @@ func auditBadging(ctx context.Context, rec *ApkAuditReceipt, filename string, tc
 		return
 	}
 	rec.Package = b.Package
+	rec.Split = b.Split
 	rec.VersionName = b.VersionName
 	rec.VersionCode = b.VersionCode
 	rec.MinSDK = b.MinSDK
@@ -491,84 +478,211 @@ func auditSigner(ctx context.Context, rec *ApkAuditReceipt, filename string, tc 
 	rec.Signer = info
 }
 
-// matchInstalledOnDevice fills rec.InstalledOnDevice with read-only device evidence.
-// A missing installed package is an audit finding (match=false); transport/auth/race
-// failures return a classified CLIError so the batch can abort with the right exit code.
-func matchInstalledOnDevice(ctx context.Context, client *adb.Client, rec *ApkAuditReceipt) error {
-	pkg := rec.Package
-	match := &InstalledMatch{Package: pkg, LocalSHA256: rec.SHA256}
-	rec.InstalledOnDevice = match
+// apkPackageGroup groups APK receipts that share one badging package ID so the
+// device is queried once per unique package (a base + split batch shares the
+// pm path list, dumpsys, and race re-check).
+type apkPackageGroup struct {
+	pkg     string
+	indexes []int
+}
 
+// matchInstalledBatch runs read-only device matching for every APK receipt.
+// Package-level evidence (pm path list, versionCode, per-path digests) is
+// gathered once per unique package and shared by its base and split receipts.
+// Delivery ZIPs and APKs without a parsed package get an explicit skip check.
+// It returns the first classified transport/abort error so the RunE can surface
+// the matching exit code; per-artifact findings are recorded on the receipts.
+func matchInstalledBatch(ctx context.Context, client *adb.Client, report *ApkAuditReport) error {
+	groups := make([]*apkPackageGroup, 0)
+	byPackage := make(map[string]*apkPackageGroup)
+	for i := range report.Artifacts {
+		rec := &report.Artifacts[i]
+		switch {
+		case rec.Kind == "zip":
+			appendInstalledSkip(rec, "", "Delivery ZIPs are not device-matched; audit the contained APKs individually.")
+		case rec.Kind == "apk" && rec.Package == "":
+			appendInstalledSkip(rec, "", "No package ID from aapt2 badging; device match skipped (aapt2 unavailable or badging failed).")
+		case rec.Kind == "apk":
+			g, ok := byPackage[rec.Package]
+			if !ok {
+				g = &apkPackageGroup{pkg: rec.Package}
+				byPackage[rec.Package] = g
+				groups = append(groups, g)
+			}
+			g.indexes = append(g.indexes, i)
+		}
+	}
+
+	var firstErr error
+	for _, g := range groups {
+		if ctx.Err() != nil {
+			break
+		}
+		if err := matchInstalledPackage(ctx, client, report, g); err != nil {
+			ce := cli.AsCLIError(err)
+			for _, idx := range g.indexes {
+				rec := &report.Artifacts[idx]
+				rec.Error = &ce.Detail
+				if rec.InstalledOnDevice == nil {
+					rec.InstalledOnDevice = &InstalledMatch{Package: g.pkg, Status: "query_failed", Error: &ce.Detail}
+				} else {
+					rec.InstalledOnDevice.Status = "query_failed"
+					rec.InstalledOnDevice.Error = &ce.Detail
+				}
+			}
+			if firstErr == nil {
+				firstErr = err
+			}
+			// Losing the selected transport invalidates all remaining package reads.
+			if ce.ExitCode == cli.ExitOffline || ce.ExitCode == cli.ExitAuthOrConfirm || ce.ExitCode == cli.ExitConflict || ctx.Err() != nil {
+				break
+			}
+		}
+	}
+	return firstErr
+}
+
+// appendInstalledSkip records an explicit non-failing installed_match skip.
+func appendInstalledSkip(rec *ApkAuditReceipt, pkg, summary string) {
+	rec.InstalledOnDevice = &InstalledMatch{Package: pkg, Status: "skip", Match: false}
+	rec.Checks = append(rec.Checks, ApkCheck{ID: "installed_match", Status: "skip", Summary: summary})
+}
+
+// matchInstalledPackage gathers device evidence for one package and verdicts
+// every receipt in the group with role-mapped base/split path comparison.
+// A missing installed package is an audit finding (match=false); transport/auth/
+// race failures return a classified CLIError so the batch can abort with the
+// right exit code.
+func matchInstalledPackage(ctx context.Context, client *adb.Client, report *ApkAuditReport, g *apkPackageGroup) error {
+	pkg := g.pkg
 	// The package ID comes from the audited (possibly untrusted) APK badging; validate
 	// the charset before interpolating it into adb shell fragments.
 	if !apkPackageName.MatchString(pkg) {
-		match.Status = "query_failed"
-		match.Error = &cli.ErrorDetail{Code: "INVALID_PACKAGE_NAME", Category: cli.CategoryValidation, Message: "Badging reported an invalid package ID; device match skipped."}
-		rec.Checks = append(rec.Checks, ApkCheck{ID: "installed_match", Status: "fail", Summary: "Badging package ID failed validation; read-only device query skipped."})
+		detail := cli.ErrorDetail{Code: "INVALID_PACKAGE_NAME", Category: cli.CategoryValidation, Message: "Badging reported an invalid package ID; device match skipped."}
+		for _, idx := range g.indexes {
+			rec := &report.Artifacts[idx]
+			rec.InstalledOnDevice = &InstalledMatch{Package: pkg, Status: "query_failed", Error: &detail}
+			rec.Checks = append(rec.Checks, ApkCheck{ID: "installed_match", Status: "fail", Summary: "Badging package ID failed validation; read-only device query skipped."})
+		}
 		return nil
 	}
 
 	paths, err := installedAPKPaths(ctx, client, pkg)
 	if err != nil {
 		if ce := cli.AsCLIError(err); ce.Detail.Code == "PACKAGE_NOT_INSTALLED" {
-			match.Status = "not_installed"
-			match.Match = false
-			rec.Checks = append(rec.Checks, ApkCheck{ID: "installed_match", Status: "fail", Summary: pkg + " is not installed for the current Android user."})
+			for _, idx := range g.indexes {
+				rec := &report.Artifacts[idx]
+				rec.InstalledOnDevice = &InstalledMatch{Package: pkg, Status: "not_installed", Match: false}
+				rec.Checks = append(rec.Checks, ApkCheck{ID: "installed_match", Status: "fail", Summary: pkg + " is not installed for the current Android user."})
+			}
 			return nil
 		}
-		match.Status = "query_failed"
-		match.Error = &cli.AsCLIError(err).Detail
 		return err
 	}
 
 	// versionCode from dumpsys package (first versionCode= occurrence in the package block).
+	versionCode := ""
 	if res, derr := client.ShellResult(ctx, "dumpsys package "+pkg); derr == nil {
 		if m := apkVersionCodeDumpRe.FindStringSubmatch(res.Stdout); len(m) == 2 {
-			match.VersionCode = m[1]
+			versionCode = m[1]
 		}
 	}
 
-	quoted := "'" + strings.ReplaceAll(paths[0], "'", `'\''`) + "'"
-	res, err := client.ShellResult(ctx, "sha256sum < "+quoted)
-	if err != nil || res.Stderr != "" {
-		readErr := apkReadError(res, err, "APK_HASH_FAILED", "The device could not compute SHA-256 for the installed base APK.")
-		match.Status = "query_failed"
-		match.Error = &readErr.Detail
-		return readErr
+	// Hash every returned path: pm path prints the base sourceDir first and the
+	// splitSourceDirs afterwards. Each hash reads via stdin redirection so the
+	// device output is a single "<digest>  -" line.
+	digests := make(map[string]string, len(paths))
+	for _, p := range paths {
+		quoted := "'" + strings.ReplaceAll(p, "'", `'\''`) + "'"
+		res, err := client.ShellResult(ctx, "sha256sum < "+quoted)
+		if err != nil || res.Stderr != "" {
+			return apkReadError(res, err, "APK_HASH_FAILED", "The device could not compute SHA-256 for an installed APK.")
+		}
+		digest := apkStdinDigest.FindStringSubmatch(res.Stdout)
+		if digest == nil {
+			return apkReadError(res, nil, "INVALID_DEVICE_DIGEST", "The device returned an invalid SHA-256 digest.")
+		}
+		digests[p] = strings.ToLower(digest[1])
 	}
-	digest := apkStdinDigest.FindStringSubmatch(res.Stdout)
-	if digest == nil {
-		readErr := apkReadError(res, nil, "INVALID_DEVICE_DIGEST", "The device returned an invalid SHA-256 digest.")
-		match.Status = "query_failed"
-		match.Error = &readErr.Detail
-		return readErr
-	}
-	match.DeviceSHA256 = strings.ToLower(digest[1])
 
-	// A concurrent package replacement can swap the base path mid-audit; treat as conflict.
+	// A concurrent package replacement can swap the base/split paths mid-audit; treat as conflict.
 	current, err := installedAPKPaths(ctx, client, pkg)
 	if err != nil && cli.AsCLIError(err).Detail.Code != "PACKAGE_NOT_INSTALLED" {
-		match.Status = "query_failed"
-		match.Error = &cli.AsCLIError(err).Detail
 		return err
 	}
 	if !stringsEqual(paths, current) {
-		conflict := cli.ConflictError("APK_INSTALL_CHANGED", "The installed APK paths changed during hashing.", "Retry after the package update finishes.")
-		match.Status = "query_failed"
-		match.Error = &conflict.Detail
-		return conflict
+		return cli.ConflictError("APK_INSTALL_CHANGED", "The installed APK paths changed during hashing.", "Retry after the package update finishes.")
 	}
 
-	if match.LocalSHA256 == match.DeviceSHA256 {
-		match.Status = "matched"
-		match.Match = true
-		rec.Checks = append(rec.Checks, ApkCheck{ID: "installed_match", Status: "ok", Summary: fmt.Sprintf("Installed base APK SHA-256 matches local artifact (versionCode=%s).", match.VersionCode)})
-	} else {
-		match.Status = "mismatch"
-		match.Match = false
-		rec.Checks = append(rec.Checks, ApkCheck{ID: "installed_match", Status: "fail", Summary: "Local and installed base APK SHA-256 differ."})
+	for _, idx := range g.indexes {
+		rec := &report.Artifacts[idx]
+		match := &InstalledMatch{Package: pkg, VersionCode: versionCode, LocalSHA256: rec.SHA256}
+		rec.InstalledOnDevice = match
+
+		devicePath, mapped := mapArtifactToDevicePath(rec, paths)
+		if !mapped {
+			match.Status = "skip"
+			rec.Checks = append(rec.Checks, ApkCheck{
+				ID:      "installed_match",
+				Status:  "skip",
+				Summary: fmt.Sprintf("Cannot map %s (badging split=%q) to one installed split path among %d device path(s); no digest comparison for this artifact.", displayPath(rec.File), rec.Split, len(paths)-1),
+			})
+			continue
+		}
+		match.DevicePath = devicePath
+		match.DeviceSHA256 = digests[devicePath]
+		role := "base"
+		if rec.Split != "" {
+			role = "split " + rec.Split
+		}
+		if rec.SHA256 == match.DeviceSHA256 {
+			match.Status = "matched"
+			match.Match = true
+			rec.Checks = append(rec.Checks, ApkCheck{ID: "installed_match", Status: "ok", Summary: fmt.Sprintf("Installed %s APK SHA-256 matches local artifact (versionCode=%s).", role, versionCode)})
+		} else {
+			match.Status = "mismatch"
+			match.Match = false
+			rec.Checks = append(rec.Checks, ApkCheck{ID: "installed_match", Status: "fail", Summary: fmt.Sprintf("Local %s APK SHA-256 differs from the installed %s path.", role, role)})
+		}
 	}
 	return nil
+}
+
+// mapArtifactToDevicePath pairs one local APK receipt with its device path using
+// base<->base (the first pm path line) and split<->split mapping. Split mapping
+// prefers an exact basename match with the local file, then the badging split
+// marker as a substring of the device basename (e.g. split='config.arm64_v8a'
+// matches split_config.arm64_v8a.apk). It returns false when the mapping is
+// absent or ambiguous so the caller can record an explicit skip instead of a
+// false mismatch.
+func mapArtifactToDevicePath(rec *ApkAuditReceipt, paths []string) (string, bool) {
+	if rec.Split == "" {
+		if len(paths) == 0 {
+			return "", false
+		}
+		return paths[0], true
+	}
+	localBase := filepath.Base(rec.File)
+	var exact []string
+	for _, p := range paths {
+		if filepath.Base(p) == localBase {
+			exact = append(exact, p)
+		}
+	}
+	if len(exact) == 1 {
+		return exact[0], true
+	}
+	var hits []string
+	for _, p := range paths {
+		base := strings.TrimSuffix(filepath.Base(p), ".apk")
+		if strings.Contains(base, rec.Split) {
+			hits = append(hits, p)
+		}
+	}
+	if len(hits) == 1 {
+		return hits[0], true
+	}
+	return "", false
 }
 
 func stringsEqual(a, b []string) bool {
@@ -587,11 +701,16 @@ func stringsEqual(a, b []string) bool {
 func applyApkExpectations(report *ApkAuditReport, opts apkAuditOptions) {
 	for i := range report.Artifacts {
 		rec := &report.Artifacts[i]
-		if opts.expectPackage != "" && rec.Kind == "apk" {
-			if rec.Package == opts.expectPackage {
-				rec.Checks = append(rec.Checks, ApkCheck{ID: "expect_package", Status: "ok", Summary: "Package matches --expect-package " + opts.expectPackage})
-			} else {
-				rec.Checks = append(rec.Checks, ApkCheck{ID: "expect_package", Status: "fail", Summary: fmt.Sprintf("Package %q does not match --expect-package %q", rec.Package, opts.expectPackage)})
+		if opts.expectPackage != "" {
+			switch rec.Kind {
+			case "apk":
+				if rec.Package == opts.expectPackage {
+					rec.Checks = append(rec.Checks, ApkCheck{ID: "expect_package", Status: "ok", Summary: "Package matches --expect-package " + opts.expectPackage})
+				} else {
+					rec.Checks = append(rec.Checks, ApkCheck{ID: "expect_package", Status: "fail", Summary: fmt.Sprintf("Package %q does not match --expect-package %q", rec.Package, opts.expectPackage)})
+				}
+			case "zip":
+				appendZipExpectPackageCheck(rec, opts.expectPackage)
 			}
 		}
 		if opts.expectSHA != "" {
@@ -603,6 +722,40 @@ func applyApkExpectations(report *ApkAuditReport, opts apkAuditOptions) {
 		}
 		rec.Passed = receiptHasNoFail(*rec)
 	}
+}
+
+// appendZipExpectPackageCheck asserts --expect-package against the packages.json
+// manifest carried by a delivery ZIP. It is fail-closed: a missing or invalid
+// packages.json cannot prove the expected package ID.
+func appendZipExpectPackageCheck(rec *ApkAuditReceipt, want string) {
+	switch {
+	case rec.PackagesJSON == nil:
+		rec.Checks = append(rec.Checks, ApkCheck{ID: "expect_package", Status: "fail", Summary: fmt.Sprintf("Delivery ZIP has no packages.json; cannot assert package %q", want)})
+	case rec.PackagesJSON.Status == "invalid":
+		rec.Checks = append(rec.Checks, ApkCheck{ID: "expect_package", Status: "fail", Summary: fmt.Sprintf("packages.json is invalid (%s); cannot assert package %q", rec.PackagesJSON.Error, want)})
+	default:
+		for _, got := range rec.PackagesJSON.PackageIDs {
+			if got == want {
+				rec.Checks = append(rec.Checks, ApkCheck{ID: "expect_package", Status: "ok", Summary: "packages.json declares package " + want + " matching --expect-package"})
+				return
+			}
+		}
+		declared := strings.Join(rec.PackagesJSON.PackageIDs, ", ")
+		if declared == "" {
+			declared = "(no package IDs)"
+		}
+		rec.Checks = append(rec.Checks, ApkCheck{ID: "expect_package", Status: "fail", Summary: fmt.Sprintf("packages.json declares [%s]; none matches --expect-package %q", declared, want)})
+	}
+}
+
+// finalizeApkAuditReport applies command expectations, recomputes the summary,
+// and persists --out. It is the single terminal finalization used by every RunE
+// path so expect_* checks and the out file exist even when device resolution or
+// transport aborts the run.
+func finalizeApkAuditReport(report *ApkAuditReport, opts apkAuditOptions) error {
+	applyApkExpectations(report, opts)
+	finalizeApkAuditSummary(report)
+	return writeAuditOut(report, opts.outPath)
 }
 
 func receiptHasNoFail(rec ApkAuditReceipt) bool {

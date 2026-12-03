@@ -48,6 +48,7 @@ var (
 // apkBadging is the parsed subset of `aapt2 dump badging` (and legacy `aapt`).
 type apkBadging struct {
 	Package          string
+	Split            string // split marker from the package line, e.g. config.arm64_v8a; empty for the base APK
 	VersionName      string
 	VersionCode      string
 	MinSDK           string
@@ -66,6 +67,8 @@ func parseBadging(out string) apkBadging {
 			switch kv[1] {
 			case "name":
 				b.Package = kv[2]
+			case "split":
+				b.Split = kv[2]
 			case "versionCode":
 				b.VersionCode = kv[2]
 			case "versionName":
@@ -291,6 +294,7 @@ func hashFileSHA256(filename string) (int64, string, error) {
 }
 
 func isLibSo(name string) bool {
+	name = normalizeZipMember(name)
 	return strings.HasPrefix(name, "lib/") && strings.HasSuffix(name, ".so")
 }
 
@@ -307,10 +311,12 @@ func zipMethodName(method uint16) string {
 
 // entryMatchesPrefix applies boundary-aware prefix matching: prefix "lib" matches
 // "lib/arm64-v8a/x.so" but not "library/x". An empty prefix list matches all.
+// Entry names are normalized first so "./lib/x.so" (created by `zip -r .`) matches.
 func entryMatchesPrefix(name string, prefixes []string) bool {
 	if len(prefixes) == 0 {
 		return true
 	}
+	name = normalizeZipMember(name)
 	for _, raw := range prefixes {
 		p := strings.TrimSpace(raw)
 		if p == "" {
@@ -379,7 +385,10 @@ func scanZipArchive(filename string, includeHashes bool) (*zipScan, error) {
 	var uncompressed int64
 
 	for _, f := range zr.File {
-		switch f.Name {
+		// Normalize once so "./packages.json" and "./lib/x.so" (archives built
+		// with `zip -r bundle.zip .`) resolve to the same members as bare names.
+		name := normalizeZipMember(f.Name)
+		switch name {
 		case "AndroidManifest.xml":
 			scan.kind = "apk"
 		case "packages.json":
@@ -396,7 +405,7 @@ func scanZipArchive(filename string, includeHashes bool) (*zipScan, error) {
 
 		var entryHash string
 		var readErr error
-		if isLibSo(f.Name) {
+		if isLibSo(name) {
 			raw, rerr := io.ReadAll(rc)
 			_ = rc.Close()
 			if rerr != nil {
@@ -408,9 +417,9 @@ func scanZipArchive(filename string, includeHashes bool) (*zipScan, error) {
 				aligned, elfErr := inspectELFBytes(raw)
 				switch {
 				case elfErr != nil:
-					scan.elf.Unreadable = append(scan.elf.Unreadable, f.Name)
+					scan.elf.Unreadable = append(scan.elf.Unreadable, name)
 				case !aligned:
-					scan.elf.Unaligned = append(scan.elf.Unaligned, f.Name)
+					scan.elf.Unaligned = append(scan.elf.Unaligned, name)
 				default:
 					scan.elf.AlignedCount++
 				}
@@ -432,9 +441,9 @@ func scanZipArchive(filename string, includeHashes bool) (*zipScan, error) {
 			continue
 		}
 		uncompressed += int64(f.UncompressedSize64)
-		if includeHashes {
+		if includeHashes && name != "" {
 			scan.entries = append(scan.entries, ZipEntryHash{
-				Name:   f.Name,
+				Name:   name,
 				Bytes:  int64(f.UncompressedSize64),
 				SHA256: entryHash,
 				Method: zipMethodName(f.Method),
@@ -442,13 +451,13 @@ func scanZipArchive(filename string, includeHashes bool) (*zipScan, error) {
 		}
 
 		// Capture manifest payloads for reconciliation (small text files).
-		switch f.Name {
+		switch name {
 		case "packages.json", "SHA256SUMS":
 			if rc2, openErr := f.Open(); openErr == nil {
 				raw, readErr := io.ReadAll(rc2)
 				_ = rc2.Close()
 				if readErr == nil {
-					if f.Name == "packages.json" {
+					if name == "packages.json" {
 						scan.packagesJSON = raw
 					} else {
 						scan.sha256sums = raw
@@ -496,7 +505,8 @@ func hashZipEntriesUnderPrefix(filename string, prefixes []string) (map[string]Z
 	defer zr.Close()
 	out := make(map[string]ZipEntryHash)
 	for _, f := range zr.File {
-		if !entryMatchesPrefix(f.Name, prefixes) {
+		name := normalizeZipMember(f.Name)
+		if name == "" || !entryMatchesPrefix(f.Name, prefixes) {
 			continue
 		}
 		rc, err := f.Open()
@@ -509,8 +519,8 @@ func hashZipEntriesUnderPrefix(filename string, prefixes []string) (map[string]Z
 			return nil, len(zr.File), err
 		}
 		_ = rc.Close()
-		out[f.Name] = ZipEntryHash{
-			Name:   f.Name,
+		out[name] = ZipEntryHash{
+			Name:   name,
 			Bytes:  int64(f.UncompressedSize64),
 			SHA256: hex.EncodeToString(h.Sum(nil)),
 			Method: zipMethodName(f.Method),
@@ -541,7 +551,14 @@ func reconcilePackagesJSON(raw []byte, hashes map[string]ZipEntryHash) *Manifest
 		return rec
 	}
 	rec.Declared = len(manifest.Packages)
+	seenPackages := make(map[string]struct{}, len(manifest.Packages))
 	for _, e := range manifest.Packages {
+		if pkg := strings.TrimSpace(e.Package); pkg != "" {
+			if _, ok := seenPackages[pkg]; !ok {
+				seenPackages[pkg] = struct{}{}
+				rec.PackageIDs = append(rec.PackageIDs, pkg)
+			}
+		}
 		member := normalizeZipMember(firstNonEmpty(e.File, e.Path, e.Name))
 		if member == "" {
 			rec.Mismatches = append(rec.Mismatches, "entry without file/path")
