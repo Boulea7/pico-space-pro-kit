@@ -124,9 +124,11 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro wireless up` | `[W]` | `spacepro_wireless_up` | Bring up `spacepro-sshd` (with `tcpip-forward`), `tailcat`, and wireless TCP/`ssh -R` reverse tunnels for all 8 app ports (strictly avoids `UsbFfs` wipe!) |
 | `spacepro wireless doctor` | `[R]` | `spacepro_wireless_doctor` | Verify LaunchAgent bridge, `127.0.0.1:{15555,12222,13342}`, SSH alias, and zero `UsbFfs` reverse regressions |
 | `spacepro wireless bootstrap` | `[W]` | `spacepro_wireless_bootstrap` | 3-second USB bootstrap: `adb tcpip 5555` + `spacepro-sshd` + `tailcat` + `pico-cli device connect` + optional sanitized `--flclash-profile` |
-| `spacepro wireless <probe-settings\|status\|tls-enable\|ssh\|tailcat-shell\|reverse-tunnel>` | `[R/W]` | `spacepro_wireless_*` | Probe hidden AOSP Wireless Debugging fragments, enable Android 16 TLS ADB, open SSH/`tailcat` shells, and manage reverse tunnels |
+| `spacepro wireless status [--wifi-only]` | `[R]` | `spacepro_wireless_status` | Inspect the connection. Use `--wifi-only` to show per-link MLO bands, channels and RX/TX PHY rates without device or network identifiers. |
+| `spacepro wireless <probe-settings\|tls-enable\|ssh\|tailcat-shell\|reverse-tunnel>` | `[R/W]` | `spacepro_wireless_*` | Probe hidden AOSP Wireless Debugging fragments, enable Android 16 TLS ADB, open SSH/`tailcat` shells, and manage reverse tunnels |
 | `spacepro mac audio-guard <status\|audit\|install\|uninstall>` | `[R/W/W!]` | `spacepro_mac_audio_guard_*` | Audit `PICO Connect TMP/settings.json` `changeDefaultMic` & CoreAudio mute state; install zero-polling Swift CoreAudio LaunchAgent (`--prefer-mic`, `--fix-pico-settings`) |
 | `spacepro mac watch-check` | `[R]` | `spacepro_mac_watch_check` | Read-only audit of Apple Watch Auto Unlock, 1Password Watch/`op`/SSH Agent, `/etc/pam.d/sudo_local`, and iPhone Mirroring Secure Enclave boundaries |
+| `spacepro mac display-check` | `[R]` | `spacepro_mac_display_check` | Show each Mac display’s output pixels, logical size, current refresh rate and faster modes at lower resolutions. |
 | `spacepro mac keepawake [status\|install\|uninstall]` | `[R/W/W!]` | `spacepro_mac_keepawake*` | Poll Space Pro `mProximityPositive` and hold `caffeinate -diu -t 45` (or manage user LaunchAgent `local.spacepro.wear-guard`); releases immediately when doffed |
 | `spacepro offline probe` | `[R]` | `spacepro_offline_probe` | Probe `B3110` RAM/live `MemAvailable`, free UFS, `/dev/fastrpc-cdsp`, `libOpenCL.so`, `CONFIG_USB_CONFIGFS_NCM`, `AX88179`, `exFAT`, `UVC`, and GMS-free state |
 | `spacepro offline tunnel` | `[W]` | `spacepro_offline_tunnel` | Declarative air-gap USB/SSH reverse port profiles (`all\|openlark\|persona\|buffin\|netsight\|holovoice\|gazedrop` or custom `--ports`) |
@@ -134,8 +136,9 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro xr <scene-inspect\|a11y-audit\|capture-shot\|capture-video\|input-probe\|soak-test>` | `[R/W]` | `spacepro_xr_*` | Scene Inspector, A11Y audit, spatial FOV screenshots, 4K HTTP-FLV `:13342` `ffmpeg` VR demo video/GIF capture, Day-1 6DoF controller/Motion Tracker `input-probe`, and 30-min contest `soak-test` |
 | `spacepro xr <openxr-probe\|app-function\|webspatial-dev\|perfetto\|workspace\|dock-status\|interact\|spatialml\|scaffold\|emulator>` | `[R/W/W!]` | `spacepro_xr_*` | Inspect 170 OpenXR extensions & `DP_IN0`/`DP_IN1`, run safety-tiered App Functions, launch WebSpatial (`/app.webmanifest` auto-detect), trace Perfetto, apply window presets, and wrap `pico-cli interact`/`spatialml`/`project`/`emulator` |
 | `spacepro system <root-check\|sensors\|audio-doctor\|preflight\|support-bundle>` | `[R]` | `spacepro_system_*` | Audit locked bootloader/AVF, 12+1 sensors, `STREAM_MUSIC` audio, PICO Store/Vibe Lab gates (16 KB ELF + `R1001` + posters), and redacted `.zip` support bundles |
+| `spacepro system verify-apk --package org.example.app --apk ./app.apk` | `[R]` | `spacepro_system_verify_apk` | Compare a local APK’s SHA-256 with the installed base APK for the current Android user. Repeat the package and file flags to check more than one app. |
 | `spacepro system phantom-fix` | `[W!]` | `spacepro_system_phantom_fix` | Set Android 16 `max_phantom_processes=2147483647` so background `sshd`/`tailcat`/Termux survive (`--confirm`) |
-| `spacepro cast <flv-start\|camera\|spatial-shot\|obs-doctor>` | `[R/W]` | `spacepro_cast_*` | Wake `:3342` 4K HTTP-FLV, launch guarded `scrcpy --no-audio`, capture spatial shots, and diagnose OBS `33.0.3` `.sentinel`/Local Network/PDC conflicts |
+| `spacepro cast <flv-start\|flv-check\|camera\|spatial-shot\|obs-doctor>` | `[R/W]` | `spacepro_cast_*` | Wake the HTTP-FLV source on port 3342, check an idle stream or a file for an encoded video packet, launch `scrcpy --no-audio`, capture spatial shots, and diagnose OBS 33.0.3 `.sentinel`, Local Network and PDC conflicts. |
 | `spacepro gaming <audit\|install\|controller-check\|uvc-check>` | `[R/W]` | `spacepro_gaming_*` | Audit HID/UVC, verify MS2130 USB3 `YUY2` vs USB2 `MJPEG`, and SHA-256 install `artemis`, `moonlight`, `moonlight-xr` (real-time 3D stereo), `better-xcloud`, `chiaki-ng`, `alvr`, `wivrn` |
 | `spacepro netdeck <run\|status\|discover\|tunnel>` | `[R/W]` | `spacepro_netdeck_*` | Manage `Boulea7/netsight-mr` `netdeck-bridge` (`:9477`), LAN discovery, and loopback tunnels |
 | `spacepro captions <run\|status\|speakers\|enroll\|stream>` | `[R/W]` | `spacepro_captions_*` | Manage `Boulea7/holovoice-xr` `holovoice-daemon` (`:9488`, defaults `--provider local`, requires real PCM for `enroll`) |
@@ -182,7 +185,7 @@ node tools/spatial-lint/cli.mjs --strict examples/
 
 ---
 
-## Documentation Index (19 Definitive Field Guides)
+## Documentation Index
 
 ### New Flagship Bibles (v0.3.0)
 
@@ -203,6 +206,9 @@ node tools/spatial-lint/cli.mjs --strict examples/
 | [`docs/VISIONOS_MIGRATION_AND_PITFALLS.md`](docs/VISIONOS_MIGRATION_AND_PITFALLS.md) | **visionOS 1–27** teardowns (12 apps), quantified Cloud Crystal ergonomics, 12 Vision Pro post-launch pitfalls mapped to Space Pro engineering fixes, and Pre-Ship Checklist |
 | [`docs/CONTROLLERS_AND_TRACKERS.md`](docs/CONTROLLERS_AND_TRACKERS.md) | **PICO Space Controller (6DoF)** + **PICO Motion Tracker & Waist Version** SDKs, OpenXR bindings (`XR_BD_*`/`XR_PICO_*`), 24-joint `BodyTrackerRole`, HyperSense `50–500 Hz` haptics, and Day-1 hardware runbook |
 | [`docs/WIRELESS_AND_NETWORKING.md`](docs/WIRELESS_AND_NETWORKING.md) | **4-layer locked-build wireless persistence** (USB `tcpip 5555` -> Wireless Debugging TLS intents -> `spacepro-sshd` `:2222` -> `tailcat`/`ssh -R` + FlClash VPN), `max_phantom_processes` fix, 5/6 GHz diagnostics, and OBS 4K HTTP-FLV |
+| [Mac display inspection](docs/MAC_DISPLAY_CHECK.md) | Read the output resolution, logical size and refresh rate macOS reports for each display. |
+| [Mac 三屏桌面现场记录](docs/MAC_THREE_DISPLAY_FIELD_REPORT.md) | 比较扩展坞 HDMI 和 USB-C 两种输入下的物理与虚拟桌面、可选刷新率和实际串流采样。 |
+| [开发现场排查笔记](docs/DEVELOPER_FIELD_NOTES.md) | 按症状检查 ADB 映射、空间 Web 入口、APK 升级和投屏有效帧。 |
 | [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](docs/MAC_WATCH_1PASSWORD_UNLOCK.md) | **Zero-bypass Mac × Apple Watch × 1Password** workflow while wearing Space Pro: Watch Auto Unlock, `op` CLI & SSH Agent Secure Enclave, `/etc/pam.d/sudo_local`, wear-synced `caffeinate`, and iPhone Mirroring boundaries |
 | [`docs/SPATIAL_DEV_ROUTES.md`](docs/SPATIAL_DEV_ROUTES.md) | Unity C# (`6.3.2` + Spatial Adapter `6.3.0`), Spatial Compose Kotlin (`6.3.4`), WebSpatial React (`@webspatial/react-sdk@2.0.0`), Chromium M138 WebXR, and Native OpenXR comparison & quickstarts |
 | [`docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md`](docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md) | Real-device display/HDR modes, 12+1 camera & dToF topology, 170 OpenXR runtime extensions, built-in ADB diagnostic binaries, and Android 16 `Gunyah` AVF boundaries |
