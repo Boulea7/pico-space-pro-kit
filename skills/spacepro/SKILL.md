@@ -1,6 +1,6 @@
 ---
 name: spacepro
-description: Operate PICO Space Pro (B3110 / SM8850P / PICO OS 6 / Android 16) via the static Go `spacepro` Super-CLI & MCP server — wireless WireGuard loopback bridge, macOS CoreAudio mic guard, offline AI/air-gap tunnels & split-APK sideloading, OpenXR/scene-inspector/capture, gaming HID/UVC, NetSight MR, HoloVoice XR, and GazeDrop XR.
+description: Operate PICO Space Pro (B3110 / SM8850P / PICO OS 6 / Android 16) via the static Go `spacepro` Super-CLI & MCP server — wireless WireGuard loopback bridge, macOS CoreAudio mic guard, offline AI/air-gap tunnels & split-APK sideloading, Android app lifecycle & one-click acceptance (list/info/install/launch/stop/uninstall/clear/grant/accept), OpenXR/scene-inspector/capture, gaming HID/UVC, NetSight MR, HoloVoice XR, and GazeDrop XR.
 ---
 
 # spacepro Super-CLI & MCP Reference
@@ -26,6 +26,7 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 6. **Android allows one `VpnService`**: keep FlClash TUN alongside rootless `spacepro-sshd` (`:2222`, supports `tcpip-forward` / `ssh -R`) and `tailcat`.
 7. **PICO Connect mic defect**: `audio.mic=false` leaves `changeDefaultMic=true` in `PICO Connect TMP/settings.json`, hardware-muting external USB mics on reconnect -> run `spacepro mac audio-guard install --prefer-mic "<name>" --fix-pico-settings --confirm`.
 8. **PICO OS 6 Spatial Compose `WebView` & `ActionBar` traps**: `SpatialLaunchActivity` keeps `DecorView=View.INVISIBLE`, causing bare Android `WebView` (`AwContents`) to freeze at `visibilityState="hidden"` / `0 FPS` blank pane -> subclass `WebView` (`SpatialVisibleWebView` overriding `getWindowVisibility() = View.VISIBLE`, `onWindowVisibilityChanged(View.VISIBLE)`, `dispatchWindowVisibilityChanged(View.VISIBLE)` + `LAYER_TYPE_HARDWARE` + `onResume()` + `hardwareAccelerated="true"`). Always set `android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"` (or translucent `NoTitleBar`) on `<application>` & `LaunchActivity` to avoid black Android `ActionBar` top-clipping.
+9. **App lifecycle writes target the user's live headset**: `spacepro app` write leaves (`install/launch/stop/uninstall/clear/grant/accept`) are all `[W!]` and require `--confirm` (exit 4 otherwise); always run `--dry-run` first and review the planned adb argv + version diff. Never run install/force-stop/uninstall/clear against a headset the user is actively wearing/using without explicit authorization; read-only `app list/info` are always safe. `app accept` exits `1 APP_ACCEPTANCE_FAILED` when the launched package logs FATAL/ANR.
 
 ## Command Groups (`[R]` read-only, `[W]` mutating, `[W!]` confirm required)
 
@@ -35,6 +36,7 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 - **Offline / Air-Gap**: `offline probe` [R] (`B3110` RAM/UFS/FastRPC/OpenCL/NCM/AX88179/exFAT/UVC/GMS-free) | `offline tunnel [--profile all|openlark|persona|buffin|netsight|holovoice|gazedrop] [--mode adb|ssh]` [W] | `offline sideload <apk-or-dir...>` [W] (single & split-APK with 16 KB ELF pre-check).
 - **XR & Capture**: `xr <openxr-probe|dock-status|scene-inspect|a11y-audit|capture-shot|input-probe|soak-test>` [R] | `xr capture-video [--duration 12] [--preview-gif]` [W] | `xr app-function <list|run>` [R/W!] | `xr <webspatial-dev|perfetto|workspace|interact|spatialml|scaffold|emulator>` [R/W] (`webspatial-dev` auto-detects `/app.webmanifest`).
 - **System**: `system <root-check|sensors|audio-doctor|preflight|support-bundle>` [R] | `system phantom-fix` [W!] (`max_phantom_processes=2147483647`).
+- **App Lifecycle**: `app list [--third-party] [--filter <substr>]` [R] (versionName/versionCode/install time) | `app info <pkg>` [R] (permissions grant state, launcher activity, APK path/size) | `app install <apk> [--replace] [--grant-all]` [W!] (`aapt2`/`apkanalyzer` metadata + installed version diff, `adb install -r -g`) | `app launch <pkg> [--activity <c>]` [W!] (`am start -W` TotalTime) | `app stop <pkg>` [W!] (`am force-stop`) | `app uninstall <pkg> [--keep-data]` [W!] (`pm uninstall [-k]`) | `app clear <pkg>` [W!] (`pm clear`) | `app grant <pkg> <perm...>` [W!] (batch `pm grant`) | `app accept <apk> [--wait 8s] [--shot out.png]` [W!] (install→launch→wait→`screencap`→logcat FATAL/ANR JSON report). All writes support `--dry-run` and need `--confirm`; see [`docs/APP_LIFECYCLE.md`](../../docs/APP_LIFECYCLE.md).
 - **Cast**: `cast flv-start --transport <usb|wifi>` [W] (`:3342` 4K FLV) | `cast camera` [W] (`scrcpy --no-audio`) | `cast spatial-shot` [W] | `cast obs-doctor [--strict]` [R].
 - **Gaming**: `gaming <audit|controller-check|uvc-check>` [R] | `gaming install [artemis|moonlight|moonlight-xr|better-xcloud|chiaki-ng|chiaki|alvr|wivrn] [--list] [--dry-run]` [W].
 - **Companion Spatial Apps**:
@@ -52,6 +54,9 @@ spacepro mac audio-guard audit --prefer-mic "BOYA" --json
 spacepro offline probe --json
 spacepro offline tunnel --profile all --mode adb --json
 spacepro xr capture-shot --spatial --out shot.png --json
+spacepro app list --third-party --filter spacepro --json
+spacepro app info dev.spacepro.tracing --json
+spacepro app accept ./build/app.apk --wait 8s --shot ./accept.png --dry-run --json
 spacepro mcp tools --allow-write --json
 ```
 

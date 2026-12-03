@@ -205,6 +205,7 @@ ssh -T spacepro 'getprop ro.product.model'
 | macOS 终端连不上头显局域网 IP（`No route to host`） | macOS 本地网络隐私策略拦截子进程直连局域网 | 保持使用 `tailcat` 回环 `127.0.0.1:{15555,12222,13342}`（`one-click-setup.sh` 默认已配置） |
 | `ssh spacepro` 卡住一直弹 1Password 窗口 | 全局 SSH 配置被 1Password Agent 接管 | `spacepro wireless bridge-install --confirm` 自动写入 `IdentityAgent none` 与 `UseKeychain yes` |
 | 坐飞机 / 高铁没有路由器怎么用？ | 离线场景需要 USB 回环隧道与纯端侧离线模型 | `./bin/spacepro offline probe` 与 `./bin/spacepro offline tunnel --profile all --mode adb` |
+| 想确认某个 APK 装到了头显上、版本对不对、启动会不会崩？ | 手工 `adb` 要拼 `pm list`/`dumpsys`/`logcat` 多条命令 | 先 `./bin/spacepro app install <apk> --replace --dry-run --json` 看版本差异，再 `./bin/spacepro app accept <apk> --wait 8s --shot accept.png --confirm --json` 一键出启动耗时、截图与 FATAL/ANR 报告；只读盘点用 `./bin/spacepro app list --third-party --filter <子串> --json`。详见 [`APP_LIFECYCLE.md`](APP_LIFECYCLE.md) |
 
 ---
 
@@ -214,6 +215,7 @@ ssh -T spacepro 'getprop ro.product.model'
 - 多仓库全量验证脚本：[`scripts/verify-all-repos.sh`](../scripts/verify-all-repos.sh)
 - 零基础 Agent Skill（供 Agent 自主加载）：[`skills/spacepro-zero-to-hero/SKILL.md`](../skills/spacepro-zero-to-hero/SKILL.md)
 - 日常高频 CLI/MCP 契约：[`skills/spacepro/SKILL.md`](../skills/spacepro/SKILL.md)
+- 头显应用生命周期与一键验收（`spacepro app list/info/install/launch/stop/uninstall/clear/grant/accept`，只读核验格式、分级与 dry-run/confirm）：[`APP_LIFECYCLE.md`](APP_LIFECYCLE.md)
 - 真机踩坑与硬件缺陷大全：[`PITFALLS_AND_HARDWARE_BUGS.md`](PITFALLS_AND_HARDWARE_BUGS.md)
 - 四层无线持久化与网络诊断：[`WIRELESS_AND_NETWORKING.md`](WIRELESS_AND_NETWORKING.md)
 - 100% 离线端侧 AI 与断网出行方案：[`OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`](OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md)
