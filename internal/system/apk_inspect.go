@@ -142,8 +142,11 @@ func parseApkSignerOutput(out string) apkSignerOutput {
 	return s
 }
 
-// apkToolchain resolves aapt2/apksigner/zipalign from $ANDROID_HOME/build-tools
-// (newest version first) and falls back to PATH via the runner's LookPath.
+// apkToolchain resolves aapt2/apksigner/zipalign from Android SDK roots
+// ($ANDROID_HOME then $ANDROID_SDK_ROOT, followed by the platform-default
+// ~/Library/Android/sdk on macOS and ~/Android/Sdk on Linux — the same root
+// order as internal/wireless/flclash_picker.go), newest build-tools version
+// first, and falls back to PATH via the runner's LookPath.
 type apkToolchain struct {
 	runner      cli.CommandRunner
 	getenv      func(string) string
@@ -154,6 +157,26 @@ type apkToolchain struct {
 	Zipalign    string
 }
 
+// apkSDKRoots returns candidate Android SDK roots in precedence order. All
+// environment access goes through the injected getenv (production wires
+// os.Getenv), so unit tests with an empty getenv stay hermetic and reach the
+// runner's LookPath fallback with bare tool names.
+func apkSDKRoots(getenv func(string) string) []string {
+	var roots []string
+	for _, key := range []string{"ANDROID_HOME", "ANDROID_SDK_ROOT"} {
+		if v := strings.TrimSpace(getenv(key)); v != "" {
+			roots = append(roots, v)
+		}
+	}
+	if home := strings.TrimSpace(getenv("HOME")); home != "" {
+		roots = append(roots,
+			filepath.Join(home, "Library", "Android", "sdk"),
+			filepath.Join(home, "Android", "Sdk"),
+		)
+	}
+	return roots
+}
+
 func resolveApkToolchain(runner cli.CommandRunner, getenv func(string) string) *apkToolchain {
 	if runner == nil {
 		runner = cli.OSRunner{}
@@ -162,14 +185,14 @@ func resolveApkToolchain(runner cli.CommandRunner, getenv func(string) string) *
 		getenv = func(string) string { return "" }
 	}
 	tc := &apkToolchain{runner: runner, getenv: getenv}
-	home := strings.TrimSpace(firstNonEmpty(getenv("ANDROID_HOME"), getenv("ANDROID_SDK_ROOT")))
-	tc.androidHome = home
-	if home != "" {
-		if bt := latestBuildToolsDir(filepath.Join(home, "build-tools")); bt != "" {
+	for _, root := range apkSDKRoots(getenv) {
+		if bt := latestBuildToolsDir(filepath.Join(root, "build-tools")); bt != "" {
+			tc.androidHome = root
 			tc.buildTools = bt
 			tc.AAPT2 = existingRegularFile(filepath.Join(bt, "aapt2"))
 			tc.ApkSigner = existingRegularFile(filepath.Join(bt, "apksigner"))
 			tc.Zipalign = existingRegularFile(filepath.Join(bt, "zipalign"))
+			break
 		}
 	}
 	tc.AAPT2 = tc.resolvePATH("aapt2", tc.AAPT2)

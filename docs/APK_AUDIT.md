@@ -75,11 +75,17 @@ Every assertion is also mirrored in `checks[]` with stable IDs
 
 ### Toolchain resolution
 
-Build-tools are resolved automatically:
+Build-tools are resolved automatically, in root precedence order:
 
-1. `$ANDROID_HOME/build-tools/<version>` (or `$ANDROID_SDK_ROOT`), newest
-   semantic version first (e.g. `37.0.0` before `35.0.0`);
-2. `aapt2` / `apksigner` / `zipalign` on `PATH` via the runner's `LookPath`.
+1. `$ANDROID_HOME` then `$ANDROID_SDK_ROOT`;
+2. the platform-default SDK roots `~/Library/Android/sdk` (macOS) and
+   `~/Android/Sdk` (Linux), matching the root discovery used by the
+   FlClash picker;
+3. `aapt2` / `apksigner` / `zipalign` on `PATH` via the runner's `LookPath`.
+
+Within the first root that contains versioned `build-tools`, the newest
+semantic version is selected first (e.g. `37.0.0` before `35.0.0`); a tool
+binary missing from that directory still falls back to `PATH` per tool.
 
 When a tool cannot be resolved, its check is recorded as `skipped` with a
 remediation note — missing tooling never turns into a false audit failure.

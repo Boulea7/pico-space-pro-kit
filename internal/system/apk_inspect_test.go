@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 )
 
 func TestParseBadging(t *testing.T) {
@@ -279,6 +281,79 @@ func TestLatestBuildToolsDir(t *testing.T) {
 	}
 	if got := latestBuildToolsDir(filepath.Join(t.TempDir(), "build-tools")); got != "" {
 		t.Fatalf("missing dir should return empty, got %q", got)
+	}
+}
+
+func writeFakeBuildTools(t *testing.T, root, version string) string {
+	t.Helper()
+	bt := filepath.Join(root, "build-tools", version)
+	if err := os.MkdirAll(bt, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range []string{"aapt2", "apksigner", "zipalign"} {
+		if err := os.WriteFile(filepath.Join(bt, tool), []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return bt
+}
+
+func TestResolveApkToolchainSDKRoots(t *testing.T) {
+	// The platform-default macOS SDK root is discovered without ANDROID_HOME.
+	home := t.TempDir()
+	defaultBT := writeFakeBuildTools(t, filepath.Join(home, "Library", "Android", "sdk"), "37.0.0")
+	getenv := func(key string) string {
+		if key == "HOME" {
+			return home
+		}
+		return ""
+	}
+	tc := resolveApkToolchain(cli.NewFakeRunner(), getenv)
+	if tc.AAPT2 != filepath.Join(defaultBT, "aapt2") ||
+		tc.ApkSigner != filepath.Join(defaultBT, "apksigner") ||
+		tc.Zipalign != filepath.Join(defaultBT, "zipalign") {
+		t.Fatalf("default SDK root tools not resolved: %+v", tc)
+	}
+	if filepath.Base(tc.buildTools) != "37.0.0" {
+		t.Fatalf("expected newest build-tools 37.0.0, got %q", tc.buildTools)
+	}
+
+	// ANDROID_HOME takes precedence over the default home root.
+	envRoot := t.TempDir()
+	envBT := writeFakeBuildTools(t, envRoot, "35.0.0")
+	envGetenv := func(key string) string {
+		switch key {
+		case "ANDROID_HOME":
+			return envRoot
+		case "HOME":
+			return home
+		default:
+			return ""
+		}
+	}
+	tcEnv := resolveApkToolchain(cli.NewFakeRunner(), envGetenv)
+	if tcEnv.AAPT2 != filepath.Join(envBT, "aapt2") {
+		t.Fatalf("ANDROID_HOME must win over default roots, got aapt2=%q", tcEnv.AAPT2)
+	}
+
+	// No SDK roots and no PATH tools: every tool is missing so checks skip.
+	emptyHome := t.TempDir()
+	emptyGetenv := func(key string) string {
+		if key == "HOME" {
+			return emptyHome
+		}
+		return ""
+	}
+	tcEmpty := resolveApkToolchain(cli.NewFakeRunner(), emptyGetenv)
+	for name, exe := range map[string]string{"aapt2": tcEmpty.AAPT2, "apksigner": tcEmpty.ApkSigner, "zipalign": tcEmpty.Zipalign} {
+		if exe != "" {
+			t.Fatalf("%s should be unresolved with no SDK roots/PATH, got %q", name, exe)
+		}
+	}
+	for _, st := range tcEmpty.statuses() {
+		if st.Status != "missing" {
+			t.Fatalf("expected tool %s missing, got %+v", st.Name, st)
+		}
 	}
 }
 

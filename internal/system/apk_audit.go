@@ -167,7 +167,8 @@ func newApkAuditCmd(app *cli.App) *cobra.Command {
 			"launcher activity, ABIs); apksigner scheme/certificate SHA-256 with --check-signer;\n" +
 			"`zipalign -c -P 16 4`; Go debug/elf PT_LOAD p_align >= 0x4000 for every lib/*.so;\n" +
 			"full ZIP CRC verification; entry-level hashes plus packages.json/SHA256SUMS reconciliation for delivery ZIPs.\n\n" +
-			"Build-tools are resolved from $ANDROID_HOME/build-tools (newest version) then PATH; a missing tool marks its check skipped.\n" +
+			"Build-tools are resolved from $ANDROID_HOME or $ANDROID_SDK_ROOT build-tools (newest version), " +
+			"then the default ~/Library/Android/sdk (macOS) or ~/Android/Sdk, then PATH; a missing tool marks its check skipped.\n" +
 			"With --match-installed the selected device is queried read-only (pm path + dumpsys + sha256sum, no pull).\n" +
 			"Audit findings return exit code 2 with code APK_AUDIT_FAILED; device resolution/transport/auth/conflict failures return 3/4/5, and device read errors that are not classified return 1.",
 		Example: "  spacepro system apk-audit ./app-release.apk --check-signer --json\n" +
