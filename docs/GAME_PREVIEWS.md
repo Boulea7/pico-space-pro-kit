@@ -1,5 +1,7 @@
 # 在电脑上试玩社区游戏
 
+第一次试玩《引力邮差》，可直接下载并解压，在浏览器里完成一封投递，再把挑战码发给朋友。[十分钟试玩指南](COMMUNITY_PLAYTEST.md)
+
 在仓库根目录首次运行以下命令。如果已把 `spacepro` 加入 PATH，可以直接使用 `spacepro gaming demo`。
 
 ```sh
