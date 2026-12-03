@@ -48,6 +48,12 @@ jobs:
       - name: Run spatial-lint unit tests
         run: npm --prefix tools/spatial-lint test
 
+      - name: Run browser game logic tests
+        run: |
+          node --test examples/orbit-courier/test/*.test.cjs \
+            examples/echo-garden/test/*.test.mjs \
+            examples/perspective-postcards/tests/*.test.mjs
+
       - name: Strict lint examples
         run: node tools/spatial-lint/cli.mjs --strict examples/
 
