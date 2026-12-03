@@ -52,7 +52,7 @@
 | W45 | 灯下回信 Letters Under the Lamp（Wave 1 第 5 件）：暖灯书桌、注视启封、写给未来的信、三窗口 | haiku | ⏳ 构建中 | 新仓 `lamp-letters-xr`（本机） |
 | W46 | CLI 第三批：`toolchain resolve` + `app build`、`docs check-links` + `qa gallery`、`docs search` + `recipe` | haiku | 🔁 `recipe` 已开草稿 PR #9（3 个只读配方，MCP 只读 42）；其余两个实现中 | 分支 `claude/cli-app-build` `claude/cli-qa-gallery` `claude/cli-recipe` |
 | W47 | 补跑：视觉评审 20 批、trace 复盘 6 段与 17 条验收、Agent 客户端缺口文档、调研 3 个主题与 13 篇核查 | haiku | 🔁 视觉/trace/缺口文档已完成（提示词验收 115/115）；调研补跑中 | `VISUAL_REVIEW.md` `TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `GAPS_agent-clients.md` `docs/research/claude-sweep/` |
-| W48 | 公开媒体隐私普查：5 个公开仓 + 2 个外部 PR 的全部图片、动图逐帧、视频首帧与关键帧 | haiku | ⏳ 已确认 1 处未打码帧并在本地备好修复（未推送，待你授权）；普查结果只进本机私有笔记 | 私有笔记 |
+| W48 | 公开媒体隐私普查：5 个公开仓 + 2 个外部 PR，共 282 个图片/视频（动图逐帧、视频首帧与关键帧、OCR） | haiku + 主线程复核 | ✅ 无 P0；P1 两处（同一仓库的动图首帧与发布版视频前 2 帧），修复文件已备好未上传；P2 两处待你确认；一处疑似内部群名经只读核对为虚构演示名 | 私有笔记 |
 
 ## 已落库
 
@@ -85,7 +85,7 @@
 
 ## 待用户决定或授权
 
-- **P0 隐私**：一个已公开仓库的 README 动图有一帧未打码（含局域网设备名）。修复已在本地分支备好；推送、以及是否处理已发布 tag/Release 和 Git 历史里的旧文件，需要你决定。具体位置见本机私有笔记。
+- **隐私（优先）**：一个已公开仓库的 README 动图首帧、以及同一仓库发布版演示视频的前 2 帧，含未打码的局域网设备名。替换文件都已备好（动图在本地分支，视频在私有目录）；推送、替换 Release 附件、是否清洗 Git 历史与重打 tag，需要你决定。另有一个仓库的宣传图底部露出少量真实房间画面（低风险）。具体位置见本机私有笔记。
 - 一个公开 PR 的工作台截图里有一项用量统计可能来自真实账户（会话标题已核实是演示数据），是否替换截图并更正正文措辞由你决定。
 
 - **安全 P0**：头显 `/sdcard/Download/FlClash-Sync/` 残留一份带真实代理密码的 YAML，需要你同意后由 Codex 删除（详见 `docs/handoff/CODEX_FLCLASH_FIXES.md` 第 4 节）。
