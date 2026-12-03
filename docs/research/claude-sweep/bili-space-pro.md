@@ -4,6 +4,8 @@
 > **数据快照**：2026-12-04（北京时间）。播放/点赞/评论/弹幕均为当日通过 B 站公开视频接口（`/x/web-interface/view`）与搜索页 SSR 数据抓取的快照；新品发布仅两天，数字增长很快，读者看到时会更高。
 > **证据分级**：【官方】= PICO 官方稿/官方账号/商城与开发者文档口径；【媒体】= 科技媒体或有商单性质的头部测评；【UP】= 创作者个人实测/口播/字幕（AI 字幕存在同音错字，关键数字已尽量与视频参数页、官方稿和多个来源交叉）；【评论】= 视频热评/观众经验。本报告只使用公开来源，不包含任何非公开材料。
 > **方法与覆盖**：围绕「PICO Space Pro」「串流」「无线串流」「拓展坞」「DP 直连」「HDMI」「教程」「技巧」「吐槽」「缺点」「电脑串流」「WiFi7」「Virtual Desktop」「路由器」「无线（按播放排序）」「PICO 互联 Dock」等 20 组关键词抓取 B 站搜索页，合并去重得到 260+ 候选视频；对 220+ 个 BV 号拉取权威统计；对 60 余个重点视频下载/阅读了 AI 中文字幕或人工字幕，并抓取 42 个重点视频的热评。
+>
+> **第二轮补充（2026-12-04 05:15 CST）**：本文件「七、第二轮补充普查」为同一主题的增量 sweep——距首版快照约 2.5 小时后用 43 组关键词（搜索 SSR 按发布时间排序 + WBI 搜索接口）重新普查，合并候选池 654 个 BV（579 个未在首版 82 个被引 BV 中），对 579 个新候选全部拉取公开统计，精读 5 支首版遗漏视频的字幕（全文或关键段）并抓取 34 支新视频热评。新增百里浪（5.7 万播放）、Dannie_e（4.9 万）、钱韦德（4.0 万）、LoadingVR、一大碗云吞、路遇兔买家差评等关键信源；复核官方产品页规格；核销 PicoStreamingSet 链接失效；记录浏览器 2D→3D、边充边用功率、DP 转 C 线等新矛盾。首版第一至六节与来源表保留原快照口径，增量事实统一在第七节。
 
 ---
 
@@ -313,3 +315,149 @@
 7. **销量口径**：「10 秒售罄」为科技美学视频标题/媒体表述，未找到 PICO 官方销量数据；「每天 1000 台×5 天」有限量机制有官方稿与多个 UP 交叉，但实际抢购/库存情况（亦心两次下单仍可下单）说明区域/渠道/时段差异。
 8. **面捕模块与效果**：PICO Space Pro FTT 1.0.0 模块来自 UP 主简介而非官方模块库，其来源、签名、隐私与维护状态待查；官方面捕在不同模型/脸型上的效果差异（世界空灵 vs 洛奈评论）需更多样本。
 9. **数据覆盖边界**：本次以 B 站搜索/公开接口/字幕/热评为主，匿名评论接口对部分视频仅返回约 3 条热评，未系统抓取楼中楼、弹幕全文（弹幕 XML 为压缩流）、直播回放与 UP 主粉丝群/私域；播放量为单日快照，发布初期排名与数据变化快；AI 字幕对专业名词（骁龙型号、面板厂、VRCFT、DP/DSC、软件名 AeriPane 等）可能误写，引用关键参数时已优先与官方稿/视频参数页交叉，仍建议在正式对外内容中回看原片时间点核对。
+
+---
+
+## 七、第二轮补充普查（2026-12-04 05:15 CST）：遗漏视频、数据刷新与待验证核销
+
+> 本节是同一报告的第二次 sweep 增量，不重复第一至六节已收录内容。取证时间为 2026-12-04 04:52–05:15（北京时间），距首版快照（约 02:40–02:50）约 2.5 小时，且覆盖凌晨低流量时段；白天数据会继续快速变化。方法：对 43 组关键词（在首版 20 组基础上新增「6GHz」「WiFi7 路由器」「B3110」「手机互联」「码率」「延迟测试」「路由器设置」「12月4日」等）按发布时间排序抓取 B 站搜索 SSR 页，并用 WBI 签名搜索接口交叉；合并去重得到 **654 个 BV**（含搜索推荐位与历史/噪声视频），其中 **579 个未出现在首版引用的 82 个 BV 中**；对 579 个新候选 BV 全部调用 `/x/web-interface/view` 取权威统计（5 个为搜索页混入的非视频 ID，接口返回 -400），与首版 82 个 BV 的刷新结果合并后，筛出 2026-11-25 后发布且标题直接相关的 **188 支**；对首版未入表但已下载字幕的 5 支高价值视频精读全文/关键段，对 34 支新重点视频抓取热评与置顶。证据分级沿用首版：【官方】【媒体】【UP】【评论】；AI 字幕错字已在文中标注。
+
+### 7.1 首版遗漏的高价值视频（新增信源）
+
+下表按「信息密度 × 互动质量」排序；播放/赞/评为 05:00–05:15 接口快照。
+
+| UP 主 | 视频 / BV | 发布 | 时长 | 播放 | 赞/评 | 第二轮新增的关键结论 |
+| :--- | :--- | :--- | ---: | ---: | ---: | :--- |
+| 百里浪丶 | [这才是 AI 时代 VR 空间设备｜PICO Space Pro 深度实测](https://www.bilibili.com/video/BV1NS1izyEUd) `BV1NS1izyEUd` | 12-02 | 12:53 | 57,213 | 441 / 30 | 首版普查下载了字幕但未入表，本轮精读全文。以《微软模拟飞行 2024》全程头显飞行开场，按「戴不戴得住/清晰度/跟不跟手/像不像真/进不进得去/够不够聪明/能干什么/有没有内容」八维评测。复述并实测官方规格：双 1.35 英寸 Micro-OLED（其 AI 字幕误写为 "micro led"）、单眼 3840×3552、约 3875 PPI、中心 45.8 PPD；光纤 4.2mm/100Gbps/链路延迟 <10µs；Luna 协处理器透视延迟常规约 8ms、最暗约 10ms；54.32Wh、65W 快充约 75 分钟充满、沉浸使用约 2.5h；无线 H.264 最高 600Mbps、支持 Wi-Fi 7/6E（其口述「DP 直连 90Hz」被 AI 字幕写成 PD）。内容侧给出首版未记录的合作细节：Seedance Space 首发 3000+ 分钟、每日至少新增 1 小时，与**红果短剧头部创作者**共创 180° 沉浸短剧、与**《黑镜》（Black Mirror）签约**做沉浸视频；NAS 场景明确演示**绿联 NAS + 绿联云海报墙**（与 7.1 绿联官方号视频互证，疑似品牌共创）。还提到 PICO 做过两个轻量化原型：100g 眼镜形态因压力集中鼻梁/耳朵被否、260g 头显形态靠额头+后脑分担胜出【UP】 |
+| Dannie_e | [又轻又好玩！苹果快来学学！【PICO Space Pro 首发体验】](https://www.bilibili.com/video/BV1ki1vzeEav) `BV1ki1vzeEav` | 12-02 | 14:51 | 48,883 | 224 / 61 | 头显区头部创作者（评论称「头显区视频质量 T0」）。置顶为 `b23.tv` 官方商城活动链接，PICO-VR 官方账号在评论区互动（「手工妮终于不用自己 DIY 头显配件了」），观众高赞评论「时隔多月，头显区 UP 终于接到活了」——是本轮可确认的**头部商单/共创样本**，其内容结论偏正面但实操细节密度低于中腰部硬核 UP【UP+评论】 |
+| 钱韦德 | [什么叫你把电影院戴头上了？PICO Space Pro 体验](https://www.bilibili.com/video/BV1he1azuE8B) `BV1he1azuE8B` | 12-02 | 12:06 | 39,625 | 284 / 37 | 影院向体验；置顶链接文案完整复述价格机制（256G 原价 15999、12.2–12.6 每天前 1000 台到手 13499）。最高赞评论「省流：15999」27 赞；热评「有头有脸儿的硬件 UP 们在同一天做同一款头戴产品的评测，搞得我一时不知道改看谁的」8 赞——商单同题饱和的观众侧证据【评论】 |
+| 顾与有双小长腿 | [这是今年让我"惊艳"的数码产品——PICO Space Pro](https://www.bilibili.com/video/BV1ZV1XzVEzD) `BV1ZV1XzVEzD` | 12-02 | 8:58 | 35,747 | 96 / 26 | 泛数码向正面体验，播放量进入新发现视频前列但评论互动低，代表「头部商单/泛测评」的声量层 |
+| 我是阿皮啊- | [把 IMAX 影院戴在头上？PICO Space Pro 深度体验](https://www.bilibili.com/video/BV1HD1RzdE3o) `BV1HD1RzdE3o` | 12-02 | 13:33 | 30,099 | 185 / 57 | 私人影院场景长测，与钱韦德、Million赵（[BV1Rw1hz3EcS](https://www.bilibili.com/video/BV1Rw1hz3EcS)，23,150 播放）、Kevin 屏摄对比（[BV1Uv1rzbE8B](https://www.bilibili.com/video/BV1Uv1rzbE8B)，6,322 播放，Space Pro vs Vision Pro 观影屏摄）共同构成「观影第一场景」内容群 |
+| 叫我杰克大王 | [PICO Space Pro 首发实测：VR 的下一个时代，真的来了](https://www.bilibili.com/video/BV1ey1kzGEc4) `BV1ey1kzGEc4` | 12-02 | 8:29 | 20,631 | 657 / 148（藏 591） | 赞藏比高；评论区把购机决策放进 Quest 4 推迟、Steam Frame 高价的行业背景：高赞长评回顾「等 Quest4→玩完 Q3 游戏出掉→Q4 推迟→Steam Frame 配置不咋地价格上天→PSP 心动但价格冷静」；「四倍的价格，2 倍的体验，坐等降价 1 万左右」13 赞/21 回复，反方「VP 一半价格、九成功能、还支持有线连接」10 赞【评论】 |
+| 一大碗云吞 | [PICOSpacePro——VRChat 玩家真正追求的超级水桶机](https://www.bilibili.com/video/BV1Gq1izXEjb) `BV1Gq1izXEjb` | 12-02 | 9:00 | 15,845 | 282 / **367** | 本轮新发现中**评论密度最高**的硬核 VRChat 测评（同 UP 的 Sophina 面捕演示有 7.4 万播放）。UP 置顶声明「**已严肃自费购买**，这次真的挺不错的，我带头先冲了」（52 赞）。评论区是 DP 直连冲击 PCVR 老品牌的情绪现场：「一体机还有 DP 直连，小派还有活路吗」12 赞、UP 回复「是的，剑指小派」；「小派死了喵」23 赞，楼中楼称小派 9 月曾准备卖 1.8 万后紧急撤回压价【评论，未经证实】；66 赞高赞「省流：1.3 万，你可以用这钱去买一套 tk」，UP 回复「是可以，以前大家伙都是这么做的，但总会有人觉得没有一个完美无缺的头显……这次出来了一个最接近的」；另有评论算账「P4U+Paper 面捕套装+一套基站和这头显价格差不多」 |
+| 会弹钢琴的疯疯 | [我目前最满意的 VR 设备！PICO Space Pro 详细体验](https://www.bilibili.com/video/BV17f1RznE6a) `BV17f1RznE6a` | 12-02 | 10:50 | 15,003 | 441 / 243 | 该 UP 的 XREAL 1 Pro+ 横评有 42.7 万播放（首版已列为噪声参照），本条是其 Space Pro 长测。热评出现本轮最值得注意的**隐私叙事**：「这个豆包是败笔。你看片，豆包也跟着看，太愧疚了」32 赞/9 回复，UP 本人互动；价格讨论中「普通国企牛马负担不起，过两年闲鱼见」27 赞，楼内争论万元设备保值率（「再保值后面也会降 20–30%」）【评论】 |
+| 风一样的缘来如此 | [PICO Space Pro 沉浸空间，红果一秒入戏](https://www.bilibili.com/video/BV1gQ1kzqEAy) `BV1gQ1kzqEAy` | 12-02 | 26:39 | 12,942 | 98 / 83 | 首版未收的**最长章节式全功能体验之一**，UP 置顶时间轴可直接作为功能地图：00:00 硬件开箱 / 03:13 豆包演示 / 08:23 全新 PICO TV 3D 版抖音 / 10:58 Seedance Space 红果一秒入戏 / 16:10 PICO TV 电影沉浸场景 / 18:00 自带播放器实时转 3D / 20:57 Glow 小黄鱼演示 / 23:17 VibeLab 社区 / 26:02 体感追踪器支持 5 点。评论区围绕「红果/黄果」玩梗（35 赞），反映 AI 短剧内容在 B 站的传播钩子 |
+| UGREEN 绿联（品牌官方号） | [把一整座私人影院戴在头上，到底有多爽？｜绿联 NAS × PICO Space Pro](https://www.bilibili.com/video/BV1tL1kzwEXC) `BV1tL1kzwEXC` | 12-02 | 2:35 | 10,055 | 70 / 13 | **配件/存储品牌已开始借新机做联合内容**：绿联官方号以 NAS 片库+Space Pro 巨幕为主题发短片；与百里浪视频中的绿联云演示、加勒比考斯 40TB NAS 视频（[BV1w819zHEUP](https://www.bilibili.com/video/BV1w819zHEUP)，5,611 播放/587 赞，赞播比约 10%，置顶官方链接，UP 称 Seedance「做了几个，非常快非常爽」）共同证明「NAS 3D 片库」是本轮观影场景的最强配套叙事之一 |
+| LoadingVR 载入圈 | [许愿池式的硬件升级：PICO Space Pro 确实是 MR 全能水桶机！](https://www.bilibili.com/video/BV1pN1CzZEUe) `BV1pN1CzZEUe` | 12-02 | 19:14 | 4,251 | 150 / **211** | 首版已下载字幕但未入表，本轮精读全文，是**系统/AI/交互细节密度最高的新信源**（UP 称测过测试机与量产机）。增量事实见 7.3 |
+| 石山TV | [PICO Space Pro 详细评测！全球最佳 MR 头显终于来了！五款 MR 一体机横评](https://www.bilibili.com/video/BV1F51CzQESs) `BV1F51CzQESs` | 12-02 | 15:07 | 3,900 | 130 / 133 | 五款 MR 横评（含 Vision Pro、三星等）；置顶促销口径「12.6 日前首发价减 2500，仅 13499（送手柄），每日限量 1000 台，零点京东或官网补货，**今日半小时内售罄**」并附 `b23.tv/mall` 链接；评论区有观众主动推荐 Lousik 长测 [BV1nH1BzrEM4](https://www.bilibili.com/video/BV1nH1BzrEM4) 为「长时间使用比较详细」 |
+| 只是一只 HK36 | [PICO Space Pro 深度体验：几乎完美的 VRChat 毕业设备！](https://www.bilibili.com/video/BV1u21BzsEeo) `BV1u21BzsEeo` | 12-02 | **48:09** | 4,466 | 87 / 102 | 本轮最长 VRChat 专项；UP 置顶「已经严肃付费购买，正在前往 PICO 北京店碰运气，看看能不能拿点优惠」；评论区仍有「还是落后的 90 帧」的 FOV/刷新率异议 |
+| 青坂雪 | [最尊重 AI 的空间计算设备？PICO Space Pro 体验评测](https://www.bilibili.com/video/BV1u21BzsE6p) `BV1u21BzsE6p` | 12-02 | 15:35 | 2,908 | 52 / 52 | 首版硬件篇 [BV1LW1Cz1EpA](https://www.bilibili.com/video/BV1LW1Cz1EpA) 中「与青坂雪同行」的内测者本人长评；评论区 Vision Pro 用户「VP 乱七八糟花了 5 万，想卖了都」5 赞，UP 回复「习惯苹果生态 VP 还是更舒服点」；对近视观众的关键答复：**用眼动交互需要定制磁吸镜片（视频 37 秒展示），改用射线/手柄则不需要**。同 UP 另有三个月前开发测试原生 3D 渲染 demo 的短片 [BV1W2k1zoEdj](https://www.bilibili.com/video/BV1W2k1zoEdj)（602 播放） |
+| 映像同好会 | [一个好用的 XR 系统应该是什么样？PICO OS6 系统体验](https://www.bilibili.com/video/BV1LW1Cz1EjL) `BV1LW1Cz1EjL` | 12-02 | 7:10 | 1,759 | 57 / 12 | 首版只收了同 UP 硬件篇 `BV1LW1Cz1EpA`；本篇是 OS6 系统专篇，新增多个工具/能力信号（见 7.3） |
+| ONE-VR | [【PICO Space Pro】头显和配件全家桶开箱测评！摄屏显示效果实拍对比](https://www.bilibili.com/video/BV19C19zrErK) `BV19C19zrErK` | 12-02 | 19:30 | 4,211 | 558 / 105 | 零售版全家桶开箱+摄屏横评。确认零售机身银灰色（钛合金质感）、计算盒实测约 396g、包装含 65W 充电头与 C-to-C 数据线、硅胶面罩、增厚额托；计算盒侧面散热口、电源键、**中间为定制规格光纤 DP 线接口、旁边一个 USB-C 口**；出镜配件含 PICO Smartype 折叠键盘（下半部触控板、仿皮材质）与官方仿皮收纳包。关键实操说法：**「实测我们购买第三方的全功能 DP 转 C 口的转接线也是能用的」实现 DP 直连**，官方 DP 转接盒效果更低延迟/更高画质【UP 单源，需复验】 |
+| Kevin 玩 VR | [PICO Space Pro，世界上最好用 MR 神器](https://www.bilibili.com/video/BV1HK1rzJE94) `BV1HK1rzJE94` | 12-02 | 5:26 | 1,286 | 17 / 14 | 资深 PICO 教程 UP（其 2026-03 的 PICO 互联串流教学有 16.8 万播放）。称实测高码率 8K 双视大片稳定 90 帧、**社区移植的一体机版《Half-Life: Alyx》靠 Space Pro 自身性能稳定 72 帧**（与潮玩 VR 视频互证，属社区移植非官方）；称开发机上 4DGS 仅体验版；录制时其机器尚不能体验 DP 直连/世界模型，承诺 OTA 后补测 |
+| 路遇兔 | [Pico Space Pro 第一手开箱](https://www.bilibili.com/video/BV19Bk6zoEFz) `BV19Bk6zoEFz` | 12-03 | 6:23 | 2,095 | 18 / **91** | **本轮最有价值的真实买家差评信源**，UP 在置顶长评中给出逐条缺陷（见 7.3-D），评论区 91 条多为下单/品控讨论 |
+| 软糖我爱吃 | [PICO Space Pro VS META Quest 3｜4K 屏摄对比多游戏场景](https://www.bilibili.com/video/BV15Wk1zkEr9) `BV15Wk1zkEr9` | **12-04 00:10** | 6:11 | 2,227 | 27 / 82 | 第二轮普查时最新的对比视频（发布约 5 小时）；评论区发货/库存投诉集中（见 7.3-E），高赞共识「普通玩家 Q3、高端玩家 PSP，看需求和钱包」，UP 认同 |
+| PICO-VR 官方 | [PICO Space Pro｜清晰、舒适、强大](https://www.bilibili.com/video/BV1mQkkzdEQY) `BV1mQkkzdEQY` | 12-03 22:03 | 1:01 | 3,083 | 95 / 118 | 官方第二条短视频（首版只收品牌片与发布会/开箱指南）；评论区成为抢购舆情现场（见 7.3-E） |
+| tutugreen | [【PICO Space Pro】在头显里打电话（DroidCall 手机互联）](https://www.bilibili.com/video/BV1VtkmzmEj2) `BV1VtkmzmEj2` | **12-04 03:26** | 2:46 | 36 | 1 / 1 | 普查时点最新的小众玩法视频：DroidCall 实现头显内打电话/手机互联；置顶简介指向 DroidCenter/DroidRouter 生态（[酷安 feed 70123693](https://www.coolapk.com/feed/70123693)、[V2EX t/1191322](https://www.v2ex.com/t/1191322)、测试 QQ 群 883555423）。其 V2EX 主帖介绍 DroidCenter 是「安卓×软路由×三频满血热点×虚拟机 AIO 管理平台」，实测手机 5GHz/160MHz 热点 >2.2Gbps、**6GHz/320MHz >3.6Gbps**（测试机 Ace5Pro、小米 K40Pro+）——虽非 Space Pro 实测，但为头显网络/手机互联提供了相邻工具生态 |
+| Rido 下班了 | [开发你的第一个 Pico Space Pro 应用](https://www.bilibili.com/video/BV1dckvzmEkq) `BV1dckvzmEkq` | 12-02 | 3:22 | 269 | 13 / 3 | 少有的**开发者向入门短视频**（同 UP 还有 1:29「XR 从业技术美术怎么看 Pico Space Pro」[BV15AkvzjE4j](https://www.bilibili.com/video/BV15AkvzjE4j)，143 播放）；评论区有用户问 OLED 屏幕寿命/烧屏——长期使用顾虑的早期信号 |
+| Ao_Lei | [PICO Space Pro 可用！在木星前观看星际穿越，新的无缝切换虚拟场景来了](https://www.bilibili.com/video/BV12z1rzoEmj) `BV12z1rzoEmj` | 12-02 | 0:40 | 2,204 | 39 / 30 | AOLEI 播放器 Pro 新增虚拟场景无缝切换（木星影院）；UP 在评论区称红果/抖音适配「目前还在研究……实现可能有难度」——第三方 B 站/短剧客户端适配仍在早期 |
+| 小水 genius | [【沉浸式开箱】PICO Space Pro｜轻量分体+MR 传送门+实时转 3D 全实测](https://www.bilibili.com/video/BV1iX1qzhE7f) `BV1iX1qzhE7f` | 12-02 | 6:17 | 1,217 | 15 / 75 | 评论区确认 **OS 6 保留开发者选项与 USB 调试**（连点版本号开启，与 PICO 4U 一致）——对 kit/adb 工作流是好消息 |
+
+此外，本轮还记录到一批千级播放的补充信源（不逐一展开）：Million赵观影 [BV1Rw1hz3EcS](https://www.bilibili.com/video/BV1Rw1hz3EcS)（23,150）、赤峰飞人「首发上手全流程」21:19 [BV1gi1ez1EZ6](https://www.bilibili.com/video/BV1gi1ez1EZ6)（9,147）与「一体机游戏清晰度」[BV1AtkvzFEB8](https://www.bilibili.com/video/BV1AtkvzFEB8)（3,023）、王瑨 Artist 艺术家开箱 21:43 [BV1p51izBEwq](https://www.bilibili.com/video/BV1p51izBEwq)（3,296，空间绘画潜在用户）、宅不住的 AI [BV1to1kzPE58](https://www.bilibili.com/video/BV1to1kzPE58)（3,281/337 赞）、朴一个白板 Ellキョ 体验 [BV1u31hzKEkn](https://www.bilibili.com/video/BV1u31hzKEkn)（1,632/43 评）与「合法广播」[BV1hS1hzuE7G](https://www.bilibili.com/video/BV1hS1hzuE7G)、Cool灬浩 23 分钟真机体验（上）[BV1mZkvzBE4u](https://www.bilibili.com/video/BV1mZkvzBE4u)（1,620，字幕已存档）、HANsoA-KevinO「Vision Pro 有个 Air 版」[BV18G1kzPE3E](https://www.bilibili.com/video/BV18G1kzPE3E)（1,572）、几句牛奶实测 [BV1XR1vzHE1j](https://www.bilibili.com/video/BV1XR1vzHE1j)（1,412/46 评）、bili 萌萌萌新一分钟省流 [BV1w1kCzSE9g](https://www.bilibili.com/video/BV1w1kCzSE9g)（1,918/46 评，评论称初版面捕「挺拉胯」、官方在完善并接入 VRCFT）、UnrealXu UE5 卧室拆车/雪山 [BV1Z71CzUEeh](https://www.bilibili.com/video/BV1Z71CzUEeh)（1,472）、胖查理宝典「5 点抢 5 点 20 送到家门口」[BV14JkvzvEcN](https://www.bilibili.com/video/BV14JkvzvEcN)（1,994，京东/同城极速配送样本）、21 世纪经济报道 8 秒快讯 [BV1KF1CzwEdo](https://www.bilibili.com/video/BV1KF1CzwEdo)（738）、京东电器渠道号 [BV1WJkkzUE83](https://www.bilibili.com/video/BV1WJkkzUE83)（190）、独立开发者 recutita「曳尔沐 demo」[BV1MEkvzKEvy](https://www.bilibili.com/video/BV1MEkvzKEvy)（556）、钓鱼佬初体验 [BV1fmkrzzEmC](https://www.bilibili.com/video/BV1fmkrzzEmC)（1,078/15 评）、躺与卷个人玩家 [BV1o71CzUEQ3](https://www.bilibili.com/video/BV1o71CzUEQ3)（5,236/37 评）。12-04 凌晨新发布的视频截至 05:15 尚无万播级作品，内容高峰预计在 12-04 白天。
+
+### 7.2 头部视频播放量刷新（首版快照 → 05:15）
+
+| 视频 | 首版播放（约 02:45） | 05:15 播放 | 增量 | 备注 |
+| :--- | ---: | ---: | ---: | :--- |
+| 影视飓风 [BV1Sv1CzTEX6](https://www.bilibili.com/video/BV1Sv1CzTEX6) | 625,380 | 628,229 | +2,849 | 赞 41,352；凌晨低流量时段仍在增长 |
+| 极客湾 [BV1KJkvzvEfP](https://www.bilibili.com/video/BV1KJkvzvEfP) | 398,523 | **402,606** | +4,083 | 突破 40 万；评 3,439 |
+| 胜利文绉绉 [BV1r31Cz9Eeu](https://www.bilibili.com/video/BV1r31Cz9Eeu) | 300,153 | 300,384 | +231 | 稳在 30 万 |
+| 硬件茶谈 [BV1GP1kzBE6X](https://www.bilibili.com/video/BV1GP1kzBE6X) | 276,904 | 278,728 | +1,824 | 点赞突破 1 万（10,000），收藏 5,673 仍为头部最高收藏率之一 |
+| VR 胖大海 [BV1wk1Dz2ESh](https://www.bilibili.com/video/BV1wk1Dz2ESh) | 169,739 | 169,820 | +81 | |
+| 李大锤 [BV1YK1kzMExH](https://www.bilibili.com/video/BV1YK1kzMExH) | 161,178 | 161,293 | +115 | |
+| 小白测评 [BV1eA1kzgESG](https://www.bilibili.com/video/BV1eA1kzgESG) | 96,945 | **99,930** | +2,985 | 逼近 10 万 |
+| 笔吧评测室 [BV15Y1izxEHD](https://www.bilibili.com/video/BV15Y1izxEHD) | 88,217 | **90,101** | +1,884 | 突破 9 万 |
+| 科技美学 [BV17DkrzBEfH](https://www.bilibili.com/video/BV17DkrzBEfH) | 76,004 | 77,193 | +1,189 | 评 504 |
+| 潮玩 VR [BV1Wg1ezYEuf](https://www.bilibili.com/video/BV1Wg1ezYEuf) | 76,657 | 76,725 | +68 | |
+| 大神评测室 [BV1ci1vzvEH1](https://www.bilibili.com/video/BV1ci1vzvEH1) | 61,546 | 61,673 | +127 | 评 849，硬核区评论量最高之一 |
+| 老白养眼 [BV1viyRzGENp](https://www.bilibili.com/video/BV1viyRzGENp) | 23,776 | 24,028 | +252 | |
+| 老邓玩数码 [BV1xj16zXEwx](https://www.bilibili.com/video/BV1xj16zXEwx) | 19,605 | 19,715 | +110 | 评 622 |
+| LousikAEy [BV1nH1BzrEM4](https://www.bilibili.com/video/BV1nH1BzrEM4) | 12,439 | 12,541 | +102 | 评 496 |
+
+凌晨 2.5 小时头部合计新增约 2 万播放；按发布后 36 小时内的增速曲线，12-04 白天（周五）将迎来第二波峰值，首版「尚无百万播放」的判断在 05:15 仍成立，但影视飓风按当前增速有望在 12-04 内冲击 70 万+。
+
+### 7.3 第二轮新确认的事实、工具信号与新矛盾
+
+**A. 官方规格经产品页复核（本轮重新拉取 [PICO Space Pro 官方产品页](https://www.picoxr.com/cn/products/pico-space-pro)，HTTP 200；首版调研时已存档 HTML）。** 与 B 站 UP 实测交叉后可锁定的官方口径：
+
+- 显示：双眼 8K 级**定制 Micro-OLED**，单眼 3840×3552、**3875 PPI**、中心清晰度 >45 PPD；2 片式曲面贴合 Pancake + 高折射率 EP4500 树脂，每台独立光学校准；眼动可变焦单次对焦 **1ms**【官方】。这纠正了百里浪 AI 字幕「micro led」的误写，也与 LoadingVR 字幕「双 1.35 英寸 MCOLED」、墨游简介「两块 1.35 英寸 Micro-OLED」一致。
+- 感知：官方明确 13 路传感器接入 Luna——**DoF（6DoF 追踪）摄像头 ×4、彩色透视摄像头 ×2、面部追踪 DoF 摄像头 ×2（垂直向下）、眼动追踪摄像头 ×4、dToF 激光雷达 ×1**；端到端透视延迟 <10ms【官方】。与仓库 [docs/WIRELESS_AND_NETWORKING.md](../WIRELESS_AND_NETWORKING.md) 的真机 `SensorTest getcaminfo` 读数（4× OG0VE1B + 2× OG01A1B + 4× OV02C1B + 2× RGB + Sony IMX611 dToF）完全互证。
+- 链路与算力：特制聚合光纤 100Gbps、延迟 <0.01ms、线径 4.2mm；3nm 骁龙至尊空间计算处理器（SM8850P）CPU 2×4.6GHz + 6×3.62GHz；自研 PICO Luna；头显 264g，SGS 人因认证舒适佩戴可超 2 小时、得分 95（证书号 SH-CERT260807324-01）【官方】。
+- 串流/DP：官方页写明「支持最高单眼 5K+ 渲染分辨率与 **600Mbps 无线串流码率**」、动态注视点串流；「**DP 直连 PCVR（Beta）**……提前报名体验」，支持电脑/主机/掌机、最高 **4K@90Hz、P3 广色域、10-bit、HDR10**；PICO 互联扩展坞「3 路输入：电脑接 DP、游戏主机接 HDMI、掌机接 USB-C，实体键切换，有线串流同时为 PICO 主机充电」【官方】。这把首版中「潮玩引述众测」的媒体口径升级为官方页面原文。
+
+**B. 「6GHz 专项实测空白」有了结构性解释。** 截至 05:15，用「PICO Space Pro 6GHz」「WiFi7 路由器」「路由器设置」等 19 组新关键词按发布时间复查，仍未发现任何 Space Pro 在 6GHz 频段下的码率/延迟实测视频；新出现的相关视频只是搜索页推荐位噪声。仓库现场记录 [docs/WIRELESS_AND_NETWORKING.md](../WIRELESS_AND_NETWORKING.md) 明确：Space Pro 支持 Wi-Fi 6E/7 与 2×2 MIMO、MLO 下各链路可显示不同频段，但**中国大陆家庭实测 Wi-Fi 7 工作在 5GHz 信道 44**（文档 FAQ 专门列「Wi-Fi 7 现在是否跑在 6 GHz？核实两端硬件、固件、实际工作频段和所在地规则」）。叠加 Lousik 的高码率方案也选 5GHz/160MHz 并口述「6GHz 余量紧」，可判断：**大陆监管/路由/终端条件下 6GHz Wi-Fi  尚未成为可用实测场景，B 站空白是真实的生态阶段空白，而非调研遗漏**。当前最有价值的可复现基准应改为「5GHz/160MHz + Wi-Fi 7 MLO + 600Mbps/解限档位」对照（科技美学 220/300Mbps、大神 300Mbps HEVC 22ms、Lousik 1950 实验已构成起点）。
+
+**C. 串流工具生态新增两个名字，一个链接确认死亡。**
+
+- **Simon Streamer**：映像同好会 OS6 篇实测「基于 ALVR 魔改的 simon streamer」在 Space Pro 上可兼容，支持面部/动骨画面自定义、注视点串流与调试选项，「非常推荐大家尝试，当然因为是第三方软件，bug 会比官方多一点」[BV1LW1Cz1EjL](https://www.bilibili.com/video/BV1LW1Cz1EjL)【UP】。本轮 Web/GitHub 检索未定位到其公开仓库或发布页（可能在 QQ 群/私域分发），列为待核实工具，kit 可做兼容矩阵与配置指引但不应直接分发。
+- **GStore**：同一视频推荐的无 GMS 解决方案（开源谷歌服务+应用打补丁），可让 YouTube 等海外应用原生运行【UP】；与仓库 Quest/Homebrew 与双区账号文档的侧载路线相关。
+- **PicoStreamingSet 确认失效**：首版待验证第 5 项的 `github.com/LRB1230/PicoStreamingSet`，本轮用 `gh api repos/LRB1230/PicoStreamingSet` 与 `gh api users/LRB1230` 均返回 404（**作者账号本身已不存在**），GitHub 仓库搜索未找到同名 fork；社区仍存活的同类工具是 [Kill11/PicoStreamingMicrophoneKeeper](https://github.com/Kill11/PicoStreamingMicrophoneKeeper)（13 stars，2026-11-28 更新，正对应彪_- 视频的麦克风延迟修复主题）。结论：报告不再把 PicoStreamingSet 视为可下载依赖，彪_- 两支视频（[BV1u818zPEvg](https://www.bilibili.com/video/BV1u818zPEvg)、[BV1Mh1TzNEr4](https://www.bilibili.com/video/BV1Mh1TzNEr4)）保留为「需求存在与工具思路」的证据，其 GitHub 链接应标注失效。
+
+**D. 新记录的矛盾与个体缺陷（均需自有零售机复验）。**
+
+1. **浏览器 2D→3D 能力冲突**：LoadingVR 字幕称「转 3D 原生播放器最高 4K30；**浏览器里也能转，上限 1440P45、深度三级可调**」[BV1pN1CzZEUe](https://www.bilibili.com/video/BV1pN1CzZEUe)；而首版老白（五个月工程机）与 Paanndaa（体验店）称浏览器/第三方 App 内 2D→3D 不可用，仅 PICO TV/自带播放器可用。可能差异来自系统浏览器版本、固件灰度或入口不同——这直接影响 Parallax/观影类产品的能力边界判断。
+2. **充电功率冲突**：官方/百里口径为 65W 快充约 75 分钟充满 [BV1NS1izyEUd](https://www.bilibili.com/video/BV1NS1izyEUd)；零售买家路遇兔置顶长评称「充电功率太低，充电两小时、用两小时，**边用边充只能不掉电**」[BV19Bk6zoEFz](https://www.bilibili.com/video/BV19Bk6zoEFz)。差异可能来自边用边充的整机功耗、附赠线材/充电头档位、高温降功率；建议 `stream-doctor` 增加充电电流/功率与边充净速率采集。
+3. **低电量调光/频闪**：路遇兔称低电量提醒后「频闪很严重，没有告知降低了屏幕调光频率和刷新率，肉眼可见调光黑条」；同视频评论有观众将其「微弱光斑」解释为 Pancake 鬼影【UP+评论】。这与小白测评记录的「全黑环境悬浮窗轻微抖动」、老白记录的纯白屏轻微 MURA 同属显示个体/固件问题群，应进入验收清单。
+4. **品控与包装**：路遇兔称到手机器「多了个标签、针织部分勾丝」；ONE-VR 开箱时手心汗印留在包装纸（正常）；无双评测的光纤线焊死不可换（首版已录）。
+5. **眼动/手追 UI 反馈缺口**：LoadingVR 指出眼动悬停选中态不明显、用户会「多漂两下」、抠手边缘快动作跟不上且低光变差、点虚拟按钮触觉反馈弱；路遇兔指出 B 站清晰度选择、进度条等场景不显示眼追位置、手追射线表现不佳；皮卡丘（首版）指出手追不能唤出 SteamVR 系统 UI。这些是 WhiteGlass/交互门禁最直接的真机反例。
+6. **DP 通路的「第三条线」**：ONE-VR 称第三方全功能 DP→USB-C 线可直连 DP 直连 [BV19C19zrErK](https://www.bilibili.com/video/BV19C19zrErK)；首版映像同好会记录无坞时 C-to-C 可连手机/掌机大屏但主机只有一个 C 口、不能同时充电。若 DP  Alt/DP 输入经计算盒 C 口成立，则官方坞并非 DP-PCVR 的唯一入口（坞的价值在三路切换+供电+主动散热），但该说法目前仅单一 UP 字幕来源，且与本仓 [docs/MAC_THREE_DISPLAY_FIELD_REPORT.md](../MAC_THREE_DISPLAY_FIELD_REPORT.md) 记录的「坞 USB-C 输入枚举虚拟屏、未枚举原生 DP 显示器」需要在同一台机器上对照。
+
+**E. 发货与抢购舆情在 12-03 晚升温。** 软糖 Quest3 对比视频评论区，「pico 耍猴有一手，货都没有就已经卖出去几千件了……首发下单到现在显示采购中」13 赞/25 回复，另有用户称「第一时间抢到结果还没发货，关键它不是现货吗」[BV15Wk1zkEr9](https://www.bilibili.com/video/BV15Wk1zkEr9)；路遇兔评论区也有下单后等待讨论；官方新短片评论区高赞集中在「限购 1000 台是给黄牛赚钱」「客服只会让蹲每天放货」「留资预留库存」（9/5/6 赞），但也有观众称「淘宝有手就行，今天 5 分钟那会还有 512 库存」[BV1mQkkzdEQY](https://www.bilibili.com/video/BV1mQkkzdEQY)；石山TV 置顶称京东/官网每日零点补货、当日半小时售罄 [BV1F51CzQESs](https://www.bilibili.com/video/BV1F51CzQESs)；胖查理视频记录「下午 5 点开抢、5 点 20 送到家门口」的同城极速配送样本 [BV14JkvzvEcN](https://www.bilibili.com/video/BV14JkvzvEcN)。「10 秒/半小时售罄」的媒体标题与「采购中/未发货」的买家体验并存，说明分渠道、分时段、分 SKU 的库存与履约差异真实存在；销量仍无官方数字。
+
+**F. 商单结构与信任分层进一步清晰。** 本轮新确认带官方商城链接/官方账号互动的视频至少包括 Dannie_e、钱韦德、加勒比考斯、石山TV、百里浪（绿联共创）、Ao_Lei（Pro 粉丝付费体系）等；中腰部自费/内测向（云吞、HK36、路遇兔、LoadingVR、青坂雪、映像同好会、老邓、Lousik、烟橙）的评论质量与实操密度继续显著高于泛测评。首版结论 10（观众用脚投票给硬核 UP）在第二轮样本中再次成立：石山TV 评论区主动把观众引向 Lousik，云吞视频热评直接对比「大商单讲有的没的」。
+
+### 7.4 对落地项目的增量启示（在第四节点子基础上追加）
+
+1. **`spacepro stream-doctor` 检查项扩充（pico-space-pro-kit CLI，S/M）**：在首版点子 1 基础上增加——① 充电状态采集（`dumpsys battery` 的 current/voltage/charge counter 与充电类型，输出「边用边充净速率」，对照路遇兔投诉与 65W/75 分钟官方口径）；② Wi-Fi MLO 分链频段/信道解析（复用仓库四层无线文档的 dumpsys 经验），基准档位按大陆现实改为「5GHz/160MHz + Wi-Fi 7 MLO」而非追 6GHz；③ 显示与调光只读项（亮度/刷新率/低电量策略、MURA 无法软件检测但可引导拍屏）；④ 浏览器与系统播放器的 2D→3D 能力/版本探测清单；⑤ DP 通路检查同时覆盖「官方坞 DP/HDMI/USB-C」与「第三方 DP→C 线」两条路径，并记录 `DP_IN0/DP_IN1` 状态。
+2. **新增 `spacepro verify-buy` 开箱验机清单工具/内容（CLI + B 站图文/视频，S）**：把路遇兔、无双、小白、老白、ONE-VR 等记录的个体问题固化为开箱 30 分钟验收脚本——外观/标签/针织件、光纤线接口、纯白画面 MURA/鬼影、全黑环境抖动、低电量频闪黑条、充电速率、眼动悬停反馈、B 站等第三方 App 眼动位置、DP 开关与串流档位；输出可分享验机卡。这是新买家在 12-04 起集中收货时的强需求内容，也直接服务本仓 DEVICE_ACCEPTANCE_SPEC。
+3. **Simon Streamer / ALVR 兼容矩阵与配置指引（kit 文档 + 诊断，M）**：针对映像同好会记录的 ALVR 魔改新工具，建立「官方 PICO Connect / VD / ALVR(Simon) / StarCore」四方案在 Space Pro 上的编码、码率、延迟、面捕/动捕、稳定性对照（只做只读诊断与配置文档，不分发第三方二进制、不绕过任何限制）；与 `stream-bench` 点子合并。
+4. **NAS 3D 片库场景与 Parallax/GazeDrop 联动（Parallax Cinema + GazeDrop，M）**：绿联官方号已入场、加勒比考斯 40TB NAS 视频赞播比极高、百里浪演示绿联云海报墙——NAS 海报墙/ SMB/网盘是 Space Pro 观影的第一配套场景；Parallax 应把「SMB/NAS 高码率原文件 + 海报墙 + 2D→3D 档位 + 字幕在线匹配」作为首发闭环，并可与绿联等品牌的内容合作保持中立（工具不绑定单一 NAS 厂商）。
+5. **手机互联/通话方向调研（cross-device 主题 + Persona/Buffin，S 调研）**：DroidCall/DroidCenter（酷安/V2EX/QQ 群生态）证明「头显内打电话、手机能力复用」有民间需求与现成技术社区；结合仓库 cross-device-unlock 报告与 OpenLark 客户端场景，可评估「头显内手机通知/通话/短信」的合规实现路径（Android 通知监听/蓝牙 HFP），优先做只读通知与通话提醒，不做隐私敏感的通讯录上传。
+6. **内容节奏建议**：12-05 与 12-06（首发优惠最后一天）各做一次 `bili-sweep` 快照，重点抓取：零售买家长测中的 DP/串流复测、官方坞价格与开售（本轮商城静态页仍未取到价格，见 7.5）、DP Beta 众测报名反馈、12-06 优惠截止前的抢购/退货舆情、6GHz 实测是否出现；并把本报告 7.1 的 20+ 支新 UP 纳入「硬核 UP 分层清单」与数据卡合作计划（首版点子 9）。
+
+### 7.5 第二轮来源表（新增/复核）
+
+| # | 标题 | URL | 日期 | 要点 |
+|--:| :--- | :--- | :--- | :--- |
+| 59 | PICO Space Pro 官方产品页（产品概览/技术参数） | https://www.picoxr.com/cn/products/pico-space-pro | 访问于 2026-12-04（HTTP 200 复核） | 【官方】Micro-OLED 3840×3552/3875PPI/>45PPD；1ms 变焦；12 摄+1 dToF 传感器清单；Luna <10ms；光纤 100Gbps/<0.01ms/4.2mm；600Mbps+单眼 5K+；DP PCVR Beta 4K90/P3/10bit/HDR10；坞三路定义+充电；SGS 95 分 |
+| 60 | 百里浪丶《这才是 AI 时代 VR 空间设备｜PICO Space Pro 深度实测》 | https://www.bilibili.com/video/BV1NS1izyEUd | 2026-12-02 | 5.7 万播放；八维长评；MSFS2024 全程；65W/75 分钟/2.5h；Seedance 3000 分钟+红果+黑镜；绿联 NAS；双原型 |
+| 61 | Dannie_e《又轻又好玩！苹果快来学学！》 | https://www.bilibili.com/video/BV1ki1vzeEav | 2026-12-02 | 4.9 万；官方商城链接+官方评论；头部商单样本 |
+| 62 | 钱韦德《什么叫你把电影院戴头上了？》 | https://www.bilibili.com/video/BV1he1azuE8B | 2026-12-02 | 4.0 万；置顶价格机制；商单同题饱和评论 |
+| 63 | 顾与有双小长腿《今年让我"惊艳"的数码产品》 | https://www.bilibili.com/video/BV1ZV1XzVEzD | 2026-12-02 | 3.57 万；泛测评声量层 |
+| 64 | 我是阿皮啊-《把 IMAX 影院戴在头上？深度体验》 | https://www.bilibili.com/video/BV1HD1RzdE3o | 2026-12-02 | 3.0 万；影院场景 |
+| 65 | 叫我杰克大王《首发实测：VR 的下一个时代》 | https://www.bilibili.com/video/BV1ey1kzGEc4 | 2026-12-02 | 2.06 万/657 赞；Quest4/Steam Frame 决策背景；价格预期评论 |
+| 66 | 一大碗云吞《VRChat 玩家真正追求的超级水桶机》 | https://www.bilibili.com/video/BV1Gq1izXEjb | 2026-12-02 | 1.58 万/367 评；UP 自费；DP 冲击小派情绪；价格替代 PC 讨论 |
+| 67 | 会弹钢琴的疯疯《我目前最满意的 VR 设备》 | https://www.bilibili.com/video/BV17f1RznE6a | 2026-12-02 | 1.5 万/243 评；豆包隐私梗；价格/保值讨论 |
+| 68 | 风一样的缘来如此《沉浸空间，红果一秒入戏》 | https://www.bilibili.com/video/BV1gQ1kzqEAy | 2026-12-02 | 1.29 万/26 分钟；章节时间轴；红果/抖音 3D；VibeLab；5 点追踪 |
+| 69 | UGREEN 绿联《绿联 NAS × PICO Space Pro》 | https://www.bilibili.com/video/BV1tL1kzwEXC | 2026-12-02 | 1.0 万；NAS 品牌联合内容 |
+| 70 | 加勒比考斯《NAS 里存了 40TB 的 3D 电影》 | https://www.bilibili.com/video/BV1w819zHEUP | 2026-12-02 | 5,611/587 赞；NAS 3D 片库；Seedance 快速体验 |
+| 71 | LoadingVR 载入圈《许愿池式的硬件升级…全能水桶机》 | https://www.bilibili.com/video/BV1pN1CzZEUe | 2026-12-02 | 4,251/211 评；OS6 统一渲染/UI 重绘；浏览器 2D→3D 1440P45；Seedance 16K/14400×7200；四家 3D 生成；52 维表情；抠手/眼动反馈缺陷；散热与裤兜警告 |
+| 72 | 石山TV《五款 MR 一体机横评》 | https://www.bilibili.com/video/BV1F51CzQESs | 2026-12-02 | 3,900/133 评；促销/补货口径；横评 |
+| 73 | 只是一只 HK36《几乎完美的 VRChat 毕业设备》 | https://www.bilibili.com/video/BV1u21BzsEeo | 2026-12-02 | 4,466/48 分钟；自费赴店；90 帧异议 |
+| 74 | 青坂雪《最尊重 AI 的空间计算设备？》 | https://www.bilibili.com/video/BV1u21BzsE6p | 2026-12-02 | 2,908/52 评；磁吸镜片与眼动关系；VP 用户迁移情绪 |
+| 75 | 映像同好会《一个好用的 XR 系统应该是什么样？PICO OS6 系统体验》 | https://www.bilibili.com/video/BV1LW1Cz1EjL | 2026-12-02 | 1,759；AV1 600/原生 OpenXR；Simon Streamer(ALVR 魔改)；GStore；插帧耗性能；浏览器杜比；Linux 子系统开发中；PICO CLI |
+| 76 | ONE-VR《头显和配件全家桶开箱测评+摄屏对比》 | https://www.bilibili.com/video/BV19C19zrErK | 2026-12-02 | 4,211/558 赞；零售配件清单；计算盒 396g；第三方 DP→C 线可用说法 |
+| 77 | Kevin 玩 VR《世界上最好用 MR 神器》 | https://www.bilibili.com/video/BV1HK1rzJE94 | 2026-12-02 | 1,286；8K 双视 90fps；社区移植 Alyx 72fps；DP 待 OTA |
+| 78 | 路遇兔《Pico Space Pro 第一手开箱》 | https://www.bilibili.com/video/BV19Bk6zoEFz | 2026-12-03 | 2,095/91 评；买家缺陷清单：品控标签/勾丝、应用宝确认慢、充电慢、低电量频闪黑条、眼动 UI 缺失 |
+| 79 | 软糖我爱吃《PICO Space Pro VS META Quest 3 4K 屏摄对比》 | https://www.bilibili.com/video/BV15Wk1zkEr9 | 2026-12-04 | 2,227/82 评；发货投诉；Q3/PSP 分层共识 |
+| 80 | PICO-VR 官方《PICO Space Pro｜清晰、舒适、强大》 | https://www.bilibili.com/video/BV1mQkkzdEQY | 2026-12-03 | 3,083/118 评；抢购/黄牛/库存舆情 |
+| 81 | tutugreen《在头显里打电话（DroidCall 手机互联）》 | https://www.bilibili.com/video/BV1VtkmzmEj2 | 2026-12-04 | 36 播放；DroidCall/DroidCenter 生态入口 |
+| 82 | DroidCenter/DroidRouter AIO 管理平台介绍（V2EX） | https://www.v2ex.com/t/1191322 | 2026（帖子） | 访问于 2026-12-04 | 安卓×软路由×三频热点×虚拟机；手机 6GHz/320MHz 热点 >3.6Gbps；DroidCall 同开发者生态 |
+| 83 | tutugreen DroidRoute/DroidCenter 酷安动态 | https://www.coolapk.com/feed/70123693 | 2026 | 访问于 2026-12-04 | DroidCenter 系列分发与测试群入口（页面为 JS/反爬，仅取到标题与作者） |
+| 84 | GitHub `LRB1230/PicoStreamingSet` 与用户 `LRB1230` 复核 | https://github.com/LRB1230/PicoStreamingSet | 复核于 2026-12-04 | `gh api` 对仓库与用户均返回 404；无同名 fork；首版来源 #41 链接失效核销 |
+| 85 | Kill11/PicoStreamingMicrophoneKeeper | https://github.com/Kill11/PicoStreamingMicrophoneKeeper | 2026-11-28 更新 | 13 stars；PICO 互联麦克风延迟修复的存活开源工具，与彪_- 视频同主题 |
+| 86 | 小水 genius《沉浸式开箱…实时转 3D 全实测》 | https://www.bilibili.com/video/BV1iX1qzhE7f | 2026-12-02 | 1,217/75 评；评论确认开发者选项/USB 调试保留 |
+| 87 | Rido 下班了《开发你的第一个 Pico Space Pro 应用》 | https://www.bilibili.com/video/BV1dckvzmEkq | 2026-12-02 | 269；开发者入门内容稀缺信号；OLED 寿命疑问 |
+| 88 | Ao_Lei《在木星前观看星际穿越，新的无缝切换虚拟场景》 | https://www.bilibili.com/video/BV12z1rzoEmj | 2026-12-02 | 2,204；AOLEI Pro 场景切换；红果/抖音适配有难度 |
+
+> 第二轮方法留痕：统计接口 `https://api.bilibili.com/x/web-interface/view?bvid=<BV>`（05:00–05:15 快照）；搜索页 `https://search.bilibili.com/all?keyword=...&order=pubdate` SSR 与 WBI 签名 `/x/web-interface/wbi/search/type`；热评 `/x/v2/reply/main` 与 `/x/v2/reply?sort=2`（匿名/ buvid3 条件下多数视频仅返回 3 条热评+置顶，楼中楼未系统抓取）；字幕复用首版 `uvx yt-dlp --write-auto-subs --sub-langs ai-zh` 存档（`/tmp/claude-takeover/research-dl/bili/txt/`），本轮对 34 支新视频重跑字幕批处理时多数新视频尚无 AI 字幕轨（yt-dlp 返回 no subtitles），其结论以字幕存档、视频简介、热评与官方页交叉为准。
+
+### 7.6 第二轮后仍待验证（在首版第六节基础上更新）
+
+1. **官方互联扩展坞价格与开售时间仍未取得**：本轮 Web 搜索只返回商城首页，商城商品页为 JS 渲染、猜测的 `/api/product/detail` 路由返回「未知的路由」；首版存档的 `mall-dock.html` 经核为 PICO 4 Pro 商品数据（¥3,799 是 PICO 4 Pro 8+512G，**与扩展坞无关，不得引用为坞价**）。需用渲染浏览器或商城 App 核实 spu_id=7220354025936404535 的 SKU、售价、DP 版本与供货状态；潮玩 12-02「未公开发售」与 12-04 多条视频已把坞作为实测配件之间仍有时间差。
+2. **浏览器 2D→3D 能力矩阵**：LoadingVR 的 1440P45/三档说法需在零售机最新固件上区分系统浏览器/第三方浏览器/自带播放器分别复验。
+3. **边充边用功率与充电策略**：路遇兔「只能不掉电」vs 官方 65W/75 分钟，需用功率计或 adb 电流读数在息屏/观影/游戏三负载下对照。
+4. **第三方 DP→C 线直连**：ONE-VR 单源说法需在自有机器验证线材规格（全功能 DP 转 C 是否含 DP Alt/输入方向）、与官方坞路径的画质/延迟差异、能否同时充电。
+5. **Simon Streamer 来源与安全性**：未定位公开仓库；在确认来源、签名与许可证前，kit 只做索引与风险提示，不内置下载。
+6. **12-04 白天–12-06 的内容与舆情峰值**：零售买家长测、DP Beta 众测、优惠截止与库存/退货数据需第三轮快照；本报告所有播放量均为凌晨快照，对外引用前应重新拉取。
+7. **6GHz 实测**：在大陆 6GHz Wi-Fi 监管/设备条件明确前，建议把该空白重新定义为「5GHz/160MHz + Wi-Fi 7 MLO 高码率基准」；若后续有 UP 在海外/合规 6GHz 环境发布实测，应优先补录。
