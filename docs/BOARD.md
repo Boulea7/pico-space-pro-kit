@@ -14,7 +14,7 @@
 | W2 | 全网调研 27 主题 + 逐篇事实核查 | haiku | ⏳ 7/27 已落库 | `docs/research/claude-sweep/` |
 | W3 | 三段会话全部用户提示词的抽象与拆分（意图地图） | haiku→opus | ⏳ | 私有笔记；脱敏版进看板 |
 | W4 | OpenLark 只读回扫（近 4 天 + 指定文档） | haiku | ✅ | 私有笔记 + 可公开经验 |
-| W5 | 两段 trace 复盘 + 115 条提示词逐条验收 + 自我改进手册 | haiku→sonnet | ⏳ | `docs/handoff/TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `AGENT_LESSONS.md` `SOURCES_FROM_TRACES.md` |
+| W5 | 两段 trace 复盘 + 115 条提示词逐条验收 + 自我改进手册 | haiku | ✅ 复盘 23/29 段、验收 98/115（均分 7.6），漏掉的补跑中；手册含 25 条硬规则、30 项评审清单、25 项重做清单 | `docs/handoff/TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `AGENT_LESSONS.md` `SOURCES_FROM_TRACES.md` `AGENT_PLAYBOOK.md` |
 | W6 | 交付物视觉评审（94 组截图/视频 + 7 个 PR） | haiku | ✅ 74/94 组，均分 6.1；漏掉的 20 组补评中 | `docs/handoff/VISUAL_REVIEW.md`（含拍摄规范、白色玻璃规范 v0） |
 | W7 | 头脑风暴 ×12 领域（每领域 24 画像×6 点子→去重→三维评审） | haiku | ✅ 12/12，组合排名进行中 | `docs/research/claude-brainstorm/` |
 | W8 | OpenLark 热门群聊发现与排序（只读） | haiku | ⏳ | 私有笔记 |
