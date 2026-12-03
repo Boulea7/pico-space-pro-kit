@@ -288,11 +288,16 @@ class AudioSyncTest {
         }
         val one = checkNotNull(first)
         val two = checkNotNull(second)
+        val advanced = until(v, 6_000) { it.frame != null && it.videoMs >= 200 && (it.audioMs ?: -1L) >= 200 }
+        val advancingAudio = checkNotNull(advanced.audioMs)
         send("audio_neural_start", JSONObject().put("sawPreparation", sawPreparing).put("clockAdvancedDuringPreparation", leakedActiveClock)
-            .put("firstVideoMs", one.videoMs).put("firstAudioMs", one.audioMs).put("secondVideoMs", two.videoMs).put("secondAudioMs", two.audioMs))
+            .put("firstVideoMs", one.videoMs).put("firstAudioMs", one.audioMs).put("secondVideoMs", two.videoMs).put("secondAudioMs", two.audioMs)
+            .put("firstAdvancingVideoMs", advanced.videoMs).put("firstAdvancingAudioMs", advancingAudio)
+            .put("wallToAdvancingPairMs", SystemClock.elapsedRealtime() - start))
         assertTrue(sawPreparing && !leakedActiveClock)
         assertTrue(one.videoMs < 250 && (one.audioMs ?: Long.MAX_VALUE) < 350)
         assertTrue(two.videoMs - one.videoMs in 0L..499L)
+        assertTrue("After warmup the sound clock and video must both advance together", abs(advancingAudio - advanced.videoMs) < 400)
     }
 
     @Test fun deniedFocusPausesUntilUserMutesAndSilentMediaDoesNotAcquireAudio() {
