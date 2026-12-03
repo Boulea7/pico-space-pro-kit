@@ -34,7 +34,7 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 - **Mac Host**: `mac audio-guard <status|audit>` [R] | `mac audio-guard install [--prefer-mic <name>] [--fix-pico-settings]` [W] | `mac audio-guard uninstall` [W!] | `mac watch-check` [R] | `mac keepawake [--follow-wear | status|install|uninstall]` [R/W/W!].
 - **Offline / Air-Gap**: `offline probe` [R] (`B3110` RAM/UFS/FastRPC/OpenCL/NCM/AX88179/exFAT/UVC/GMS-free) | `offline tunnel [--profile all|openlark|persona|buffin|netsight|holovoice|gazedrop] [--mode adb|ssh]` [W] | `offline sideload <apk-or-dir...>` [W] (single & split-APK with 16 KB ELF pre-check).
 - **XR & Capture**: `xr <openxr-probe|dock-status|scene-inspect|a11y-audit|capture-shot|input-probe|soak-test>` [R] | `xr capture-video [--duration 12] [--preview-gif]` [W] | `xr app-function <list|run>` [R/W!] | `xr <webspatial-dev|perfetto|workspace|interact|spatialml|scaffold|emulator>` [R/W] (`webspatial-dev` auto-detects `/app.webmanifest`).
-- **System**: `system <root-check|sensors|audio-doctor|preflight|support-bundle>` [R] | `system phantom-fix` [W!] (`max_phantom_processes=2147483647`).
+- **System**: `system <root-check|sensors|audio-doctor|preflight|support-bundle>` [R] | `system verify-apk --package <pkg> --apk <file>` [R] (local vs installed base SHA-256) | `system apk-audit <apk-or-zip...> [--check-signer] [--match-installed] [--expect-package <pkg>] [--expect-sha256 <h>] [--out <file>]` [R] (badging, signer cert SHA-256, `zipalign -P 16`, ELF `PT_LOAD 0x4000`, ZIP CRC, `packages.json` reconciliation, read-only device match; findings exit 2 `APK_AUDIT_FAILED`) | `system apk-compare <a> <b> [--prefix assets/spatial-web] [--prefix lib]` [R] (prefix per-file SHA-256 diff, first 4 differences, exit 1 `APK_CONTENT_MISMATCH`) | `system phantom-fix` [W!] (`max_phantom_processes=2147483647`). See [`docs/APK_AUDIT.md`](../../docs/APK_AUDIT.md).
 - **Cast**: `cast flv-start --transport <usb|wifi>` [W] (`:3342` 4K FLV) | `cast camera` [W] (`scrcpy --no-audio`) | `cast spatial-shot` [W] | `cast obs-doctor [--strict]` [R].
 - **Gaming**: `gaming <audit|controller-check|uvc-check>` [R] | `gaming install [artemis|moonlight|moonlight-xr|better-xcloud|chiaki-ng|chiaki|alvr|wivrn] [--list] [--dry-run]` [W].
 - **Companion Spatial Apps**:
@@ -52,6 +52,8 @@ spacepro mac audio-guard audit --prefer-mic "BOYA" --json
 spacepro offline probe --json
 spacepro offline tunnel --profile all --mode adb --json
 spacepro xr capture-shot --spatial --out shot.png --json
+spacepro system apk-audit ./app-release.apk --check-signer --json
+spacepro system apk-compare app-7.apk app-32.apk --prefix assets/spatial-web --prefix lib --json
 spacepro mcp tools --allow-write --json
 ```
 

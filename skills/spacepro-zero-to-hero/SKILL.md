@@ -210,6 +210,18 @@ Then provision each installed app so the user lands directly into live, real dat
    ./bin/spacepro offline sideload /path/to/app.apk --grant-permissions --json
    ```
    Follow the **Pre-Flight Offline Reboot Check** in `docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`.
+
+   **APK delivery verification (every build round, read-only):**
+   ```bash
+   # Full audit: badging, signer cert SHA-256, zipalign -P 16, ELF PT_LOAD 0x4000, ZIP CRC
+   ./bin/spacepro system apk-audit /path/to/app-release.apk --check-signer --json
+   # Delivery ZIP: entry hashes + packages.json/SHA256SUMS reconciliation
+   ./bin/spacepro system apk-audit /path/to/delivery.zip --expect-package <pkg> --json
+   # Prove the shared web assets + native libs are identical across two builds
+   ./bin/spacepro system apk-compare app-7.apk app-32.apk \
+     --prefix assets/spatial-web --prefix lib --json
+   ```
+   `apk-audit` exits `2` with `APK_AUDIT_FAILED` when any check fails (missing build-tools mark checks `skipped`); `apk-compare` exits `1` with `APK_CONTENT_MISMATCH`. See [`docs/APK_AUDIT.md`](../../docs/APK_AUDIT.md).
 2. **Real Spatial Visual Acceptance & Demo Recording**:
    ```bash
    # Capture a real spatial FOV screenshot and inspect it!
@@ -236,3 +248,4 @@ Then provision each installed app so the user lands directly into live, real dat
 | 4-layer wireless persistence (`adb tcpip`, TLS intents, `spacepro-sshd`, `tailcat` + FlClash) | [`docs/WIRELESS_AND_NETWORKING.md`](../../docs/WIRELESS_AND_NETWORKING.md) |
 | Apple Watch Auto Unlock + 1Password CLI/SSH Agent + `/etc/pam.d/sudo_local` | [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](../../docs/MAC_WATCH_1PASSWORD_UNLOCK.md) |
 | Store 16 KB ELF, `PXRC-Package-R1001`, Vibe Lab, `CE-001`–`CE-016` & spatial UI rules | [`docs/DISTRIBUTION_AND_STORE.md`](../../docs/DISTRIBUTION_AND_STORE.md) · [`docs/VISIONOS_MIGRATION_AND_PITFALLS.md`](../../docs/VISIONOS_MIGRATION_AND_PITFALLS.md) |
+| Per-build APK/delivery audit (badging, signer cert, `zipalign -P 16`, ELF `0x4000`, ZIP/manifest reconciliation, device match) and prefix hash compare | [`docs/APK_AUDIT.md`](../../docs/APK_AUDIT.md) |

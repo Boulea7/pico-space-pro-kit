@@ -91,6 +91,9 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"system sensors",
 		"system phantom-fix",
 		"system audio-doctor",
+		"system verify-apk",
+		"system apk-audit",
+		"system apk-compare",
 		"system support-bundle",
 		"system preflight",
 		"cast flv-start",
@@ -145,6 +148,8 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		}
 	}
 	for _, wantMCP := range []string{
+		"spacepro_system_apk_audit",
+		"spacepro_system_apk_compare",
 		"spacepro_mac_audio_guard_status",
 		"spacepro_mac_audio_guard_audit",
 		"spacepro_mac_audio_guard_install",
