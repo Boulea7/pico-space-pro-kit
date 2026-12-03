@@ -59,7 +59,7 @@ flowchart LR
 # USB 连接 Space Pro 约 3 秒，一次性打通 TCP ADB + SSH + tailcat + pico-cli Wi-Fi 目标
 make wireless-bootstrap
 
-# 如需同时同步脱敏后的自包含 FlClash 配置文件：
+# 同时引导无线服务并暂存脱敏样例，随后在 FlClash 手动导入
 ./scripts/bootstrap-wireless-kit.sh --flclash-profile /path/to/sanitized-flclash.yaml
 ```
 
@@ -177,8 +177,31 @@ tailcat forward <peer-addr> 12222:2222
 ssh -p 12222 shell@127.0.0.1
 ```
 
-#### 3. 同步脱敏 FlClash 配置（拒绝桌面路径污染）
-使用 `./scripts/bootstrap-wireless-kit.sh --flclash-profile <sanitized.yaml>` 推送配置到 `/sdcard/Download/FlClash-Sync/`。脚本会自动拦截包含桌面绝对路径（`/Users/`、`/home/`、`C:\Users\`）的 YAML，确保导入头显 FlClash 时配置完全自包含。
+#### 3. 向 FlClash 交付个人配置并验证实际入站
+
+`spacepro wireless flclash` 只使用这台头显已授权的 USB 或无线 ADB 连接。准备 Android 可用的个人 YAML，检查其中的规则、提供者及桌面专用路径，将原件保存在本人可读的目录。
+
+```bash
+spacepro wireless flclash status --json
+spacepro wireless flclash stage --profile /private/path/mobile.yaml --dry-run
+spacepro wireless flclash stage --profile /private/path/mobile.yaml --confirm
+```
+
+| 用户动作 | 能证实的结果 |
+| --- | --- |
+| 查状态 | `status` 报告头显是否安装 FlClash、主进程当时是否存在，以及应用专用外部目录是否有 CLI 暂存件。 |
+| 私有投递 | `stage` 把同一份私有快照送到 `Android/data/com.follow.clash/files/spacepro-import`，比对两端 SHA-256 后原子改名。相同内容重投会重新核对并返回 `already_verified`。输出仅给核验结果。 |
+| 在应用内导入 | 打开「配置 → 添加 → 文件」，选择本人有权访问的文档，等待 FlClash 校验并保存。系统文件选择器限制对 `Android/data` 的访问。如果看不到暂存件，应从私人文档提供方选择原件，或在 FlClash 中输入本人已有的可信订阅地址。[FlClash v0.9.5 文件导入](https://github.com/concord-net/FlClash/blob/deba70d80d2af509171f9c6465de9d14719f0399/lib/providers/actions/profiles.dart#L206) · [Android 文件选择限制](https://developer.android.com/training/data-storage/shared/documents-files#android11-and-higher) |
+| 选中并启用 | 确认当前配置、代理模式和混合端口。首次使用 VPN 时由本人处理系统确认。使用 PICO 互联时应另外检查应用排除项和现有连接。 |
+| 验证代理入站 | 下方命令经现有 ADB 和头显 `toybox nc` 访问头显回环代理，发送一条带证书验证的 HTTPS HEAD。报告分别列出代理 CONNECT、调用方使用系统信任库的证书校验以及远端 HTTP 应答。另在 FlClash「连接」中查看同一请求匹配的规则与最终出站。 |
+
+```bash
+spacepro wireless flclash probe --port 7890 --json
+```
+
+将端口换成头显实际的 HTTP 或混合端口。测试站点为 `https://example.com/`，超时十秒。成功的 HTTPS 回包证明该本地端口当时受理了一条代理请求。Android 全局 VPN、节点选择、各目的站和 PICO 互联分别核验。`probe --dry-run` 可在发请求前预览。
+
+旧 `spacepro wireless bootstrap --flclash-profile` 和引导脚本仍会设置无线 ADB 等服务，并把**脱敏样例**放入共享 `Download/FlClash-Sync/`。兼容 JSON 字段 `flclash_synced_to` 保留原值，`flclash_state=staged_in_shared_downloads` 表示文件已复制。个人规则与私有订阅使用上面的独立命令。
 
 #### 4. 出站 `ssh -R` 反向隧道（突破严格企业/酒店 AP 隔离与 UDP 封锁）
 当身处开启了客户端隔离（Client Isolation）或封锁 UDP 打洞的访客 Wi-Fi 时，只要允许头显主动发起出站 TCP 连接，即可通过反向隧道把头显本地端口安全映射回你自己的跳板机或 Mac（头显端可使用 Termux OpenSSH 客户端或静态 SSH 客户端）：

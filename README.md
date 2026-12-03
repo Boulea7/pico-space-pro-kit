@@ -16,7 +16,7 @@ Even if you have never used `adb`, SSH, or Android SDK tools, point **Claude Cod
 
 - **零基础 3 行提示词 & AI Agent 一键配置手册**: [`docs/AGENT_ONBOARDING_PLAYBOOK.md`](docs/AGENT_ONBOARDING_PLAYBOOK.md) — 开箱即用的 3 行中英复制提示词 + [`scripts/one-click-setup.sh`](scripts/one-click-setup.sh) 端到端自动化初始化 + [`scripts/verify-all-repos.sh`](scripts/verify-all-repos.sh) 全生态 8 仓验收工具。
 - **Turnkey Zero-to-Hero Playbook**: [`skills/spacepro-zero-to-hero/SKILL.md`](skills/spacepro-zero-to-hero/SKILL.md) — full guided unboxing -> Developer Mode -> permanent wireless bridge -> CoreAudio mic protection -> MCP wiring -> zero-click auto-provisioning for **OpenLark**, **Persona**, **Buffin**, **NetSight MR**, **HoloVoice XR**, and **GazeDrop XR**.
-- The [operational skill](skills/spacepro/SKILL.md) covers the CLI and its 65 MCP tools, including 37 read-only tools. Use `spacepro skill export --target antigravity|claude-code|codex|cursor|all` to install it for a coding agent.
+- The [operational skill](skills/spacepro/SKILL.md) covers the CLI and its 68 MCP tools, including 39 read-only tools. Use `spacepro skill export --target antigravity|claude-code|codex|cursor|all` to install it for a coding agent.
 
 ---
 
@@ -114,7 +114,7 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 
 1. **Human TTY**: Colorized tables, severity badges, and remediation hints (`--no-color` / `NO_COLOR`).
 2. **Machine JSON / NDJSON (`--json`, `--ndjson`, `SPACEPRO_FORMAT=json`)**: Strict stdout-only envelope (`ok`, `schema_version`, `command`, `device`, `data`, `error{code,category,message,retryable,requires_user_action,remediation,next_commands}`), default secret/IP/serial redaction (`--no-redact` to opt out), `--dry-run` previews, non-interactive `!isatty` confirmation guard (`--confirm` / `--yes`), and deterministic exit codes `0..6`.
-3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 37 read-only tools. `spacepro mcp tools --allow-write` lists all 65 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
+3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 39 read-only tools. `spacepro mcp tools --allow-write` lists all 68 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
 
 ### Exit Code Contract (`0..6`)
 
@@ -138,6 +138,7 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro wireless doctor` | `[R]` | `spacepro_wireless_doctor` | Verify LaunchAgent bridge, `127.0.0.1:{15555,12222,13342}`, SSH alias, and zero `UsbFfs` reverse regressions |
 | `spacepro wireless bootstrap` | `[W]` | `spacepro_wireless_bootstrap` | 3-second USB bootstrap: `adb tcpip 5555` + `spacepro-sshd` + `tailcat` + `pico-cli device connect` + optional sanitized `--flclash-profile` |
 | `spacepro wireless status [--wifi-only]` | `[R]` | `spacepro_wireless_status` | Inspect the connection. Use `--wifi-only` to show per-link MLO bands, channels and RX/TX PHY rates without device or network identifiers. |
+| `spacepro wireless flclash <status\|probe\|stage>` | `[R/R/W]` | `spacepro_wireless_flclash_*` | Check FlClash status, verify a TLS request through its local proxy, or stage a personal profile for manual import on the selected headset. [FlClash workflow](docs/WIRELESS_AND_NETWORKING.md) |
 | `spacepro wireless <probe-settings\|tls-enable\|ssh\|tailcat-shell\|reverse-tunnel>` | `[R/W]` | `spacepro_wireless_*` | Probe hidden AOSP Wireless Debugging fragments, enable Android 16 TLS ADB, open SSH/`tailcat` shells, and manage reverse tunnels |
 | `spacepro mac audio-guard <status\|audit\|install\|uninstall>` | `[R/W/W!]` | `spacepro_mac_audio_guard_*` | Audit `PICO Connect TMP/settings.json` `changeDefaultMic` & CoreAudio mute state; install zero-polling Swift CoreAudio LaunchAgent (`--prefer-mic`, `--fix-pico-settings`) |
 | `spacepro mac watch-check` | `[R]` | `spacepro_mac_watch_check` | Read-only audit of Apple Watch Auto Unlock, 1Password Watch/`op`/SSH Agent, `/etc/pam.d/sudo_local`, and iPhone Mirroring Secure Enclave boundaries |

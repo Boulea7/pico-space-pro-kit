@@ -37,6 +37,7 @@ func RegisterWirelessCommandsWithHooks(root *cobra.Command, app *cli.App, hooks 
 	wirelessCmd.AddCommand(
 		newProbeSettingsCmd(app),
 		newBootstrapCmd(app),
+		newFlClashCmd(app),
 		newBridgeInstallCmd(app, hooks),
 		newUpCmd(app, hooks),
 		newDoctorCmd(app, hooks),
