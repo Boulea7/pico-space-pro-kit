@@ -10,6 +10,7 @@ const modes = [
   { key: 'inline', label: '页面内显示' },
 ]
 let activeSession
+let exitSession
 let busy = false
 let supported = new Set()
 
@@ -151,46 +152,87 @@ async function start(mode) {
   busy = true
   updateButtons()
   let session
-  let renderer
-  let failed = false
   try {
     session = await navigator.xr.requestSession(mode.key, { optionalFeatures: ['local-floor', 'bounded-floor'] })
-    activeSession = session
-    session.addEventListener('end', () => {
-      renderer?.dispose()
-      if (activeSession === session) activeSession = undefined
-      updateButtons()
-      if (!failed) report('已退出空间模式。')
-    }, { once: true })
+  } catch (error) {
+    busy = false
+    updateButtons()
+    report('未能进入' + mode.label + '。' + (error.name === 'NotAllowedError' ? '请允许浏览器启动空间会话，然后重试。' : error.message))
+    return
+  }
+
+  let renderer
+  let ending = false
+  let failure = ''
+  const running = () => activeSession === session && !ending && !failure
+  function release() {
+    if (activeSession !== session) return
+    canvas.removeEventListener('webglcontextlost', contextLost)
+    renderer?.dispose()
+    activeSession = undefined
+    exitSession = undefined
+    updateButtons()
+    if (!failure) report('已退出空间模式。')
+  }
+  async function end() {
+    if (activeSession !== session || ending) return
+    ending = true
+    try {
+      await session.end()
+      release()
+    } catch (error) {
+      if (activeSession !== session) return
+      ending = false
+      report((failure || '退出空间模式失败。') + '请再次选择退出。' + error.message)
+    }
+  }
+  function fail(message) {
+    if (!running()) return
+    failure = message
+    report(failure)
+    void end()
+  }
+  function contextLost(event) {
+    event.preventDefault()
+    fail('空间渲染中断。图形上下文已丢失。')
+  }
+
+  activeSession = session
+  busy = false
+  exitSession = end
+  session.addEventListener('end', release, { once: true })
+  updateButtons()
+  try {
     const gl = canvas.getContext('webgl', { alpha: true, xrCompatible: true })
     if (!gl) throw Error('WebGL 不可用')
     await gl.makeXRCompatible()
+    if (!running()) return
+    canvas.addEventListener('webglcontextlost', contextLost)
     const layer = new XRWebGLLayer(session, gl)
     session.updateRenderState({ baseLayer: layer })
     const reference = await session.requestReferenceSpace('bounded-floor')
-      .catch(() => session.requestReferenceSpace('local-floor'))
-      .catch(() => session.requestReferenceSpace('local'))
-    if (activeSession !== session) return
+      .catch(error => { if (!running()) throw error; return session.requestReferenceSpace('local-floor') })
+      .catch(error => { if (!running()) throw error; return session.requestReferenceSpace('local') })
+    if (!running()) return
     renderer = cubeRenderer(gl)
     const bounds = reference.boundsGeometry?.length
     report('已进入' + mode.label + (bounds ? '，安全区有 ' + bounds + ' 个顶点。' : '。'))
     const frame = (_, xrFrame) => {
-      if (activeSession !== session) return
-      renderer.draw(xrFrame.getViewerPose(reference), layer, session.environmentBlendMode === 'opaque')
-      session.requestAnimationFrame(frame)
+      if (!running()) return
+      try {
+        renderer.draw(xrFrame.getViewerPose(reference), layer, session.environmentBlendMode === 'opaque')
+        session.requestAnimationFrame(frame)
+      } catch (error) {
+        fail('空间渲染中断。' + error.message)
+      }
     }
     session.requestAnimationFrame(frame)
   } catch (error) {
-    failed = true
-    await session?.end().catch(() => {})
-    report('未能进入' + mode.label + '。' + (error.name === 'NotAllowedError' ? '请允许浏览器启动空间会话，然后重试。' : error.message))
-  } finally {
-    busy = false
-    updateButtons()
+    fail('未能进入' + mode.label + '。' + error.message)
   }
 }
 
 for (const mode of modes) mode.button?.addEventListener('click', () => start(mode))
 retry.addEventListener('click', probe)
-exit.addEventListener('click', () => activeSession?.end().catch(error => report(error.message)))
+exit.addEventListener('click', () => exitSession?.())
 probe()

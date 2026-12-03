@@ -5,8 +5,8 @@ import { Glyph } from './components/Glyph'
 import { Ornament } from './components/Ornament'
 import { MESSAGES, persistLocale, resolveInitialLocale, type Locale } from './i18n/messages'
 import { SPATIAL_TOKENS, spatialSurfaceStyle } from './tokens/spatialTokens'
+import { useCounter } from './useCounter'
 
-const storeKey = 'spacepro.webspatial.counter'
 const presets = [
   { id: 'slate', color: '#67727a' },
   { id: 'ocean', color: '#407c90' },
@@ -16,27 +16,14 @@ const measures = [
   SPATIAL_TOKENS.ergonomics.hitMinPx, SPATIAL_TOKENS.ergonomics.gapMinPx,
   SPATIAL_TOKENS.ergonomics.destructiveGapPx, SPATIAL_TOKENS.typography.bodyPx,
 ]
-type Counter = { name: string; count: number }
 type Panel = 'edit' | 'reset' | 'display'
-
-function readCounter(): Counter {
-  try {
-    const data = JSON.parse(localStorage.getItem(storeKey) || 'null')
-    if (data && typeof data.name === 'string' && Number.isSafeInteger(data.count) && data.count >= 0) {
-      return { name: data.name, count: data.count }
-    }
-  } catch {
-    // Storage can be unavailable in a private window, or belong to an older sample.
-  }
-  return { name: '', count: 0 }
-}
 
 export function App() {
   const spatialReady = useSpatialReady()
   const [locale, setLocale] = useState<Locale>(resolveInitialLocale)
   const t = MESSAGES[locale]
   const [view, setView] = useState(0)
-  const [counter, setCounter] = useState(readCounter)
+  const { counter, mode, writeFailed, changeCounter } = useCounter()
   const [material, setMaterial] = useState(0)
   const [surface, setSurface] = useState<'frosted' | 'solid'>(() => {
     try {
@@ -51,6 +38,7 @@ export function App() {
   const [panel, setPanel] = useState<Panel | null>(null)
   const [draft, setDraft] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
+  const panelTitle = useRef<HTMLHeadingElement>(null)
   const detached = new URLSearchParams(location.search).get('panel') === 'inspector'
 
   useEffect(() => {
@@ -60,17 +48,11 @@ export function App() {
   }, [locale, t, spatialReady, detached])
 
   useEffect(() => {
-    const sync = (event: StorageEvent) => {
-      if (event.key === storeKey || event.key === null) setCounter(readCounter())
-    }
-    window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
-  }, [])
-
-  useEffect(() => {
     if (!panel || !dialog.current) return
-    const element = dialog.current
-    if (!element.open) element.showModal()
+    // A deliberate panel change announces its heading without opening an input keyboard.
+    panelTitle.current?.setAttribute('autofocus', '')
+    if (!dialog.current.open) dialog.current.showModal()
+    panelTitle.current?.focus({ preventScroll: true })
   }, [panel])
 
   useEffect(() => {
@@ -98,19 +80,9 @@ export function App() {
     event.currentTarget.querySelector<HTMLButtonElement>('#view-tab-' + next)?.focus()
   }
 
-  function saveCounter(next: Counter) {
-    setCounter(next)
-    try {
-      localStorage.setItem(storeKey, JSON.stringify(next))
-    } catch {
-      // Edits remain available in this window.
-    }
-  }
-
   function openDisplay() {
+    if (mode !== 'shared') { setPanel('display'); return }
     try {
-      // Both windows read this value. With storage disabled, keep the live display inline.
-      localStorage.setItem(storeKey, JSON.stringify(counter))
       if (spatialReady) {
         initScene('spaceproInspector', previous => ({ ...previous, defaultSize: { width: 480, height: 420 } }))
       }
@@ -124,7 +96,7 @@ export function App() {
     setPanel('display')
   }
 
-  if (detached) return <DetachedInspector {...counter} locale={locale} />
+  if (detached) return <DetachedInspector {...counter} locale={locale} localOnly={mode === 'local'} />
 
   return (
     <div className="sp-stage" data-surface={shownSurface}>
@@ -142,11 +114,14 @@ export function App() {
             <h1>{[t.counter, t.glass, t.sizes][view]}</h1>
             {view === 0 && <>
               <CounterReading {...counter} locale={locale} actions={{
-                increment: () => saveCounter({ ...counter, count: counter.count + 1 }),
-                decrement: () => saveCounter({ ...counter, count: counter.count - 1 }),
+                ready: mode !== 'loading',
+                increment: () => changeCounter(current => ({ ...current, count: Math.min(Number.MAX_SAFE_INTEGER, current.count + 1) })),
+                decrement: () => changeCounter(current => ({ ...current, count: Math.max(0, current.count - 1) })),
                 rename: () => { setDraft(counter.name); setPanel('edit') },
               }} />
-              <button type="button" className="sp-link" onClick={openDisplay}><Glyph name="external-link" />{t.detach}</button>
+              {mode === 'local' && <p role="status">{t.localOnly}</p>}
+              {writeFailed && !panel && <p role="alert">{t.writeFailed}</p>}
+              <button type="button" className="sp-link" disabled={mode === 'loading'} onClick={openDisplay}><Glyph name="external-link" />{t.detach}</button>
             </>}
             {view === 1 && <>
               <p className="sp-intro">{glassAvailable ? t.surfaceHelp : t.reduce}</p>
@@ -211,7 +186,8 @@ export function App() {
 
       <dialog ref={dialog} className="sp-dialog" aria-labelledby="panel-title" onClose={() => setPanel(null)}>
         {panel && <>
-          <h2 id="panel-title" tabIndex={-1}>{panel === 'edit' ? t.edit : panel === 'reset' ? t.resetTitle : t.detached}</h2>
+          <h2 id="panel-title" ref={panelTitle} tabIndex={-1}>{panel === 'edit' ? t.edit : panel === 'reset' ? t.resetTitle : t.detached}</h2>
+          {writeFailed && <p role="alert">{t.writeFailed}</p>}
           {panel === 'display' ? <>
             <p>{t.inline}</p>
             <CounterReading {...counter} locale={locale} />
@@ -220,12 +196,16 @@ export function App() {
             <p>{t.resetHint}</p>
             <div className="sp-actions sp-confirm">
               <button type="button" onClick={() => setPanel('edit')}>{t.cancel}</button>
-              <button type="button" className="sp-danger" onClick={() => { saveCounter({ ...counter, count: 0 }); dialog.current?.close() }}>{t.reset}</button>
+              <button type="button" className="sp-danger" onClick={async event => {
+                const button = event.currentTarget
+                if (await changeCounter(current => ({ ...current, count: 0 })) && button.isConnected) dialog.current?.close()
+              }}>{t.reset}</button>
             </div>
-          </> : <form onSubmit={event => {
+          </> : <form onSubmit={async event => {
             event.preventDefault()
-            saveCounter({ ...counter, name: draft.trim() })
-            dialog.current?.close()
+            const form = event.currentTarget
+            const name = draft.trim()
+            if (await changeCounter(current => ({ ...current, name })) && form.isConnected) dialog.current?.close()
           }}>
             <label htmlFor="counter-name">{t.name}</label>
             <input id="counter-name" value={draft} placeholder={t.unnamed} maxLength={48} onChange={event => setDraft(event.target.value)} />
