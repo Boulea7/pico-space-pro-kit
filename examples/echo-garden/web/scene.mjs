@@ -18,7 +18,7 @@ function textPanel(width,height,w,h) {
   }};
 }
 
-export function createScene({canvas,labels,onNote,onAction,onXR,onPose,onContextLost}) {
+export function createScene({canvas,labels,onNote,onAction,onXR,onSession,hasFocus,onPose,onContextLost}) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false});
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));
   renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.setFramebufferScaleFactor(.92);
@@ -60,7 +60,7 @@ export function createScene({canvas,labels,onNote,onAction,onXR,onPose,onContext
       return;
     }
     const id=nearPads.findIndex((pad,i)=>i<count&&position.distanceTo(pad.center)<.055);
-    if(id>=0){held.set(source,id);if(now-lastTouches[id]>125){lastTouches[id]=now;onNote(id);}}
+    if(id>=0){held.set(source,id);if(now-lastTouches[id]>125){lastTouches[id]=now;onNote(id,false);}}
   }
   controls.visible=false;scene.add(controls);
   const beamGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,0,-1)]);
@@ -121,7 +121,7 @@ export function createScene({canvas,labels,onNote,onAction,onXR,onPose,onContext
   }
   let lastWidth=0,lastHeight=0;
   renderer.setAnimationLoop((ms,frame)=>{
-    if(document.hidden&&!renderer.xr.isPresenting)return;
+    if(!hasFocus()){previous=ms;return;}
     const dt=Math.min(.05,(ms-previous)*.001||0);previous=ms;
     if(!quiet)landTime+=dt;
     updateLandscape(landTime);
@@ -170,12 +170,14 @@ export function createScene({canvas,labels,onNote,onAction,onXR,onPose,onContext
   });
   return {
     pulse(id){models[id].hit=1;},
+    stopPulses(){models.forEach(m=>{m.hit=0;});held.clear();},
     count(n){count=n;},quiet(value){quiet=value;},
     prompt(a,b,actions){
       status.write(a,b);buttons.forEach((btn,i)=>{const title=actions[ids[i]];btn.mesh.visible=Boolean(title);if(title)btn.write(title);});
     },
     async enter() {
       const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['hand-tracking']});
+      onSession(session);
       try{await renderer.xr.setSession(session);}catch(error){await session.end();throw error;}
     },
     async exit(){await renderer.xr.getSession()?.end();},

@@ -84,7 +84,11 @@ class MainActivity : Activity() {
         player.evaluateJavascript("window.dispatchEvent(new Event('garden-background'))", null)
         player.onPause()
     }
-    override fun onResume() { super.onResume(); player.onResume() }
+    override fun onResume() {
+        super.onResume()
+        player.onResume()
+        player.evaluateJavascript("window.dispatchEvent(new Event('garden-foreground'))", null)
+    }
     override fun onDestroy() {
         player.removeJavascriptInterface("EchoGardenHost")
         player.destroy()

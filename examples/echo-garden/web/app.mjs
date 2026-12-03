@@ -2,10 +2,11 @@ import {GardenScore,PLANTS,SCORE} from './score.mjs';
 import {GardenSound} from './sound.mjs';
 import {PICTURES,flatScene} from './flat.mjs';
 import {songbook} from './songbook.mjs';
+import {watchGardenVisibility} from './lifecycle.mjs';
 
 const by=id=>document.getElementById(id);
 const game=new GardenScore(),sound=new GardenSound(),params=new URLSearchParams(location.search);
-let garden=null,immersive=false,scheduled=[],mistake=false,playingFree=false,xrPossible=false;
+let garden=null,scheduled=[],mistake=false,playingFree=false,xrPossible=false;
 const bridge=globalThis.EchoGardenHost;
 const pref=(key,otherwise)=>{try{return localStorage.getItem(key)??otherwise;}catch{return otherwise;}};
 const save=(key,value)=>{try{localStorage.setItem(key,value);}catch{/* Private browsing can still play the score. */}};
@@ -22,15 +23,18 @@ let quiet=params.has('quiet')?params.get('quiet')==='1':pref('garden.quiet',Stri
 sound.mute(params.has('muted')?params.get('muted')==='1':pref('garden.muted','false')==='true');
 const keys=[],labels=[],pulses=[];
 const book=songbook({bridge,play,changed:render,initialCode:params.get('motif')});
+const visibility=watchGardenVisibility(document,window,background);
 function stopTimers(){scheduled.forEach(clearTimeout);scheduled=[];}
 function later(fn,wait){scheduled.push(setTimeout(fn,wait));}
 function play(id,level=.8) {
+  if(!visibility.available()||sound.interrupted)return;
   sound.note(id,level);garden?.pulse(id);
   clearTimeout(pulses[id]);keys[id].classList.add('playing');labels[id].classList.add('playing');
   pulses[id]=setTimeout(()=>{keys[id].classList.remove('playing');labels[id].classList.remove('playing');},360);
 }
-function touch(id) {
-  void sound.unlock();
+function touch(id,explicit=true) {
+  if(!visibility.available()||(!explicit&&sound.interrupted)||!['welcome','answer','free'].includes(game.phase))return;
+  void sound.resumeByUser();
   if(game.phase==='welcome'){play(id,.65);by('announce').textContent=(id+1)+' '+PLANTS[id].name;return;}
   const result=game.touch(id);
   if(result==='ignore')return;
@@ -64,15 +68,16 @@ function demo(){
   },690+i*p.beat));
   later(()=>{game.heard();render();},690+(p.notes.length-1)*p.beat+630);
 }
-function begin(round=0){void sound.unlock();stopTimers();game.start(round);markRound(game.round);demo();}
-function explore(){void sound.unlock();stopTimers();mistake=false;book.reopen();playingFree=false;game.free();render();}
+function begin(round=0){if(!visibility.available())return;void sound.resumeByUser();stopTimers();game.start(round);markRound(game.round);demo();}
+function explore(){if(!visibility.available())return;void sound.resumeByUser();stopTimers();mistake=false;book.reopen();playingFree=false;game.free();render();}
 function act(action) {
+  if(!visibility.available()&&action!=='exit')return;
   if(action==='mute') {sound.mute(!sound.muted);save('garden.muted',String(sound.muted));void sound.unlock();render();return;}
   if(action==='exit'){void garden?.exit?.();return;}
   if(action==='quiet'){quiet=!quiet;save('garden.quiet',String(quiet));render();return;}
   if(action==='pause'){
-    if(game.phase==='paused'){game.resume();if(game.phase==='listen')demo();else render();}
-    else{game.pause();stopTimers();playingFree=false;render();}
+    if(game.phase==='paused'){void sound.resumeByUser();game.resume();if(game.phase==='listen')demo();else render();}
+    else{background();}
     return;
   }
   if(action==='secondary'){
@@ -133,9 +138,12 @@ function render(){
   garden?.count(count);garden?.quiet(quiet);garden?.prompt(c[1],c[4]||c[2],{main:main.getAttribute('aria-disabled')==='true'?'':c[5],secondary:c[6],mute:sound.muted?'开声音':'静音',exit:'回到窗口'});
 }
 for(const [id,action] of [['main-action','main'],['secondary','secondary'],['mute','mute'],['quiet','quiet'],['pause','pause']])by(id).addEventListener('click',()=>act(action));
-function background(){if(!immersive&&['listen','answer','bloom','free'].includes(game.phase))act('pause');}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)background();});
-window.addEventListener('garden-background',background);
+function background(){
+  // Even the final harmony or a welcome-screen preview can have voices scheduled past an interruption.
+  sound.interrupt();stopTimers();playingFree=false;game.pause();
+  pulses.forEach((timer,id)=>{clearTimeout(timer);keys[id].classList.remove('playing');labels[id].classList.remove('playing');});
+  garden?.stopPulses?.();render();
+}
 document.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target?.matches('input,textarea,[contenteditable=true]'))return;
   if(/^[1-6]$/.test(e.key)){e.preventDefault();touch(Number(e.key)-1);}
@@ -150,8 +158,8 @@ function installFlat(){
 try{
   const {createScene}=await import('./scene.mjs');
   garden=createScene({canvas:by('garden'),labels,onNote:touch,onAction:act,
-    onPose:(p,d,u)=>sound.pose(p,d,u), onContextLost:installFlat,
-    onXR:v=>{immersive=v;if(v&&game.phase==='welcome')params.get('play')==='free'?explore():begin(Number(params.get('stage')||0));else if(!v)background();}});
+    onSession:session=>visibility.watch(session),hasFocus:visibility.available,onPose:(p,d,u)=>sound.pose(p,d,u), onContextLost:installFlat,
+    onXR:v=>{if(v&&visibility.available()&&!sound.interrupted&&game.phase==='welcome')params.get('play')==='free'?explore():begin(Number(params.get('stage')||0));}});
   document.body.dataset.renderer='webgl';
   if(navigator.xr)try{xrPossible=await navigator.xr.isSessionSupported('immersive-vr');}catch{/* Window mode remains playable without WebXR. */}
   by('xr').hidden=!bridge&&!xrPossible;
