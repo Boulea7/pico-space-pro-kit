@@ -1,6 +1,6 @@
 ---
 name: spacepro
-description: Operate PICO Space Pro (B3110 / SM8850P / PICO OS 6 / Android 16) via the static Go `spacepro` Super-CLI & MCP server — wireless WireGuard loopback bridge, macOS CoreAudio mic guard, offline AI/air-gap tunnels & split-APK sideloading, OpenXR/scene-inspector/capture, gaming HID/UVC, NetSight MR, HoloVoice XR, and GazeDrop XR.
+description: Operate PICO Space Pro (B3110 / SM8850P / PICO OS 6 / Android 16) via the static Go `spacepro` Super-CLI & MCP server — wireless WireGuard loopback bridge, macOS CoreAudio mic guard, offline AI/air-gap tunnels & split-APK sideloading, read-only device snapshot/health baseline with cross-time diff, OpenXR/scene-inspector/capture, gaming HID/UVC, NetSight MR, HoloVoice XR, and GazeDrop XR.
 ---
 
 # spacepro Super-CLI & MCP Reference
@@ -26,10 +26,12 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 6. **Android allows one `VpnService`**: keep FlClash TUN alongside rootless `spacepro-sshd` (`:2222`, supports `tcpip-forward` / `ssh -R`) and `tailcat`.
 7. **PICO Connect mic defect**: `audio.mic=false` leaves `changeDefaultMic=true` in `PICO Connect TMP/settings.json`, hardware-muting external USB mics on reconnect -> run `spacepro mac audio-guard install --prefer-mic "<name>" --fix-pico-settings --confirm`.
 8. **PICO OS 6 Spatial Compose `WebView` & `ActionBar` traps**: `SpatialLaunchActivity` keeps `DecorView=View.INVISIBLE`, causing bare Android `WebView` (`AwContents`) to freeze at `visibilityState="hidden"` / `0 FPS` blank pane -> subclass `WebView` (`SpatialVisibleWebView` overriding `getWindowVisibility() = View.VISIBLE`, `onWindowVisibilityChanged(View.VISIBLE)`, `dispatchWindowVisibilityChanged(View.VISIBLE)` + `LAYER_TYPE_HARDWARE` + `onResume()` + `hardwareAccelerated="true"`). Always set `android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"` (or translucent `NoTitleBar`) on `<application>` & `LaunchActivity` to avoid black Android `ActionBar` top-clipping.
+9. **Device snapshot is strictly read-only and safe on a headset in daily use**: `spacepro device snapshot` only runs `getprop`/`pm list`/`dumpsys`/`ls` plus Mac-side `launchctl`/TCP dials; it never installs, starts, stops, or changes settings. Run `--dry-run` to review the 14-step recipe, `--json` for the redacted Envelope with `data.health` verdict, and `device diff a.json b.json` for attribution. A `critical` ANR finding (e.g. watched package ANRs within `--anr-window`) is data, not a command failure; use `--fail-on-unhealthy` for queue gates (exit 1). Never substitute snapshot probes with mutating adb commands while the user is wearing/using the headset.
 
 ## Command Groups (`[R]` read-only, `[W]` mutating, `[W!]` confirm required)
 
 - **Core**: `doctor` [R] — ADB, 2.4 vs 5/6 GHz Wi-Fi, `pico-cli`, PDC/Connect conflict, VPN, Mac Watch summary.
+- **Device Baseline**: `device snapshot [--watch <pkg>]... [--anr-window 168h] [--all-packages] [--no-host] [--out f.json] [--markdown-out f.md] [--fail-on-unhealthy] [--dry-run]` [R] — versioned read-only baseline (transports, getprop identity, 25 watched package versions, focus, battery/thermal/disk, Wi-Fi MLO, `/data/anr` + exit-info ANRs, Mac LaunchAgent/ports) with redacted JSON + Markdown health verdict; `device diff <a.json> <b.json>` [R] compares snapshots locally. See [`docs/DEVICE_SNAPSHOT.md`](../../docs/DEVICE_SNAPSHOT.md).
 - **Wireless**: `wireless <probe-settings|status|doctor>` [R] | `bridge-install` [W] (LaunchAgent `tailcat forward --bind=127.0.0.1` + `~/.ssh/config.d/spacepro.conf` with `IdentityAgent none`) | `up [--tunnel-mode adb|ssh-r] [--reverse-ports ...]` [W] | `bootstrap [--flclash-profile]` [W] | `tls-enable` [W] | `ssh` / `tailcat-shell` / `reverse-tunnel`.
 - **Mac Host**: `mac audio-guard <status|audit>` [R] | `mac audio-guard install [--prefer-mic <name>] [--fix-pico-settings]` [W] | `mac audio-guard uninstall` [W!] | `mac watch-check` [R] | `mac keepawake [--follow-wear | status|install|uninstall]` [R/W/W!].
 - **Offline / Air-Gap**: `offline probe` [R] (`B3110` RAM/UFS/FastRPC/OpenCL/NCM/AX88179/exFAT/UVC/GMS-free) | `offline tunnel [--profile all|openlark|persona|buffin|netsight|holovoice|gazedrop] [--mode adb|ssh]` [W] | `offline sideload <apk-or-dir...>` [W] (single & split-APK with 16 KB ELF pre-check).
@@ -47,6 +49,9 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 
 ```bash
 spacepro doctor --json
+spacepro device snapshot --json
+spacepro device snapshot --dry-run --json
+spacepro device diff ./snap-20261203.json ./snap-20261204.json --json
 spacepro wireless doctor --json
 spacepro mac audio-guard audit --prefer-mic "BOYA" --json
 spacepro offline probe --json

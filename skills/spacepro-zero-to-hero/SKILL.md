@@ -89,6 +89,16 @@ Inspect `./bin/spacepro doctor --json`:
 - If Space Pro is on **2.4 GHz** (`137–258 Mbps`), advise splitting router SSIDs to lock the headset onto **5 GHz (non-DFS channel 36–48 or 149–161) / 6 GHz**.
 - If the user streams on macOS and sees periodic **60-second micro-stutters**, explain the **macOS AWDL Channel 149** cause and recommend pinning the 5 GHz router to Channel `149` (zero disruption to Apple Watch Unlock / AirDrop).
 
+### Device Baseline Snapshot (Read-Only)
+Capture a versioned health baseline before provisioning or a device queue; the command only runs `getprop`/`pm list`/`dumpsys`/`ls` and is safe while the user wears the headset:
+```bash
+./bin/spacepro device snapshot --dry-run --json          # review the 14-step read-only recipe
+./bin/spacepro device snapshot --out ./device-snap.json --markdown-out ./device-snap.md --json
+# Later, attribute changes between two baselines:
+./bin/spacepro device diff ./device-snap-old.json ./device-snap.json --json
+```
+A `critical` ANR finding in `data.health` (e.g. a watched package ANR within `--anr-window`) is a real signal to fix before acceptance; use `--fail-on-unhealthy` in queue scripts (exit 1). See [`docs/DEVICE_SNAPSHOT.md`](../../docs/DEVICE_SNAPSHOT.md).
+
 ---
 
 ## Phase 3 — Protect macOS External Microphones (`PICO Connect` Defect Guard)
