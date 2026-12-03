@@ -168,6 +168,10 @@ private fun Control(resource: Int, enabled: Boolean = true, primary: Boolean = f
     }
 }
 
+internal data class TimedMark(val firstAnchor: String?, val seconds: Int = 3) {
+    fun matches(reading: Reading): Boolean = reading.second == null && reading.first?.id == firstAnchor
+}
+
 @Composable
 private fun Survey() {
     val context = LocalContext.current
@@ -177,18 +181,23 @@ private fun Survey() {
     val session = remember { SurveySession() }
     var active by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     var sceneFailed by remember { mutableStateOf(false) }
-    var countdown by remember { mutableIntStateOf(0) }
+    var timer by remember { mutableStateOf<TimedMark?>(null) }
     var missed by remember { mutableStateOf(false) }
     var centimeters by remember { mutableStateOf(false) }
     val permitted = context.checkSelfPermission(SPATIAL_DATA) == PackageManager.PERMISSION_GRANTED
+    val reading = session.reading
+    val result = reading.meters
+    val canPlace = active && permitted && !sceneFailed && result == null && session.status.canArmTimer()
+    val pending = timer
+    val countdown = pending?.takeIf { canPlace && it.matches(reading) }?.seconds ?: 0
     val mark: () -> Unit = {
         missed = !session.place()
-        countdown = 0
+        timer = null
     }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, _ ->
             active = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-            if (!active) countdown = 0
+            if (!active) timer = null
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
@@ -196,17 +205,29 @@ private fun Survey() {
     LaunchedEffect(active, permitted, sceneFailed) {
         if (active && permitted && !sceneFailed) session.run()
     }
-    LaunchedEffect(countdown, active) {
-        if (countdown > 0 && active) {
-            delay(1000)
-            if (countdown == 1) mark() else countdown--
+    LaunchedEffect(pending, canPlace, reading.first?.id) {
+        if (pending == null) return@LaunchedEffect
+        if (!canPlace || !pending.matches(session.reading)) {
+            timer = null
+            return@LaunchedEffect
+        }
+        delay(1000)
+        if (timer != pending) return@LaunchedEffect
+        // A plane or its permission can disappear between the last recomposition and this tick.
+        if (!active || sceneFailed || context.checkSelfPermission(SPATIAL_DATA) != PackageManager.PERMISSION_GRANTED ||
+            !session.status.canArmTimer() || !pending.matches(session.reading)) {
+            timer = null
+        } else if (pending.seconds == 1) {
+            mark()
+        } else {
+            timer = pending.copy(seconds = pending.seconds - 1)
         }
     }
-    val reading = session.reading
-    val result = reading.meters
-    val canPlace = active && permitted && !sceneFailed && result == null
     MeasureScene(first = reading.first?.point, second = reading.second?.point, aim = session.aim?.point,
-        enabled = canPlace, onMark = mark, closeStage = { scope.launch { navigator.closeStage() } },
+        enabled = canPlace, onMark = mark, closeStage = {
+            timer = null
+            scope.launch { navigator.closeStage() }
+        },
         onSceneUnavailable = { sceneFailed = true }) { onClose ->
         Column(
             Modifier.width(600.dp).heightIn(max = 430.dp)
@@ -238,16 +259,19 @@ private fun Survey() {
                 if (result == null && permitted && !sceneFailed) {
                     Control(if (countdown == 0) R.string.timer else R.string.cancel, canPlace, true) {
                         missed = false
-                        countdown = if (countdown == 0) 3 else 0
+                        timer = if (countdown == 0) TimedMark(session.reading.first?.id) else null
                     }
                 }
                 if (result != null) Control(if (centimeters) R.string.cm_to_m else R.string.m_to_cm) { centimeters = !centimeters }
-                if (reading.first != null) Control(R.string.reset) { countdown = 0; missed = false; session.clear() }
+                if (reading.first != null) Control(R.string.reset) { timer = null; missed = false; session.clear() }
                 Control(R.string.exit, action = onClose)
             }
         }
     }
 }
+
+private fun SurveyStatus.canArmTimer() =
+    this != SurveyStatus.INTERRUPTED && this != SurveyStatus.DENIED && this != SurveyStatus.UNSUPPORTED
 
 private fun SurveyStatus.message() = when (this) {
     SurveyStatus.STARTING -> R.string.tracking_start
