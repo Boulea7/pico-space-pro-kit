@@ -54,7 +54,7 @@
 | W47 | 补跑：视觉评审 20 批、trace 复盘 6 段与 17 条验收、Agent 客户端缺口文档、调研 3 个主题与 13 篇核查 | haiku | ✅ 视觉/trace/缺口文档已完成（提示词验收 115/115）；调研 3 个主题与 13 篇核查全部完成（19 个代理 0 失败） | `VISUAL_REVIEW.md` `TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `GAPS_agent-clients.md` `docs/research/claude-sweep/` |
 | W48 | 公开媒体隐私普查：5 个公开仓 + 2 个外部 PR，共 282 个图片/视频（动图逐帧、视频首帧与关键帧、OCR） | haiku + 主线程复核 | ✅ 无 P0；P1 两处（同一仓库的动图首帧与发布版视频前 2 帧），修复文件已备好未上传；P2 两处待你确认；一处疑似内部群名经只读核对为虚构演示名 | 私有笔记 |
 | W49 | 真实界面截图推广：云息、眼神退退退、WordSpace 接入 JVM 截图 → 真实界面评审 → 修 UI → 商店图换真图；最后把这套做成 vibelab-starter 默认能力 | haiku | ⏳ | 四个应用仓 + `vibelab-starter` |
-| W50 | 临摹台 TraceSpace（复刻排名第 1，对标收费描图/墙绘投影应用）与专注舱 FocusSpace（复刻排名第 2，复用云息呼吸核心） | haiku | 🔁 FocusSpace 完成：8 个提交，104 个测试通过，检查器 21 PASS / 0 FAIL，评审 31 条（必改 12）已处理，呼吸内核以快照方式复制自云息并记录来源提交。待办：图标木鱼溢出卡片、海报为示意界面且木鱼显得很小，排在真实截图推广第二批。TraceSpace 构建中 | 新仓 `tracespace-xr` `focusspace-xr`（本机） |
+| W50 | 临摹台 TraceSpace（复刻排名第 1，对标收费描图/墙绘投影应用）与专注舱 FocusSpace（复刻排名第 2，复用云息呼吸核心） | haiku | 🔁 FocusSpace 完成：8 个提交，104 个测试通过，检查器 21 PASS / 0 FAIL，评审 31 条（必改 12）已处理，呼吸内核以快照方式复制自云息并记录来源提交。待办：图标木鱼溢出卡片、海报为示意界面且木鱼显得很小。TraceSpace 完成：6 个提交，96 个测试通过，检查器 21 PASS / 0 FAIL，评审 30 条（必改 14）已处理，图标已用新模板。待办：海报为示意界面，图库里多数缩略图是空占位，也没有展示「线稿叠在真实纸面上」这一核心卖点。两者排在真实截图推广第二批 | 新仓 `tracespace-xr` `focusspace-xr`（本机） |
 
 ## 已落库
 
