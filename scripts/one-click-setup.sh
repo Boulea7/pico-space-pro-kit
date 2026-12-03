@@ -3,16 +3,19 @@ set -euo pipefail
 
 # PICO Space Pro Turnkey One-Click Bootstrapper (Interactive & --yes Modes)
 #
-# Guides a zero-technical-background user or an AI coding agent end-to-end:
-#   1. Host prerequisites check & build of bin/spacepro + bin/spacepro-sshd-arm64
-#   2. ADB connectivity check (with plain-language Developer Mode guide if missing)
-#   3. Android 16 Phantom Process Killer fix (max_phantom_processes=2147483647)
-#   4. Wireless parity: adb tcpip 5555 + spacepro-sshd (:2222) + tailcat loopback bridge
-#   5. macOS CoreAudio Mic Guard (spacepro mac audio-guard — fixes S60/USB mic mute/hijack)
-#   6. UsbFfs-safe wireless reverse tunnels (3333,8081,18660,18662,19514,9477,9488,9499)
-#   7. Auto-detection of all 7 sibling ecosystem apps (repos, local ports, headset APKs)
-#   8. OPT-IN (--with-wear-guard): macOS wear-linked KeepAwake + Apple Watch/1Password
-#      baseline (`mac watch-check`) and pinned-serial `mac keepawake install`
+# Guides a zero-technical-background user or an AI coding agent end-to-end.
+# The numbered overview below matches the runtime banners and the final summary
+# labels: build is "Stage 0"; the seven runtime stages are "Step 1/7".."Step 7/7",
+# and the opt-in Wear Guard runs at Step 5/7 (between Audio Guard and Tunnels).
+#   Stage 0. Host prerequisites check & build of bin/spacepro + bin/spacepro-sshd-arm64
+#   Step 1/7. ADB connectivity check (with plain-language Developer Mode guide if missing)
+#   Step 2/7. Android 16 Phantom Process Killer fix (max_phantom_processes=2147483647)
+#   Step 3/7. Wireless parity: adb tcpip 5555 + spacepro-sshd (:2222) + tailcat loopback bridge
+#   Step 4/7. macOS CoreAudio Mic Guard (spacepro mac audio-guard — fixes S60/USB mic mute/hijack)
+#   Step 5/7. OPT-IN (--with-wear-guard): macOS wear-linked KeepAwake + Apple Watch/1Password
+#      baseline (`mac watch-check`) and transport-durable pinned-serial `mac keepawake install`
+#   Step 6/7. UsbFfs-safe wireless reverse tunnels (3333,8081,18660,18662,19514,9477,9488,9499)
+#   Step 7/7. Auto-detection of all 7 sibling ecosystem apps (repos, local ports, headset APKs)
 #
 # Usage:
 #   ./scripts/one-click-setup.sh [options]
@@ -609,7 +612,19 @@ else
 
   WEAR_ARGS=(mac keepawake install --spacepro-bin "$SPACEPRO_BIN")
   if [[ -n "$DEVICE_SERIAL" ]]; then
+    # Explicit -s/--device or ADB_SERIAL always wins.
     WEAR_ARGS+=(--device "$DEVICE_SERIAL")
+  else
+    # The wear-guard agent is long-lived: re-detect transports after Stage 3 may
+    # have brought the loopback bridge up, and pin the durable wireless target
+    # (127.0.0.1:15555 loopback first, then LAN Wi-Fi) instead of the USB serial
+    # that vanishes when the USB-C cable is unplugged. detect_adb_devices() already
+    # applies that preference and leaves ACTIVE_SERIAL empty when no headset is online.
+    detect_adb_devices || true
+    if [[ -n "$ACTIVE_SERIAL" ]]; then
+      WEAR_ARGS+=(--device "$ACTIVE_SERIAL")
+      info "Wear-guard will pin transport $(mask_serial "$ACTIVE_SERIAL") (loopback/Wi-Fi preferred over USB for unplug resilience)."
+    fi
   fi
 
   if confirm_action "Review watch-check baseline and install the wear-guard LaunchAgent (pins PATH + ADB_SERIAL; live wear/Watch acceptance needs the user present)"; then

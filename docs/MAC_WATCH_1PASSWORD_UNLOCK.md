@@ -187,6 +187,7 @@ auth       sufficient     pam_tid.so
 > **历史上两个“表面已安装、实则永远 offline”的静默失效缺陷已在本分支修复**（缺陷登记见 [`docs/PITFALLS_AND_HARDWARE_BUGS.md`](PITFALLS_AND_HARDWARE_BUGS.md) 2.6 节）：
 > 1. **LaunchAgent 最小 PATH**：launchd 启动的用户代理继承不到交互 Shell 的 PATH，裸 `adb` 解析失败 → 每个 tick 判 `offline`。修复：生成的 plist 写入 `EnvironmentVariables.PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`；Go adb 解析器在 PATH 找不到 `adb` 时依次回退 `/opt/homebrew/bin/adb`、`/usr/local/bin/adb`，仍失败则返回 `ADB_NOT_FOUND`（exit 3）并给出安装/重装修复提示。
 > 2. **多 transport 无 serial**：同一头显同时挂 USB 与多个网络 transport 时，不带 `-s` 的裸 `adb shell` 报 “more than one device”。修复：`install` 时按 `--device` → `ADB_SERIAL` → `adb devices -l` 自动选择（单在线设备；USB 与 Wi-Fi 同机多 transport 时确定性优先唯一 USB；多台不同设备报 `MULTIPLE_DEVICES` exit 2 要求显式 `--device`），并把 serial 同时固化进 `ProgramArguments` 的 `--device <serial>` 与 plist 的 `EnvironmentVariables.ADB_SERIAL`。
+> 3. **固化 USB serial 后拔线即永久 offline（transport 移除变体）**：标准日常流程在无线引导后拔掉 USB，USB serial 从 `adb devices` 消失，而旧循环只在启动时构造一次 pinned client。修复：运行期 `wearPoller` 在固化 serial 消失时重列 `adb devices -l` 并按 回环桥 `127.0.0.1:15555` → Wi-Fi → USB 的耐久优先级故障转移重试（事件新增 `serial/transport/rerouted`）；安装结果新增 `warnings`，对 USB 形态固化给出拔线影响与 `--device 127.0.0.1:15555` 免线建议；`scripts/one-click-setup.sh --with-wear-guard` 在 Stage 5 重新探测并默认固化 Stage 1/3 选中的无线 target。详见 5.2「USB 固化与拔线」与 `docs/PITFALLS_AND_HARDWARE_BUGS.md` 2.6 缺陷三。
 
 ### 5.2 三步 CLI 交付路径（推荐主线）
 
@@ -208,15 +209,19 @@ spacepro mac watch-check --json
 | :--- | :--- | :--- |
 | `enabled` | 读到 `AutoUnlockEnabled=1` | 继续第 2 步 |
 | `pairing_present_needs_toggle_confirm` | sharingd 显示手表在自动解锁列表（`apple_watch_paired_in_list=true`、`apple_watch_last_seen_date` 有值），但主开关键在当前 macOS 不可只读确证 | 先去 **系统设置 → 触控 ID 与密码 → Apple Watch** 目视确认开关 ON，并做一次真实 Watch 解锁（验收表第 6 行） |
-| `check_system_settings` | 未拿到配对证据且蓝牙非关闭 | 按 remediation 去系统设置核对开关 |
+| `bluetooth_off` | 无配对证据且 `defaults read ... com.apple.Bluetooth ControllerPowerState=0`（蓝牙关闭）；顶层枚举与 `checks` 中 `apple_watch_auto_unlock` 告警项一致 | 先打开蓝牙（并确认 Wi-Fi），再按该 check 项的 `remediation` 核对系统设置中的 Apple Watch 解锁开关 |
+| `check_system_settings` | 未拿到配对证据且蓝牙状态为开启/未知（非关闭） | 按 remediation 去系统设置核对开关；若 `data.checks` 中 `apple_watch_auto_unlock` 项给出更具体的修复建议（如蓝牙），以该项为准 |
 | `unavailable` | 非 macOS 主机 | 该流程仅适用于 macOS |
+
+> 只按顶层枚举路由的 Agent 也必须同时读 `data.checks`：蓝牙关闭子情形现在由独立的 `bluetooth_off` 枚举精确表达；旧版本 CLI 在该子情形下返回 `check_system_settings`，此时以 `checks` 里 `apple_watch_auto_unlock` 项的 `remediation`（启用蓝牙）为准。
 
 该命令全部为只读探测：`sw_vers`、`defaults read`（Bluetooth / sharingd）、文件存在性、`op --version`、读取 `/etc/pam.d/sudo_local`；不访问 Vault、不修改任何状态。
 
 **第 2 步：预览安装计划（`--dry-run` 不写 plist、不调 launchctl、不需要确认）**
 
 ```bash
-# 自动解析 serial（推荐：本机同时有 USB + 网络 transport 时会优先 USB）
+# 自动解析 serial（当前选择规则：单在线设备；同一头显 USB + 网络 transport 并存时
+# 确定性优先唯一 USB；多台不同设备报 MULTIPLE_DEVICES）
 spacepro mac keepawake install --dry-run --json
 
 # 多台设备或要固化指定 transport 时，显式指定（serial 可用 `adb devices -l` 查看；
@@ -229,8 +234,23 @@ Dry-run 的 `data` 包含完整计划，可逐项核对：
 - `serial` / `serial_source`：`device_flag`（`--device/-s`）、`adb_serial_env`（`ADB_SERIAL`）或 `adb_devices`（实时选择）；
 - `environment`：`PATH` 与 `ADB_SERIAL`（将写入 plist）；
 - `program_arguments`：服务实际 argv，末尾固定带 `--device <serial>`；
+- `warnings`：transport 耐久性告警（见下“USB 固化与拔线”），无告警时字段省略；
 - `plist_path`（`~/Library/LaunchAgents/local.spacepro.wear-guard.plist`）、`log_path`（`~/Library/Logs/spacepro-wear-guard.log`）；
 - `commands`：`launchctl bootout`（旧实例，可忽略失败）→ `bootstrap gui/$(id -u) <plist>` → `kickstart -k`。
+
+**USB 固化与拔线（长驻 Agent 的 transport 耐久性）**：仓库的日常流程在无线桥接完成后会拔掉 USB-C（README Quick Start 第 5 步、zero-to-hero Phase 2 第 3 步、`docs/PITFALLS_AND_HARDWARE_BUGS.md` 2.1）。真机 `adb devices -l` 上同一头显常同时出现三条 transport：USB 序列号（如 `PB3110…`）、回环桥 `127.0.0.1:15555`（tailcat/WireGuard 回环，拔 USB 后仍在）、局域网 Wi-Fi `192.168.<x>.<y>:5555`。若安装时固化的是 USB serial，拔线后该条目从 `adb devices` 消失：
+
+- 运行中的 `keepawake --follow-wear` 每个 tick 用固化 serial 探测；探测失败且重新 `adb devices -l` 发现固化 serial 已不在在线列表时，**轮询器会自动重解析并故障转移到最耐久的存活 transport**（优先级：`127.0.0.1:<port>` 回环桥 → 其他 Wi-Fi `host:port`/mDNS → USB），随后用新 serial 继续 `dumpsys power`；NDJSON/JSON 事件新增 `serial`、`transport`、`rerouted` 字段记录实际使用的 transport 与本次切换。
+- 若拔线后没有任何网络 transport 存活（例如尚未搭建无线桥），状态机仍按既有安全设计判 `offline` 并立即释放 caffeinate（Mac 按策略锁屏），不会持有过期断言。
+- 安装计划对 USB 形态的固化 serial（自动选中 USB，或显式 `--device <usb-serial>`）输出 `warnings`，说明拔线影响并给出免线推荐命令。**追求从安装起就免拔线的用户应显式固化耐久 target**（先按 Phase 2 / 一键脚本 Stage 3 搭好回环桥）：
+
+```bash
+spacepro mac keepawake install --device 127.0.0.1:15555 --dry-run --json
+# 或直连 Wi-Fi ADB（IP 以 `adb devices -l` 为准）：
+spacepro mac keepawake install --device <headset-ip>:5555 --dry-run --json
+```
+
+> 说明：`--device` / `ADB_SERIAL` 显式指定时安装阶段不额外探测设备列表（优先级最高、跳过 adb 解析）；USB 形态的显式 serial 同样会得到耐久性告警。运行期故障转移只在“固化 serial 已从 `adb devices -l` 在线列表消失”时触发；serial 仍在但单次 `dumpsys` 瞬时失败不会切换，仍走 `offline` → 安全释放路径。
 
 `data.spacepro_bin` 是将写入 plist 的服务二进制：默认优先取 PATH 上的 `spacepro`，其次取当前正在运行的可执行文件。若你在克隆工作树里用 `./bin/spacepro` 运行、但 PATH 上还存在旧版 `spacepro`（例如指向另一个 checkout 的符号链接），请显式指定本次构建的二进制，避免守护进程跑到旧代码：
 
@@ -256,7 +276,7 @@ spacepro mac keepawake status --json
 tail -f ~/Library/Logs/spacepro-wear-guard.log
 ```
 
-安装命令按固定顺序执行：解析 serial（读现状）→ 生成含 `dry_run/planned_commands` 的结果 → `--dry-run` 只渲染计划 → `RequireConfirm` 闸门 → 建目录/写 plist → `bootout` 旧实例 → `bootstrap` → `kickstart -k` → 回读 `launchctl print` 状态写入 `installed/running`。卸载用 `spacepro mac keepawake uninstall --confirm`（同样先 `--dry-run` 可预览）。
+安装命令按固定顺序执行：解析 serial（读现状）→ 生成含 `dry_run`、`commands` 计划列表（以及 `serial`/`serial_source`/`environment`/`program_arguments`/`warnings`）的结果 → `--dry-run` 只渲染计划 → `RequireConfirm` 闸门 → 建目录/写 plist → `bootout` 旧实例 → `bootstrap` → `kickstart -k` → 回读 `launchctl print` 状态写入 `installed/running`。卸载用 `spacepro mac keepawake uninstall --confirm`（同样先 `--dry-run` 可预览）。
 
 ### 5.3 生成的 plist 形状（供审阅；实际由 CLI 生成）
 
@@ -458,6 +478,8 @@ pmset -g assertions | grep -i caffeinate || echo "Released cleanly"
 | :--- | :--- | :--- |
 | `spacepro mac keepawake install --dry-run` 报 `ADB_NOT_FOUND`（exit 3） | 最小 PATH 下找不到裸 `adb`，且 `/opt/homebrew/bin/adb`、`/usr/local/bin/adb` 均不存在 | 新版 CLI 会自动回退两个标准路径；仍失败则 `brew install android-platform-tools`，或把 adb 软链到 `/opt/homebrew/bin/adb`；随后重新 `install --confirm` 让 plist 固化 PATH |
 | 服务“已安装”但日志每个 tick 都是 `state=offline`，或 adb 报 `more than one device/emulator` | 旧版 install 未透传 `--device`、plist 无 `ADB_SERIAL`；本机同时挂 USB + 多个网络 transport | 重新执行 `spacepro mac keepawake install --dry-run --json` 核对 `serial_source/program_arguments`，再 `install --confirm`；或手工 `keepawake --device <serial>` 验证 |
+| 拔掉 USB-C 后 wear-guard 出现 `offline`（或事件带 `rerouted=true`/`serial` 切到网络 target） | 安装时固化的是 USB serial，拔线后该 transport 消失；新版轮询器会在一个 interval 内重解析并故障转移到 `127.0.0.1:15555`/`<ip>:5555`；若无线桥未搭建则无存活 transport，安全释放 caffeinate | 先 `adb devices -l` 确认网络 transport；搭好 Phase 2 无线桥后用 `spacepro mac keepawake install --device 127.0.0.1:15555 --confirm` 重固化耐久 target；看日志事件 `serial/transport/rerouted` 确认切换 |
+| `watch-check` 的 `apple_watch_auto_unlock=bluetooth_off` | 蓝牙关闭（`ControllerPowerState=0`）且无 sharingd 配对证据 | 打开蓝牙与 Wi-Fi，按 `data.checks` 中 `apple_watch_auto_unlock` 项的 remediation 核对系统设置开关，再重跑 `watch-check --json` |
 | `watch-check` 显示 `pairing_present_needs_toggle_confirm` | sharingd 有手表配对证据，但主开关键在当前 macOS 不可只读确证 | 这是预期的保守降级：到系统设置目视确认 Apple Watch 解锁开关 ON，并完成一次真实 Watch 解锁（验收表第 6 行） |
 | Mac 唤醒时不触发 Apple Watch 自动解锁 | 蓝牙/Wi-Fi 瞬断、手表未开启手腕检测、Mac 处于冷开机后首次登录，或开启了 Internet Sharing | 确认系统设置开关已开；重启后先输入一次 Mac 密码建立初始会话；`watch-check --json` 看 sharingd 证据 |
 | `op` 突然报超时或未认证 | 超过 **10 分钟空闲**、满 **12 小时上限**，或 Mac 休眠触发 1Password 桌面端锁定 | 确认 1Password 桌面端处于打开并解锁态；部署第 5 节 `wear-guard` 防止佩戴期误休眠；Agent 取密遵守 5.6 |

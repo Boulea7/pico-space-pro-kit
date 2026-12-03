@@ -15,7 +15,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Boulea7/pico-space-pro-kit/internal/adb"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 )
 
@@ -209,7 +208,7 @@ type WatchCheckReport struct {
 	Platform               string      `json:"platform"`
 	MacOSVersion           string      `json:"macos_version,omitempty"`
 	ReadOnly               bool        `json:"read_only"`
-	AppleWatchAutoUnlock   string      `json:"apple_watch_auto_unlock"` // enabled | pairing_present_needs_toggle_confirm | check_system_settings | unavailable
+	AppleWatchAutoUnlock   string      `json:"apple_watch_auto_unlock"` // enabled | pairing_present_needs_toggle_confirm | bluetooth_off | check_system_settings | unavailable
 	AppleWatchPairedInList bool        `json:"apple_watch_paired_in_list"`
 	AppleWatchLastSeenDate string      `json:"apple_watch_last_seen_date,omitempty"`
 	OnePasswordApp         bool        `json:"onepassword_app_installed"`
@@ -304,6 +303,10 @@ func newWatchCheckCmd(app *cli.App, hooks Hooks) *cobra.Command {
 					Remediation: "System Settings -> Touch ID & Password -> Apple Watch: turn ON 'Use Apple Watch to unlock your Mac'; lock the Mac and unlock once with the Watch. Then install the wear guard: `spacepro mac keepawake install --dry-run --json` followed by `spacepro mac keepawake install --confirm`.",
 				})
 			case btState == "off":
+				// Distinct top-level enum so agents routing only on
+				// apple_watch_auto_unlock get the precise Bluetooth remediation
+				// instead of the generic check_system_settings table row.
+				report.AppleWatchAutoUnlock = "bluetooth_off"
 				report.Checks = append(report.Checks, AuditItem{
 					Name:        "apple_watch_auto_unlock",
 					Status:      "warn",
@@ -475,6 +478,9 @@ type KeepAwakeEvent struct {
 	HoldSeconds       int    `json:"hold_seconds"`
 	DryRun            bool   `json:"dry_run"`
 	RawProximity      string `json:"raw_proximity,omitempty"`
+	Serial            string `json:"serial,omitempty"`    // ADB serial actually used this tick (redacted in JSON by default)
+	Transport         string `json:"transport,omitempty"` // usb | wifi | loopback
+	Rerouted          bool   `json:"rerouted,omitempty"`  // poller failed over to a surviving transport this tick
 }
 
 func newKeepAwakeCmd(app *cli.App, hooks Hooks) *cobra.Command {
@@ -515,7 +521,10 @@ func newKeepAwakeCmd(app *cli.App, hooks Hooks) *cobra.Command {
 				_ = ctrl.Release()
 			}()
 
-			client := adb.NewClient(app.Runner, app.DeviceSerial())
+			// The poller starts from the pinned serial (the installed agent passes
+			// --device and ADB_SERIAL) and re-resolves/fails over when that transport
+			// disappears (e.g. USB unplug) instead of staying offline forever.
+			poller := newWearPoller(app.Runner, app.DeviceSerial())
 			if once {
 				maxTicks = 1
 			}
@@ -542,10 +551,13 @@ func newKeepAwakeCmd(app *cli.App, hooks Hooks) *cobra.Command {
 						ev.HoldingLock = ctrl.Active()
 					}
 				} else {
-					worn, raw, err := client.ProximityPositive(ctx)
-					ev.RawProximity = raw
+					probe := poller.Probe(ctx)
+					ev.RawProximity = probe.Raw
+					ev.Serial = probe.Serial
+					ev.Transport = probe.Transport
+					ev.Rerouted = probe.Rerouted
 					switch {
-					case err != nil:
+					case probe.Err != nil:
 						ev.State = "offline"
 						if ctrl.Active() {
 							_ = ctrl.Release()
@@ -554,7 +566,7 @@ func newKeepAwakeCmd(app *cli.App, hooks Hooks) *cobra.Command {
 							ev.Action = "noop"
 						}
 						ev.HoldingLock = false
-					case worn:
+					case probe.Worn:
 						ev.State = "worn"
 						ev.ProximityPositive = true
 						ev.Action = "hold"
@@ -585,8 +597,17 @@ func newKeepAwakeCmd(app *cli.App, hooks Hooks) *cobra.Command {
 						return err
 					}
 				case "human":
-					fmt.Fprintf(app.Out, "[%s] tick=%d state=%s proximity=%v action=%s holding=%v (caffeinate -diu -t %d)\n",
-						ev.Timestamp, ev.Tick, ev.State, ev.ProximityPositive, ev.Action, ev.HoldingLock, ev.HoldSeconds)
+					serialLabel := app.Redact(ev.Serial)
+					if serialLabel == "" {
+						serialLabel = "-"
+					}
+					reroute := ""
+					if ev.Rerouted {
+						reroute = " rerouted"
+					}
+					fmt.Fprintf(app.Out, "[%s] tick=%d state=%s proximity=%v action=%s holding=%v serial=%s transport=%s%s (caffeinate -diu -t %d)\n",
+						ev.Timestamp, ev.Tick, ev.State, ev.ProximityPositive, ev.Action, ev.HoldingLock,
+						serialLabel, ev.Transport, reroute, ev.HoldSeconds)
 				}
 
 				if maxTicks > 0 && tick >= maxTicks {

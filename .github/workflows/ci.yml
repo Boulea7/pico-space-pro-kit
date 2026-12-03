@@ -106,11 +106,14 @@ jobs:
           for md in md_files:
               if not md.exists():
                   continue
+              rel = md.relative_to(root)
               in_fence = False
               fence_marker = ""
+              fence_marker_count = 0
               for lineno, line in enumerate(md.read_text(encoding="utf-8").splitlines(), 1):
                   m = code_fence_re.match(line)
                   if m:
+                      fence_marker_count += 1
                       marker = m.group(1)[0]
                       if not in_fence:
                           in_fence = True
@@ -132,8 +135,15 @@ jobs:
                       checked += 1
                       target = (md.parent / path_part).resolve()
                       if not target.exists():
-                          rel = md.relative_to(root)
                           errors.append(f"{rel}:{lineno} -> broken link: {raw}")
+              # Fence balance gate: an odd marker count or a fence left open means a
+              # duplicated/stray fence (e.g. a pasted block tail) will swallow later
+              # headings and code blocks into one literal block for CommonMark renderers.
+              if fence_marker_count % 2 != 0 or in_fence:
+                  errors.append(
+                      f"{rel} -> unbalanced code fences: {fence_marker_count} fence markers "
+                      f"(expected an even, paired count; last fence state in_fence={in_fence})"
+                  )
 
           print(f"Checked {checked} local Markdown links across {len(md_files)} files.")
           if errors:

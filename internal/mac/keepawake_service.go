@@ -57,26 +57,43 @@ type KeepAwakeServiceInstallResult struct {
 	Installed        bool              `json:"installed"`
 	Running          bool              `json:"running"`
 	Commands         []string          `json:"commands"`
+	Warnings         []string          `json:"warnings,omitempty"`
 }
 
-// resolveWearGuardSerial pins the ADB serial baked into the wear-guard LaunchAgent.
-// Priority: the global --device/-s flag, the ADB_SERIAL environment variable (both via
-// app.DeviceSerial()), then a live `adb devices -l` selection that prefers the single USB
-// transport when one headset exposes USB + Wi-Fi. Multiple distinct online devices require
-// an explicit --device (the adb resolver returns MULTIPLE_DEVICES, exit 2).
-func resolveWearGuardSerial(ctx context.Context, app *cli.App) (serial, source string, err error) {
-	if strings.TrimSpace(app.Options.Device) != "" {
-		return strings.TrimSpace(app.Options.Device), serialSourceDeviceFlag, nil
+// resolveWearGuardSerial pins the ADB serial baked into the wear-guard LaunchAgent
+// and returns transport-durability warnings for the install plan. Priority: the
+// global --device/-s flag, the ADB_SERIAL environment variable (both via
+// app.DeviceSerial()), then a live `adb devices -l` selection that prefers the
+// single USB transport when one headset exposes USB + Wi-Fi. Multiple distinct
+// online devices require an explicit --device (the adb resolver returns
+// MULTIPLE_DEVICES, exit 2). A USB-shaped pin always carries a warning because
+// that transport disappears when the cable is unplugged; the long-running loop
+// additionally fails over to a surviving network transport (see wearPoller).
+func resolveWearGuardSerial(ctx context.Context, app *cli.App) (serial, source string, warnings []string, err error) {
+	if s := strings.TrimSpace(app.Options.Device); s != "" {
+		return s, serialSourceDeviceFlag, wearPinWarnings(s, nil), nil
 	}
 	if s := strings.TrimSpace(app.DeviceSerial()); s != "" {
-		return s, serialSourceADBSerial, nil
+		return s, serialSourceADBSerial, wearPinWarnings(s, nil), nil
 	}
 	client := adb.NewClient(app.Runner, "")
-	dev, rerr := client.ResolveDevice(ctx)
-	if rerr != nil {
-		return "", "", rerr
+	devices, derr := client.Devices(ctx)
+	if derr != nil {
+		return "", "", nil, derr
 	}
-	return dev.Serial, serialSourceADBDevices, nil
+	dev, rerr := client.ResolveDeviceFromList(devices)
+	if rerr != nil {
+		return "", "", nil, rerr
+	}
+	return dev.Serial, serialSourceADBDevices, wearPinWarnings(dev.Serial, devices), nil
+}
+
+// wearPinWarnings returns the install-plan advisory list for a resolved pin.
+func wearPinWarnings(serial string, devices []adb.Device) []string {
+	if msg := wearUSBTransportWarning(serial, devices); msg != "" {
+		return []string{msg}
+	}
+	return nil
 }
 
 // KeepAwakeServiceUninstallResult is returned by `spacepro mac keepawake uninstall`.
@@ -167,7 +184,7 @@ func newKeepAwakeInstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
 
 			// Read-current-state: resolve and pin the target serial BEFORE rendering the plan.
 			// This is a strictly read-only `adb devices -l` probe (or the explicit flag/env).
-			serial, serialSource, err := resolveWearGuardSerial(ctx, app)
+			serial, serialSource, warnings, err := resolveWearGuardSerial(ctx, app)
 			if err != nil {
 				return err
 			}
@@ -223,6 +240,7 @@ func newKeepAwakeInstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
 				PlistPath:        plistPath,
 				LogPath:          logPath,
 				Commands:         cmds,
+				Warnings:         warnings,
 			}
 
 			// Dry-run renders the full plan (plist env + argv + launchctl steps) and never
@@ -265,6 +283,9 @@ func newKeepAwakeInstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
 				cli.PrintKV(w, "Pinned Serial", cli.RedactString(res.Serial)+fmt.Sprintf(" (source=%s)", res.SerialSource))
 				cli.PrintKV(w, "PATH", res.Environment["PATH"])
 				cli.PrintKV(w, "Running", fmt.Sprintf("%t", res.Running))
+				for _, warn := range res.Warnings {
+					cli.PrintWarning(w, cli.RedactString(warn), color)
+				}
 				cli.PrintHint(w, "Verify: launchctl list | grep spacepro.wear ; tail -f "+res.LogPath, color)
 			})
 		},
@@ -304,6 +325,9 @@ func renderKeepAwakeInstallPlan(w io.Writer, res KeepAwakeServiceInstallResult, 
 	cli.PrintHeader(w, "Planned launchctl Commands", color)
 	for _, c := range res.Commands {
 		fmt.Fprintf(w, "  %s\n", c)
+	}
+	for _, warn := range res.Warnings {
+		cli.PrintWarning(w, cli.RedactString(warn), color)
 	}
 	if res.DryRun {
 		fmt.Fprintln(w)

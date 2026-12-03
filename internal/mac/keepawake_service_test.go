@@ -80,6 +80,8 @@ func TestResolveWearGuardSerialPrecedenceAndSelection(t *testing.T) {
 	ctx := context.Background()
 	envSerial := "PB" + "3110" + "ENV0000001"
 	otherSerial := "PB" + "3110" + "FLAG000001"
+	lanWiFi1 := "192." + "168.60.11:5555"
+	lanWiFi2 := "192." + "168.60.12:5555"
 
 	// 1. Explicit --device wins over ADB_SERIAL and live devices; no adb probe runs.
 	flagRunner := cli.NewFakeRunner()
@@ -91,12 +93,16 @@ func TestResolveWearGuardSerialPrecedenceAndSelection(t *testing.T) {
 		return ""
 	}
 	flagApp.Options.Device = otherSerial
-	got, source, err := resolveWearGuardSerial(ctx, flagApp)
+	got, source, warnings, err := resolveWearGuardSerial(ctx, flagApp)
 	if err != nil || got != otherSerial || source != serialSourceDeviceFlag {
 		t.Fatalf("flag precedence unexpected: serial=%q source=%q err=%v", got, source, err)
 	}
 	if len(flagRunner.Calls()) != 0 {
 		t.Fatalf("explicit --device must skip adb probes, got %+v", flagRunner.Calls())
+	}
+	// A USB-shaped explicit pin still gets the durability advisory without a probe.
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "USB transport") {
+		t.Fatalf("expected one USB durability warning for explicit USB pin, got %+v", warnings)
 	}
 
 	// 2. ADB_SERIAL env is used when no --device is set.
@@ -108,24 +114,58 @@ func TestResolveWearGuardSerialPrecedenceAndSelection(t *testing.T) {
 		}
 		return ""
 	}
-	got, source, err = resolveWearGuardSerial(ctx, envApp)
+	got, source, warnings, err = resolveWearGuardSerial(ctx, envApp)
 	if err != nil || got != envSerial || source != serialSourceADBSerial {
 		t.Fatalf("env precedence unexpected: serial=%q source=%q err=%v", got, source, err)
 	}
 	if len(envRunner.Calls()) != 0 {
 		t.Fatalf("ADB_SERIAL must skip adb probes, got %+v", envRunner.Calls())
 	}
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "USB transport") {
+		t.Fatalf("expected USB durability warning for ADB_SERIAL USB pin, got %+v", warnings)
+	}
 
-	// 3. No explicit serial: USB transport is preferred when one headset exposes USB +
-	//    two Wi-Fi transports (the real dual-transport defect scenario).
+	// 3. No explicit serial: USB transport is preferred at install time when one
+	//    headset exposes USB + two Wi-Fi transports (the deterministic tie-break),
+	//    and the plan warns that the USB pin is not durable across unplug.
 	usbRunner := cli.NewFakeRunner()
 	usbRunner.StubExact("adb devices -l", cli.CmdResult{
-		Stdout: wearDevicesOutput(wearMockSerial, "192."+"168.60.11:5555", "192."+"168.60.12:5555"),
+		Stdout: wearDevicesOutput(wearMockSerial, lanWiFi1, lanWiFi2),
 	}, nil)
 	usbApp, _, _ := newTestApp(usbRunner)
-	got, source, err = resolveWearGuardSerial(ctx, usbApp)
+	got, source, warnings, err = resolveWearGuardSerial(ctx, usbApp)
 	if err != nil || got != wearMockSerial || source != serialSourceADBDevices {
 		t.Fatalf("USB preference unexpected: serial=%q source=%q err=%v", got, source, err)
+	}
+	if len(warnings) != 1 {
+		t.Fatalf("expected exactly one transport warning, got %+v", warnings)
+	}
+	warn := warnings[0]
+	for _, want := range []string{
+		"USB transport",
+		wearMockSerial,
+		"127.0.0.1:15555",
+		lanWiFi1, // the best surviving network transport is named in the advisory
+		"--device 127.0.0.1:15555",
+	} {
+		if !strings.Contains(warn, want) {
+			t.Fatalf("warning missing %q:\n%s", want, warn)
+		}
+	}
+
+	// 3b. USB-only auto selection warns with the bridge bootstrap guidance and no
+	//     concrete network target.
+	usbOnlyRunner := cli.NewFakeRunner()
+	usbOnlyRunner.StubExact("adb devices -l", cli.CmdResult{
+		Stdout: wearDevicesOutput(wearMockSerial),
+	}, nil)
+	usbOnlyApp, _, _ := newTestApp(usbOnlyRunner)
+	_, _, warnings, err = resolveWearGuardSerial(ctx, usbOnlyApp)
+	if err != nil {
+		t.Fatalf("USB-only resolve: %v", err)
+	}
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "Recommended durable pin") {
+		t.Fatalf("expected USB-only bridge guidance warning, got %+v", warnings)
 	}
 
 	// 4. Multiple distinct Wi-Fi-only devices with no USB tie-break -> validation error.
@@ -134,12 +174,23 @@ func TestResolveWearGuardSerialPrecedenceAndSelection(t *testing.T) {
 		Stdout: wearDevicesOutput("", "192."+"168.60.21:5555", "192."+"168.60.22:5555"),
 	}, nil)
 	multiApp, _, _ := newTestApp(multiRunner)
-	_, _, err = resolveWearGuardSerial(ctx, multiApp)
+	_, _, _, err = resolveWearGuardSerial(ctx, multiApp)
 	if cli.ExitCodeOf(err) != cli.ExitValidation {
 		t.Fatalf("expected ExitValidation(2) for multiple devices, got %d (%v)", cli.ExitCodeOf(err), err)
 	}
 	if ce := cli.AsCLIError(err); ce.Detail.Code != "MULTIPLE_DEVICES" {
 		t.Fatalf("expected MULTIPLE_DEVICES, got %q", ce.Detail.Code)
+	}
+
+	// 5. A durable loopback pin is not a USB transport -> no warning.
+	loopApp, _, _ := newTestApp(cli.NewFakeRunner())
+	loopApp.Options.Device = "127.0.0.1:15555"
+	got, source, warnings, err = resolveWearGuardSerial(ctx, loopApp)
+	if err != nil || got != "127.0.0.1:15555" || source != serialSourceDeviceFlag {
+		t.Fatalf("loopback pin unexpected: serial=%q source=%q err=%v", got, source, err)
+	}
+	if len(warnings) != 0 {
+		t.Fatalf("loopback pin must not emit USB warning, got %+v", warnings)
 	}
 }
 

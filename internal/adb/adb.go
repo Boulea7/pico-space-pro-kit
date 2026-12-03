@@ -144,7 +144,14 @@ func (c *Client) ResolveDevice(ctx context.Context) (Device, error) {
 	if err != nil {
 		return Device{}, err
 	}
+	return c.ResolveDeviceFromList(devices)
+}
 
+// ResolveDeviceFromList applies the same deterministic selection and error rules as
+// ResolveDevice to an already-parsed `adb devices -l` list. Callers that also need
+// the raw transport list (for durability warnings or failover) can probe once via
+// Devices and then reuse this logic.
+func (c *Client) ResolveDeviceFromList(devices []Device) (Device, error) {
 	if c.Serial != "" {
 		for _, d := range devices {
 			if d.Serial == c.Serial {

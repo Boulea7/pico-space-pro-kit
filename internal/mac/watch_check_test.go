@@ -126,3 +126,54 @@ func TestWatchCheckSharingdListAbsentFallsBackToSystemSettings(t *testing.T) {
 		t.Fatalf("expected paired list false when flag is 0")
 	}
 }
+
+// TestWatchCheckBluetoothOffReportsDistinctEnum covers the Bluetooth=off
+// subcase: with no sharingd pairing evidence the top-level enum must be the
+// distinguishable bluetooth_off (not the generic check_system_settings) so
+// enum-routing agents get the precise enable-Bluetooth remediation.
+func TestWatchCheckBluetoothOffReportsDistinctEnum(t *testing.T) {
+	runner := cli.NewFakeRunner()
+	runner.StubExact("sw_vers -productVersion", cli.CmdResult{Stdout: "27.0.1\n"}, nil)
+	runner.StubContains("ControllerPowerState", cli.CmdResult{Stdout: "0\n"}, nil)
+	// sharingd AutoUnlockEnabled / list / last-seen keys are intentionally absent:
+	// the fake runner returns unmocked errors and the probes degrade gracefully.
+
+	hooks := Hooks{
+		GOOS:       "darwin",
+		HomeDir:    func() string { return "/Users/tester" },
+		PathExists: func(string) bool { return false },
+		ReadFile:   func(string) ([]byte, error) { return nil, errors.New("not found") },
+	}
+
+	app, out, _ := newTestApp(runner)
+	root := cli.NewRootCommand(app)
+	RegisterMacCommandsWithHooks(root, app, hooks)
+	root.SetArgs([]string{"mac", "watch-check", "--json"})
+
+	if code := cli.Execute(root, app); code != cli.ExitOK {
+		t.Fatalf("expected exit 0, got %d; out=%s", code, out.String())
+	}
+	var env struct {
+		OK   bool             `json:"ok"`
+		Data WatchCheckReport `json:"data"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &env); err != nil {
+		t.Fatalf("invalid json: %v\n%s", err, out.String())
+	}
+	if env.Data.AppleWatchAutoUnlock != "bluetooth_off" {
+		t.Fatalf("expected bluetooth_off enum, got %q", env.Data.AppleWatchAutoUnlock)
+	}
+
+	var item *AuditItem
+	for i := range env.Data.Checks {
+		if env.Data.Checks[i].Name == "apple_watch_auto_unlock" {
+			item = &env.Data.Checks[i]
+		}
+	}
+	if item == nil {
+		t.Fatalf("missing apple_watch_auto_unlock check: %+v", env.Data.Checks)
+	}
+	if item.Status != "warn" || !strings.Contains(item.Remediation, "Enable Bluetooth") {
+		t.Fatalf("expected warn item with enable-Bluetooth remediation, got %+v", item)
+	}
+}

@@ -236,6 +236,16 @@ spacepro wireless doctor
   - 生成的 ProgramArguments 末尾固定追加 `--device <serial>`，plist `EnvironmentVariables` 同时写 `ADB_SERIAL=<serial>`；结果结构新增 `serial/serial_source/environment/program_arguments`，`--dry-run --json` 可完整审计（JSON 默认脱敏 serial）。
   - install 升级为 `AnnotateMutating(cmd, true)` + `app.RequireConfirm` 闸门（非 TTY 无 `--confirm` 立即 exit 4，不写 plist、不调 launchctl），与文档三步路径 `watch-check --json` → `install --dry-run` → `install --confirm` 对齐；MCP 工具 `spacepro_mac_keepawake_install` 自动变为 `high_risk`，需 `--allow-write` + `confirm:true`。
   - 单测：`TestResolveWearGuardSerialPrecedenceAndSelection`（含 USB+双 Wi-Fi 优先 USB、双 Wi-Fi 多设备报错）、`TestKeepAwakeInstallDryRunPlanIsRedactedAndWritesNothing`、`TestKeepAwakeInstallWithoutConfirmIsRejectedBeforeWrites`、`TestKeepAwakeInstallWithConfirmWritesPinnedPlistAndLoadsAgent`、`TestRenderLaunchAgentPlistIncludesEnvironmentVariables`。
+
+#### 缺陷三：固化 USB serial 后拔线，长驻轮询永不重解析（“装好但永远 offline”的 transport 移除变体）
+
+- **现象（评审复现，2026-12-04 真机 `adb devices -l`，序列号/IP 已脱敏）**：同一头显同时挂三条 transport —— USB 序列号 `PB3110…`（完整值受 zero-leak 审计约束不入仓）、回环桥 `127.0.0.1:15555`、局域网 Wi-Fi `192.168.<x>.<y>:5555`；`install` 自动选择按 USB tie-break 固化 USB serial 进 plist `--device`/`ADB_SERIAL`。仓库标准日常流程（README Quick Start 第 5 步、zero-to-hero Phase 2 第 3 步、本节 2.1）在无线引导后拔掉 USB；USB 条目随即从 `adb devices` 消失，而长驻循环只在启动时构造一次 pinned client（`internal/mac/mac.go`），每个 tick 的 `dumpsys power` 都因 `-s <usb-serial>` 找不到设备而报错，状态机持续 `offline` 并无限释放 caffeinate。行为本身 fail-safe（锁释放、Mac 锁屏），但默认三步路径把最不耐久的 transport 烤进了持久 Agent。
+- **修复（本分支 R2）**：
+  - 运行期故障转移：新增 `internal/mac/wear_poller.go` 的 `wearPoller`；每个 tick 先用固化 serial 探测，仅当探测失败且重新 `adb devices -l` 确认固化 serial 已不在在线列表时，按耐久优先级重选存活 transport（`127.0.0.1:<port>` 回环桥 > 其他 Wi-Fi `host:port`/mDNS > USB，同级按 serial 字典序确定性选择），用新 serial 重建 client 并重试一次；事件新增 `serial`/`transport`/`rerouted` 字段。serial 仍在但单次探测瞬时失败时不切换，保持 `offline` → 安全释放。
+  - 安装期告警：`KeepAwakeServiceInstallResult` 新增 `warnings []string`（JSON `warnings,omitempty`，默认脱敏）；USB 形态固化 serial（自动选中 USB 或显式 `--device <usb>`）在 dry-run/正式计划的人类渲染与 JSON 中给出拔线影响说明，并引导免线用户改用 `spacepro mac keepawake install --device 127.0.0.1:15555`（或 `<headset-ip>:5555`）；文档见 `docs/MAC_WATCH_1PASSWORD_UNLOCK.md` 5.2「USB 固化与拔线」与第七节排障表。
+  - 单测：`TestWearPollerFailsOverToDurableTransportWhenPinnedUSBVanishes`（fake runner 模拟 USB 条目在 tick 间消失、回环/Wi-Fi 仍在，断言重列设备、改用 `127.0.0.1:15555` 探测并恢复 worn）、`TestKeepAwakeServiceSurvivesUSBTransportRemovalAfterInstall`（同一 fake runner 先 `install --confirm` 固化 USB，再模拟拔线跑 `--max-ticks` 循环）、`TestResolveWearGuardSerialTransportWarnings`（USB+网络并存与纯 USB 两种告警）。
+- **残留边界**：安装时若只有 USB transport（无线桥尚未搭建），默认仍固化 USB 并告警；拔线后无网络 transport 可故障转移，Agent 按安全设计保持 offline/释放。用户按告警先完成 Phase 2 无线桥再以 `--device 127.0.0.1:15555` 重装即可获得全免线路径；`scripts/one-click-setup.sh --with-wear-guard` 在 Stage 5 执行时 Stage 3 回环桥通常已就绪，其 `WEAR_ARGS` 沿用 Stage 1 的 `ACTIVE_SERIAL`（优先无线）。
+
 - **只读真机核验（2026-12-04）**：修复后二进制在 `env -i` 最小 PATH 下 `install --dry-run --json` 返回 `ok=true / serial_source=adb_devices`，计划含 PATH、ADB_SERIAL 与 `--device`；带 `--device` 的 `keepawake --once --dry-run` 在完整 PATH 与最小 PATH 下均读到 `mProximityPositive=false`（doffed）。实装与佩戴闭环验收属 R3，需用户在场，记录模板见 [`MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md) 5.5。
 
 ---

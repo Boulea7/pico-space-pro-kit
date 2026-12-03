@@ -110,27 +110,32 @@ Even when PICO mic is OFF (`audio.mic=false`), `PICO Connect TMP/settings.json` 
 ./bin/spacepro mac audio-guard status --json
 ```
 
-# 3. Verify LaunchAgent is loaded and active
-./bin/spacepro mac audio-guard status --json
-```
-
 ### B7 — Wear-Linked Mac KeepAwake + Apple Watch / 1Password Delivery (standard on macOS)
 
-When the user wears the PICO Space Pro for long virtual-screen sessions, deliver the zero-bypass chain documented in [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](../../docs/MAC_WATCH_1PASSWORD_UNLOCK.md) section 5: Apple Watch Auto Unlock + 1Password Watch/CLI/SSH Agent + `/etc/pam.d/sudo_local`, with Mac `caffeinate` held ONLY while `mProximityPositive=true` and released immediately on doff/offline/exit. The CLI install path fixes the two historical silent failures (launchd minimal PATH hiding adb; USB + multiple network transports without a pinned serial).
+When the user wears the PICO Space Pro for long virtual-screen sessions, deliver the zero-bypass chain documented in [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](../../docs/MAC_WATCH_1PASSWORD_UNLOCK.md) section 5: Apple Watch Auto Unlock + 1Password Watch/CLI/SSH Agent + `/etc/pam.d/sudo_local`, with Mac `caffeinate` held ONLY while `mProximityPositive=true` and released immediately on doff/offline/exit. The CLI install path fixes the historical silent failures (launchd minimal PATH hiding adb; USB + multiple network transports without a pinned serial; a pinned USB serial vanishing after the documented USB unplug — the poll loop re-lists `adb devices -l` and fails over to a surviving loopback/Wi-Fi transport, and the dry-run plan emits `data.warnings` for USB-pinned targets).
 
 ```bash
 # Step 1 — read-only baseline (sharingd Watch list/last-seen, 1Password op/SSH agent, sudo_local)
 ./bin/spacepro mac watch-check --json
-#   apple_watch_auto_unlock: enabled | pairing_present_needs_toggle_confirm | check_system_settings
+#   apple_watch_auto_unlock: enabled | pairing_present_needs_toggle_confirm |
+#     bluetooth_off | check_system_settings | unavailable
 #   pairing_present_needs_toggle_confirm = Watch is paired in sharingd but the master toggle
 #   is not readable via defaults: ask the user to visually confirm System Settings ->
 #   Touch ID & Password -> Apple Watch and complete one real Watch unlock.
+#   bluetooth_off = ControllerPowerState=0 with no pairing evidence: follow the
+#   apple_watch_auto_unlock check item's remediation (enable Bluetooth first).
 
 # Step 2 — preview the LaunchAgent plan (writes nothing; no confirmation needed)
 ./bin/spacepro mac keepawake install --dry-run --json
 #   Check data.serial_source (device_flag|adb_serial_env|adb_devices), data.environment
 #   (PATH pinned to /opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin +
-#   ADB_SERIAL) and data.program_arguments ending in --device <serial>.
+#   ADB_SERIAL), data.program_arguments ending in --device <serial>, and data.warnings.
+#   A USB-pinned serial is the least durable transport: after unplugging USB the pinned
+#   entry disappears; the running loop re-resolves and fails over to a surviving
+#   127.0.0.1:15555 loopback / <headset-ip>:5555 Wi-Fi transport within one interval,
+#   and releases caffeinate (safe lock) if no transport remains. For a fully untethered
+#   install pin the durable target explicitly:
+#     ./bin/spacepro mac keepawake install --device 127.0.0.1:15555 --dry-run --json
 #   Multiple distinct devices -> exit 2 MULTIPLE_DEVICES: re-run with --device <serial>.
 #   Minimal-PATH adb resolution falls back to /opt/homebrew/bin/adb and /usr/local/bin/adb.
 
