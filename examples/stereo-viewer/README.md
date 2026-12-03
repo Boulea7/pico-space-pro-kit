@@ -18,7 +18,7 @@
 
 转换器按深度对每个像素重投影，近处内容覆盖远处内容。遮挡后露出的区域向相邻背景取样。完整左右眼视差在最大强度时限于单眼画宽的 2%。透明图片保留 Alpha 通道。照片处理尺寸上限为每眼长边 1024 像素。0.2.1 连续解码视频，播放时从每眼长边 384 像素开始，按实际处理时间在 256–640 像素间调整，暂停时恢复较高分辨率。首次切换到 MiDaS 会显示模型准备状态，首帧就绪后才开始走播放时钟。界面中的转换帧率按应用实际发布的新画面计数。
 
-逐眼输出使用 PICO Spatial SDK 6.3.4 的 `StereoImage(ImageBitmap, TextureLayout.SideBySide)`。系统将合成图的左、右半幅分别送往对应眼睛。应用仅读取通过系统文件选择器授予访问权的本地媒体，以及内置样片。Android 包名为 `dev.spacepro.stereoviewer`。[PICO StereoImage](https://developer.picoxr.com/spatial-api/6.3.4/spatialui/design/com.pico.spatial.ui.design.stereoImage/-stereo-image.html) · [PICO 空间视频维度模式](https://developer.picoxr.com/document/spatial-sdk/use-video-material/)
+逐眼输出使用 PICO Spatial SDK 6.3.4 的 `StereoImage(ImageBitmap, TextureLayout.SideBySide)`。系统将合成图的左、右半幅分别送往对应眼睛。除了内置样片，可用系统文件选择器打开媒体，也可在其他应用里通过「打开方式」把已授权的图片或视频 content URI 交给放映室。Android 包名为 `dev.spacepro.stereoviewer`。[PICO StereoImage](https://developer.picoxr.com/spatial-api/6.3.4/spatialui/design/com.pico.spatial.ui.design.stereoImage/-stereo-image.html) · [PICO 空间视频维度模式](https://developer.picoxr.com/document/spatial-sdk/use-video-material/)
 
 ## 构建
 
