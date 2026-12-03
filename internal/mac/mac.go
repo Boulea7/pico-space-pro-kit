@@ -206,18 +206,20 @@ type AuditItem struct {
 
 // WatchCheckReport is returned by `spacepro mac watch-check`.
 type WatchCheckReport struct {
-	Platform             string      `json:"platform"`
-	MacOSVersion         string      `json:"macos_version,omitempty"`
-	ReadOnly             bool        `json:"read_only"`
-	AppleWatchAutoUnlock string      `json:"apple_watch_auto_unlock"` // enabled | check_system_settings | unavailable
-	OnePasswordApp       bool        `json:"onepassword_app_installed"`
-	OnePasswordCLI       string      `json:"onepassword_cli_version,omitempty"`
-	OnePasswordSSHAgent  bool        `json:"onepassword_ssh_agent_socket"`
-	SudoLocalConfigured  bool        `json:"sudo_local_configured"`
-	SudoLocalModules     []string    `json:"sudo_local_modules,omitempty"`
-	IPhoneMirroringReady bool        `json:"iphone_mirroring_ready"`
-	SecureEnclaveNote    string      `json:"secure_enclave_boundary_note"`
-	Checks               []AuditItem `json:"checks"`
+	Platform               string      `json:"platform"`
+	MacOSVersion           string      `json:"macos_version,omitempty"`
+	ReadOnly               bool        `json:"read_only"`
+	AppleWatchAutoUnlock   string      `json:"apple_watch_auto_unlock"` // enabled | pairing_present_needs_toggle_confirm | check_system_settings | unavailable
+	AppleWatchPairedInList bool        `json:"apple_watch_paired_in_list"`
+	AppleWatchLastSeenDate string      `json:"apple_watch_last_seen_date,omitempty"`
+	OnePasswordApp         bool        `json:"onepassword_app_installed"`
+	OnePasswordCLI         string      `json:"onepassword_cli_version,omitempty"`
+	OnePasswordSSHAgent    bool        `json:"onepassword_ssh_agent_socket"`
+	SudoLocalConfigured    bool        `json:"sudo_local_configured"`
+	SudoLocalModules       []string    `json:"sudo_local_modules,omitempty"`
+	IPhoneMirroringReady   bool        `json:"iphone_mirroring_ready"`
+	SecureEnclaveNote      string      `json:"secure_enclave_boundary_note"`
+	Checks                 []AuditItem `json:"checks"`
 }
 
 const secureEnclaveBoundaryNote = "Strict security boundary: Apple Secure Enclave biometrics (Face ID, Keychain, banking/payment sheets, and iPhone Mirroring unlock) are never bypassed or automated. Use only Apple/1Password-sanctioned Apple Watch Auto Unlock, 1Password Watch/CLI biometric sessions, and update-safe /etc/pam.d/sudo_local."
@@ -225,7 +227,7 @@ const secureEnclaveBoundaryNote = "Strict security boundary: Apple Secure Enclav
 func newWatchCheckCmd(app *cli.App, hooks Hooks) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "watch-check",
-		Short: "Strictly read-only audit of Apple Watch Auto Unlock, 1Password Watch/CLI, /etc/pam.d/sudo_local, and iPhone Mirroring Secure Enclave boundaries",
+		Short: "Strictly read-only audit of Apple Watch Auto Unlock (sharingd Watch list/last-seen evidence), 1Password Watch/CLI, /etc/pam.d/sudo_local, and iPhone Mirroring Secure Enclave boundaries",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			report := WatchCheckReport{
@@ -255,7 +257,7 @@ func newWatchCheckCmd(app *cli.App, hooks Hooks) *cobra.Command {
 				}
 			}
 
-			// 2. Apple Watch Auto Unlock (strictly read-only defaults/Bluetooth probe).
+			// 2. Apple Watch Auto Unlock (strictly read-only defaults/Bluetooth/sharingd probe).
 			btState := "unknown"
 			if res, err := app.Runner.Run(ctx, "defaults", "read", "/Library/Preferences/com.apple.Bluetooth", "ControllerPowerState"); err == nil {
 				switch strings.TrimSpace(res.Stdout) {
@@ -265,25 +267,50 @@ func newWatchCheckCmd(app *cli.App, hooks Hooks) *cobra.Command {
 					btState = "off"
 				}
 			}
-			watchHint := ""
+			autoUnlockEnabled := ""
 			if res, err := app.Runner.Run(ctx, "defaults", "read", "com.apple.sharingd", "AutoUnlockEnabled"); err == nil {
-				watchHint = strings.TrimSpace(res.Stdout)
+				autoUnlockEnabled = strings.TrimSpace(res.Stdout)
 			}
-			if watchHint == "1" {
+			// sharingd keeps the paired Watch list and last-seen date. These keys are readable
+			// on macOS releases where the master AutoUnlockEnabled toggle is not exposed.
+			watchInList := false
+			if res, err := app.Runner.Run(ctx, "defaults", "read", "com.apple.sharingd", "AutoUnlockWatchCurrentlyInList"); err == nil {
+				watchInList = strings.TrimSpace(res.Stdout) == "1"
+			}
+			lastSeenWatchDate := ""
+			if res, err := app.Runner.Run(ctx, "defaults", "read", "com.apple.sharingd", "AutoUnlockLastSeenWatchDate"); err == nil {
+				lastSeenWatchDate = strings.TrimSpace(res.Stdout)
+			}
+			report.AppleWatchPairedInList = watchInList
+			report.AppleWatchLastSeenDate = lastSeenWatchDate
+
+			switch {
+			case autoUnlockEnabled == "1":
 				report.AppleWatchAutoUnlock = "enabled"
 				report.Checks = append(report.Checks, AuditItem{
 					Name:    "apple_watch_auto_unlock",
 					Status:  "ok",
-					Summary: fmt.Sprintf("Apple Watch Auto Unlock preference detected as enabled (Bluetooth=%s).", btState),
+					Summary: fmt.Sprintf("Apple Watch Auto Unlock preference detected as enabled (Bluetooth=%s, watch_in_list=%t, last_seen=%s).", btState, watchInList, lastSeenWatchDate),
 				})
-			} else if btState == "off" {
+			case watchInList || lastSeenWatchDate != "":
+				// Pairing evidence is present, but the master toggle cannot be read via defaults
+				// on this macOS version: the user must visually confirm the switch and complete
+				// one real Watch unlock before the chain counts as accepted.
+				report.AppleWatchAutoUnlock = "pairing_present_needs_toggle_confirm"
+				report.Checks = append(report.Checks, AuditItem{
+					Name:        "apple_watch_auto_unlock",
+					Status:      "warn",
+					Summary:     fmt.Sprintf("Apple Watch is in the sharingd Auto Unlock list (AutoUnlockWatchCurrentlyInList=%t, AutoUnlockLastSeenWatchDate=%q, Bluetooth=%s). The master toggle is not readable via defaults on this macOS version; confirm it ON in System Settings and do one real Watch unlock.", watchInList, lastSeenWatchDate, btState),
+					Remediation: "System Settings -> Touch ID & Password -> Apple Watch: turn ON 'Use Apple Watch to unlock your Mac'; lock the Mac and unlock once with the Watch. Then install the wear guard: `spacepro mac keepawake install --dry-run --json` followed by `spacepro mac keepawake install --confirm`.",
+				})
+			case btState == "off":
 				report.Checks = append(report.Checks, AuditItem{
 					Name:        "apple_watch_auto_unlock",
 					Status:      "warn",
 					Summary:     "Bluetooth ControllerPowerState is 0 (off); Apple Watch Auto Unlock requires Bluetooth + Wi-Fi enabled.",
 					Remediation: "Enable Bluetooth and verify System Settings -> Touch ID & Password -> 'Use Apple Watch to unlock your applications and your Mac' is ON.",
 				})
-			} else {
+			default:
 				report.Checks = append(report.Checks, AuditItem{
 					Name:        "apple_watch_auto_unlock",
 					Status:      "info",
@@ -416,6 +443,10 @@ func writeWatchCheck(cmd *cobra.Command, app *cli.App, report WatchCheckReport) 
 			cli.PrintKV(w, "macOS Version", report.MacOSVersion)
 		}
 		cli.PrintKV(w, "Mode", "read-only (zero system mutations)")
+		cli.PrintKV(w, "Apple Watch Auto Unlock", report.AppleWatchAutoUnlock)
+		if report.AppleWatchPairedInList || report.AppleWatchLastSeenDate != "" {
+			cli.PrintKV(w, "Watch In Unlock List", fmt.Sprintf("%t (last seen %s)", report.AppleWatchPairedInList, report.AppleWatchLastSeenDate))
+		}
 		fmt.Fprintln(w)
 		rows := make([][]string, 0, len(report.Checks))
 		for _, c := range report.Checks {

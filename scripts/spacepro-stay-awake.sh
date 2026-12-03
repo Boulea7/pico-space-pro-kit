@@ -12,16 +12,20 @@ set -euo pipefail
 #
 # Environment:
 #   ADB_SERIAL    Optional target ADB device serial
+#   ADB_BIN       Optional adb executable override (default: PATH adb, then
+#                 /opt/homebrew/bin/adb, then /usr/local/bin/adb — the same
+#                 fallback order as the Go `spacepro mac keepawake` client)
 
 INTERVAL=20
 HOLD_SECONDS=45
 ONCE=0
 DRY_RUN=0
 ADB_SERIAL_OVERRIDE="${ADB_SERIAL:-}"
+ADB_BIN_OVERRIDE="${ADB_BIN:-}"
 CAFFEINATE_PID=""
 
 usage() {
-  sed -n '4,14p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '4,17p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -72,7 +76,23 @@ if [[ -n "$ADB_SERIAL_OVERRIDE" ]]; then
   ADB_ARGS=(-s "$ADB_SERIAL_OVERRIDE")
 fi
 
-command -v adb >/dev/null 2>&1 || { echo "adb not found in PATH" >&2; exit 1; }
+# Resolve adb with the same precedence as the Go client: explicit ADB_BIN, PATH,
+# then the two well-known absolute locations (launchd minimal PATH fallback).
+ADB_BIN="$ADB_BIN_OVERRIDE"
+if [[ -z "$ADB_BIN" ]]; then
+  if command -v adb >/dev/null 2>&1; then
+    ADB_BIN="$(command -v adb)"
+  elif [[ -x /opt/homebrew/bin/adb ]]; then
+    ADB_BIN="/opt/homebrew/bin/adb"
+  elif [[ -x /usr/local/bin/adb ]]; then
+    ADB_BIN="/usr/local/bin/adb"
+  else
+    echo "adb not found in PATH or /opt/homebrew/bin/adb, /usr/local/bin/adb" >&2
+    echo "Install Android platform-tools (brew install android-platform-tools) or set ADB_BIN." >&2
+    exit 1
+  fi
+fi
+
 if [[ "$DRY_RUN" -eq 0 ]]; then
   command -v caffeinate >/dev/null 2>&1 || { echo "caffeinate not found (macOS only)" >&2; exit 1; }
 fi
@@ -94,7 +114,7 @@ trap cleanup EXIT INT TERM
 
 check_wear_state() {
   local line
-  if ! line="$(adb "${ADB_ARGS[@]}" shell "dumpsys power 2>/dev/null | grep -m1 'mProximityPositive'" 2>/dev/null | tr -d '\r')"; then
+  if ! line="$("$ADB_BIN" "${ADB_ARGS[@]}" shell "dumpsys power 2>/dev/null | grep -m1 'mProximityPositive'" 2>/dev/null | tr -d '\r')"; then
     echo "offline"
     return 0
   fi
@@ -117,7 +137,7 @@ renew_caffeinate() {
   CAFFEINATE_PID="$!"
 }
 
-echo "spacepro-stay-awake: polling mProximityPositive every ${INTERVAL}s (hold=${HOLD_SECONDS}s, dry_run=${DRY_RUN})"
+echo "spacepro-stay-awake: polling mProximityPositive every ${INTERVAL}s (hold=${HOLD_SECONDS}s, dry_run=${DRY_RUN}, adb=${ADB_BIN}${ADB_SERIAL_OVERRIDE:+ serial=$ADB_SERIAL_OVERRIDE})"
 
 LAST_STATE=""
 while true; do

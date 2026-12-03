@@ -20,6 +20,7 @@
 | **9** | MS2130 USB-C 采集卡黑屏或跌成 USB 2.0 MJPEG 高延迟 | 未关 PS5 HDCP、供电/插拔顺序错误，或平价 MS2130 采集棒 USB-C SuperSpeed 差分线单面连通 | 关 HDCP；先供 PD 电再接 HDMI 后插计算盒；若退化为 `480M` 拔下 **将 USB-C 插头旋转 180° 重插** |
 | **10** | 改了 WebSpatial `app.webmanifest` 窗口尺寸或 `baseplate_visibility` 却完全不生效 | `SpaceWebAppRuntime` (`com.picoxr.webapp.runtime`) 对同源 Manifest 做了激进缓存 | 强制停止 `com.picoxr.webapp.runtime` 进程后重新 `pico-cli url launch`，并在 `chrome://inspect` 中调试 `com.picoxr.webapp.*` 目标 |
 | **11** | Spatial Compose 真机内嵌 Android `WebView` 整块空白（DOM 已加载但 0 FPS），或 Cloud Crystal 窗顶多出一条黑色旧版 Android 标题栏裁切 UI | PICO OS 6 `SpatialLaunchActivity` 将宿主 `DecorView` 保持在 `View.INVISIBLE` 导致 Chromium `AwContents` 进入 `visibilityState="hidden"`；未声明 `NoTitleBar` 主题会绘制默认黑色 `ActionBar` | 使用 `SpatialVisibleWebView` 子类覆写 `View.VISIBLE` + `LAYER_TYPE_HARDWARE` + `onResume()`；在 `AndroidManifest.xml` 为 `<application>` 和 `LaunchActivity` 配 `Theme.Translucent.NoTitleBar.Fullscreen` 与 `hardwareAccelerated="true"` |
+| **12** | `spacepro mac keepawake install` 显示已安装/在跑，但日志每个 tick 永远 `state=offline`、从不持有 caffeinate；最小 PATH 下 `--once --dry-run` 判 offline，双 transport 下裸 adb 报 more than one device | 旧版 plist 不写 `EnvironmentVariables`（launchd 最小 PATH 找不到裸 `adb`，Go 客户端无标准路径回退）；ProgramArguments 不透传 `--device`、plist 无 `ADB_SERIAL`，USB+多网络 transport 时裸 `adb shell` 多设备冲突 | 升级后重新 `spacepro mac keepawake install --dry-run --json` 核对 serial 固化与 PATH，再 `install --confirm`；新版 adb 解析回退 `/opt/homebrew/bin/adb`、`/usr/local/bin/adb`，详见 2.6 与 [`MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md) 第五节 |
 
 ---
 
@@ -212,6 +213,30 @@ spacepro wireless doctor
    - **两级解法**：
      - **零副作用首选**：若所在区域允许，直接将 5 GHz 路由器固定在 **Channel 149**（或 44）——此时 AWDL 扫描无需离开工作信道，卡顿消失且保留 AirDrop / Watch 解锁；
      - **临时强控方案**：仅在游戏/录屏等低延迟窗口期关闭 AWDL（`sudo ifconfig awdl0 down`），结束后立即恢复（`sudo ifconfig awdl0 up`）。**警告**：禁用 `awdl0` 期间，AirDrop、Sidecar、通用控制与 **Apple Watch 自动解锁 Mac** 都会暂时不可用！
+
+### 2.6 `mac keepawake install` 两个静默失效缺陷：LaunchAgent 最小 PATH 与 serial 不透传
+
+佩戴联动守护 `local.spacepro.wear-guard` 的设计正确（`mProximityPositive` 驱动有界 `caffeinate -diu -t 45`，摘下立即释放），但 v0.3.0 的一键安装路径在真实日常 Mac 上有两个可复现的静默失效：**表面 `launchctl` 已加载、进程在跑，实际每个 tick 都判 `offline`，永远不持有电源断言**。
+
+#### 缺陷一：plist 无 `EnvironmentVariables`，launchd 最小 PATH 找不到 adb
+
+- **现象（已复现）**：交互终端里 `spacepro mac keepawake --once --dry-run` 能读到真实 `mProximityPositive=false`；用 `env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME=~ spacepro mac keepawake --once --dry-run` 复现同一命令却判 `state=offline`。
+- **根因**：`renderLaunchAgentPlist` 旧实现不写 `EnvironmentVariables`，用户 LaunchAgent 继承 launchd 的最小 PATH；而 Go adb 客户端 Binary 固定为裸 `"adb"`，`LookPath` 失败即 `ADB_NOT_FOUND`，没有 Shell 原型里的 `/opt/homebrew/bin/adb` 回退。
+- **修复（本分支 R1）**：
+  - `renderLaunchAgentPlist(..., env map[string]string)` 支持渲染 `EnvironmentVariables`（键排序、XML 转义）；wear-guard install 写入 `PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`。
+  - `internal/adb` 新增 `ResolveBinary`：PATH 解析到 `adb` 时仍用稳定 argv 名 `"adb"`；否则依次探测 `/opt/homebrew/bin/adb`、`/usr/local/bin/adb`；全部缺失时保留 `"adb"` 并由 `ADB_NOT_FOUND`（exit 3）返回含两个回退路径与 `brew install android-platform-tools`、重装 plist 提示的 remediation/next commands。
+  - 单测：`TestResolveBinaryFallbackPrecedence`、`TestClientRunsViaFallbackAdbAndNotFoundRemediation`。
+
+#### 缺陷二：install 不透传 `--device`，多 transport 下裸 adb 多设备冲突
+
+- **现象（已复现）**：本机同时挂 USB 与两个网络 transport（`adb devices -l` 三条），不带 `-s` 的裸 `adb shell` 报 `more than one device/emulator`；CLI 不带 `--device` 的 `--once --dry-run` 同样判 offline。
+- **根因**：旧 install 写入的 ProgramArguments 只有 `keepawake --follow-wear --interval ... --hold ...`，既不加 `--device`，plist 也无 `ADB_SERIAL`。对照稳定运行的 `com.boulea7.spacepro-wireless` 体系，其启动脚本开头固化 `PATH` 与 `SERIAL` 且所有 adb 调用带 `-s`。
+- **修复（本分支 R1）**：
+  - install 先解析并固化 serial，优先级 `--device/-s`（`app.Options.Device`）→ `ADB_SERIAL`（`app.DeviceSerial()`）→ `adb devices -l` 实时选择（复用 `Client.ResolveDevice`：单在线设备；USB 与 Wi-Fi 同机多 transport 时确定性优先唯一 USB；多台不同设备返回 `MULTIPLE_DEVICES` exit 2 并提示显式 `--device`）。
+  - 生成的 ProgramArguments 末尾固定追加 `--device <serial>`，plist `EnvironmentVariables` 同时写 `ADB_SERIAL=<serial>`；结果结构新增 `serial/serial_source/environment/program_arguments`，`--dry-run --json` 可完整审计（JSON 默认脱敏 serial）。
+  - install 升级为 `AnnotateMutating(cmd, true)` + `app.RequireConfirm` 闸门（非 TTY 无 `--confirm` 立即 exit 4，不写 plist、不调 launchctl），与文档三步路径 `watch-check --json` → `install --dry-run` → `install --confirm` 对齐；MCP 工具 `spacepro_mac_keepawake_install` 自动变为 `high_risk`，需 `--allow-write` + `confirm:true`。
+  - 单测：`TestResolveWearGuardSerialPrecedenceAndSelection`（含 USB+双 Wi-Fi 优先 USB、双 Wi-Fi 多设备报错）、`TestKeepAwakeInstallDryRunPlanIsRedactedAndWritesNothing`、`TestKeepAwakeInstallWithoutConfirmIsRejectedBeforeWrites`、`TestKeepAwakeInstallWithConfirmWritesPinnedPlistAndLoadsAgent`、`TestRenderLaunchAgentPlistIncludesEnvironmentVariables`。
+- **只读真机核验（2026-12-04）**：修复后二进制在 `env -i` 最小 PATH 下 `install --dry-run --json` 返回 `ok=true / serial_source=adb_devices`，计划含 PATH、ADB_SERIAL 与 `--device`；带 `--device` 的 `keepawake --once --dry-run` 在完整 PATH 与最小 PATH 下均读到 `mProximityPositive=false`（doffed）。实装与佩戴闭环验收属 R3，需用户在场，记录模板见 [`MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md) 5.5。
 
 ---
 

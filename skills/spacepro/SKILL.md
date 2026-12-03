@@ -26,12 +26,14 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 6. **Android allows one `VpnService`**: keep FlClash TUN alongside rootless `spacepro-sshd` (`:2222`, supports `tcpip-forward` / `ssh -R`) and `tailcat`.
 7. **PICO Connect mic defect**: `audio.mic=false` leaves `changeDefaultMic=true` in `PICO Connect TMP/settings.json`, hardware-muting external USB mics on reconnect -> run `spacepro mac audio-guard install --prefer-mic "<name>" --fix-pico-settings --confirm`.
 8. **PICO OS 6 Spatial Compose `WebView` & `ActionBar` traps**: `SpatialLaunchActivity` keeps `DecorView=View.INVISIBLE`, causing bare Android `WebView` (`AwContents`) to freeze at `visibilityState="hidden"` / `0 FPS` blank pane -> subclass `WebView` (`SpatialVisibleWebView` overriding `getWindowVisibility() = View.VISIBLE`, `onWindowVisibilityChanged(View.VISIBLE)`, `dispatchWindowVisibilityChanged(View.VISIBLE)` + `LAYER_TYPE_HARDWARE` + `onResume()` + `hardwareAccelerated="true"`). Always set `android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"` (or translucent `NoTitleBar`) on `<application>` & `LaunchActivity` to avoid black Android `ActionBar` top-clipping.
+9. **1Password secrets only via official `op`**: read with `op read op://<vault>/<item>/<field>` or inject with `op run -- <cmd>` (env, never argv); never print, log, screenshot, or commit secret values; unattended jobs use a least-privilege read-only 1Password Service Account. SSH keys stay behind the 1Password agent socket (`ssh-add -l` lists public keys only).
+10. **Wear-guard install is high-risk and serial-pinned**: `mac keepawake install` writes a user LaunchAgent and now requires `--confirm` (MCP: `--allow-write` + `confirm:true`) after `--dry-run`. It resolves the serial from `--device`/`ADB_SERIAL`/`adb devices -l` (USB preferred among transports; multiple devices -> exit 2) and pins plist `EnvironmentVariables.PATH` + `ADB_SERIAL` and argv `--device`; the adb client falls back to `/opt/homebrew/bin/adb` and `/usr/local/bin/adb`. The real wear/Watch/`op` acceptance loop needs the user present (R3) — do not run the live wearable acceptance unattended. Full runbook: `docs/MAC_WATCH_1PASSWORD_UNLOCK.md` section 5 (3-step CLI path, acceptance table, agent secret rules).
 
 ## Command Groups (`[R]` read-only, `[W]` mutating, `[W!]` confirm required)
 
 - **Core**: `doctor` [R] — ADB, 2.4 vs 5/6 GHz Wi-Fi, `pico-cli`, PDC/Connect conflict, VPN, Mac Watch summary.
 - **Wireless**: `wireless <probe-settings|status|doctor>` [R] | `bridge-install` [W] (LaunchAgent `tailcat forward --bind=127.0.0.1` + `~/.ssh/config.d/spacepro.conf` with `IdentityAgent none`) | `up [--tunnel-mode adb|ssh-r] [--reverse-ports ...]` [W] | `bootstrap [--flclash-profile]` [W] | `tls-enable` [W] | `ssh` / `tailcat-shell` / `reverse-tunnel`.
-- **Mac Host**: `mac audio-guard <status|audit>` [R] | `mac audio-guard install [--prefer-mic <name>] [--fix-pico-settings]` [W] | `mac audio-guard uninstall` [W!] | `mac watch-check` [R] | `mac keepawake [--follow-wear | status|install|uninstall]` [R/W/W!].
+- **Mac Host**: `mac audio-guard <status|audit>` [R] | `mac audio-guard install [--prefer-mic <name>] [--fix-pico-settings]` [W] | `mac audio-guard uninstall` [W!] | `mac watch-check` [R] (parses sharingd `AutoUnlockWatchCurrentlyInList` / `AutoUnlockLastSeenWatchDate`; state `pairing_present_needs_toggle_confirm` means the Watch is paired but the master toggle needs visual confirmation) | `mac keepawake [--follow-wear|--once|--max-ticks|--dry-run]` [W loop, NoMCP] | `mac keepawake status` [R] | `mac keepawake install [--device <serial>] [--interval-sec 20] [--hold-sec 45]` [W!] (pins plist `PATH` + `ADB_SERIAL` and argv `--device`; adb resolves `/opt/homebrew/bin`/`/usr/local/bin` fallbacks; `--dry-run` first) | `mac keepawake uninstall` [W!].
 - **Offline / Air-Gap**: `offline probe` [R] (`B3110` RAM/UFS/FastRPC/OpenCL/NCM/AX88179/exFAT/UVC/GMS-free) | `offline tunnel [--profile all|openlark|persona|buffin|netsight|holovoice|gazedrop] [--mode adb|ssh]` [W] | `offline sideload <apk-or-dir...>` [W] (single & split-APK with 16 KB ELF pre-check).
 - **XR & Capture**: `xr <openxr-probe|dock-status|scene-inspect|a11y-audit|capture-shot|input-probe|soak-test>` [R] | `xr capture-video [--duration 12] [--preview-gif]` [W] | `xr app-function <list|run>` [R/W!] | `xr <webspatial-dev|perfetto|workspace|interact|spatialml|scaffold|emulator>` [R/W] (`webspatial-dev` auto-detects `/app.webmanifest`).
 - **System**: `system <root-check|sensors|audio-doctor|preflight|support-bundle>` [R] | `system phantom-fix` [W!] (`max_phantom_processes=2147483647`).
@@ -49,6 +51,10 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 spacepro doctor --json
 spacepro wireless doctor --json
 spacepro mac audio-guard audit --prefer-mic "BOYA" --json
+spacepro mac watch-check --json
+spacepro mac keepawake install --dry-run --json   # review pinned serial/PATH/ADB_SERIAL plan
+spacepro mac keepawake install --confirm --json   # only after user approval; high_risk
+spacepro mac keepawake status --json
 spacepro offline probe --json
 spacepro offline tunnel --profile all --mode adb --json
 spacepro xr capture-shot --spatial --out shot.png --json

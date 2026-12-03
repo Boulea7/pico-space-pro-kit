@@ -1,6 +1,7 @@
 package mac
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -9,10 +10,23 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/Boulea7/pico-space-pro-kit/internal/adb"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 )
 
 const defaultWearGuardLabel = "local.spacepro.wear-guard"
+
+// wearGuardLaunchPath is the PATH pinned into the wear-guard LaunchAgent plist.
+// launchd starts user agents with a minimal PATH, which otherwise hides Homebrew and
+// platform-tools adb; the adb client additionally falls back to the absolute paths.
+const wearGuardLaunchPath = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+// Serial resolution sources reported in KeepAwakeServiceInstallResult.SerialSource.
+const (
+	serialSourceDeviceFlag = "device_flag"    // --device / -s
+	serialSourceADBSerial  = "adb_serial_env" // ADB_SERIAL environment variable
+	serialSourceADBDevices = "adb_devices"    // auto-selected from `adb devices -l`
+)
 
 // KeepAwakeServiceStatus is returned by `spacepro mac keepawake status`.
 type KeepAwakeServiceStatus struct {
@@ -29,16 +43,40 @@ type KeepAwakeServiceStatus struct {
 
 // KeepAwakeServiceInstallResult is returned by `spacepro mac keepawake install`.
 type KeepAwakeServiceInstallResult struct {
-	DryRun       bool     `json:"dry_run"`
-	Label        string   `json:"label"`
-	SpaceproBin  string   `json:"spacepro_bin"`
-	IntervalSec  int      `json:"interval_sec"`
-	HoldSec      int      `json:"hold_sec"`
-	PlistPath    string   `json:"plist_path"`
-	LogPath      string   `json:"log_path"`
-	Installed    bool     `json:"installed"`
-	Running      bool     `json:"running"`
-	Commands     []string `json:"commands"`
+	DryRun           bool              `json:"dry_run"`
+	Label            string            `json:"label"`
+	SpaceproBin      string            `json:"spacepro_bin"`
+	IntervalSec      int               `json:"interval_sec"`
+	HoldSec          int               `json:"hold_sec"`
+	Serial           string            `json:"serial"`
+	SerialSource     string            `json:"serial_source,omitempty"`
+	Environment      map[string]string `json:"environment,omitempty"`
+	ProgramArguments []string          `json:"program_arguments,omitempty"`
+	PlistPath        string            `json:"plist_path"`
+	LogPath          string            `json:"log_path"`
+	Installed        bool              `json:"installed"`
+	Running          bool              `json:"running"`
+	Commands         []string          `json:"commands"`
+}
+
+// resolveWearGuardSerial pins the ADB serial baked into the wear-guard LaunchAgent.
+// Priority: the global --device/-s flag, the ADB_SERIAL environment variable (both via
+// app.DeviceSerial()), then a live `adb devices -l` selection that prefers the single USB
+// transport when one headset exposes USB + Wi-Fi. Multiple distinct online devices require
+// an explicit --device (the adb resolver returns MULTIPLE_DEVICES, exit 2).
+func resolveWearGuardSerial(ctx context.Context, app *cli.App) (serial, source string, err error) {
+	if strings.TrimSpace(app.Options.Device) != "" {
+		return strings.TrimSpace(app.Options.Device), serialSourceDeviceFlag, nil
+	}
+	if s := strings.TrimSpace(app.DeviceSerial()); s != "" {
+		return s, serialSourceADBSerial, nil
+	}
+	client := adb.NewClient(app.Runner, "")
+	dev, rerr := client.ResolveDevice(ctx)
+	if rerr != nil {
+		return "", "", rerr
+	}
+	return dev.Serial, serialSourceADBDevices, nil
 }
 
 // KeepAwakeServiceUninstallResult is returned by `spacepro mac keepawake uninstall`.
@@ -114,7 +152,7 @@ func newKeepAwakeInstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "install",
-		Short: "Install LaunchAgent (local.spacepro.wear-guard) running `spacepro mac keepawake --follow-wear`",
+		Short: "Install LaunchAgent (local.spacepro.wear-guard) running `spacepro mac keepawake --follow-wear` with pinned PATH and ADB_SERIAL",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
 			if intervalSec < 1 {
@@ -125,6 +163,13 @@ func newKeepAwakeInstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
 			}
 			if hooks.goos() != "darwin" && !app.Options.DryRun {
 				return cli.OfflineError("MACOS_ONLY", "`spacepro mac keepawake install` targets macOS launchd (darwin only).")
+			}
+
+			// Read-current-state: resolve and pin the target serial BEFORE rendering the plan.
+			// This is a strictly read-only `adb devices -l` probe (or the explicit flag/env).
+			serial, serialSource, err := resolveWearGuardSerial(ctx, app)
+			if err != nil {
+				return err
 			}
 
 			home := hooks.homeDir()
@@ -145,11 +190,19 @@ func newKeepAwakeInstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
 			domain := fmt.Sprintf("gui/%d", uid)
 			target := fmt.Sprintf("%s/%s", domain, label)
 
+			// The installed agent invokes the same CLI with the serial pinned on argv AND in
+			// EnvironmentVariables, so bare `adb` calls inside the loop never hit the
+			// multi-transport "more than one device" failure.
 			progArgs := []string{
 				bin, "mac", "keepawake",
 				"--follow-wear",
 				fmt.Sprintf("--interval=%ds", intervalSec),
 				fmt.Sprintf("--hold=%ds", holdSec),
+				"--device", serial,
+			}
+			envVars := map[string]string{
+				"PATH":       wearGuardLaunchPath,
+				"ADB_SERIAL": serial,
 			}
 			cmds := []string{
 				fmt.Sprintf("launchctl bootout %s (ignore if not loaded)", target),
@@ -158,18 +211,33 @@ func newKeepAwakeInstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
 			}
 
 			res := KeepAwakeServiceInstallResult{
-				DryRun:      app.Options.DryRun,
-				Label:       label,
-				SpaceproBin: bin,
-				IntervalSec: intervalSec,
-				HoldSec:     holdSec,
-				PlistPath:   plistPath,
-				LogPath:     logPath,
-				Commands:    cmds,
+				DryRun:           app.Options.DryRun,
+				Label:            label,
+				SpaceproBin:      bin,
+				IntervalSec:      intervalSec,
+				HoldSec:          holdSec,
+				Serial:           serial,
+				SerialSource:     serialSource,
+				Environment:      envVars,
+				ProgramArguments: progArgs,
+				PlistPath:        plistPath,
+				LogPath:          logPath,
+				Commands:         cmds,
 			}
 
+			// Dry-run renders the full plan (plist env + argv + launchctl steps) and never
+			// requires confirmation or touches the host.
 			if app.Options.DryRun {
-				return app.WriteResult(cmd, nil, res, nil)
+				return app.WriteResult(cmd, nil, res, func(w io.Writer, color bool) {
+					renderKeepAwakeInstallPlan(w, res, color)
+				})
+			}
+
+			if err := app.RequireConfirm(
+				fmt.Sprintf("write and load the wear-guard LaunchAgent %s with pinned ADB serial %s", label, cli.RedactString(serial)),
+				fmt.Sprintf("spacepro mac keepawake install --device %s --confirm", serial),
+			); err != nil {
+				return err
 			}
 
 			for _, dir := range []string{filepath.Dir(plistPath), filepath.Dir(logPath)} {
@@ -177,7 +245,7 @@ func newKeepAwakeInstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
 					return cli.RuntimeError("MKDIR_FAILED", fmt.Sprintf("Failed to create %s: %v", dir, err), err)
 				}
 			}
-			plistContent := renderLaunchAgentPlist(label, progArgs, logPath, 5)
+			plistContent := renderLaunchAgentPlist(label, progArgs, logPath, 5, envVars)
 			if err := hooks.writeFile(plistPath, []byte(plistContent), 0o644); err != nil {
 				return cli.RuntimeError("WRITE_PLIST_FAILED", fmt.Sprintf("Failed to write %s: %v", plistPath, err), err)
 			}
@@ -194,7 +262,10 @@ func newKeepAwakeInstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
 				cli.PrintHeader(w, "Wear-Coupled KeepAwake LaunchAgent Installed", color)
 				cli.PrintKV(w, "Label", res.Label)
 				cli.PrintKV(w, "Plist", res.PlistPath)
+				cli.PrintKV(w, "Pinned Serial", cli.RedactString(res.Serial)+fmt.Sprintf(" (source=%s)", res.SerialSource))
+				cli.PrintKV(w, "PATH", res.Environment["PATH"])
 				cli.PrintKV(w, "Running", fmt.Sprintf("%t", res.Running))
+				cli.PrintHint(w, "Verify: launchctl list | grep spacepro.wear ; tail -f "+res.LogPath, color)
 			})
 		},
 	}
@@ -203,8 +274,41 @@ func newKeepAwakeInstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
 	cmd.Flags().StringVar(&spaceproBin, "spacepro-bin", "", "Path to spacepro binary (auto-detected if omitted)")
 	cmd.Flags().IntVar(&intervalSec, "interval-sec", 20, "Wear-state poll interval in seconds")
 	cmd.Flags().IntVar(&holdSec, "hold-sec", 45, "Per-refresh caffeinate hold duration in seconds")
-	cli.AnnotateMutating(cmd, false)
+	// --device/-s and ADB_SERIAL are the root persistent flags/env and pin the serial baked
+	// into the generated plist and service argv; omit to auto-select the single online USB
+	// headset (multiple devices require an explicit --device).
+	cli.AnnotateMutating(cmd, true)
 	return cmd
+}
+
+// renderKeepAwakeInstallPlan renders the dry-run/install plan in human TTY mode.
+func renderKeepAwakeInstallPlan(w io.Writer, res KeepAwakeServiceInstallResult, color bool) {
+	title := "Wear-Coupled KeepAwake LaunchAgent Install Plan (DRY RUN)"
+	if !res.DryRun {
+		title = "Wear-Coupled KeepAwake LaunchAgent Install Plan"
+	}
+	cli.PrintHeader(w, title, color)
+	cli.PrintKV(w, "Label", res.Label)
+	cli.PrintKV(w, "Spacepro Bin", res.SpaceproBin)
+	cli.PrintKV(w, "Pinned Serial", cli.RedactString(res.Serial)+fmt.Sprintf(" (source=%s)", res.SerialSource))
+	cli.PrintKV(w, "Interval / Hold", fmt.Sprintf("%ds / %ds", res.IntervalSec, res.HoldSec))
+	cli.PrintKV(w, "Plist Path", res.PlistPath)
+	cli.PrintKV(w, "Log Path", res.LogPath)
+	cli.PrintKV(w, "Environment PATH", res.Environment["PATH"])
+	fmt.Fprintln(w)
+	cli.PrintHeader(w, "ProgramArguments", color)
+	for _, arg := range res.ProgramArguments {
+		fmt.Fprintf(w, "  %s\n", cli.RedactString(arg))
+	}
+	fmt.Fprintln(w)
+	cli.PrintHeader(w, "Planned launchctl Commands", color)
+	for _, c := range res.Commands {
+		fmt.Fprintf(w, "  %s\n", c)
+	}
+	if res.DryRun {
+		fmt.Fprintln(w)
+		cli.PrintHint(w, "Re-run without --dry-run and add --confirm to write the plist and load the agent.", color)
+	}
 }
 
 func newKeepAwakeUninstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
