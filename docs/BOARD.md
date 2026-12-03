@@ -50,7 +50,7 @@
 | W43 | PICO Story 创作包：5 个系列（房间变世界 5 期、雨廊 3、云鲸 3、老照片 3、山海经 5）、Story Studio 十分钟出片节点模板、发布清单（发布需本人登录） | haiku | ✅ 19 期中英提示词 + 镜头表 + 文案；合规与 IP 评审 6 条已修（不出现任何第三方 IP 名称）；首发建议 12-06 房间变世界 EP01 | `docs/creator/story/` |
 | W44 | 眼神退退退 Gaze Repel（Wave 1 第 2 件）：注视蓄力 + 捏合击退的 60~90 秒小游戏，结算分享卡，第二窗口排行榜 | haiku | ⏳ 构建中 | 新仓 `gaze-repel-xr`（本机） |
 | W45 | 灯下回信 Letters Under the Lamp（Wave 1 第 5 件）：暖灯书桌、注视启封、写给未来的信、三窗口 | haiku | ⏳ 构建中 | 新仓 `lamp-letters-xr`（本机） |
-| W46 | CLI 第三批：`toolchain resolve` + `app build`、`docs check-links` + `qa gallery`、`docs search` + `recipe` | haiku | 🔁 `recipe` 已开草稿 PR #9（3 个只读配方，MCP 只读 42）；其余两个实现中 | 分支 `claude/cli-app-build` `claude/cli-qa-gallery` `claude/cli-recipe` |
+| W46 | CLI 第三批：`toolchain resolve` + `app build`、`docs check-links` + `qa gallery`、`docs search` + `recipe` | haiku | 🔁 草稿 PR #9（recipe + docs search）、#10（qa gallery + docs check-links，两者共用 `docs` 组，已试合并验证）；`app build` 实现中 | 分支 `claude/cli-app-build` `claude/cli-qa-gallery` `claude/cli-recipe` |
 | W47 | 补跑：视觉评审 20 批、trace 复盘 6 段与 17 条验收、Agent 客户端缺口文档、调研 3 个主题与 13 篇核查 | haiku | 🔁 视觉/trace/缺口文档已完成（提示词验收 115/115）；调研补跑中 | `VISUAL_REVIEW.md` `TRACE_CRITIQUE.md` `PROMPT_FULFILLMENT.md` `GAPS_agent-clients.md` `docs/research/claude-sweep/` |
 | W48 | 公开媒体隐私普查：5 个公开仓 + 2 个外部 PR，共 282 个图片/视频（动图逐帧、视频首帧与关键帧、OCR） | haiku + 主线程复核 | ✅ 无 P0；P1 两处（同一仓库的动图首帧与发布版视频前 2 帧），修复文件已备好未上传；P2 两处待你确认；一处疑似内部群名经只读核对为虚构演示名 | 私有笔记 |
 
