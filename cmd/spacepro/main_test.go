@@ -131,10 +131,32 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"skill export",
 		"mcp serve",
 		"mcp tools",
+		"mcp install",
 	} {
 		if !paths[mustExist] {
 			t.Fatalf("expected command %q registered in unified spacepro schema, got: %v", mustExist, paths)
 		}
+	}
+
+	// `mcp install` is a host-config writer: it is in the schema (with its
+	// high_risk/confirm annotation) but must never be derived as an MCP tool,
+	// so the default 39 / allow-write 68 tool counts stay unchanged.
+	var installSpec schema.CommandSpec
+	foundInstall := false
+	for _, c := range env.Data.Commands {
+		if c.Path == "mcp install" {
+			installSpec, foundInstall = c, true
+			break
+		}
+	}
+	if !foundInstall {
+		t.Fatal("mcp install missing from schema document")
+	}
+	if installSpec.MCPExposed {
+		t.Fatalf("mcp install must be MCP-exposed=false, got %+v", installSpec)
+	}
+	if !installSpec.Mutating || !installSpec.RequiresConfirm || installSpec.SafetyTier != "high_risk" {
+		t.Fatalf("mcp install should be annotated mutating/high_risk/requires_confirm: %+v", installSpec)
 	}
 
 	// Verify MCP exposure for all new v0.3.0 read/write tools and group persistent --url propagation.
