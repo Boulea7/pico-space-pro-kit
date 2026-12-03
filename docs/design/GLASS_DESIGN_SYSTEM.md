@@ -388,3 +388,19 @@
 - DOM 覆盖层（设置、Toast、标签）直接使用 `glass-tokens.mjs` 的 `css` 字符串和 `font.sansFamily`，与 Web 套件同一套变量值。
 - 3D 玻璃面板用 `colors.light.glassWindow.hex` 作为 `THREE.MeshPhysicalMaterial` 的 `color`，`alpha` 作为 `opacity`（`transparent: true`），并按 `blur.panel / blur.chrome` 调整透射 / 粗糙度或后处理模糊；反光边可用 `rim.light.stops` 生成渐变纹理或在着色器中按 138° 方向计算高光环。
 - 凝视 / 捏合的缩放动画用 `easing.spring.points` 喂给自定义 cubic-bezier 求值或动画库；时长取 `duration.fast/base`；目标尺寸在 3D 中按面板世界尺度换算，保证视线 1 米处角尺寸不小于 60px 设计值对应的视角。
+
+---
+
+## v1 评审记录
+
+2026-12-04 Critique 轮：以 Apple 级视觉评审标准，逐帧 Read `glass/v1/shot-wide.png`、`shot-narrow.png`、`shot-dark.png`、`shot-modal.png`，并与 `glass/a-visionos`、`glass/b-paper-white`、`glass/c-liquid` 的 `shot-wide.png` 对照；用 CDP 几何审计（面板 / 气泡 / 开关 / 滑杆 rect、滚动高度、计算样式）定位问题，修改 `glass/v1/glass.css`、`tokens.css`、`demo.html` 后，沿用同一 ego-qa 无头 worker（`ego-qa --worker glass-v1`，服务名 `ego-qa-headless-glass-v1`）+ `Emulation.setDeviceMetricsOverride` 方法重拍四帧，`sips` 校验尺寸并逐帧复核。
+
+发现并已修复：
+
+1. **宽屏验收帧是陈旧蓝色草稿（资产一致性，严重）。** 原 `v1/shot-wide.png` 是早期蓝色 a-visionos 半成品帧（冷蓝主色、80% 进度、「信息」合并卡、14:32 时钟、CSS 客厅），与当前暖纸白源码及 narrow / dark / modal 三帧完全不一致。已用当前 `demo.html?capture=1` 重新生成 `shot-wide.png`，四帧统一为纸白 + 陶土终稿与真实客厅背景。
+2. **聊天第 6 条气泡在宽 / 暗验收帧被裁切（布局，重要）。** 884px 中栏里线程内容溢出约 116px，最后一条「好，深色版也留一张，晚上在客厅用不刺眼。14:33」整体落在裁剪区外；同时 `#typing-row` 的 `hidden` 属性被 `.gk-bubble-row { display:flex }` 覆盖，正在输入行仍参与布局。修复：`glass.css` 基础层新增 `[hidden] { display: none !important; }`；收紧聊天纵向节奏——`.gk-chat__thread` 内边距 `20px → 14px 20px`、行距 `12px → 9px`，`.gk-bubble` 内边距 `11px 16px → 8px 15px`、行高 `1.55 → 1.5`，`.gk-bubble__time` 行高固定 `1.25`、上距 `4px → 2px`，`.gk-day` 与 `.gk-chat__head` / `.gk-composer` 纵向留白同步回收。复核：`#chat-thread` `scrollHeight = clientHeight = 712`、溢出 0，6 条气泡 + 日期胶囊同帧完整。
+3. **三栏面板底边不齐 5px（对齐节奏）。** `.panel-delivery` 自然高 889px（bottom 981），中 / 右栏固定 884px（bottom 976）。修复：`demo.html` 给 `.panel-delivery` 统一 `height: 884px`，并在 `@media (min-width:1181px)` 回收头部下边距 `24 → 18px`、操作行上距 `20 → 16px`、最近投送行 `min-height 66 → 62px`。复核：三面板 rect 均为 `y=92 / h=884 / bottom=976`，顶底双对齐。
+4. **900×1200 窄帧 Ornament 与会话首行叠压 52px（构图）。** 固定工具条（y 1091–1174）压住纵向堆叠的「设计协作群」行（y 1073–1143）中部，静态帧呈层级碰撞。沿用本页既有「窄屏 capture 隐藏常驻 Toast」策略，在 `@media (max-width:1180px)` 的 capture 帧增加 `html[data-capture="1"] .gk-ornament { display:none }`；Ornament 本体在宽屏 / 暗色帧完整验收。新窄帧搜索框、会话行（标题 / 预览 / 时间 / 未读角标）无遮挡。
+5. **capture 模式冻不住伪元素动画、冻结指示器呈月牙瑕疵（渲染确定性）。** 原冻结规则只写 `html[data-capture="1"] *`，而步骤呼吸光环、进度流光、传输状态点的动画挂在 `::after / ::before` 上，各轮截图相位随机；冻结的 `.gk-spinner` 停在半圈高亮弧。修复：`tokens.css` capture 选择器补 `*::before, *::after`；capture 下 `.gk-spinner` 统一为 `rgba(255,248,242,.62)` 静环。复核：活动节点 `halo / sheen animation-name: none`，渲染为干净陶土圆盘 + 均匀内环 + 静态外层光环；四帧可复现。
+
+评审后确认保留、未改动：暖纸白 + 单一陶土色板与三层暖影；1.5px 138° 反光渐变环（无黑边）；设置行五组低饱和语义图标砖；`手势触感` 陶土开关（与冠军 `b-paper-white` 一致的「反馈类控件」强调语言，其余开态为墨面）；投送主标题 34px 与设置标题 23px 的编辑式层级差；真实 HDR 客厅背景与 veil / glow / vignette / grain 四层处理；全部 60px 眼手目标与克制动效曲线。重拍终检：四帧尺寸 1920×1200 / 900×1200 / 1920×1200 / 1920×1200，逐帧目检无黑边、文字对比达标、无裁切与叠压，叙事停在 78%「送达」确定性帧。

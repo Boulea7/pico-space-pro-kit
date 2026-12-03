@@ -4,7 +4,7 @@
 - 编制日期：2026-12-04
 - 配套工具：`scripts/license-audit.sh`（只读审计，已 `chmod +x`，`bash -n` 与 `shellcheck` 均通过）
 - 文档性质：工程许可与 IP 治理政策，**不是法律意见**。商标侵权、著作权风险、赛事与商店规则的最终判断以平台审核、权利方主张和法务意见为准（与 `docs/IP_RENAME_MAP.md:7` 的性质声明一致）。
-- 起源：本政策落实 `docs/handoff/GAPS_games-clones.md:239,241,508` 的 M09 缺口（双轨制度主文档 + `scripts/license-audit.sh`）；GAPS 工作稿曾用名 `docs/compliance/ASSET_LICENSE_TRACK_POLICY.md`，本任务指定 canonical 路径为 `docs/ASSET_LICENSE_POLICY.md`。
+- 起源：本政策落实 `docs/handoff/GAPS_games-clones.md:239,241,508` 的 M09 缺口（双轨制度主文档 + `scripts/license-audit.sh`）。`GAPS_games-clones.md:241` 给 Claude 泳道规划的产出路径是 `docs/compliance/ASSET_LICENSE_TRACK_POLICY.md`——该路径在本仓与 Codex 检出中均不存在，只是 GAPS 里的计划名，并非已存在过的工作稿；本任务指定 canonical 路径为 `docs/ASSET_LICENSE_POLICY.md`。
 
 ---
 
@@ -44,11 +44,11 @@
 
 | 许可/条款 | 商用 | 修改 | 可再分发素材本身 | 署名/义务 | 本项目用法与入库方式 | 来源锚点 |
 |---|---|---|---|---|---|---|
-| **CC0 1.0 / Public Domain**（Poly Haven、Kenney、ambientCG、KayKit、Quaternius 经典 CC0 包、Openclipart、Wikimedia PD 画作） | 是 | 是 | 允许，可直接提交公开仓并打进 APK | 不要求；本项目仍自愿致谢并登记 | A 轨首选；逐文件入 `CREDITS.json` | `docs/research/claude-sweep/free-3d-assets.md:12,33,47-57`；`meme-museum-xr/ASSET_CREDITS.md:13-14` |
+| **CC0 1.0 / Public Domain**（Poly Haven、Kenney、ambientCG、KayKit、Quaternius 经典 CC0 包、Openclipart、Wikimedia PD 画作） | 是 | 是 | 允许，可直接提交公开仓并打进 APK | 不要求；本项目仍自愿致谢并登记 | A 轨首选；逐文件入 `CREDITS.json` | `docs/research/claude-sweep/free-3d-assets.md:12,33,47-57`；`meme-museum-xr/ASSET_CREDITS.md:13-19`（许可总览表，CC0 行在 :17） |
 | **MIT / ISC / Apache-2.0**（代码、Lucide ISC、Tabler/Phosphor MIT、Material Symbols Apache-2.0、Iconify 各集） | 是 | 是 | 允许 | 保留版权声明与许可全文；Apache-2.0 保留 NOTICE | 许可原文随仓（如 `netsight-mr/web/public/lucide/LICENSE.txt`、`neon-coaster-xr/game/public/licenses/three.txt`），并汇总进 `THIRD_PARTY_NOTICES` | `~/Developer/Personal/pico-asset-library/fonts-icons/LICENSE_NOTES.md` 图标表；`docs/research/claude-sweep/free-3d-assets.md:19` |
 | **SIL OFL 1.1**（Inter、JetBrains Mono、Noto Sans/Serif SC、Orbitron、Rajdhani 等） | 是 | 是 | 允许嵌入与再分发字体文件 | **必须随附 OFL.txt 全文**；不得单独出售字体；修改后不得使用 Reserved Font Name（Orbitron、Noto Sans SC 含 Reserved Font Name `Source`） | 字体子集化自托管；每族目录保留 `OFL.txt`；台账记录版权行 | `~/Developer/Personal/pico-asset-library/fonts-icons/LICENSE_NOTES.md`「OFL-1.1 署名与使用要求」；`docs/research/claude-sweep/free-3d-assets.md:19` |
 | **CC-BY 3.0/4.0、OGA-BY 3.0**（部分 OGA 素材、game-icons.net、Freesound 部分声音、Sketchfab 部分模型、cyber-fan 中 9 个署名包） | 是 | 是（须标注修改） | 允许（随许可） | **必须署名**：作者/作品名/许可名+链接/来源链接，修改要标注；OGA-BY 专为 DRM/商店分发设计 | 可用，但必须有台账条目 + 应用内致谢页 + 包内许可文本；署名文案见第 6 节 | `docs/research/claude-sweep/free-3d-assets.md:34-35,176`；`~/Developer/Personal/pico-asset-library/cyber-fan/LICENSE_NOTES.md:28-38` |
-| **平台许可**：Pexels License、Unsplash License、NASA SVS 影像指南 | 是 | 是 | 允许随项目使用；不得原样转售/搬运到竞品素材站 | 不强制署名，但记录作者与来源页 | 照片入台账；NASA 月图按 `examples/orbit-courier/ASSET_CREDITS.md:1-10` 记录来源与 SHA-256 | `~/Developer/Personal/pico-asset-library/cyber-fan/LICENSE_NOTES.md:95-141`；本仓示例 `examples/orbit-courier/ASSET_CREDITS.md`（Codex 只读检出 `pico-space-pro-kit` 同名文件，内容一致） |
+| **平台许可**：Pexels License、Unsplash License、NASA SVS 影像指南 | 是 | 是 | 允许随项目使用；不得原样转售/搬运到竞品素材站 | 不强制署名，但记录作者与来源页 | 照片入台账；NASA 月图按 `examples/orbit-courier/ASSET_CREDITS.md:1-19` 记录来源与两张地图的 SHA-256（哈希在 :19，2026-12-04 核查存在） | `~/Developer/Personal/pico-asset-library/cyber-fan/LICENSE_NOTES.md:95-141`；本仓示例 `examples/orbit-courier/ASSET_CREDITS.md`（Codex 只读检出 `pico-space-pro-kit` 同名文件，内容一致） |
 | **公有领域艺术作品扫描**（作者去世超 100 年，如蒙娜丽莎、星月夜、呐喊、神奈川冲浪里） | 是 | 是 | 是 | 逐文件核验 Commons 许可模板与 PD 分类；记录文件页 URL | 仅用 PD 扫描件；现代博物馆摄影/改编版本可能有权利，需逐件核 | `meme-museum-xr/ASSET_CREDITS.md:22-37`；`meme-museum-xr/web/art/CREDITS.json` |
 | **自定义「产品内免费」许可**（Quaternius QAL v1.0、Unity Asset Store EULA、Mixamo、Sonniss GDC v2.0） | 是（嵌入成品） | 通常允许 | **禁止把素材/素材库本身再分发**（修改后也不行）；Sonniss 另禁 AI/ML 训练；Unity EULA 禁未经同意用 Asset 训练 AI | 通常不要求署名 | **原始素材不提交公开仓**；用拉取脚本 + gitignore + 校验和管理，构建期获取；可进 APK | `docs/research/claude-sweep/free-3d-assets.md:14,37,42-43,96,18` |
 | **CC-BY-SA / GPL 素材**（OGA 部分包双许可含 GPL/CC-BY-SA） | 视条款 | 是 | SA 衍生需同许可；GPL 有 copyleft | 强署名+同许可 | **不进 A 轨公开 MIT 仓**；cyber-fan 采集时已排除 4 个 CC-BY-SA/GPL OGA 包 | `~/Developer/Personal/pico-asset-library/cyber-fan/LICENSE_NOTES.md:20`；`docs/research/claude-sweep/free-3d-assets.md:35` |
@@ -68,15 +68,15 @@
 
 ### 4.2 纹理与贴图（`.png` / `.jpg` / `.jpeg` / `.webp`）
 
-- PBR 套装区分 color（sRGB）与 normal/rough/AO（线性数据，不做色彩转换）；Meme Museum 的 12 张环境贴图按此处理（`meme-museum-xr/ASSET_CREDITS.md:39-48`），Neon 的 `sandstone-normal.webp` 明确按线性数据采样（`neon-coaster-xr/game/public/assets/coaster-world/CREDITS.md:8`）。
+- PBR 套装区分 color（sRGB）与 normal/rough/AO（线性数据，不做色彩转换）；Meme Museum 的 12 张环境贴图按此处理（`meme-museum-xr/ASSET_CREDITS.md:39-48`），Neon 的 `sandstone-normal.webp` 明确按 OpenGL 切线空间线性法线数据采样（`neon-coaster-xr/game/public/assets/coaster-world/CREDITS.md:10`；同表 `tidal-boulder.glb` 在 :8）。
 - 来源同第 3 节白名单；照片类（Pexels/Unsplash）记录作者与照片页；程序化生成纹理可按原创工作登记（cyber-fan 的 12 张 `generated-effects/` PNG 由固定种子脚本生成并附 CC0  dedication，`~/Developer/Personal/pico-asset-library/cyber-fan/LICENSE_NOTES.md:154-162`）。
-- 文件名与画面都不得含 IP 词或第三方标识。已知问题：`neon-coaster-xr/game/public/routes/night-city.webp`（137 KB）与 `arcane-castle.webp` 被 GAPS 核查记为「无脚本/源/许可的写实 AI 风格图且 README 称原创插画」，处置要求是删除或用有出处素材重建、替换前不得用于提交（`docs/handoff/GAPS_games-clones.md:361,365`）；现有 webp 画面是否仍为旧 IP 主题图需人工看图/哈希比对（`docs/IP_RENAME_MAP.md:117`，**待实测**）。
+- 文件名与画面都不得含 IP 词或第三方标识。已知问题：`neon-coaster-xr/game/public/routes/night-city.webp`（磁盘 137,672 B ≈ 137 KB）与 `arcane-castle.webp`（120,006 B）被 GAPS 核查记为「无脚本/源/许可的写实 AI 风格图且 README 称原创插画」——该原文在 `docs/handoff/GAPS_own-apps.md:361`（不是 `GAPS_games-clones.md`，后者 :361 为空行、:365 是另一节判定）；`docs/compliance/neon-coaster.md:769` 另记两张图为 README 记载的 ImageGen 插画，要求保留生成记录并确认工具条款可商用。处置要求是删除或用有出处素材重建、替换前不得用于提交（`docs/IP_RENAME_MAP.md:117`）；现有 webp 画面是否仍为旧 IP 主题图需人工看图/哈希比对（**待实测**）。
 - 商店图标/海报/截图是发布物料而非运行时素材，但同样适用商标与来源规则：PICO 要求图标不得用通用认知图形/他人品牌（`docs/compliance/README.md:82`）；六仓的 `icon_3d_layer_*`/`icon_3d_sdf_*` 多为 PICO 模板美术，WordSpace 已明确「模板图标美术无许可，不得用于商店品牌资产或公开仓库」（`docs/compliance/wordspace.md:708`）。
 
 ### 4.3 HDRI / 环境贴图（`.hdr`；`.exr` 同理）
 
 - 仅用 CC0 来源（Poly Haven HDRI 全部 CC0，`docs/research/claude-sweep/free-3d-assets.md:49`）；移动 XR 建议 1K–2K PMREM。
-- 台账记录作者、来源页、分辨率、字节数与 MD5（Meme Museum 两条 HDR 记录了 MD5 与本地库一致性，`meme-museum-xr/ASSET_CREDITS.md:50-57`）。
+- 台账记录作者、来源页、分辨率、字节数与校验值。Meme Museum 两条 HDR 中仅 `hdri-sculpture-exhibition-1k.hdr` 在 `meme-museum-xr/ASSET_CREDITS.md:56` 记录 MD5（`83f85676…b8e2f`）并注明与 Poly Haven API 字节/MD5 一致；另一条 `hdri-white-studio-06-1k.hdr`（:57）只记 1.33 MB、未记 MD5，`web/art/CREDITS.json` 两条 HDR 条目也无哈希字段——补齐第二条哈希属台账待办。
 - cyber-fan 库另有 4 张 2K 夜景 HDR（`neon_photostudio` 等，`~/Developer/Personal/pico-asset-library/cyber-fan/LICENSE_NOTES.md:87-93`），引用前同样逐文件登记。
 
 ### 4.4 音频（`.ogg` / `.wav` / `.mp3`）
@@ -96,7 +96,7 @@
 
 ### 4.6 图标与 SVG
 
-- 优先开源图标集并保留各集 LICENSE：Lucide（ISC，已在 NetSight/Neon/GazeDrop web 与 Android assets 落地，见 `docs/handoff/DIGEST_repos.md` 第 163、185 行摘要）、Tabler（MIT）、Phosphor（MIT）、Material Symbols（Apache-2.0）；Iconify 聚合集**逐集许可不同**，不能整体视为免费（`docs/research/claude-sweep/free-3d-assets.md:19`）。
+- 优先开源图标集并保留各集 LICENSE：Lucide（ISC）已核实落地三处——NetSight 的 `netsight-mr/web/public/lucide/LICENSE.txt` 与 Android `netsight-mr/android/app/src/main/assets/licenses/lucide.txt`（均为 3,208 B ISC 文本）、Neon 的 `neon-coaster-xr/game/public/lucide/`（5 个 SVG + 880 B `LICENSE.txt`）、GazeDrop web 的 `gazedrop-xr/web/public/lucide-LICENSE.txt`（ISC，`web/src/App.tsx`、`FileDrop.tsx` 等引用；GazeDrop Android 侧未找到 Lucide 许可文件，不夸大为三端）；摘要见 `/tmp/claude-takeover/understand/DIGEST_repos.md:163,185`（该 DIGEST 不在仓内 `docs/handoff/`）。Tabler（MIT）、Phosphor（MIT）、Material Symbols（Apache-2.0）同属白名单；Iconify 聚合集**逐集许可不同**，不能整体视为免费（`docs/research/claude-sweep/free-3d-assets.md:19`）。
 - game-icons.net 为 CC BY 3.0，必须按官方格式署名 `Icons made by {author}. Available on https://game-icons.net`（`docs/research/claude-sweep/free-3d-assets.md:176`）。
 - 禁止使用他人品牌 Logo、商标图标、游戏内 UI 图标（如 Kiroshi 义眼图标、ctOS 标志、奶龙形象图标）；品牌图标必须原创（GazeDrop 已有原创 SVG 源稿与导出/测试链，可作范式，`docs/handoff/GAPS_own-apps.md:240`）。
 
@@ -109,7 +109,7 @@ A 轨允许「原创工作」，但 AI 生成资产必须满足以下全部条�
 3. **人工创作成分可说明**：保留二次绘制/合成/修改的源文件与过程记录；纯一键生成且与现有 IP 近似的图按 B 轨处理。
 4. **如实申报**：PICO Vibe Lab 表单要求如实填写 AI IDE 与主要 AI 模型（`docs/compliance/README.md:39`）；商店素材与赛事材料中的 AI 图按平台当时规则标注（**待实测**控制台最新字段）。
 5. AI 生成内容的版权可保护性各地口径不同，本政策不据此主张排他权利；台账 `license` 字段写 `AI-generated original (tool: <name>, terms: <url>)` 而非冒充 CC0。
-6. 已知反面案例：Neon 两张无出处写实 AI 风格路线 webp（见 4.2）在补齐来源与人工核验前不得用于提交（`docs/handoff/GAPS_games-clones.md:365`）。
+6. 已知反面案例：Neon 两张无出处写实 AI 风格路线 webp（见 4.2）在补齐来源与人工核验前不得用于提交（`docs/handoff/GAPS_own-apps.md:361`、`docs/compliance/neon-coaster.md:769`）。
 
 ### 4.8 模型/词库/数据文件与第三方 SDK（扩展名不在审计脚本内，但同属许可治理）
 
@@ -126,7 +126,7 @@ A 轨允许「原创工作」，但 AI 生成资产必须满足以下全部条�
 
 | 文件 | 位置 | 读者 | 内容 | 样板 |
 |---|---|---|---|---|
-| `ASSET_CREDITS.md` | 仓根（或资产目录根） | 人/审核员 | 许可总览表 + 分类明细表 + 处理与校验记录 | `meme-museum-xr/ASSET_CREDITS.md`（110 行，中英双语）；本仓示例 `examples/orbit-courier/ASSET_CREDITS.md`（NASA 月图 + SHA-256 + 重建命令） |
+| `ASSET_CREDITS.md` | 仓根（或资产目录根） | 人/审核员 | 许可总览表 + 分类明细表 + 处理与校验记录 | `meme-museum-xr/ASSET_CREDITS.md`（109 行，中英双语；2026-12-04 核查 `wc -l`/`awk NR` 均为 109）；本仓示例 `examples/orbit-courier/ASSET_CREDITS.md`（NASA 月图 + SHA-256 + 重建命令） |
 | `CREDITS.json` | 与资产同树的机器可读清单（如 `web/art/CREDITS.json`） | 脚本/CI/应用内页生成 | 顶层元数据 + `entries[]`，每个随包文件一条 | `meme-museum-xr/web/art/CREDITS.json`（44 条）；生成器 `meme-museum-xr/tools/build_credits.py` |
 | `THIRD_PARTY_NOTICES.md`（或 `docs/THIRD_PARTY_NOTICES.md` + `assets/licenses/`） | 仓根/`docs/`/APK `assets/licenses/` | 法务/审核 | 代码库、SDK、字体、图标、音频的许可全文与版权声明汇总；Apache-2.0 的 NOTICE | HoloVoice/NetSight/WordSpace 分册均指出当前缺失（`docs/compliance/holovoice.md:547`、`docs/handoff/GAPS_own-apps.md:280`、`docs/compliance/wordspace.md:707`） |
 | 各来源许可原文 | 资产目录旁 `LICENSE`/`OFL.txt`/`License.txt` | 义务履行 | 上游许可全文逐文件/逐包保留 | `neon-coaster-xr/game/public/licenses/three.txt`、`netsight-mr/web/public/lucide/LICENSE.txt`、素材库各 `LICENSE_NOTES.md` |
@@ -157,7 +157,7 @@ A 轨允许「原创工作」，但 AI 生成资产必须满足以下全部条�
 | `author` | 是 | 作者/贡献者署名（CC-BY 义务核心；原创填项目/作者名） |
 | `source_url` | 是 | 来源文件页/资产页 URL（不是仅站点首页） |
 | `license` | 是 | 许可标识 + 关键核验证据，如 `CC0-1.0`、`CC-BY-4.0`、`Public Domain (Wikimedia ... PD-Art)`、`SIL OFL-1.1`、`MIT`、`AI-generated original (...)` |
-| `license_url` | 建议 | 许可法律文本 URL（如 `https://creativecommons.org/licenses/by/4.0/`、`.../publicdomain/zero/1.0/legalcode`、`https://openfontlicense.org/`） |
+| `license_url` | 建议 | 许可法律文本 URL（如 `https://creativecommons.org/licenses/by/4.0/`、`https://creativecommons.org/publicdomain/zero/1.0/legalcode`、`https://openfontlicense.org/`） |
 | `category` | 建议 | `model`/`texture`/`hdri`/`audio`/`font`/`icon`/`painting`/`ai-image`/`data` |
 | `modifications` | 是 | 相对源文件的全部改动（缩放/重编码/减面/嵌入贴图/转码/色彩管理）；**未改动也要写「No content edits」**；CC-BY 要求标注修改 |
 | `size_bytes` | 是 | 交付文件字节数 |
@@ -246,7 +246,7 @@ A 轨允许「原创工作」，但 AI 生成资产必须满足以下全部条�
 
 ### 7.3 GPL/AGPL 代码与 Apache/MIT 应用的冲突
 
-- 五个应用仓与 kit 的自有代码许可为 MIT（各仓根 `LICENSE`；kit 仓 `LICENSE`），WordSpace 计划 Apache-2.0（`docs/compliance/wordspace.md:705`）。把 GPL/AGPL 代码复制进这些仓库会产生 copyleft 义务，与仓库声明的宽松许可冲突；AGPL 对网络服务还有更强的源码提供要求。
+- 五个应用仓（GazeDrop/HoloVoice/NetSight/Neon/Meme Museum）与 kit 的自有代码许可为 MIT（各仓根 `LICENSE`，2026-12-04 逐一核查首行均为 MIT License）；WordSpace 合规分册原计划以 Apache-2.0 开源（`docs/compliance/wordspace.md:705`，该分册写作时本地零提交、无根 LICENSE），2026-12-04 04:32 本地提交 `bf4b580` 已加入根 `LICENSE`（Apache-2.0 全文 201 行），该仓目前仍无 remote。把 GPL/AGPL 代码复制进这些仓库会产生 copyleft 义务，与仓库声明的宽松许可冲突；AGPL 对网络服务还有更强的源码提供要求。
 - 规则：A 轨依赖只选 MIT/ISC/BSD/Apache-2.0/LGPL（动态链接且不修改）/OFL（字体）等兼容许可；引入前在 `THIRD_PARTY_NOTICES` 登记；发现 GPL 代码时优先用宽松许可替代实现，或作为独立进程/独立模块隔离并在台账说明，**不得**把 GPL 源码直接提交进 MIT/Apache 仓。
 - 素材侧同理：CC-BY-SA/GPL 素材不进 A 轨（第 3 节）；cyber-fan 采集已排除 `250-hud-and-interface-icons-unknown-horizons` 等 4 个 copyleft OGA 包（`~/Developer/Personal/pico-asset-library/cyber-fan/LICENSE_NOTES.md:20`）。
 - 扫描注意：lockfile 的 integrity 哈希可能含 `GTA`/`ctos`/`2077` 等子串误报，脚本对商标扫描跳过 `package-lock.json`/`yarn.lock`/`pnpm-lock.yaml`（与 `docs/IP_RENAME_MAP.md:15,44` 的口径一致）；`go.sum` 等仍扫描，命中需人工看上下文。
@@ -312,7 +312,7 @@ bash scripts/license-audit.sh --help
 
 ### 9.3 与既有零泄漏脚本的分工
 
-`scripts/zero-leak-audit.sh`（及仓内 CI 的 `.github/scripts/zero_leak_audit.py`）查序列号/私网 IP/令牌/私钥等泄漏；本脚本查**素材台账覆盖与商标 IP 词**，两者互补，发布前都应跑。GAPS M10 已建议把 license-audit 纳入 CI（`docs/handoff/GAPS_games-clones.md:424`）；本任务只交付脚本与政策，**尚未修改 Makefile/CI**，接入由后续任务执行（建议加 `bash -n`、`shellcheck` 与对六个应用仓的非阻断报告/阻断门禁两阶段）。
+`scripts/zero-leak-audit.sh` 查序列号/私网 IP/令牌/私钥等泄漏，kit 仓 CI（`.github/workflows/ci.yml:70-71`）直接调用该 shell 脚本；kit 仓内**没有** `.github/scripts/zero_leak_audit.py`（2026-12-04 核查 `.github/` 下只有 `workflows/ci.yml`）。同名 Python 审计脚本存在于 NetSight 应用仓 `netsight-mr/.github/scripts/zero_leak_audit.py`（同样扫序列号/私网 IP/令牌/私钥，但不扫二进制，图片内人名等 PII 需人工看图，见 `docs/handoff/reviews/netsight-1.md:225`）。本脚本查**素材台账覆盖与商标 IP 词**，两者互补，发布前都应跑。GAPS M10 已建议把 license-audit 纳入 CI（`docs/handoff/GAPS_games-clones.md:424`）；本任务只交付脚本与政策，**尚未修改 Makefile/CI**，接入由后续任务执行（建议加 `bash -n`、`shellcheck` 与对六个应用仓的非阻断报告/阻断门禁两阶段）。
 
 ### 9.4 已知局限（不得把脚本输出当作完整 IP 清洁结论）
 
@@ -340,6 +340,8 @@ bash scripts/license-audit.sh --help
 | **合计** | — | **140** | 2 个仓有台账（共 3 个台账文件） | **48 / 92** | **433 行 / 78 仓-文件次** | 六仓均 1 | 六仓当前都不满足 A 轨发布闸门 |
 
 口径说明：本表资产数是脚本 Git 感知范围（跟踪 + 未忽略），比手工 `find` 全量计数（166 个，含 `gazedrop-xr/web/.capture-out/` 18 张 QA 截图、`neon-coaster-xr/android/app/src/main/assets/web/` 8 个构建同步副本等 ignored 产物）小；这些产物不应作为源资产台账对象，APK 内实际打包内容用 `--apk` 另查。
+
+**2026-12-04 04:35–04:42 事实核查独立复跑**：核查者用本文件配套的同一最终版 `scripts/license-audit.sh` 对六仓与 APK 只读复跑（输出存核查临时目录 `/tmp/factcheck-runs/`，不在仓内），10.1 表全部 SUMMARY 数字逐数复现：资产 140（45+8+14+29+22+22）、已登记 48（44+0+0+4+0+0）、未登记 92、商标 433 行/78 仓-文件次（行 2+0+1+110+159+161；文件 1+0+1+24+30+22）；逐词行记录（GazeDrop Kiroshi 160、`歧路司` 1、`2077` 1、Arasaka 1；NetSight Kiroshi 107、ctOS 44、`岐路司` 17、`2077` 5、Cyberpunk 1；Neon 裸 Cyberpunk 60、`2077` 49、Night City 2）与所列行号锚点（`GazeDropStrings.kt:137,144`、`consent_test.go:763`、`README.md:269`、`GDD.md:401,1053`、`fxPool.ts:176`、`leaderboard.ts:123`、`physicsAndModes.test.ts:521`）全部命中；`--apk` 复跑同样为 170 资产、85 命中/2 文件，`classes2.dex:strings:112893` 即 `analyzeKiroshiScan`。166 的手工 find 口径可对账：Git 感知 140 + `gazedrop-xr/web/.capture-out/` 18 张（`git check-ignore` 确认被忽略）+ `neon-coaster-xr/android/app/src/main/assets/web/` 8 个同步副本（同样被 ignore）= 166；Neon `captures/` 下 70 个 QA 基线图按 `docs/IP_RENAME_MAP.md:15` 的方法排除。两处时点变化已核对：(1) WordSpace 在快照窗口边缘 04:32:30 落首个提交 `bf4b580`（含 Apache-2.0 根 `LICENSE` 与全部词卡/源码，工作树干净、无 remote），10.1 表「零提交、12 个顶层条目」是该提交前基线（与 `docs/compliance/wordspace.md:705,709` 一致），复跑资产/商标计数不变；(2) 04:36 起 Meme Museum 工作树有并行车道新增 4 张 `docs/media/` 截图与源码改动，故 10.1 是 04:30–04:35 快照，改名/台账回填后须按第 12 节复扫。
 
 ### 10.2 与 `docs/IP_RENAME_MAP.md` 早先扫描的对照
 
@@ -423,7 +425,7 @@ bash scripts/license-audit.sh --help
 | 六个仓改名后复扫 | 部分已实测 | 本文件 10.1 是 2026-12-04 04:30 快照；Codex 正在各 PR 分支执行改名（`docs/IP_RENAME_MAP.md:295-301`），合并后须用完整词表 + 本脚本复跑 |
 | `--apk` 自测 APK 与 HEAD/签名/Release 对应 | 待实测 | 仅验证脚本功能；最终发布包须对清理后重建的签名 APK 重跑 |
 | Freesound 32 个 cyberpunk-ui 音效与 Khronos DamagedHelmet 许可 | 待实测 | 逐文件查许可元数据，NC/旧 CC-BY-NC 移入 B 轨（`docs/handoff/GAPS_games-clones.md:237`） |
-| cyber-fan 9 个 CC-BY 署名包是否被任何应用选用 | 已核实当前无引用 | 一旦选用按第 6 节落署名；素材库顶层 INDEX/总 manifest 待建（`docs/handoff/GAPS_own-apps.md:245`） |
+| cyber-fan 9 个 CC-BY 署名包是否被任何应用选用 | 已核实当前无引用 | 一旦选用按第 6 节落署名；素材库 2026-12-04 04:17 已有顶层汇总 `~/Developer/Personal/pico-asset-library/CATALOG.md`（汇总 8 份 `manifest.json` 共 23,791 条，核查者逐份求和复现：30+218+1478+22+17544+116+264+4119），但 GAPS 建议的逐包 `ASSET_INDEX.md`（来源/作者/SPDX/NC 边界/校验）与 Freesound 逐件许可判定仍待完成（`docs/handoff/GAPS_own-apps.md:245`） |
 | 新命名最终选择（OptiScan/光鉴、Relay/接力、Metro Frost、Arcane 是否保留） | 待用户/产品决策 | `docs/IP_RENAME_MAP.md:81,381` |
 | 商标/著作权法律结论、赛事与商店规则口径 | 非法律意见 | 以平台审核、权利方与法务意见为准；COI 由用户本人闭环 |
 | 脚本增强（CREDITS.json 字段校验、OCR 集成、allowlist、CI job） | 未实现 | 本任务交付只读脚本与政策；CI 接入见 9.3 |
@@ -436,9 +438,9 @@ bash scripts/license-audit.sh --help
 **本仓文档（`pico-space-pro-kit-claude`，路径相对仓根）**
 
 - `docs/IP_RENAME_MAP.md`：扫描词表与口径（:15-17）、命中总量（:36-42）、词项四分类（:46-53）、异体字补记（:59）、逐仓改名映射与素材锚点（:87-249）、非商业分支方案（:314-347）、验收命令与白名单（:362-371）、待核实项（:377-389）
-- `docs/handoff/GAPS_games-clones.md`：M09 双轨制度与脚本需求（:239-245、:508）、Neon 路线 webp 无出处 AI 图判定（:361-365）、CI license-audit 建议（:424）
+- `docs/handoff/GAPS_games-clones.md`：M09 双轨制度与脚本需求（:239-245、:508）、CI license-audit 建议（:424）。注意：Neon 两张路线 webp「无脚本/源/许可写实 AI 图」的判定原文不在本文件 :361-365（:361 为空行、:365 为另一节），而在 `docs/handoff/GAPS_own-apps.md:361`（2026-12-04 核查更正）
 - `docs/handoff/GAPS_ideas-ecosystem.md`：M4 IP 现状与双轨/素材闭环方案（:126-146）
-- `docs/handoff/GAPS_own-apps.md`：素材库与各仓台账缺口（:240-248）、HoloVoice THIRD_PARTY_NOTICES 缺口（:280-285）
+- `docs/handoff/GAPS_own-apps.md`：素材库与各仓台账缺口（:240-248，含 Kenney 17,544 manifest、四主应用根级无 ASSET_CREDITS、GazeDrop 原创图标链、affectui 私有库边界、资产库零引用）、HoloVoice THIRD_PARTY_NOTICES 缺口（:280-285）、Neon 两张路线 webp 无出处 AI 图红线判定（:361）
 - `docs/handoff/MASTER_BACKLOG.md`：T19 素材台账（:25、:94）、T47 Neon 扫净验收（:53、:122）
 - `docs/compliance/README.md`：六应用合规总表（:15-27）、平台素材规格（:78-91）、签名/许可/打包通用步骤（:219-282）、审计仓路径与 HEAD（:320-326）
 - `docs/compliance/wordspace.md`：ECDICT MIT 署名（:242、:305、:706）、模板图标/音频无许可（:708）、PICO SDK 专有许可张力（:705）
@@ -466,7 +468,7 @@ bash scripts/license-audit.sh --help
 - CC0 1.0：https://creativecommons.org/publicdomain/zero/1.0/legalcode
 - CC BY 4.0：https://creativecommons.org/licenses/by/4.0/ ；CC BY 3.0：https://creativecommons.org/licenses/by/3.0/
 - SIL OFL 1.1：https://openfontlicense.org/
-- Poly Haven 许可：https://polyhaven.com/license ；Kenney 许可：https://kenney.nl/pages/license ；ambientCG：https://ambientcg.com/
+- Poly Haven 许可：https://polyhaven.com/license （2026-12-04 核查 HTTP 200）；Kenney 许可：官网入口 https://kenney.nl/ （HTTP 200），旧许可页 `https://kenney.nl/pages/license` 同日 curl 返回 404/站点 Error 页、Wayback 无快照，新许可页地址**待实测**；Kenney 资产 CC0 口径以 `~/Developer/Personal/pico-asset-library/kenney/manifest.json`（17,544 条）标注与 https://creativecommons.org/publicdomain/zero/1.0/legalcode 为准；ambientCG：https://ambientcg.com/ （HTTP 200）
 - Quaternius QAL：https://quaternius.com/license.html ；Sonniss GDC 许可：https://sonniss.com/gdc-bundle-license/
 - game-icons.net 许可：https://game-icons.net/about.html ；Lucide：https://lucide.dev/ ；Phosphor：https://phosphoricons.com/ ；Tabler：https://tabler.io/icons
 - Pexels 许可：https://www.pexels.com/license/ ；Unsplash 许可：https://unsplash.com/license
