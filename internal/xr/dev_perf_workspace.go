@@ -288,13 +288,16 @@ type WorkspaceResult struct {
 	Description string            `json:"description"`
 	DryRun      bool              `json:"dry_run,omitempty"`
 	Actions     []WorkspaceAction `json:"actions"`
+	// Windows is populated for the multi-window contest preset (and any future
+	// layout presets) so callers can correlate per-window plans.
+	Windows []LayoutWindow `json:"windows,omitempty"`
 }
 
 func newWorkspaceCmd(app *cli.App) *cobra.Command {
 	var windowID string
 	cmd := &cobra.Command{
-		Use:   "workspace <coding|meeting|focus|recall>",
-		Short: "Apply ergonomic spatial window presets via PICO OS 6 worldspace.set_window_* App Functions",
+		Use:   "workspace <coding|meeting|focus|recall|contest>",
+		Short: "Apply ergonomic spatial window presets via PICO OS 6 worldspace.set_window_* App Functions (contest = fixed 3-window H1 layout)",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -303,11 +306,11 @@ func newWorkspaceCmd(app *cli.App) *cobra.Command {
 				windowID = "active"
 			}
 
-			desc, actions, ok := buildWorkspacePreset(preset, windowID)
+			desc, actions, windows, ok := buildWorkspacePlan(preset, windowID)
 			if !ok {
 				return cli.ValidationError(
 					"INVALID_WORKSPACE_PRESET",
-					fmt.Sprintf("Unknown workspace preset %q (expected coding | meeting | focus | recall).", preset),
+					fmt.Sprintf("Unknown workspace preset %q (expected coding | meeting | focus | recall | contest).", preset),
 				)
 			}
 
@@ -316,6 +319,7 @@ func newWorkspaceCmd(app *cli.App) *cobra.Command {
 				Description: desc,
 				DryRun:      app.Options.DryRun,
 				Actions:     actions,
+				Windows:     windows,
 			}
 
 			if !app.Options.DryRun {
@@ -355,39 +359,51 @@ func newWorkspaceCmd(app *cli.App) *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&windowID, "window-id", "active", "Target window ID for worldspace.set_window_* actions")
+	cmd.Flags().StringVar(&windowID, "window-id", "active", "Target window ID for worldspace.set_window_* actions (ignored by the fixed multi-window contest preset)")
 	cli.AnnotateMutating(cmd, false)
 	return cmd
 }
 
+// buildWorkspacePreset keeps the original three-value builder for callers that
+// only need the flat action list.
 func buildWorkspacePreset(preset, windowID string) (string, []WorkspaceAction, bool) {
+	desc, actions, _, ok := buildWorkspacePlan(preset, windowID)
+	return desc, actions, ok
+}
+
+// buildWorkspacePlan resolves a preset into its description, ordered actions,
+// and optional per-window layout (only the contest preset today).
+func buildWorkspacePlan(preset, windowID string) (string, []WorkspaceAction, []LayoutWindow, bool) {
 	switch preset {
+	case ContestLayoutName:
+		plan := BuildContestWindowLayout()
+		return contestPresetDescription, plan.Actions, plan.Windows, true
 	case "coding":
 		return "Wide centered workstation (1.8m distance, large scale, passthrough aware)", []WorkspaceAction{
 			{Function: "worldspace.set_window_position_in_fov", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "position": "center"}, Status: "planned"},
 			{Function: "worldspace.set_window_distance", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "direction": "farther", "level": 1}, Status: "planned"},
 			{Function: "worldspace.resize_window", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "direction": "larger", "level": 2}, Status: "planned"},
-		}, true
+		}, nil, true
 	case "meeting":
 		return "Eye-level collaboration layout with unobstructed bottom-arc space for live captions", []WorkspaceAction{
 			{Function: "view.recenter", Package: "com.pico.assistant", Params: map[string]any{}, Status: "planned"},
 			{Function: "worldspace.set_window_position_in_fov", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "position": "center"}, Status: "planned"},
 			{Function: "worldspace.set_window_distance", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "direction": "farther", "level": 2}, Status: "planned"},
-		}, true
+		}, nil, true
 	case "focus":
 		return "Single-window deep focus with calm immersive environment and DND", []WorkspaceAction{
 			{Function: "worldspace.set_window_position_in_fov", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "position": "center"}, Status: "planned"},
 			{Function: "worldspace.resize_window", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "direction": "larger", "level": 1}, Status: "planned"},
 			{Function: "worldspace.switch_system_scene", Package: "com.picoxr.worldspace", Params: map[string]any{"scene": "focus"}, Status: "planned"},
 			{Function: "system_control.open_no_disturb_mode", Package: "com.pico.assistant", Params: map[string]any{"mode": "on"}, Status: "planned"},
-		}, true
+		}, nil, true
 	case "recall":
 		return "Recenter viewpoint and pull workspace back into the ±33.5° ergonomic FOV arc", []WorkspaceAction{
 			{Function: "view.recenter", Package: "com.pico.assistant", Params: map[string]any{}, Status: "planned"},
 			{Function: "worldspace.set_window_position_in_fov", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "position": "center"}, Status: "planned"},
-		}, true
+		}, nil, true
 	default:
-		return "", nil, false
+		return "", nil, nil, false
 	}
 }
 
