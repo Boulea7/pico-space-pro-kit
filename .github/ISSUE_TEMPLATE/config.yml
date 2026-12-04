@@ -1,0 +1,4 @@
+# GitHub Issue template chooser configuration (T60).
+# Keep the blank-issue path available for reports that do not fit the
+# bug/feature forms; both templates carry the redaction and evidence checklist.
+blank_issues_enabled: true
