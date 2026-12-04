@@ -16,6 +16,7 @@
 | [Boulea7/laser-party-xr](https://github.com/Boulea7/laser-party-xr) | 激光派对 Laser Party（WebXR） | `58d079c112f3eab03699e26df774e23ff266d805` |
 | [Boulea7/tracing-table-xr](https://github.com/Boulea7/tracing-table-xr) | 描图台 Tracing Table（独立成仓，取自套件示例目录；12-04 14:35 发布） | `6ea99bb28a51880a77f5bd21aff8faca2c2f8892` |
 | [Boulea7/photospace-xr](https://github.com/Boulea7/photospace-xr) | 空间相册 PhotoSpace（新建，白色液态玻璃；12-04 17:00 发布，Apache-2.0） | `7cccef720512d7416dbca46a5f8ba596fd2a61ee` |
+| [Boulea7/fitcounter-xr](https://github.com/Boulea7/fitcounter-xr) | 健身计数 FitCounter（新建，仅用头部与双手柄 6DoF 计数；12-04 19:00 发布，MIT） | `44353c1a2fb6eb1ebf462040b7d750e5c0e25680` |
 
 ## 说明
 
@@ -37,3 +38,4 @@
 | lamp-letters-xr | 12-04 15:20 | `79bd0426f2c7` | 第四轮：翻页箭头移到页脚分页区，不再遮挡书写框；稳定性模拟与清单，166 个测试 |
 | cloudbreath-xr | 12-04 15:20 | `eeabd905b9c1` | 第三轮：五套呼吸序列、15/20 分钟档位、伴随条与稳定性清单，135 个测试 |
 | photospace-xr | 12-04 17:00 | `7cccef720512` | 首次发布：原生 SBS/JPS/MPO、端侧 2D 转 3D（快速深度，MiDaS 权重不入库）、360° 全景、相册墙与双窗口，229 个测试 |
+| fitcounter-xr | 12-04 19:00 | `44353c1a2fb6` | 首次发布：16 个动作模板（A 级 8 个自动计数）、组数与休息、手动修正、MET 估算、W1/W2/训练 Stage 三窗口，236 个测试；BLE 心率与真机标定未做 |
