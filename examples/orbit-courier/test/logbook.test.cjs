@@ -105,3 +105,24 @@ test('a friend code is portable, checks actual reachability and never creates a 
   assert.equal(resumed.best(2),null);assert.equal(resumed.state.charts[2].attempts,0);assert.equal(resumed.state.charts[2].done,false);
   resumed.setChallenge('');assert.equal(L.open(store).state.challenge,'');
 });
+
+test('a shared flight reconstructs the sender’s path through the moving station without awarding a local delivery',()=>{
+  const sender=L.open(memory()),recipient=L.open(memory());
+  const {run,points}=play(sender,2,{angle:-6,speed:110});
+  const code=L.challengeCode(2,run);
+  const link=L.shareLink('https://orbit.example.org/play/?route=0#other',code);
+  assert.equal(link,'https://orbit.example.org/play/#challenge='+code);
+  for(const value of [code,link]){
+    const friend=L.sharedChallenge(value);
+    assert.deepEqual(friend.points,points);
+    assert.equal(friend.tick,743);
+    assert.equal(recipient.state.charts[2].attempts,0);
+    assert.equal(recipient.best(2),null);
+  }
+  for(const value of [link+'&challenge='+code,link.replace('743','744'),'javascript:x#challenge='+code,'x'.repeat(2049)]){
+    assert.equal(L.sharedChallenge(value),null);
+  }
+  for(const address of ['file:///demo/index.html','http://localhost:9000/','https://test.localhost/','https://192.168.1.7/','https://user@example.org/private']){
+    assert.equal(L.shareLink(address,code),'');
+  }
+});

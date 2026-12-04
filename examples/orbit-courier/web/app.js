@@ -16,6 +16,11 @@
   const hydrate=run=>run?{...run,points:archive.decode(run)}:null;
   const previous=book.state.charts.map(chart=>hydrate(chart.runs[0]));
   const seconds=tick=>(tick*step).toFixed(2);
+  function compareFriend(tick,goal){
+    const gap=tick-goal;
+    if(gap===0)return '已追平好友目标。';
+    return gap<0?'比好友目标快 '+seconds(-gap)+' 秒。':'距好友目标还差 '+seconds(gap)+' 秒。';
+  }
   const resultName={docked:'签收',impact:'碰撞',lost:'错过'};
   let current=0,route,aim,forecast,phase='ready',shot,activeTrace,replayRecord,replayTick=0;
   let compare=null,selectedRun='',activeAttempt=0,recordDelta=null,continuing=false,draftTimer=null,saveWarning=false;
@@ -135,13 +140,26 @@
     if (phase === 'ready') launch();
     else if (phase === 'flight' || phase === 'replay') suspend();
     else if (phase === 'paused') resume();
-    else if(phase==='docked'){const next=nextRoute();choose(next===null?current:next,next!==null);}
+    else if(phase==='docked'){const next=target()?null:nextRoute();choose(next===null?current:next,next!==null);}
     else choose(current,false);
   }
   function secondary() {
     if (phase === 'flight' || phase === 'paused' || phase === 'replay') { choose(current,false); return; }
     if (phase !== 'ready') replay();
+    else if (target()) replay(target());
     else if (previous[current]) replay();
+  }
+  function spatialReplay(){
+    if(phase==='flight')return null;
+    return (phase==='ready'&&target())||previous[current];
+  }
+  function spatialControl(point){
+    if(!point||point.y<522)return null;
+    if(point.x>=35&&point.x<=172)return 'reset';
+    if(point.x>=190&&point.x<=340&&spatialReplay())return 'replay';
+    if(point.x>=425&&point.x<=625)return 'primary';
+    if(point.x>=844&&point.x<=1000)return 'exit';
+    return null;
   }
   function nextRoute() {
     for(let n=1;n<F.routes.length;n++) {
@@ -168,20 +186,26 @@
     const chosen=selectedHistory();selectedRun=chosen.id;selector.value=chosen.id;
     put('record-note','航向 '+chosen.aim.angle+'°  ·  推力 '+chosen.aim.speed);
     const share=archive.challengeCode(current,chosen);$('outgoing').hidden=!share||locked;$('out-code').value=share;
+    $('copy-link').hidden=!share||!archive.shareLink(location.href,share);
     selector.disabled=$('replay-record').disabled=$('use-record').disabled=locked;
   }
   function sync() {
     const chart=book.state.charts[current],record=book.best(current),latest=previous[current];
     put('chart-name',route.name[0]);put('chart-sub',route.name[1]);put('chart-code','L0'+(current+1)+' / 03');
     put('status',phase==='ready'&&continuing?'继续'+route.name[0]:captions[phase]);
-    const count=phase==='replay'||phase==='paused'&&pausedPhase==='replay'?replayRecord.attempt:phase==='ready'?Math.min(chart.attempts+1,9999999):activeAttempt;
-    put('tally','第 '+count+' 次');
+    const replaying=phase==='replay'||phase==='paused'&&pausedPhase==='replay';
+    const friendReplay=replaying&&replayRecord===target();
+    const count=replaying?replayRecord.attempt:phase==='ready'?Math.min(chart.attempts+1,9999999):activeAttempt;
+    put('tally',friendReplay?'好友航迹':'第 '+count+' 次');
     let tip=route.tip[0];
     if(phase==='ready'&&current===0&&!continuing)tip='这封邮件已瞄准。试投一封，或在星图上反向拖动、松手发射。';
     if(phase==='ready'&&record)tip='个人最快 '+seconds(record.tick)+' 秒。改动航向或推力，试着更早签收。';
     else if(phase==='ready'&&latest)tip='上趟'+resultName[latest.outcome]+'。灰色虚线保留了当时的实际航迹。';
     else if(phase==='ready'&&chart.done)tip='你已签收过这条邮路。下一趟将保存可回放的航迹。';
-    if(phase==='ready'&&target())tip='好友目标 '+seconds(target().tick)+' 秒。调整航线，争取更早签收。';
+    if(phase==='ready'&&target()){
+      tip='好友目标 '+seconds(target().tick)+' 秒。';
+      tip+=record?'个人最快 '+seconds(record.tick)+' 秒，'+compareFriend(record.tick,target().tick):'长虚线是好友航迹，可调航向或推力。';
+    }
     if(phase==='flight')tip='浅色实线是本次航迹，薄荷色虚线是出发前的预报。';
     if(phase==='docked'){
       tip='飞行 '+seconds(shot.tick)+' 秒。';
@@ -189,17 +213,15 @@
       else if(recordDelta<0)tip+='比原纪录快 '+seconds(-recordDelta)+' 秒。';
       else if(recordDelta===0)tip+='追平个人最快纪录。';
       else tip+='比个人最快慢 '+seconds(recordDelta)+' 秒。';
-      if(target()){
-        const gap=shot.tick-target().tick;
-        tip+=gap===0?' 已追平好友目标。':gap<0?' 比好友目标快 '+seconds(-gap)+' 秒。':' 距好友目标还差 '+seconds(gap)+' 秒。';
-      } else if(completed().length===3)tip+=' 三条邮路已全部签收。';
+      if(target())tip+=' '+compareFriend(shot.tick,target().tick);
+      else if(completed().length===3)tip+=' 三条邮路已全部签收。';
     }
     if(phase==='impact')tip='邮船撞上星体。试着从星球更外侧掠过。';
     if(phase==='lost')tip='最近相距 '+Math.round(shot.minRange)+' 个星图单位。可以调整后再投。';
     if(phase==='paused')tip='继续后，邮船会从同一位置前进。';
-    if(phase==='replay')tip='正重放第 '+replayRecord.attempt+' 次的真实航迹，'+resultName[replayRecord.outcome]+'用时 '+seconds(replayRecord.tick)+' 秒。';
+    if(phase==='replay')tip=friendReplay?'按好友的航向和推力重飞，签收用时 '+seconds(replayRecord.tick)+' 秒。':'正重放第 '+replayRecord.attempt+' 次的真实航迹，'+resultName[replayRecord.outcome]+'用时 '+seconds(replayRecord.tick)+' 秒。';
     put('hint',tip);
-    const actions={ready:[target()?'挑战好友 ↗':record?'挑战纪录 ↗':'投递 ↗',''],flight:['暂停','重新瞄准'],paused:['继续','重新瞄准'],replay:['暂停回放','返回瞄准'],docked:[nextRoute()===null?'再挑战一次':'下一封 →','回放'],impact:['调整再投','回放'],lost:['调整再投','回放']};
+    const actions={ready:[target()?'挑战好友 ↗':record?'挑战纪录 ↗':'投递 ↗',target()?'看好友航迹':''],flight:['暂停','重新瞄准'],paused:['继续','重新瞄准'],replay:['暂停回放','返回瞄准'],docked:[target()?'再挑战好友':nextRoute()===null?'再挑战一次':'下一封 →','回放'],impact:['调整再投','回放'],lost:['调整再投','回放']};
     const [main,other]=actions[phase];put('primary',main);$('secondary').hidden=!other;put('secondary',other);
     $('angle').value=aim.angle;put('angle-out',(aim.angle>0?'+':'')+aim.angle+'°');
     $('speed').value=aim.speed;put('speed-out',String(aim.speed));
@@ -259,17 +281,22 @@
       A.planet(ctx,body.x,body.y,body.radius,body,viewTime);
       diagramLabel(body.x,body.y+body.radius+22,placeNames[body.id], 'center', '#b0c6b8');
     }
-    if (compare && (phase === 'ready' || phase === 'flight')) strokePath(compare.points,'rgba(236,218,201,.52)',[12,8],2.1);
+    const opponent=target(),reference=opponent||compare;
+    if (reference && (phase === 'ready' || phase === 'flight' || phase==='paused'&&!replaying)) strokePath(reference.points,'rgba(236,218,201,.64)',[12,8],2.1);
+    if(opponent&&shot&&(phase==='flight'||phase==='paused'&&!replaying)){
+      const mark=recordAt(opponent,Math.min(shot.tick,opponent.tick));
+      circle(mark.x,mark.y,10,'#e9e1cd',2,[4,3]);
+    }
     if (phase === 'ready' || phase === 'flight' || phase === 'paused' && !replaying) {
       strokePath(forecast.points,'#a7ebc5',[2,8],2.4);
       if (route.to.omega) circle(forecast.target.x,forecast.target.y,route.to.radius+7,'#d2c4a5',1.7,[2,5]);
     }
-    const base = route.from, target = F.station(route,activeTime);
+    const base = route.from, station = F.station(route,activeTime);
     A.dock(ctx,base.x,base.y,1,viewTime);
-    A.station(ctx,target.x,target.y,0,1.25,viewTime);
-    circle(target.x,target.y,route.to.radius,'#c9f4b3',2.2,[8,5]);
+    A.station(ctx,station.x,station.y,0,1.25,viewTime);
+    circle(station.x,station.y,route.to.radius,'#c9f4b3',2.2,[8,5]);
     diagramLabel(base.x,base.y+52,'发射台');
-    diagramLabel(target.x,target.y+57,'收件站');
+    diagramLabel(station.x,station.y+57,'收件站');
     let pos = base, heading = aim.angle*Math.PI/180;
     if (replaying) {
       const p = recordAt(replayRecord,replayTick); pos = p; heading = p.angle;
@@ -291,8 +318,9 @@
       diagramLabel(40,43,'L0'+(current+1)+'   '+route.name[0],'left','#f1f1df');
       diagramLabel(40,69,captions[phase],'left');
       const controls=[['重置',40,124],[$('primary').textContent,444,164],['退出空间',860,124]];
-      if(previous[current]&&phase!=='flight')controls.push(['回放',204,124]);
-      if(book.best(current))diagramLabel(40,91,'最快 '+seconds(book.best(current).tick)+' 秒','left');
+      if(spatialReplay())controls.push([opponent&&phase==='ready'?'好友航迹':'回放',204,124]);
+      if(opponent)diagramLabel(40,91,'好友 '+seconds(opponent.tick)+' 秒','left');
+      else if(book.best(current))diagramLabel(40,91,'最快 '+seconds(book.best(current).tick)+' 秒','left');
       ctx.font='600 16px sans-serif';
       for(const [label,x,w] of controls) {
         ctx.fillStyle='#19372f';ctx.fillRect(x,524,w,64);diagramLabel(x+w/2,563,label);
@@ -331,17 +359,26 @@
   function codeFeedback(message){
     put('code-feedback',message);$('code-feedback').hidden=!message;
   }
-  $('copy-code').addEventListener('click',async()=>{
-    const code=$('out-code').value;if(!code)return;
-    try{await navigator.clipboard.writeText(code);codeFeedback('已复制挑战码，可以发给朋友。');}
-    catch{$('out-code').focus();$('out-code').select();codeFeedback('挑战码已选中，可以使用系统复制。');}
-  });
+  async function copyChallenge(asLink){
+    const input=$('out-code'),chosen=selectedHistory();
+    if(!chosen)return;
+    const code=archive.challengeCode(current,chosen),text=asLink?archive.shareLink(location.href,code):code;
+    if(!text)return;
+    const label=asLink?'挑战链接':'挑战码';
+    try{await navigator.clipboard.writeText(text);codeFeedback('已复制'+label+'，可以发给朋友。');}
+    catch{input.value=text;input.focus();input.select();codeFeedback(label+'已选中，可以使用系统复制。');}
+  }
+  $('copy-code').addEventListener('click',()=>copyChallenge(false));
+  $('copy-link').addEventListener('click',()=>copyChallenge(true));
+  function acceptChallenge(challenge,seed=challenge.aim){
+    friend=challenge;book.setChallenge(friend.code);choose(friend.index,true,seed,true);
+    $('in-code').value='';codeFeedback('');$('logbook').open=false;$('primary').focus({preventScroll:true});
+  }
   $('load-challenge').addEventListener('submit',e=>{
     e.preventDefault();
-    const challenge=archive.parseChallenge($('in-code').value);
-    if(!challenge){codeFeedback('挑战码无效，请核对整段字符。');$('in-code').focus();return;}
-    friend=challenge;book.setChallenge(friend.code);choose(friend.index,true,friend.aim,true);
-    $('in-code').value='';codeFeedback('');$('logbook').open=false;$('primary').focus({preventScroll:true});
+    const challenge=archive.sharedChallenge($('in-code').value);
+    if(!challenge){codeFeedback('挑战码无效，请核对整段字符或链接。');$('in-code').focus();return;}
+    acceptChallenge(challenge);
   });
   $('leave-challenge').addEventListener('click',()=>{
     book.setChallenge('');friend=null;codeFeedback('已结束好友挑战。');sync();
@@ -378,22 +415,46 @@
   window.addEventListener('pagehide',flushDraft);
   window.addEventListener('blur',()=>{if(!xr)restoreDrag();});
   window.OrbitGame = {
-    state:()=>({route:current,phase,tick:shot?.tick??0,attempts:book.state.charts[current].attempts,completed:completed(),bestTick:book.best(current)?.tick??0,challengeTick:target()?.tick??0,recordCount:book.state.charts[current].runs.length,angle:aim.angle,speed:aim.speed,forecast:forecast.end.state,forecastTick:forecast.end.tick,previousTick:previous[current]?.tick??0,aiming:!!drag}),
+    state:()=>({route:current,phase,tick:shot?.tick??0,attempts:book.state.charts[current].attempts,completed:completed(),bestTick:book.best(current)?.tick??0,challengeTick:target()?.tick??0,challengeCode:target()?.code||'',recordCount:book.state.charts[current].runs.length,angle:aim.angle,speed:aim.speed,forecast:forecast.end.state,forecastTick:forecast.end.tick,previousTick:previous[current]?.tick??0,aiming:!!drag}),
     suspend,frame,showNotice, canvas,
     setXR(on){restoreDrag();xr=on;xrCursor=null;lastFrame=null;lastPaint=-1;},
     cursor(point){xrCursor=point;}, dragStart:startDrag, dragMove:moveDrag, dragEnd:endDrag, dragCancel:restoreDrag,
-    xrAction(p) {
-      if (!p || p.y < 522) return false;
-      if(p.x>=35&&p.x<=172){choose(current,false);return true;}
-      if(p.x>=190&&p.x<=340&&previous[current]&&phase!=='flight'){replay();return true;}
-      if(p.x>=425&&p.x<=625){primary();return true;}
-      if(p.x>=844&&p.x<=1000){window.OrbitXR?.exit();return true;}
-      return false;
+    spatialControl,
+    xrAction(point) {
+      const control=spatialControl(point);
+      if(control==='reset')choose(current,false);
+      else if(control==='replay')replay(spatialReplay());
+      else if(control==='primary')primary();
+      else if(control==='exit')window.OrbitXR?.exit();
+      return control!==null;
     },
   };
-  const entry=archive.launchParams(location.search);
-  const index=entry.explicit?(entry.index??0):book.state.current;
-  const seed=entry.explicit?(entry.aim||F.routes[index].aim):book.state.charts[index].draft;
-  choose(index,true,seed,!entry.explicit&&book.state.selectedAt>0);
+  function consumeLaunchParameters(clearChallenge){
+    if(!book.writable)return;
+    const url=new URL(location.href);
+    if(clearChallenge)url.hash='';
+    for(const name of ['route','angle','speed'])url.searchParams.delete(name);
+    try{history.replaceState(history.state,'',url);}catch{/* File viewers may not allow replacing their URL. */}
+  }
+  function followChallengeLink(){
+    const challenge=archive.challengeFromHash(location.hash);
+    if(!challenge)return false;
+    const entry=archive.launchParams(location.search);
+    acceptChallenge(challenge,entry.index===challenge.index&&entry.aim?entry.aim:challenge.aim);
+    // Consume the invitation after saving it so reload resumes the player's edits or their decision to leave.
+    flushDraft();
+    consumeLaunchParameters(true);
+    return true;
+  }
+  if(!followChallengeLink()){
+    const entry=archive.launchParams(location.search);
+    const index=entry.explicit?(entry.index??0):book.state.current;
+    const seed=entry.explicit?(entry.aim||F.routes[index].aim):book.state.charts[index].draft;
+    const ordinaryHandoff=entry.aim&&new URLSearchParams(location.search).get('xr')==='1'&&!location.hash;
+    if(ordinaryHandoff&&friend){friend=null;book.setChallenge('');}
+    choose(index,true,seed,!entry.explicit&&book.state.selectedAt>0);
+    if(ordinaryHandoff){flushDraft();consumeLaunchParameters(false);}
+  }
+  window.addEventListener('hashchange',followChallengeLink);
   resize(); draw(); requestAnimationFrame(desktopFrame);
 })();

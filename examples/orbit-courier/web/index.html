@@ -35,9 +35,9 @@
         <details class="logbook" id="logbook"><summary><strong id="log-title">投递记录与挑战</strong><span id="best-line"></span></summary>
           <div id="saved-runs" hidden><label for="history-choice">选择历史航迹</label><select id="history-choice"></select>
             <p id="record-note"></p><div class="history-actions"><button type="button" id="replay-record">回放这趟</button><button type="button" id="use-record">用这组参数</button></div>
-            <div id="outgoing" hidden><label for="out-code">这趟的挑战码</label><div class="code-row"><input id="out-code" readonly spellcheck="false" aria-label="这趟的挑战码"><button type="button" id="copy-code">复制</button></div></div>
+            <div id="outgoing" hidden><label for="out-code">这趟的挑战码</label><div class="code-row"><input id="out-code" readonly spellcheck="false" aria-label="这趟的挑战码"><button type="button" id="copy-code">复制</button><button type="button" id="copy-link" hidden>复制链接</button></div></div>
           </div>
-          <form id="load-challenge"><label for="in-code">朋友的挑战码</label><div class="code-row"><input id="in-code" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OC1.…"><button type="submit" id="accept-code">载入挑战</button></div></form>
+          <form id="load-challenge"><label for="in-code">朋友的挑战码或链接</label><div class="code-row"><input id="in-code" maxlength="2048" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="OC1.…"><button type="submit" id="accept-code">载入挑战</button></div></form>
           <p id="code-feedback" role="status" hidden></p><button type="button" id="leave-challenge" hidden>结束好友挑战</button>
         </details>
         <div class="route-row"><h2>邮路</h2><nav id="routes" aria-label="选择邮路">

@@ -28,13 +28,22 @@
     try {
       const g=w.OrbitGame,fixture=w.orbitXRFixture,states={};
       w.document.querySelector('[data-route="2"]').click();
+      w.document.querySelector('#in-code').value='OC1.3.-6.110.743.J4';
+      w.document.querySelector('#accept-code').click();
       for(const [id,value] of [['angle',-7],['speed',110]]){
         const control=w.document.getElementById(id);control.value=value;
         control.dispatchEvent(new w.Event('input',{bubbles:true}));
       }
-      const baseline=g.state().attempts;
+      const initial=g.state(),baseline=initial.attempts;
       w.document.querySelector('#spatial').click();
       await until(()=>fixture.readings().eyeDrawCount>4);
+      fixture.press(261,553);fixture.release(261,553);
+      states.friendReplay=g.state();
+      check(states.friendReplay.phase==='replay'&&states.friendReplay.attempts===baseline,'Fresh player cannot replay the friend from the spatial control');
+      fixture.press(516,553);fixture.release(516,553);
+      check(g.state().phase==='paused','Spatial replay did not pause');
+      fixture.press(102,553);fixture.release(102,553);
+      check(g.state().phase==='ready'&&g.state().recordCount===initial.recordCount&&g.state().bestTick===initial.bestTick,'Watching another player changed the local logbook');
       fixture.press(420,400);fixture.move(355,407);await until(()=>g.state().angle===-6);fixture.cancel();
       states.cancel=g.state();
       check(!states.cancel.aiming && states.cancel.angle===-7 && states.cancel.attempts===baseline,'Cancelled select fired');
@@ -47,6 +56,8 @@
       await until(()=>g.state().phase==='docked');states.delivery=g.state();states.renderer=fixture.readings();
       check(states.delivery.tick===743 && states.delivery.attempts===baseline+1,'Unexpected arrival');
       check(states.renderer.graphicsError===0 && states.renderer.uploadCount>0,'WebGL error or no textures uploaded');
+      fixture.press(516,553);fixture.release(516,553);states.rematch=g.state();
+      check(states.rematch.phase==='ready'&&states.rematch.route===2&&states.rematch.challengeTick===743,'Spatial rematch left the challenge');
       fixture.press(921,553);fixture.release(921,553);await until(()=>!fixture.readings().session);
       states.exit={canReopen:!w.document.querySelector('#spatial').disabled};
       check(states.exit.canReopen,'Exit did not restore the entry point');
