@@ -1,7 +1,7 @@
 {
-  "read_only": 52,
-  "write": 39,
-  "total": 91,
+  "read_only": 66,
+  "write": 60,
+  "total": 126,
   "groups": {
     "app": {
       "read_only": 2,
@@ -80,8 +80,8 @@
     },
     "system": {
       "read_only": 7,
-      "write": 1,
-      "total": 8
+      "write": 2,
+      "total": 9
     },
     "toolchain": {
       "read_only": 1,
@@ -94,9 +94,9 @@
       "total": 10
     },
     "xr": {
-      "read_only": 11,
-      "write": 6,
-      "total": 17
+      "read_only": 25,
+      "write": 26,
+      "total": 51
     }
   }
 }

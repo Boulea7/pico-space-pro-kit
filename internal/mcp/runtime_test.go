@@ -11,7 +11,6 @@ import (
 	"image/color"
 	"image/png"
 	"io"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -751,24 +750,23 @@ func TestMCPConfigEnvAndPrecedence(t *testing.T) {
 	}
 }
 
+// TestMCPScreenshotReturnsImageContent exercises the generic MCP image
+// enrichment pipeline end to end on the default read-only catalog. After T38
+// the read-only framebuffer capture is `spacepro_xr_screenshot` (adb
+// exec-out screencap -p); the spatial FOV `xr capture-shot` is a mixed-action
+// leaf (it can launch a package via --launch) and is therefore mutating and
+// allow-write only, with its readonly blocking covered by
+// internal/xr/t38_mcp_gate_test.go.
 func TestMCPScreenshotReturnsImageContent(t *testing.T) {
 	pngBytes := encodeTestPNG(t)
 	outPath := filepath.Join(t.TempDir(), "spacepro-shot.png")
 
 	runner := cli.NewFakeRunner()
-	runner.Handler = func(_ context.Context, _ []string, name string, args ...string) (cli.CmdResult, error) {
-		if name != "pico-cli" {
-			return cli.CmdResult{ExitCode: 1, Stderr: "unmocked " + name}, fmt.Errorf("unmocked command: %s", name)
-		}
-		for i, a := range args {
-			if a == "--out" && i+1 < len(args) {
-				if err := os.WriteFile(args[i+1], pngBytes, 0o644); err != nil {
-					return cli.CmdResult{}, err
-				}
-			}
-		}
-		return cli.CmdResult{Stdout: "screenshot saved"}, nil
-	}
+	serial := "FAKE-MCP-SCREENSHOT-01"
+	runner.StubExact("adb devices -l", cli.CmdResult{
+		Stdout: "List of devices attached\n" + serial + " device model:B3110\n",
+	}, nil)
+	runner.StubContains("exec-out screencap", cli.CmdResult{Stdout: string(pngBytes)}, nil)
 
 	srv := &Server{
 		AllowWrite: false,
@@ -776,14 +774,14 @@ func TestMCPScreenshotReturnsImageContent(t *testing.T) {
 		Runner:     runner,
 		Version:    "test",
 	}
-	req := fmt.Sprintf(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"spacepro_xr_capture_shot","arguments":{"device":"TESTSERIAL0001","out":%q}}}`, outPath)
+	req := fmt.Sprintf(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"spacepro_xr_screenshot","arguments":{"out":%q}}}`, outPath)
 	resp := srv.HandleMessage(context.Background(), []byte(req))
 	if resp == nil || resp.Error != nil {
-		t.Fatalf("capture-shot rpc failed: %+v", resp)
+		t.Fatalf("screenshot rpc failed: %+v", resp)
 	}
 	res := resp.Result.(*callToolResult)
 	if res.IsError {
-		t.Fatalf("capture-shot failed: %+v", res.Content)
+		t.Fatalf("screenshot failed: %+v", res.Content)
 	}
 
 	var imageBlock map[string]any
@@ -807,25 +805,20 @@ func TestMCPScreenshotReturnsImageContent(t *testing.T) {
 	}
 }
 
+// TestMCPScreenshotWithoutRealImageStaysTextOnly ensures a non-PNG screencap
+// payload never becomes an image content block; the intact Envelope text is
+// still returned as the first content block.
 func TestMCPScreenshotWithoutRealImageStaysTextOnly(t *testing.T) {
 	outPath := filepath.Join(t.TempDir(), "fake-shot.png")
-	if err := os.WriteFile(outPath, []byte("not a png"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 	runner := cli.NewFakeRunner()
-	runner.Handler = func(_ context.Context, _ []string, name string, args ...string) (cli.CmdResult, error) {
-		if name != "pico-cli" {
-			return cli.CmdResult{ExitCode: 1}, fmt.Errorf("unmocked %s", name)
-		}
-		for i, a := range args {
-			if a == "--out" && i+1 < len(args) {
-				_ = os.WriteFile(args[i+1], []byte("not a png"), 0o644)
-			}
-		}
-		return cli.CmdResult{Stdout: "saved"}, nil
-	}
+	serial := "FAKE-MCP-SCREENSHOT-02"
+	runner.StubExact("adb devices -l", cli.CmdResult{
+		Stdout: "List of devices attached\n" + serial + " device model:B3110\n",
+	}, nil)
+	runner.StubContains("exec-out screencap", cli.CmdResult{Stdout: "not a png payload"}, nil)
+
 	srv := &Server{BuildRoot: buildMCPTestRootWithXR, Runner: runner, Version: "test"}
-	req := fmt.Sprintf(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"spacepro_xr_capture_shot","arguments":{"device":"TESTSERIAL0001","out":%q}}}`, outPath)
+	req := fmt.Sprintf(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"spacepro_xr_screenshot","arguments":{"out":%q}}}`, outPath)
 	resp := srv.HandleMessage(context.Background(), []byte(req))
 	res := resp.Result.(*callToolResult)
 	for _, block := range res.Content {

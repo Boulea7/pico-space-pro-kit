@@ -166,7 +166,7 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 
 	// `mcp install` is a host-config writer: it is in the schema (with its
 	// high_risk/confirm annotation) but must never be derived as an MCP tool,
-	// so the default 39 / allow-write 68 tool counts stay unchanged.
+	// so it does not change the registry-derived golden count ledger.
 	var installSpec schema.CommandSpec
 	foundInstall := false
 	for _, c := range env.Data.Commands {
