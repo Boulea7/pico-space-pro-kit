@@ -307,6 +307,8 @@ spacepro wireless status --wifi-only --json
 
 旧脚本如果读取 `data.wifi.raw` 或 `data.wifi.ssid`，需要改用上面的结构化无线指标。这两个含网络标识的字段已移除。多条活动链路的频率或速率存在歧义时，旧的单值字段会省略，按 `affiliated_mlo_links` 逐条读取即可。
 
+2026-12-04，在一台息屏的 B3110 上，Android 对普通后台应用返回 `activeNetwork == null`。同一应用 UID 通过 `WifiManager` 和监听已连接 Wi-Fi 的网络回调，都在 6 毫秒内取得两条 5 GHz 分链。信道 149 的接收/发送协商为 1,200/1,296 Mbps，信道 44 为 1,921/1,441 Mbps；当时 Android 顶层接收值为 1,200 Mbps。两种读取均未发送网络请求。诊断界面可以在系统不给该应用默认网络时继续显示无线关联，将 DNS、商店应答与下载标为未测。无线分链速率、实际视频码率和内容下载速度应分别测量。[Android 默认网络](https://developer.android.com/reference/android/net/ConnectivityManager#getActiveNetwork()) · [Android Wi-Fi 多链路字段](https://developer.android.com/reference/android/net/wifi/WifiInfo#getAssociatedMloLinks())
+
 如果同一网络上的电脑和头显互相找不到，先核实接入点是否启用了客户端隔离（AP Isolation / Client Isolation），再测试两端能否互相访问。通过 mDNS 发现设备还需要网段允许 UDP `5353`。
 
 ---
