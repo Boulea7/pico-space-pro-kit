@@ -17,6 +17,7 @@ func RegisterXRCommands(root *cobra.Command, app *cli.App) {
 	xrCmd.AddCommand(
 		newOpenXRProbeCmd(app),
 		newAppFunctionCmd(app),
+		newDisplayCmd(app),
 		newWebSpatialDevCmd(app),
 		newPerfettoCmd(app),
 		newWorkspaceCmd(app),
