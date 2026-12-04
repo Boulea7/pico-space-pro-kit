@@ -74,6 +74,9 @@ jobs:
       - name: Git ignore hygiene and artifact staging dry-run (T61)
         run: make git-hygiene
 
+      - name: Release matrix rebuild and SHA256SUMS verification (T62)
+        run: make release-checksums
+
   spatial-lint:
     name: Spatial UI Linter & Examples Gate
     runs-on: ubuntu-latest

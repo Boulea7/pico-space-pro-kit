@@ -1,4 +1,4 @@
-.PHONY: all build build-spacepro build-sshd build-all build-windows dist-windows build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit git-hygiene clean mcp-counts mcp-counts-json mcp-counts-check mcp-counts-update install install-dry-run
+.PHONY: all build build-spacepro build-sshd build-all build-windows dist-windows build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit git-hygiene clean mcp-counts mcp-counts-json mcp-counts-check mcp-counts-update install install-dry-run release-checksums release-counts
 
 BIN_DIR := bin
 VERSION ?= 0.3.0
@@ -44,6 +44,38 @@ dist-windows: build-windows
 	@cd dist && (shasum -a 256 spacepro-windows-amd64.zip 2>/dev/null || sha256sum spacepro-windows-amd64.zip) > spacepro-windows-amd64.zip.sha256
 	@cat dist/spacepro-windows-amd64.zip.sha256
 	@unzip -l dist/spacepro-windows-amd64.zip
+
+# T62: rebuild the full release matrix and write the unified SHA256SUMS manifest
+# in bin/ (the local release staging directory; bin/ is gitignored). The five
+# assets use exactly the names install.sh resolves: spacepro-<os>-<arch> for
+# darwin-arm64/linux-amd64/linux-arm64, the static spacepro-sshd-arm64 daemon,
+# and the T17 spacepro-windows-amd64.zip. The manifest line format is
+# "<sha256>  <filename>" (two spaces), identical to the Release SHA256SUMS that
+# install.sh downloads and verifies with `shasum -c`/`sha256sum -c`. This target
+# only builds and checksums; creating/uploading a GitHub Release is U2.
+RELEASE_ASSETS := spacepro-darwin-arm64 spacepro-linux-amd64 spacepro-linux-arm64 spacepro-sshd-arm64 spacepro-windows-amd64.zip
+
+release-checksums: build-all build-windows dist-windows
+	@mkdir -p $(BIN_DIR)
+	@cp -f dist/spacepro-windows-amd64.zip $(BIN_DIR)/spacepro-windows-amd64.zip
+	@rm -f $(BIN_DIR)/SHA256SUMS.txt
+	@for f in $(RELEASE_ASSETS); do \
+		test -s "$(BIN_DIR)/$$f" || { echo "release-checksums FAIL: missing or empty $(BIN_DIR)/$$f" >&2; exit 1; }; \
+	done
+	@for f in $(RELEASE_ASSETS); do \
+		(cd $(BIN_DIR) && (shasum -a 256 "$$f" 2>/dev/null || sha256sum "$$f")); \
+	done > $(BIN_DIR)/SHA256SUMS.txt
+	@echo "--- $(BIN_DIR)/SHA256SUMS.txt ---"
+	@cat $(BIN_DIR)/SHA256SUMS.txt
+	@echo "--- verify manifest ---"
+	@(cd $(BIN_DIR) && (shasum -a 256 -c SHA256SUMS.txt 2>/dev/null || sha256sum -c SHA256SUMS.txt))
+	@echo "release-checksums OK: $(words $(RELEASE_ASSETS)) assets verified against $(BIN_DIR)/SHA256SUMS.txt"
+
+# T62: same-source MCP count truth for release notes. The release workflow runs
+# this (or `spacepro mcp counts --json`) and embeds the table so release-note
+# numbers never drift from the T05 registry ledger.
+release-counts: build-spacepro
+	@$(BIN_DIR)/spacepro mcp counts
 
 build-tailcat:
 	@mkdir -p $(BIN_DIR)
