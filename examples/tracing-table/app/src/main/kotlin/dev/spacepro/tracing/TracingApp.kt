@@ -89,6 +89,12 @@ private fun ReferenceDesk(library: ReferenceLibrary) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) { feedback = null; library.open(uri, save = true) }
     }
+    val pickImage: () -> Unit = {
+        feedback = null
+        try { picker.launch(arrayOf("image/*")) } catch (_: RuntimeException) {
+            feedback = "系统文件选择器未能打开，可以从文件应用分享一张图片。"
+        }
+    }
     val openStage: () -> Unit = {
         scope.launch {
             try {
@@ -109,13 +115,14 @@ private fun ReferenceDesk(library: ReferenceLibrary) {
             feedback = "需要空间数据权限。再次点「标定纸面」可打开系统应用设置。"
         }
     }
+    if (library.awaitingDocument) {
+        MissingReference(library.busy, feedback ?: library.detail,
+            onRetry = { feedback = null; library.retryDocument() }, onPick = pickImage,
+            onUseSample = { feedback = null; library.useBundledReference() })
+        return
+    }
     TraceWelcome(library.reference, entering || library.busy, feedback ?: library.detail,
-        onPick = {
-            feedback = null
-            try { picker.launch(arrayOf("image/*")) } catch (_: RuntimeException) {
-                feedback = "系统文件选择器未能打开，可以从文件应用分享一张图片。"
-            }
-        },
+        onPick = pickImage,
         onEnter = {
             feedback = null
             if (context.checkSelfPermission(SpatialData) == PackageManager.PERMISSION_GRANTED) {

@@ -2,7 +2,9 @@ package dev.spacepro.tracing
 
 import android.app.Application
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -15,6 +17,12 @@ import dev.spacepro.measure.SurfaceHit
 import dev.spacepro.measure.V3
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -30,6 +38,34 @@ class QuietTestRunner : AndroidJUnitRunner() {
 
 @RunWith(AndroidJUnit4::class)
 class TracingDeviceTest {
+    @Test
+    fun keepsAnUnavailableDocumentUntilTheUserChoosesTheSample() = runBlocking {
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        val isolatedName = "document-recovery-test-${UUID.randomUUID()}"
+        val preferences = target.getSharedPreferences(isolatedName, Context.MODE_PRIVATE)
+        val context = object : ContextWrapper(target) {
+            override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences =
+                if (name == "reference") preferences else super.getSharedPreferences(name, mode)
+        }
+        val document = "content://dev.spacepro.tracing.test.unmounted/document/drawing.png"
+        try {
+            preferences.edit().putString("document", document).apply()
+            withContext(Dispatchers.Main) {
+                val library = ReferenceLibrary(context)
+                withTimeout(5000) { while (library.busy) delay(10) }
+                assertTrue(library.awaitingDocument)
+                assertNotNull(library.detail)
+                assertEquals(document, preferences.getString("document", null))
+                library.useBundledReference()
+                assertFalse(library.awaitingDocument)
+                assertFalse(preferences.contains("document"))
+                assertEquals(bundledReference(context).name, library.reference.name)
+            }
+        } finally {
+            target.deleteSharedPreferences(isolatedName)
+        }
+    }
+
     @Test
     fun keepsThePaperCornerVisibleOnLightAndDarkBackgrounds() {
         val side = 320

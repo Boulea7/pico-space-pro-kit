@@ -67,6 +67,47 @@ internal fun TraceWelcome(
     onPick: () -> Unit,
     onEnter: () -> Unit,
 ) {
+    DeskPanel { compact ->
+        if (compact) {
+            ReferencePreview(reference, Modifier.fillMaxWidth().height(136.dp))
+            ReferenceInfo(reference)
+        } else {
+            Row(
+                Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(23.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ReferencePreview(reference, Modifier.width(210.dp).height(145.dp))
+                ReferenceInfo(reference, Modifier.weight(1f))
+            }
+        }
+        if (!detail.isNullOrBlank()) Feedback(detail)
+        Actions {
+            TraceButton("选择图片", onPick, enabled = !busy)
+            TraceButton("标定纸面", onEnter, enabled = !busy, primary = true)
+        }
+    }
+}
+
+@Composable
+internal fun MissingReference(
+    busy: Boolean,
+    detail: String?,
+    onRetry: () -> Unit,
+    onPick: () -> Unit,
+    onUseSample: () -> Unit,
+) {
+    DeskPanel {
+        Feedback(if (busy) "正在读取参考图…" else detail.orEmpty())
+        Actions {
+            TraceButton("重新读取", onRetry, enabled = !busy, primary = true)
+            TraceButton("选择图片", onPick, enabled = !busy)
+            TraceButton("使用银杏线稿", onUseSample, enabled = !busy)
+        }
+    }
+}
+
+@Composable
+private fun DeskPanel(content: @Composable (compact: Boolean) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Glass, Sheet).padding(26.dp)) {
         val compact = maxWidth < 525.dp
         Column(
@@ -74,23 +115,7 @@ internal fun TraceWelcome(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text("描图台", color = Ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold)
-            if (compact) {
-                ReferencePreview(reference, Modifier.fillMaxWidth().height(136.dp))
-                ReferenceInfo(reference)
-            } else {
-                Row(
-                    Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(23.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ReferencePreview(reference, Modifier.width(210.dp).height(145.dp))
-                    ReferenceInfo(reference, Modifier.weight(1f))
-                }
-            }
-            if (!detail.isNullOrBlank()) Feedback(detail)
-            Actions {
-                TraceButton("选择图片", onPick, enabled = !busy)
-                TraceButton("标定纸面", onEnter, enabled = !busy, primary = true)
-            }
+            content(compact)
         }
     }
 }
