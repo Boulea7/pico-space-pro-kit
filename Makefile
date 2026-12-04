@@ -1,4 +1,4 @@
-.PHONY: all build build-spacepro build-sshd build-all build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit clean
+.PHONY: all build build-spacepro build-sshd build-all build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit clean mcp-counts mcp-counts-json mcp-counts-check mcp-counts-update
 
 BIN_DIR := bin
 VERSION ?= 0.3.0
@@ -69,6 +69,21 @@ serve-webxr:
 
 lint-spatial:
 	node tools/spatial-lint/cli.mjs --strict examples/
+
+# T05: single-source MCP tool count truth table. The counts are derived from
+# the Cobra/schema registry by `spacepro mcp counts`; the golden ledger
+# cmd/spacepro/testdata/mcp_counts.json is enforced by the cmd/spacepro tests.
+mcp-counts: build-spacepro
+	@$(BIN_DIR)/spacepro mcp counts
+
+mcp-counts-json: build-spacepro
+	@$(BIN_DIR)/spacepro mcp counts --json
+
+mcp-counts-check:
+	go test -count=1 ./cmd/spacepro/ -run 'TestFullSpaceproCommandTreeWiring|TestMCPCountGoldenGate|TestMCPCountCLIMatchesRegistry|TestMCPCountsCommandPrintsTruthTable'
+
+mcp-counts-update:
+	go test -count=1 ./cmd/spacepro/ -run TestFullSpaceproCommandTreeWiring -args -update-mcp-counts
 
 test:
 	go vet ./...

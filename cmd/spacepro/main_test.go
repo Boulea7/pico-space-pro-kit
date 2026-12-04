@@ -269,20 +269,9 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		}
 	}
 
-	// README/MCP contract: read-only tools by default, all tools with --allow-write.
-	// T01 serial-merge ledger renumbers this block as PRs stack; T05 replaces
-	// the constants with the single-source dynamic count gate.
-	var mcpReadOnly, mcpAll int
-	for _, c := range env.Data.Commands {
-		if !c.MCPExposed {
-			continue
-		}
-		mcpAll++
-		if !c.Mutating {
-			mcpReadOnly++
-		}
-	}
-	if mcpReadOnly != 52 || mcpAll != 91 {
-		t.Fatalf("MCP tool counts changed: readonly=%d allow-write=%d (want 52/91)", mcpReadOnly, mcpAll)
-	}
+	// T05: tool counts are no longer hardcoded here. The registry-derived
+	// report is compared against the generated golden ledger
+	// (testdata/mcp_counts.json) by assertMCPCountGolden; adding or removing
+	// an MCP tool fails the gate until `make mcp-counts-update` regenerates it.
+	assertMCPCountGolden(t, env.Data.Commands)
 }

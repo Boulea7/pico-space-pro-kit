@@ -192,7 +192,35 @@ func RegisterMCPCommandsWithHooks(root *cobra.Command, app *cli.App, builder Roo
 	cli.AnnotateReadOnly(toolsCmd)
 	cli.AnnotateNoMCP(toolsCmd)
 
-	mcpCmd.AddCommand(serveCmd, toolsCmd, newInstallCmd(app, installHooks))
+	// countsCmd prints the single-source count truth table derived from the
+	// same registry projection as `mcp tools`. It is itself CLI-only (NoMCP) so
+	// it never changes the catalog it reports. `make mcp-counts` wraps it.
+	countsCmd := &cobra.Command{
+		Use:   "counts",
+		Short: "Print the MCP tool count truth table (read-only/write/total per group)",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			srv := &Server{
+				AllowWrite: true,
+				BuildRoot:  builder,
+				Runner:     app.Runner,
+				Getenv:     app.Getenv,
+				Version:    app.Version,
+			}
+			specs, err := srv.introspectCommands()
+			if err != nil {
+				return cli.RuntimeError("MCP_COUNTS_FAILED", err.Error(), err)
+			}
+			report := CountReportFromSpecs(specs)
+			payload := map[string]any{"counts": report}
+			return app.WriteResult(cmd, nil, payload, func(w io.Writer, _ bool) {
+				fmt.Fprint(w, report.Table())
+			})
+		},
+	}
+	cli.AnnotateReadOnly(countsCmd)
+	cli.AnnotateNoMCP(countsCmd)
+
+	mcpCmd.AddCommand(serveCmd, toolsCmd, countsCmd, newInstallCmd(app, installHooks))
 	root.AddCommand(mcpCmd)
 }
 
