@@ -248,9 +248,77 @@ node tools/spatial-lint/cli.mjs --strict examples/
 
 ## Quick Start
 
-### 1. Build & Verify Locally
+Four paths lead to the same `spacepro` binary and the same local MCP server. Pick the one that matches how you want to install; every path then shares the headset connection and MCP wiring steps in [After any path](#after-any-path) below.
+
+| Path | Best for | Prerequisites |
+| :--- | :--- | :--- |
+| **A. Download a Release** | Use the CLI now, no Go toolchain | macOS / Linux, `curl`, `shasum` (macOS) or `sha256sum` (Linux) |
+| **B. One-command `install.sh`** | Non-technical users who want a single command | `bash` + `curl`; installer tracked as iteration task T16 (not merged yet) |
+| **C. Build from source** | Developers and contributors | Go 1.24+, `make`, host tools listed in [`docs/TOOLCHAIN_AND_WORKFLOWS.md`](docs/TOOLCHAIN_AND_WORKFLOWS.md) |
+| **D. Ask your AI Agent** | Zero-tech onboarding with Claude Code / Codex / Antigravity / Cursor | An AI coding agent and this repository |
+
+> The Path A commands were walked through in a clean temporary directory against the published `v0.3.0` release on 2026-12-04: the `spacepro-darwin-arm64` asset passed `SHA256SUMS.txt` verification and the binary printed `spacepro version 0.3.0`. That release artifact's catalog is **33 read-only / 61 total** MCP tools; the **39 / 68** truth table in [`docs/MCP_TOOL_COUNTS.md`](docs/MCP_TOOL_COUNTS.md) is measured at the current development baseline and ships with the next release (rebuild tracked as T62). Counts are always derived live — run `spacepro mcp tools --json` on the binary you actually installed.
+
+### Path A — Download the verified Release binary
+
+Open the [Releases page](https://github.com/Boulea7/pico-space-pro-kit/releases) and choose the asset for your platform:
+
+| Asset | Platform |
+| :--- | :--- |
+| `spacepro-darwin-arm64` | macOS on Apple Silicon (M1–M4) |
+| `spacepro-linux-amd64` | Linux x86_64 |
+| `spacepro-linux-arm64` | Linux ARM64 |
+| `spacepro-sshd-arm64` | Device-side rootless SSH server; normally deployed by `make bootstrap-ssh` or `spacepro wireless up`, not downloaded by hand |
 
 ```bash
+VERSION=v0.3.0   # use the newest tag shown on the Releases page
+ASSET=spacepro-darwin-arm64   # replace with your platform asset
+
+# 1. Download the binary and the checksum manifest into one directory
+curl -fL -O "https://github.com/Boulea7/pico-space-pro-kit/releases/download/${VERSION}/${ASSET}"
+curl -fL -O "https://github.com/Boulea7/pico-space-pro-kit/releases/download/${VERSION}/SHA256SUMS.txt"
+
+# 2. Verify this asset against its manifest line
+grep " ${ASSET}$" SHA256SUMS.txt | shasum -a 256 -c        # macOS
+grep " ${ASSET}$" SHA256SUMS.txt | sha256sum -c             # Linux
+
+# 3. Install onto your PATH
+chmod +x "${ASSET}"
+sudo mv "${ASSET}" /usr/local/bin/spacepro
+#    Without sudo: mkdir -p ~/.local/bin && mv "${ASSET}" ~/.local/bin/spacepro
+#    then add ~/.local/bin to PATH in ~/.zshrc or ~/.bashrc.
+
+# 4. Smoke test (read-only; safe with no headset attached)
+spacepro --version
+spacepro doctor --json
+```
+
+If the verification line does not print `OK`, delete the downloaded file and re-download it; never run a binary whose SHA-256 does not match the manifest.
+
+### Path B — One-command installer (`install.sh`, in progress)
+
+Iteration task **T16** adds a root-level `install.sh` that automates Path A: detect OS/architecture, download the matching asset and `SHA256SUMS.txt` from the latest release, abort on any hash mismatch, install to `~/.local/bin` (or `/usr/local/bin` with sudo), print PATH guidance, and support `--dry-run` with no Go prerequisite. The interface this README documents is pinned in [`docs/iterate/contracts/E-T31-install-sh-interface.md`](docs/iterate/contracts/E-T31-install-sh-interface.md) for the T16 owner.
+
+Once T16 merges, the non-technical path is:
+
+```bash
+# Preview first — downloads nothing and changes nothing
+curl -fsSL https://raw.githubusercontent.com/Boulea7/pico-space-pro-kit/main/install.sh | bash -s -- --dry-run
+
+# Run for real after reviewing the preview
+curl -fsSL https://raw.githubusercontent.com/Boulea7/pico-space-pro-kit/main/install.sh | bash
+```
+
+Until `install.sh` is merged, use Path A (manual release) or Path C (source build).
+
+### Path C — Build from source
+
+Requires Go 1.24+ (`go version`) and GNU Make. The build produces the host CLI at `bin/spacepro` and the device SSH server at `bin/spacepro-sshd-arm64`.
+
+```bash
+git clone https://github.com/Boulea7/pico-space-pro-kit.git
+cd pico-space-pro-kit
+
 # Build native host `bin/spacepro` + device `bin/spacepro-sshd-arm64` (with RFC 4254 ssh -R support)
 make build
 
@@ -264,7 +332,18 @@ make test
 make audit
 ```
 
-### 2. Permanent Wireless Parity & Audio Guard (Zero `UsbFfs` Wipe)
+The commands in [After any path](#after-any-path) below use `./bin/spacepro` for the source build. If you installed via Path A or B, replace `./bin/spacepro` with `spacepro`.
+
+### Path D — Let your AI Agent run the setup (3-line prompt)
+
+Point Claude Code, Codex, Antigravity, or Cursor at this repository and paste the bilingual prompt shown at the top of this README, or the copy-ready version in [`docs/AGENT_ONBOARDING_PLAYBOOK.md`](docs/AGENT_ONBOARDING_PLAYBOOK.md):
+
+> *"Read `skills/spacepro-zero-to-hero/SKILL.md` and `docs/PITFALLS_AND_HARDWARE_BUGS.md`, then set up my PICO Space Pro end-to-end with wireless loopback bridge, macOS mic guard, MCP server, and auto-provisioned companion apps."*
+
+The agent follows the same read-only probe → `--dry-run` preview → one explicit confirmation → apply → verify rhythm in [`skills/spacepro-zero-to-hero/SKILL.md`](skills/spacepro-zero-to-hero/SKILL.md) and the [`scripts/one-click-setup.sh`](scripts/one-click-setup.sh) bootstrapper. It can build from source (Path C) or install a verified release (Path A/B); no Go or adb experience is required from the user.
+
+<a id="after-any-path"></a>
+### After any path — 1. Permanent Wireless Parity & Audio Guard (Zero `UsbFfs` Wipe)
 
 ```bash
 # 1. Disable Android 16 Phantom Process Killer
@@ -284,20 +363,21 @@ make audit
 ./bin/spacepro doctor
 ```
 
-### 3. Connect Your AI Agent via Skills & MCP
+### After any path — 2. Connect Your AI Agent via Skills & MCP
 
 ```bash
 # Export compact SKILL.md into Antigravity / Claude Code / Codex / Cursor
 ./bin/spacepro skill export --target antigravity --out ~/.gemini/antigravity/skills
 
-# Inspect every available MCP tool (read-only vs write)
-./bin/spacepro mcp tools --allow-write
+# Inspect every available MCP tool (read-only vs write; counts are live-derived)
+./bin/spacepro mcp tools --json
+./bin/spacepro mcp tools --allow-write --json
 
 # Start stdio JSON-RPC 2.0 MCP server (default --readonly; pass --allow-write for mutations)
 ./bin/spacepro mcp serve --readonly
 ```
 
-### 4. All Make Targets
+### All Make Targets
 
 ```text
 make build              Build host bin/spacepro and device bin/spacepro-sshd-arm64
@@ -324,6 +404,21 @@ make clean              Remove build binaries from bin/
 
 ---
 
+<a id="data-and-privacy"></a>
+## Data & Privacy (数据与隐私)
+
+`spacepro` is a local-first developer tool. In one sentence: **device data never leaves your computer or headset through the kit itself, and every artifact you share can be redacted and audited first.**
+
+- **Local-only data path.** The CLI talks to the headset over USB (`adb`) or over your own LAN/loopback transports (`adb forward` on `127.0.0.1`, the rootless `spacepro-sshd`/`tailcat` loopback, Wi-Fi ADB). Screenshots, spatial captures, recordings, logcat, crash tombstones, and acceptance evidence are written to paths you pass on the command line (for example `./spacepro-shot.png` or `docs/device-evidence/`). The `spacepro` binary contains no telemetry or analytics code; its own HTTP calls target the headset and the companion-app endpoints you configure. Downloads of official tooling come from the documented GitHub / PICO / Tailscale / Hugging Face sources via Make targets or scripts you invoke explicitly.
+- **Redaction is on by default.** Human TTY, JSON/NDJSON, MCP, and support-bundle output all pass through `RedactValue`/`RedactString`, which masks device serials (`PB3110…`), RFC 1918 and Tailscale CGNAT addresses, Bearer tokens, GitHub/Tailscale/API keys, SSH private keys, and internal URLs as `<REDACTED_*>` placeholders. Use `--no-redact` only for local debugging on a trusted machine. Redaction applies to command output, not to raw evidence files you saved yourself — treat those files as sensitive.
+- **Audit before sharing.** Run `make audit` (`scripts/zero-leak-audit.sh`) before committing or sending logs, screenshots, or bug reports; CI runs the same audit. The bilingual report template [`docs/BUG_REPORT_TEMPLATE.md`](docs/BUG_REPORT_TEMPLATE.md) includes an 8-item redaction checklist, and the sanitized ledger [`docs/BUG_REPORTS.md`](docs/BUG_REPORTS.md) shows what a shareable report looks like.
+- **MCP is local and least-privilege.** `spacepro mcp serve` is a stdio JSON-RPC server on your own machine and defaults to the 39 read-only tools; mutating tools require `--allow-write`, and mutating CLI commands require `--confirm`/`--yes` when run non-interactively. Your AI client handles its own model traffic and prompts under its own privacy terms; the kit does not proxy, store, or transmit them.
+- **Repository hygiene.** [`.gitignore`](.gitignore) excludes `bin/`, `build/`, `node_modules/`, logs, APKs, and common media extensions; `authorized_keys`, host keys (`ssh_host_*`), and `tailcat.addr` are never committed. Intentional store media is tracked explicitly with a SHA-256 ledger in [`store/LEDGER.json`](store/LEDGER.json) and a tested validator. See also [Security & Zero-Leak Notes](#security-zero-leak-notes).
+
+A formal bilingual privacy policy (publisher legal entity, contact email, effective date, and age-rating channel) is being prepared and will be linked from this section once the publisher confirms the legal details; the bullets above are the current technical data-handling statement.
+
+---
+
 ## Repository Layout
 
 | Path | Role |
@@ -342,7 +437,10 @@ make clean              Remove build binaries from bin/
 
 ---
 
+<a id="security-zero-leak-notes"></a>
 ## Security & Zero-Leak Notes
+
+The end-to-end data-handling summary — local data path, default redaction, audit entry points, and MCP least-privilege — is in [Data & Privacy](#data-and-privacy) above. The operational repository-hygiene rules are below.
 
 - `authorized_keys`, host keys (`ssh_host_*`), `tailcat.addr`, build outputs (`bin/`, `dist/`), and logs are excluded via [`.gitignore`](.gitignore) and are never committed.
 - Run `make audit` (`scripts/zero-leak-audit.sh`) before every commit to catch device serials (`PB3110*`), RFC 1918 LAN IPs, Tailscale CGNAT IPs, API tokens, or SSH private/public keys.
