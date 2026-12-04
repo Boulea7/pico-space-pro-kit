@@ -1,0 +1,22 @@
+# 已发布的仓库与提交 ID（2026-12-04 午后）
+
+> 用户已授权，由 `scripts/publish-new-repos.sh --yes` 以个人账号公开发布，只推 `main`，不推标签；推送前已对本地历史去掉所有联名尾注，并清理了本机绝对路径。表中提交 ID 是**首次发布时**的 `main` 头；后续迭代会产生新提交，**比赛提交时要以提交当天的最新提交 ID 为准**（见各仓库 `git rev-parse main`）。
+
+| 仓库 | 作品 | 首次发布的 main 提交 ID |
+|---|---|---|
+| [Boulea7/vibelab-starter](https://github.com/Boulea7/vibelab-starter) | Vibe Lab 起手模板与检查器 | `7d8615ba8446db57f213890b5931c33eea05e8b2` |
+| [Boulea7/wordspace-xr](https://github.com/Boulea7/wordspace-xr) | 空间单词卡 WordSpace | `d1796a22e2ded31cb16ec40abe70f835f8accc2a` |
+| [Boulea7/focusspace-xr](https://github.com/Boulea7/focusspace-xr) | 专注舱 FocusSpace | `270bed7cef373ff2501144130e510b38bf44cfb3` |
+| [Boulea7/gaze-repel-xr](https://github.com/Boulea7/gaze-repel-xr) | 眼神退退退 Gaze Repel | `b4d90ed1aa93b13e1ff565d4a3051bf382922daa` |
+| [Boulea7/cloudbreath-xr](https://github.com/Boulea7/cloudbreath-xr) | 云息 CloudBreath | `ece59be049d438b85cf638478e88f02bf7c7ff83` |
+| [Boulea7/lamp-letters-xr](https://github.com/Boulea7/lamp-letters-xr) | 灯下回信 Lamp Letters | `06682da9395a0c944b9e87d8f596544988ffdde8` |
+| [Boulea7/spatialfiles-xr](https://github.com/Boulea7/spatialfiles-xr) | 空间文件 SpatialFiles | `13764918f2a07ffb6e70b6f10f5988e24a01cbbb` |
+| [Boulea7/meme-museum-xr](https://github.com/Boulea7/meme-museum-xr) | 抽象名画馆 Meme Museum | `37cbcabb4f8d4e5637861478a6624b16828b5449` |
+| [Boulea7/tracespace-xr](https://github.com/Boulea7/tracespace-xr) | 临摹台 TraceSpace（含 MR 运行时） | `c9bacca2611ae67a0655a6b2fc714edba097968d` |
+| [Boulea7/laser-party-xr](https://github.com/Boulea7/laser-party-xr) | 激光派对 Laser Party（WebXR） | `58d079c112f3eab03699e26df774e23ff266d805` |
+
+## 说明
+
+- 提交 ID 全 40 位，用于官网提交表单的「GitHub 仓库及对应版本」字段。
+- 每款作品的安装包必须由提交当天的最新 `main` 构建并签名，二者对应后再提交。
+- 看板仓库 `pico-space-pro-kit` 的 `claude/takeover-board` 分支同日也重写过历史（去联名尾注），树内容未变。

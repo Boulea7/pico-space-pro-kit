@@ -62,6 +62,12 @@
 | W55 | 商店图逐张扫描与修复：8 款 Claude 应用的海报、方海报和全部详情图，查行首标点、开括号行尾、文字裁切 | haiku + 主线程看图 | ✅ 4 款无问题（WordSpace、云息、眼神退退退、专注舱）。已修 4 款：空间文件柜（行首「；」、ZIP 图截断，`5564cc5`）；临摹台（海报与详情图 2 行首「，」，移植模板避头尾，`3395a02`）；灯下回信（信匣第 3 张卡片硬切半个字，改为 64dp 渐隐遮罩，`ac10a09`）；抽象名画馆（结局分享卡在 1280×720 被裁，CSS 改为按 4:5 等比缩放，是真实界面缺陷，`6344382`）。主线程逐张复看通过，检查器全部 0 FAIL / 0 WARN。另记：临摹台海报角标写着「PICO SPACE PROGRAM」，放在商店页可能被理解为官方背书；主分支海报宣传的 MR 描图要等运行时合并后才成立（见 W53） | 各应用仓 `store/` |
 | W56 | 主推 4 款冲分：WordSpace、专注舱、眼神退退退、云息各由 3 位模拟评委按官方评分表打分（创新+功能 / 视觉+交互 / 完成度+路演），挑 3 条不需要真机、评委一眼可见的改进来实施，重拍真实截图并核验 | haiku | ✅ 基线均分（满分 90，未计路演）：眼神退退退 70.2、云息 70.0、专注舱 68.5、WordSpace 67.6，四款都是交互最弱（10~11/15）。每款实施 3 条并重拍截图。主线程看图又发现两处缺陷并已修：WordSpace 卡栈背景卡的文字透过半透明主卡（`7781ad0`，背景卡改为空白玻璃面）；专注舱 W1 首屏番茄配置和木鱼音效行被底栏切掉、锁定芯片白字浅底、海报说明写了 W2 但图里只有 W1（`d84c30a`：锁定时显示一行摘要、底部渐隐、芯片对比度约 6:1、说明改为「计时与木鱼同屏」）。右栏音色芯片仍露出半截，正在收尾 | 各应用仓 |
 | W57 | 冲分第二轮（交互与路演）：WordSpace 音标西里尔形近字归一 + SAF 导出学习数据；云息首屏收回提示音开关与音量 + 打卡窗「实时呼吸伴侣条」（两窗口共享同一次呼吸）；眼神退退退音效按团子位置立体声像 + 每日挑战（日期种子）；三款各写 3 分钟路演包 `docs/ROADSHOW.md`。专注舱待 W1 收尾后加入 | haiku | 🔁 进行中 | 各应用仓 |
+| W58 | 推送前清理：10 个仓库去掉全部联名尾注（备份包在 `_backup-pre-rewrite-20261204`）、清除本机绝对路径、敏感信息扫描（密钥、手机号、邮箱、内网地址均为 0），发布脚本干跑 10/10 后正式推送 | haiku + 主线程 | ✅ 10 个仓库已公开，远端 main 与本地 SHA 一致 | `docs/PUBLISHED_REPOS.md` |
+| W59 | 8 个应用的「调研 + 待办清单」：Persona 50 项、Buffin 39 项、OpenLark XR 44 项、HoloVoice 34 项、NetSight 37 项、Kit 66 项（GazeDrop、Neon Coaster 在途），每份分成 6 个互不重叠的工作分区 | haiku | ✅ 6 份已出 | `docs/iterate/*_BACKLOG.md` |
+| W60 | 按待办开工（每项目 6 个分区各一个 worktree，循环推进，再由集成代理合并和核验）：OpenLark XR 已开跑，其余错开启动 | haiku | 🔁 进行中 | 各项目 `_wt/` 下的 worktree 分支 |
+| W61 | 用户意图地图跨项目对账（A 到 J，共 16 节，逐条核实真实状态，排出执行队列） | haiku | 🔁 进行中 | `docs/handoff/INTENT_GAPS_20261204.md` |
+| W62 | 比赛站点只读调研：Space Program 报名与提交流程、金陀螺奖 | haiku | 🔁 进行中 | `docs/handoff/CONTEST_SUBMISSION_FLOW.md` |
+| W63 | 近 7 天公开网络增量调研（6 个方向） | haiku | ✅ 268 行 | `docs/research/claude-sweep/DELTA_20261204_PM.md` |
 
 ## 已落库
 
@@ -92,24 +98,25 @@
 - 知识沉淀：踩坑与自行探索得到的知识同步到 `docs/`
 - 开发者账号、上架与比赛路线
 
-## 待用户决定或授权
+## 用户已决定（2026-12-04 午后，全部由 Claude 直接执行）
+
+- **建仓推送**：已授权并执行。10 个仓库以个人账号公开发布，只推 `main`，推送前对本地历史去掉全部 Co-Authored-By 尾注、清理本机绝对路径并做敏感信息扫描；提交 ID 见 `docs/PUBLISHED_REPOS.md`。看板分支同日也重写过历史。本机 Claude Code 的提交与 PR 署名已置空。
+- **参赛**：直接参赛，参赛越多越好。临摹类两款都报：临摹台（含 MR 运行时，已合入 main）和描图台（Codex 版，要拆出独立仓库）。金陀螺奖也报。站点流程调研见 `docs/handoff/CONTEST_SUBMISSION_FLOW.md`（遇到登录或实名步骤再叫你）。
+- **安全 P0（降级）**：头显上残留的代理配置文件，用户表示无所谓，不再等授权；Codex 或我下次处理设备时顺手删掉即可，凭据轮换为低优先级。
+- **分工**：不再等 Codex。Persona、Buffin、OpenLark 的 PICO 版、HoloVoice、GazeDrop、NetSight、Neon Coaster 以及之前派给 Antigravity 和 Codex 的待办，Claude 在自己的 worktree 分支里一起推进，待办清单见 `docs/iterate/`。涉及第三方组织仓库的 PR（Buffin 上游、`nwverse` 下的 Persona 和 OpenLark）由你最后点头。
+
+## 待用户决定或授权（仍然开着的）
 
 > 按日期排好的「你本人要做的事」一页清单：`docs/handoff/USER_ACTION_CALENDAR.md`（12-19 09:00 提交截止，12-26 北京决赛路演）。
 
-- **安全 P0（最优先）**：头显 `/sdcard/Download/FlClash-Sync/` 残留一份带真实代理密码、UUID 和控制器密钥的 YAML（约 28.8 KB）。12-04 07:20 只读复核：文件仍在。Codex 03:55 的清理只删了新的私有暂存目录，最终汇报却写了「配置已安全送达」。需要你同意后由 Codex 删除文件和空目录，并轮换这些凭据和曾在设备日志里明文出现的 tailcat 密钥（详见 `docs/handoff/CODEX_FLCLASH_FIXES.md` 第 4 节、`docs/handoff/TRACE_CRITIQUE_DELTA_20261204.md` P0）。
 - **隐私（优先）**：一个已公开仓库的 README 动图首帧、以及同一仓库发布版演示视频的前 2 帧，含未打码的局域网设备名。替换文件都已备好（动图在本地分支，视频在私有目录）；推送、替换 Release 附件、是否清洗 Git 历史与重打 tag，需要你决定。另有一个仓库的宣传图底部露出少量真实房间画面（低风险）。具体位置见本机私有笔记。
 - 一个公开 PR 的工作台截图里有一项用量统计可能来自真实账户（会话标题已核实是演示数据），是否替换截图并更正正文措辞由你决定。
-- **临摹类应用只报一款（12-12 前）**：临摹台（Claude）和描图台（Codex）是同一类应用，同时报会分票。方案一：以描图台为底，Codex 把临摹台的线稿、双语、第二窗口控制台、锁定/五色/增强移植过去，但描图台在 kit 里，上 Vibe Lab 还要拆出独立仓库。方案二：临摹台接入描图台的 MIT 跟踪内核（W53 已在分支上完成：185 个测试全绿，检查器 0 FAIL，还没上真机），临摹台本来就是独立仓库。两种方案都要你本人戴头显做真机验收。详见 `docs/reviews/TRACING_APPS_COMPARE.md`。
-- **参赛组合**：建议主推 WordSpace、专注舱、眼神退退退、云息，灯下回信做替补。这 5 款只差两件事：你授权建仓推送；你戴头显做 30 分钟真机验收（可以在家做，不必约线下场次）。见 `docs/SUBMISSION_READINESS.md`。
 - **第三方 IP 名称（阻塞参赛与上架）**：GazeDrop（161 处）和 NetSight（142 处）把 Kiroshi/歧路司、ctOS、智子/面壁者等名称用在产品副标题、功能名、界面文字、商店横幅和公开 Release 标题里（GazeDrop v0.1.0 的 Release 标题已核实）。CDPR 粉丝准则不允许商用，也明确不允许做基于其游戏的 App。建议 12-12 前定下原创名并授权 Codex 改名、重做素材；类型化的视觉风格（切角面板、扫描线、黄青红配色、OFL 字体）可以保留。详见 `docs/handoff/IP_NAMING_RISK.md` 与 `docs/IP_RENAME_MAP.md`。
 
-- 是否以 PICO 员工身份参加 Space Program（12-19 09:00 截止）、是否补报金陀螺奖（12-06 截止）。
 - 草稿 PR #2–#8 是否转为正式评审（#3、#6、#8 都把 MCP 只读工具数从 39 改到 41，后合入的要顺延计数）；GazeDrop 新图标 d5 是否采用。
 - `wear-guard` 修复（#7）需要你在场做一次真机验收：执行 `keepawake install`、戴上头显确认 Mac 不锁屏、拔 USB 后仍有效。
-- 正式签名密钥的管理方式（建议放 1Password，CI 用环境变量）。
 - 参赛形态（主线程已核对赛事官网与官方规则 PDF，2026-12-04）：规则设三条赛道（Spatial 空间应用创作、Unity 空间应用创作、沉浸内容创作），作品类型分四种（Android 空间应用＝用 Android Spatial SDK 开发、Unity 空间应用、Unity XR、Unreal XR）；规则和官网都没有提到 WebXR 或网页应用。我们的 Kotlin Spatial Compose 应用（WordSpace、云息、眼神退退退、灯下回信、专注舱、临摹台）属于 Spatial 赛道；抽象名画馆的宿主也是用 Spatial SDK 写的（Spatial 面板里放 WebView），按定义可算 Android 空间应用，规则写明「技术栈或应用形态存在交叉时，由主办方在正式评审前确认赛道归属」；激光派对目前是浏览器 WebXR，不在作品类型内。「最佳创意创作者」是跨赛道奖项，官网写明技术实现是加分项而非硬性门槛。同一作品只能报一条赛道，每份作品须独立满足要求。报名与提交 12-19 09:00 同时截止，截止前可更新作品。12-04 至 12-18 每周五到周日，北京/上海/广州字节办公室开放线下真机调试（每天 3 个时段、每时段最多 3 组，官网「真机预约」入口，先约先得）。激光派对是否投入 10~16 人日做 Vibe Lab 版，由你决定。
   - 旧文档里「四赛道」的说法已按官方口径改为「三条赛道、四种作品类型」：8 个本地仓库各一个文档提交（vibelab-starter `99611b4`，meme-museum `bf24791`，cloudbreath `fe38fa4`，gaze-repel `25847c2`，lamp-letters `4506f70`，focusspace `8a863b5`，tracespace `8700aca`，laser-party `77cc4bb`），看板仓库 5 篇文档随自动同步提交；复查 grep 0 处残留。
-- 是否在 GitHub 创建并推送本机新仓库（你同意后执行一条命令即可：`bash scripts/publish-new-repos.sh --yes`，可加仓库名只推一部分，加 `--interactive` 逐个确认；不带 `--yes` 是干跑。12-04 08:45 干跑 10/10 通过：分支、工作树、尾注、全历史泄漏扫描、检查器、文件大小、gh 账号；只推 `main` 不推 tag，推完核对远端 SHA）：`vibelab-starter`、`wordspace-xr`、`cloudbreath-xr`、`gaze-repel-xr`、`lamp-letters-xr`、`meme-museum-xr`、`focusspace-xr`、`tracespace-xr`、`laser-party-xr`、`spatialfiles-xr`（都已通过构建与测试，Android 应用均通过 Vibe Lab 检查器；海报里写的 `github.com/Boulea7/<仓库名>` 地址目前还不存在）。新仓库公开后才能走 Vibe Lab 的「一个仓库一个应用」提交流程。推送前主线程会统一提交尾注（10 个新仓库所有分支上的每个提交都只有一行标准尾注（12-04 07:50 复核）；4 个仓库的本地备份 tag `backup/pre-trailer-normalize` 指向改写前的旧提交，推送时只推 `main`，不要带 `--tags`；改写前各打了本地备份 tag，改写前后文件树逐一比对相同）。
 
 ## 与 Codex 的分工约定
 
