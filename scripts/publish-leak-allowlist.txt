@@ -1,0 +1,26 @@
+# publish-leak-allowlist.txt
+#
+# publish-new-repos.sh 泄漏扫描白名单 / Allowlist for the leak scan in
+# scripts/publish-new-repos.sh.
+#
+# 格式 / Format（每行一条，one entry per line）:
+#   <repo-name>:<path-relative-to-repo-root>
+#
+# 示例 / Example（仅示意，当前未启用 / illustrative only, not active）:
+#   laser-party-xr:relay/qr_test.go
+#   spatialfiles-xr:app/src/test/kotlin/io/github/boulea7/spatialfiles/core/smb/SmbFormValidatorTest.kt
+#
+# 规则 / Rules:
+#   * 命中位置的「仓库名 + 文件路径」与某条记录完全一致时，该路径在
+#     HEAD 扫描与 main 全历史扫描中的命中都会被视为已知误报
+#     （例如测试夹具、README 示例里的 192.168.x.x / 10.x 假地址），
+#     不再阻断发布。
+#   * Exact repo:path match suppresses findings for that path in both the
+#     HEAD scan (`git grep`) and the main-history scan (`git log -p main`).
+#   * 只允许加入经人工复核确认是误报的路径；绝不要把包含真实令牌、私钥、
+#     真实设备序列号或真实内网地址的路径加入白名单。
+#     Add only reviewed false positives (test fixtures, documentation
+#     examples). Never allowlist paths containing real secrets.
+#   * 空行与以 # 开头的注释行被忽略。
+#
+# 当前没有任何白名单条目 / No allowlist entries yet.
