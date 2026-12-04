@@ -1,8 +1,7 @@
 # 开发环境一页纸：版本矩阵 → 第一个空间应用 → 真机调试/截图录屏/Soak/常见报错
 
 > 核验日期：**2026-12-05**。适用设备：**PICO Space Pro（型号 B3110，PICO OS 6.3 / Android 16 / 内核 6.12，芯片平台 SM8850P）**；量产机 Bootloader 锁定（`flash.locked=1`、verifiedbootstate=green、SELinux Enforcing），本页全部操作免 root。设备规格与售价见 [ECOSYSTEM_AND_REVIEWS.md](../ECOSYSTEM_AND_REVIEWS.md)：中国大陆 2026-12-02 开售，16+256GB 定价 ¥15,999、16+512GB ¥17,499（前五日首发价 ¥13,499 / ¥14,999；来源：PICO 官网参数页、Road to VR，仓库索引日期 2026-12-03）。
->
-> 来源代号：**[TC]** [TOOLCHAIN_AND_WORKFLOWS](../TOOLCHAIN_AND_WORKFLOWS.md)｜**[RT]** [SPATIAL_DEV_ROUTES](../SPATIAL_DEV_ROUTES.md)｜**[FN]** [DEVELOPER_FIELD_NOTES](../DEVELOPER_FIELD_NOTES.md)｜**[DOD]** [DOD_QUALITY_GATE](../DOD_QUALITY_GATE.md)｜**[SUB]** [SUBMISSION_READINESS](../SUBMISSION_READINESS.md)。版本基线核对于 2026-12-02/04，网页来源随文附链接。
+> 来源代号：**[TC]** [TOOLCHAIN_AND_WORKFLOWS](../TOOLCHAIN_AND_WORKFLOWS.md)｜**[RT]** [SPATIAL_DEV_ROUTES](../SPATIAL_DEV_ROUTES.md)｜**[FN]** [DEVELOPER_FIELD_NOTES](../DEVELOPER_FIELD_NOTES.md)｜**[DOD]** [DOD_QUALITY_GATE](../DOD_QUALITY_GATE.md)｜**[SUB]** [SUBMISSION_READINESS](../SUBMISSION_READINESS.md)｜**[ECO]** [ECOSYSTEM_AND_REVIEWS](../ECOSYSTEM_AND_REVIEWS.md)。版本基线核对于 2026-12-02/04，网页来源随文附链接。
 
 ## 1. 先给结论
 
@@ -50,8 +49,7 @@
 npm install -g @picoxr/pico-cli            # 需要 Node >= 20
 pico-cli setup --agent-tool claude-code codex antigravity --region row --yes
 pico-cli doctor --format json              # 体检 Node/ADB/SDK/设备，无 error 再继续
-pico-cli project create --sdk-type spatial --template planar \
-  --name MyApp --package com.example.myapp --dir ./MyApp
+pico-cli project create --sdk-type spatial --template planar --name MyApp --package com.example.myapp --dir ./MyApp
 cd ./MyApp                                 # Android Studio 打开，Gradle JDK 选 17/21
 ./gradlew :app:assembleDebug               # 命令行构建验证
 ```
@@ -62,8 +60,7 @@ cd ./MyApp                                 # Android Studio 打开，Gradle JDK 
 
 ```bash
 npm install @webspatial/react-sdk@2.0.0 @webspatial/core-sdk@2.0.0
-# tsconfig: "jsx": "react-jsx", "jsxImportSource": "@webspatial/react-sdk"
-# <head> 引入 /manifest.webmanifest（键名必须 snake_case，含 xr_main_scene）
+# tsconfig: "jsx":"react-jsx", "jsxImportSource":"@webspatial/react-sdk"；<head> 引 /manifest.webmanifest（键名 snake_case，含 xr_main_scene）
 # 宿主目录起静态服务后：
 pico-cli url launch --manifest-url http://localhost:8765/manifest.json
 ```
@@ -122,15 +119,12 @@ pico-cli url launch --manifest-url http://localhost:8765/manifest.json
 | 无线 4K 投屏卡顿/带宽不足 | 双频合一路由使头显驻留 2.4GHz（实测约 258Mbps） | 锁定 5/6GHz 频段；长时投屏前查链路频段 | [TC] |
 | 原生 WebView 点文件选择无反应 | 宿主未实现 `WebChromeClient.onShowFileChooser`，Android 默认取消 | 按文件类型/单选多选接系统选择器，用户取消时回空结果 | [FN] |
 | 网页改好了，装机版本还是旧界面 | APK 内资源未更新，或同机并装了另一个包名客户端 | `unzip -Z1 <apk>` 逐文件比对；`apksigner verify` + `aapt2 dump badging` 核对包名/版本/签名；原位升级后冷启复查 | [FN] |
-| scrcpy 后音频路由异常 | 音频转发改变了 `STREAM_MUSIC` 输出 | scrcpy 统一加 `--no-audio` | [TC] |
-| 尝试解锁 Bootloader / root | 量产消费者版本硬件锁定 | 不要 `fastboot flashing unlock`、不要刷未签名 `init_boot`；`make root-check` 只读核查即可，开发不需要 root | [TC] |
 
 ## 8. 提交前一分钟自检
 
 ```bash
 pico-cli doctor --format json
-export JAVA_HOME=$(/usr/libexec/java_home -v 21)   # 或 17；切勿用 JDK 25
-./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+JAVA_HOME=$(/usr/libexec/java_home -v 21) ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug   # 或 JDK 17；切勿用 JDK 25
 spacepro xr soak-test --package <pkg> --duration 1800 --interval 30 --json
 apksigner verify --verbose --print-certs app-release.apk
 zipalign -c -P 16 -v 4 app-release.apk
@@ -138,8 +132,6 @@ aapt2 dump badging app-release.apk | grep native-code   # 应只有 arm64-v8a
 ```
 
 另需：≥4 张 head 同树真机截图、每个头条功能 10–30s 头显视角录屏（过 ffprobe/抽帧）、APK SHA-256 写入证据 manifest、默认简体中文与 Back 成栈。完整九镜头质量门与证据目录规范见 [DOD_QUALITY_GATE.md](../DOD_QUALITY_GATE.md)。[DOD]
-
----
 
 ## 深入阅读（仓库内详细文档）
 
@@ -155,4 +147,4 @@ aapt2 dump badging app-release.apk | grep native-code   # 应只有 arm64-v8a
 
 **官方入口**：[PICO CLI 安装并初始化（官方快速开始）](https://developer-cn.picoxr.com/document/pico-cli/quickstart-common/) ｜ [PICO 开发者资源与下载（CLI/模拟器/Spatial Plugin）](https://developer-cn.picoxr.com/resources/) ｜ [PICO Space Pro 官方参数页](https://www.picoxr.com/cn/products/pico-space-pro/specs) ｜ [PICO Unity SDK（GitHub）](https://github.com/Pico-Developer/PICO-Unity-SDK) ｜ [WebSpatial 官方文档](https://webspatial.dev/docs/introduction/getting-started)
 
-*本页是导航式一页纸：结论与命令可直接照做，阈值与细节以所链接详细文档和设备实测为准。版本信息核对日期 2026-12-05；SDK/CLI/IDE 升级后请同步修订本页并标注新日期。*
+*本页是导航式一页纸：结论与命令可直接照做，阈值与细节以所链接详细文档和设备实测为准；版本信息核对日期 2026-12-05，SDK/CLI/IDE 升级后请同步修订并标注新日期。*
