@@ -426,8 +426,8 @@ func auditZipalign(ctx context.Context, rec *ApkAuditReceipt, filename string, t
 		rec.Checks = append(rec.Checks, *check)
 		return
 	}
-	res, _ := tc.run(ctx, nil, tc.Zipalign, "-c", "-P", "16", "4", filename)
-	if res.ExitCode == 0 {
+	res, err := tc.run(ctx, nil, tc.Zipalign, "-c", "-P", "16", "4", filename)
+	if err == nil && res.ExitCode == 0 {
 		check.Status = "ok"
 		check.Summary = "zipalign -c -P 16 4 passed (4-byte entries and 16KiB .so page alignment)"
 	} else {

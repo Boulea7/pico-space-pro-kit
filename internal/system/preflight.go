@@ -250,16 +250,20 @@ func inspectAPKPreflight(apkPath string) (PreflightCheck, PreflightCheck) {
 func inspectIconR1001(path string) PreflightCheck {
 	f, err := os.Open(path)
 	if err != nil {
-		return PreflightCheck{ID: "pxrc_r1001_icon_bg", Status: "fail", Summary: fmt.Sprintf("Cannot open icon %q: %v", path, err)}
+		return PreflightCheck{ID: "pxrc_r1001_icon_bg", Status: "fail", Summary: "Cannot read the icon background file."}
 	}
 	defer f.Close()
 
-	img, _, err := image.Decode(f)
-	if err != nil {
-		return PreflightCheck{ID: "pxrc_r1001_icon_bg", Status: "fail", Summary: fmt.Sprintf("Cannot decode icon %q: %v", path, err)}
+	return inspectIconBackground(f)
+}
+
+func inspectIconBackground(src io.Reader) PreflightCheck {
+	var header bytes.Buffer
+	cfg, format, err := image.DecodeConfig(io.TeeReader(src, &header))
+	if err != nil || format != "png" {
+		return PreflightCheck{ID: "pxrc_r1001_icon_bg", Status: "fail", Summary: "Cannot decode background layer as PNG."}
 	}
-	b := img.Bounds()
-	w, h := b.Dx(), b.Dy()
+	w, h := cfg.Width, cfg.Height
 	if w != 1024 || h != 1024 {
 		return PreflightCheck{
 			ID:          "pxrc_r1001_icon_bg",
@@ -269,9 +273,14 @@ func inspectIconR1001(path string) PreflightCheck {
 		}
 	}
 
+	img, _, err := image.Decode(io.MultiReader(&header, src))
+	if err != nil {
+		return PreflightCheck{ID: "pxrc_r1001_icon_bg", Status: "fail", Summary: "Corrupt PNG background layer."}
+	}
+	b := img.Bounds()
 	cx, cy := float64(b.Min.X)+float64(w)/2.0-0.5, float64(b.Min.Y)+float64(h)/2.0-0.5
-	// Stay 1px inside inscribed circle radius to avoid subpixel boundary rounding noise.
-	r := float64(w)/2.0 - 1.0
+	// Classify each pixel by its center relative to the inscribed circle.
+	r := float64(w) / 2.0
 	r2 := r * r
 	transparentCount := 0
 	for y := b.Min.Y; y < b.Max.Y; y++ {

@@ -32,13 +32,11 @@ spacepro mcp tools --allow-write --json \
 
 ## 2. Current integrated baseline · 集成分支当前实测
 
-- Measurement date: **2026-12-04**
-- Tree: the local integration branch `claude/kit-iterate` after merging zones A (`claude/kit-A`), B (`claude/kit-B`) and E (`claude/kit-E`), plus the cross-zone assembly of the B-T36 `pico-cli` and B-T44 `feedback` command groups in `cmd/spacepro/main.go`.
-- Binary: built from this tree with `go build ./cmd/spacepro`; the registry report matches `cmd/spacepro/testdata/mcp_counts.json`.
-- Result: **132 tools total · 70 read-only · 62 mutating · 132 unique tool names (no duplicates)**. The default `spacepro mcp serve` exposes the 70 read-only tools; `--allow-write` (or `mcp serve --allow-write`) exposes all 132.
+测量于 2026-12-05，分支 `claude/kit-cli`。命令树和测试台账共登记 **136** 个 MCP 工具，其中 **72** 个只读，**64** 个需要启用写操作。持续输出事件的 `wireless watch` 通过 CLI 使用。
 
 | Command group (`spacepro_<group>_*`) | Read-only | Write | Total |
 | :--- | ---: | ---: | ---: |
+| `apk` | 1 | 0 | 1 |
 | `app` | 2 | 8 | 10 |
 | `captions` | 2 | 2 | 4 |
 | `cast` | 3 | 2 | 5 |
@@ -56,15 +54,15 @@ spacepro mcp tools --allow-write --json \
 | `recipe` | 2 | 1 | 3 |
 | `redact` | 1 | 0 | 1 |
 | `repo` | 1 | 0 | 1 |
-| `system` | 7 | 2 | 9 |
+| `system` | 7 | 3 | 10 |
 | `toolchain` | 1 | 0 | 1 |
 | `wireless` | 4 | 6 | 10 |
-| `xr` | 25 | 26 | 51 |
-| **Total** | **70** | **62** | **132** |
+| `xr` | 26 | 27 | 53 |
+| **Total** | **72** | **64** | **136** |
 
 Notes:
 
-- `spacepro schema`, `spacepro skill export`, and the `spacepro mcp` family itself are introspection/transport commands and do not register MCP tools; `spacepro mcp install` (host-config writer) and `spacepro mcp status` (read-only audit/probe) are explicitly `MCPExposed=false` / `AnnotateNoMCP`; `spacepro gaming demo` is a CLI-only preview launcher. The `spacepro schema --json` document lists 148 command entries (parent groups and meta commands included), of which 132 are MCP-exposed.
+- `spacepro schema`, `spacepro skill export`, and the `spacepro mcp` family itself are introspection/transport commands and do not register MCP tools; `spacepro mcp install` (host-config writer) and `spacepro mcp status` (read-only audit/probe) are explicitly `MCPExposed=false` / `AnnotateNoMCP`; `spacepro gaming demo` is a CLI-only preview launcher. The `spacepro schema --json` document lists 153 command entries (parent groups and meta commands included), of which 136 are MCP-exposed.
 - Tool names map `spacepro <group> <subcommand>` to `spacepro_<group>_<subcommand>` with hyphens converted to underscores.
 - Zone B T38 reclassified four mixed-action `xr` leaves (`interact`, `emulator`, `spatialml`, `capture-shot`) as mutating because each has write/launch sub-actions; their tools stay in the `--allow-write` catalog but are hidden from the default read-only `tools/list`. The new read-only framebuffer capture is `spacepro_xr_screenshot`.
 

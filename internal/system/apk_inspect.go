@@ -380,10 +380,18 @@ func inspectELFBytes(raw []byte) (bool, error) {
 		return false, err
 	}
 	defer ef.Close()
+	hasLoad := false
 	for _, prog := range ef.Progs {
-		if prog.Type == elf.PT_LOAD && prog.Align < uint64(apkELFRequiredAlign) {
+		if prog.Type != elf.PT_LOAD {
+			continue
+		}
+		hasLoad = true
+		if prog.Align < uint64(apkELFRequiredAlign) || prog.Align&(prog.Align-1) != 0 || prog.Off%uint64(apkELFRequiredAlign) != prog.Vaddr%uint64(apkELFRequiredAlign) {
 			return false, nil
 		}
+	}
+	if !hasLoad {
+		return false, fmt.Errorf("ELF has no PT_LOAD segments")
 	}
 	return true, nil
 }

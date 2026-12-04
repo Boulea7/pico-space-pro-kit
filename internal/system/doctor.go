@@ -102,7 +102,14 @@ func runDoctor(cmd *cobra.Command, app *cli.App, failOnConflict bool) error {
 					}
 				}
 			}
-			resolved, dev, rerr := adbClient.ResolveClient(ctx)
+			for _, d := range devices {
+				if d.Transport == "wifi" && d.State == "offline" {
+					report.Checks = append(report.Checks, DoctorCheck{ID: "wireless_tunnel_offline", Title: "Wireless ADB tunnel", Status: "offline", Summary: "A wireless ADB transport is listed as offline.", Remediation: "Check the wireless bridge with spacepro wireless doctor, then run spacepro wireless watch --confirm (select --device for a custom endpoint)."})
+					break
+				}
+			}
+			dev, rerr := adbClient.ResolveDeviceFromList(devices)
+			resolved := adbClient.WithSerial(dev.Serial)
 			if rerr == nil {
 				activeClient = resolved
 				activeDev = dev
@@ -138,6 +145,20 @@ func runDoctor(cmd *cobra.Command, app *cli.App, failOnConflict bool) error {
 		}
 	}
 
+	if activeClient != nil {
+		state, err := activeClient.Wakefulness(ctx)
+		check := DoctorCheck{ID: "screenshot_wakefulness", Title: "Screenshot readiness", Status: "ok", Summary: "Headset is awake."}
+		if err != nil {
+			check.Status = "warn"
+			check.Summary = "Could not determine mWakefulness."
+		} else if state != "Awake" {
+			check.Status = "warn"
+			check.Summary = "Headset is " + state + "; screencap may return failure text."
+			check.Remediation = "Wear the headset and run spacepro xr wake-shot --confirm to wake it and verify the PNG."
+		}
+		report.Checks = append(report.Checks, check)
+	}
+
 	// 2. 2.4GHz vs 5/6GHz Wi-Fi Band Check
 	if activeClient != nil {
 		ws, err := activeClient.WiFiStatus(ctx)
@@ -161,10 +182,10 @@ func runDoctor(cmd *cobra.Command, app *cli.App, failOnConflict bool) error {
 				})
 			case ws.Band == "2.4GHz":
 				report.Checks = append(report.Checks, DoctorCheck{
-					ID:      "wifi_band",
-					Title:   "Wi-Fi Band (5/6GHz vs 2.4GHz)",
-					Status:  "warn",
-					Summary: fmt.Sprintf("Headset is on 2.4GHz (%d MHz, %d Mbps) — bottleneck for 4K FLV & multi-screen streaming", ws.FrequencyMHz, ws.LinkSpeedMbps),
+					ID:          "wifi_band",
+					Title:       "Wi-Fi Band (5/6GHz vs 2.4GHz)",
+					Status:      "warn",
+					Summary:     fmt.Sprintf("Headset is on 2.4GHz (%d MHz, %d Mbps) — bottleneck for 4K FLV & multi-screen streaming", ws.FrequencyMHz, ws.LinkSpeedMbps),
 					Remediation: "Lock PICO Space Pro to a dedicated 5GHz or 6GHz SSID (disable dual-band steering for the headset).",
 					Details: map[string]any{
 						"band":            ws.Band,

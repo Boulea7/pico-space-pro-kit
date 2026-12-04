@@ -30,6 +30,10 @@ Even if you have never used `adb`, SSH, or Android SDK tools, point **Claude Cod
 
 ---
 
+## APK 与头显验收
+
+安装前运行 `spacepro apk preflight`，批量冷启动和取证用 `spacepro system smoke`。单独截图用 `spacepro xr wake-shot`，长测完成后用 `spacepro xr soak-report` 生成 Markdown。遇到头显休眠或无线掉线，先看 `spacepro doctor`；持续监视与重连用 `spacepro wireless watch`。示例与报告字段见 [APK 与头显验收命令](docs/DEVICE_QA_CLI.md)。
+
 ## Architecture Overview
 
 ```mermaid

@@ -578,16 +578,18 @@ func resHasContent(s string) bool {
 
 // SoakSample records one point-in-time health check during `spacepro xr soak-test`.
 type SoakSample struct {
-	SampleIndex    int     `json:"sample_index"`
-	Timestamp      string  `json:"timestamp"`
-	PID            string  `json:"pid"`
-	Alive          bool    `json:"alive"`
-	TotalPSSKB     int64   `json:"total_pss_kb"`
-	FatalHits      int     `json:"fatal_hits"`
-	ANRHits        int     `json:"anr_hits"`
-	FramesRendered int64   `json:"frames_rendered,omitempty"`
-	JankyFrames    int64   `json:"janky_frames,omitempty"`
-	FPS            float64 `json:"fps,omitempty"`
+	SampleIndex    int      `json:"sample_index"`
+	Timestamp      string   `json:"timestamp"`
+	PID            string   `json:"pid"`
+	Alive          bool     `json:"alive"`
+	TotalPSSKB     int64    `json:"total_pss_kb"`
+	FatalHits      int      `json:"fatal_hits"`
+	ANRHits        int      `json:"anr_hits"`
+	BatteryC       *float64 `json:"battery_c,omitempty"`
+	EventsChecked  *bool    `json:"events_checked,omitempty"`
+	FramesRendered int64    `json:"frames_rendered,omitempty"`
+	JankyFrames    int64    `json:"janky_frames,omitempty"`
+	FPS            float64  `json:"fps,omitempty"`
 }
 
 // SoakTestResult summarizes the contest 30-min crash-free soak test.
@@ -611,19 +613,19 @@ type SoakTestResult struct {
 	Warnings       []string     `json:"warnings,omitempty"`
 }
 
-var reTotalPSS = regexp.MustCompile(`TOTAL\s+PSS:\s+(\d+)|TOTAL\s+(\d+)\s+\d+`)
+var batteryTemperature = regexp.MustCompile(`(?m)^\s*temperature:\s*(-?\d+)\s*$`)
 
-func parseTotalPSSKB(meminfo string) int64 {
-	if m := reTotalPSS.FindStringSubmatch(meminfo); len(m) >= 3 {
-		val := m[1]
-		if val == "" {
-			val = m[2]
-		}
-		if n, err := strconv.ParseInt(val, 10, 64); err == nil {
-			return n
-		}
+func parseBatteryC(raw string) *float64 {
+	m := batteryTemperature.FindStringSubmatch(raw)
+	if m == nil {
+		return nil
 	}
-	return 0
+	n, err := strconv.ParseFloat(m[1], 64)
+	if err != nil {
+		return nil
+	}
+	n /= 10
+	return &n
 }
 
 func newSoakTestCmd(app *cli.App) *cobra.Command {
@@ -664,10 +666,7 @@ func newSoakTestCmd(app *cli.App) *cobra.Command {
 
 			totalSamples := maxSamples
 			if totalSamples <= 0 {
-				totalSamples = durationSec / intervalSec
-				if totalSamples < 1 {
-					totalSamples = 1
-				}
+				totalSamples = 2 + (durationSec-1)/intervalSec
 			}
 
 			res := SoakTestResult{
@@ -705,6 +704,7 @@ func newSoakTestCmd(app *cli.App) *cobra.Command {
 			devInfo := adb.ToDeviceInfo(dev, "")
 			app.SetLastDevice(devInfo)
 
+			logStart, _ := client.LogTime(ctx)
 			var initialPID string
 			for i := 1; i <= totalSamples; i++ {
 				pidOut, _ := client.Shell(ctx, fmt.Sprintf("pidof %s 2>/dev/null || true", pkg))
@@ -715,19 +715,26 @@ func newSoakTestCmd(app *cli.App) *cobra.Command {
 				}
 				memOut, _ := client.Shell(ctx, fmt.Sprintf("dumpsys meminfo %s 2>/dev/null | grep -E 'TOTAL\\s+(PSS:|[0-9]+)' | head -n 2 || true", pkg))
 				gfxOut, _ := client.Shell(ctx, fmt.Sprintf("dumpsys gfxinfo %s 2>/dev/null | grep -E 'Total frames rendered|Janky frames' | head -n 4 || true", pkg))
-				logOut, _ := client.Shell(ctx, fmt.Sprintf("logcat -d -t 200 2>/dev/null | grep -E 'FATAL EXCEPTION|ANR in %s' || true", pkg))
-
-				fatalCnt := strings.Count(logOut, "FATAL EXCEPTION")
-				anrCnt := strings.Count(logOut, "ANR in "+pkg)
+				logEnd, clockErr := client.LogTime(ctx)
+				fatalCnt, anrCnt, logErr := client.AppEvents(ctx, pkg, logStart, logEnd)
+				logStart = logEnd
+				checked := clockErr == nil && logErr == nil
+				if !checked {
+					res.Passed = false
+					res.FailureReasons = append(res.FailureReasons, fmt.Sprintf("sample %d: crash/ANR log interval unavailable", i))
+				}
+				battery, _ := client.Shell(ctx, "dumpsys battery")
 				totalFrames, jankyFrames := parseGfxInfoCounters(gfxOut)
 				sample := SoakSample{
 					SampleIndex:    i,
-					Timestamp:      time.Now().UTC().Format(time.RFC3339),
+					Timestamp:      time.Now().UTC().Format(time.RFC3339Nano),
 					PID:            curPID,
 					Alive:          curPID != "",
-					TotalPSSKB:     parseTotalPSSKB(memOut),
+					TotalPSSKB:     adb.TotalPSSKB(memOut),
 					FatalHits:      fatalCnt,
 					ANRHits:        anrCnt,
+					EventsChecked:  &checked,
+					BatteryC:       parseBatteryC(battery),
 					FramesRendered: totalFrames,
 					JankyFrames:    jankyFrames,
 				}
@@ -753,7 +760,13 @@ func newSoakTestCmd(app *cli.App) *cobra.Command {
 					res.Passed = false
 				}
 
-				if i < totalSamples && !waitSoakInterval(ctx, time.Duration(intervalSec)*time.Second) {
+				delay := intervalSec
+				if maxSamples <= 0 && i == totalSamples-1 && durationSec%intervalSec != 0 {
+					delay = durationSec % intervalSec
+				}
+				if i < totalSamples && !waitSoakInterval(ctx, time.Duration(delay)*time.Second) {
+					res.Passed = false
+					res.FailureReasons = append(res.FailureReasons, "sampling interrupted")
 					break
 				}
 			}

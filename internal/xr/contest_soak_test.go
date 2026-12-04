@@ -267,6 +267,8 @@ func TestSoakCommandReportFileAndValidation(t *testing.T) {
 	runner.StubExact("adb devices -l", cli.CmdResult{
 		Stdout: "List of devices attached\n" + serial + " device model:B3110\n",
 	}, nil)
+	runner.StubContains("date +%s.%3N", cli.CmdResult{Stdout: "1800000000.123"}, nil)
+	runner.StubContains("dumpsys battery", cli.CmdResult{Stdout: "Current Battery Service state:\n  temperature: 325"}, nil)
 	runner.StubContains("pidof dev.contest.report", cli.CmdResult{Stdout: "4321"}, nil)
 	runner.StubContains("dumpsys meminfo dev.contest.report", cli.CmdResult{Stdout: "TOTAL PSS:   128000"}, nil)
 	runner.StubContains("dumpsys gfxinfo dev.contest.report", cli.CmdResult{
@@ -295,7 +297,7 @@ func TestSoakCommandReportFileAndValidation(t *testing.T) {
 	if !env.OK || !env.Data.Passed || env.Data.ReportPath != reportPath {
 		t.Fatalf("unexpected soak envelope: %+v", env.Data)
 	}
-	if len(env.Data.Samples) != 1 || env.Data.Samples[0].FramesRendered != 6000 {
+	if len(env.Data.Samples) != 1 || env.Data.Samples[0].FramesRendered != 6000 || env.Data.Samples[0].BatteryC == nil || *env.Data.Samples[0].BatteryC != 32.5 {
 		t.Fatalf("sample gfx counters missing: %+v", env.Data.Samples)
 	}
 	reportBytes, err := os.ReadFile(reportPath)
