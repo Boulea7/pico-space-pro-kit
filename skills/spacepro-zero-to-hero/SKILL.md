@@ -271,7 +271,7 @@ Then provision each installed app so the user lands directly into live, real dat
 - Remind the user to grant `RECORD_AUDIO` and `CAMERA` on first launch and record `>=2.5s` of voice for `"ME"` CAM++ voiceprint enrollment.
 
 ### 6. GazeDrop XR (`:9499`, `Boulea7/gazedrop-xr`)
-- Start `gazedropd` for Kiroshi Gaze-Lock LAN AirDrop & Trisolaran Agent Context Capsules (`.agctx.json`):
+- Start `gazedropd` for OptiScan Gaze-Lock LAN AirDrop and the Agent Context Capsule Relay (`.agctx.json`):
   ```bash
   ./bin/spacepro gazedrop run --detach --json
   ./bin/spacepro gazedrop tunnel --mode adb --json
