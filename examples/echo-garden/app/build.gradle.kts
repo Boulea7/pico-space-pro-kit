@@ -12,8 +12,8 @@ android {
         applicationId = "dev.picospace.echogarden"
         minSdk = 32
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 5
+        versionName = "1.1.3"
     }
 
     sourceSets["main"].assets.srcDir(rootProject.file("web"))

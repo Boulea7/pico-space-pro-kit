@@ -2,11 +2,13 @@ import {PLANTS} from './score.mjs';
 import {appendNote,decodeMotif,encodeMotif} from './motif.mjs';
 
 const el=id=>document.getElementById(id);
-export function songbook({bridge,play,changed,initialCode}) {
+export function songbook({bridge,play,changed}) {
   const storageKey='garden.motif.v1';
   let local='';
   try { local=bridge?.readMotif?.()||localStorage.getItem(storageKey)||''; } catch { /* Allow an unsaved session when storage is unavailable. */ }
-  let notes=decodeMotif(initialCode)||decodeMotif(local)||[];
+  const handoffUrl=new URL(location.href);
+  const incoming=decodeMotif(handoffUrl.searchParams.get('motif'));
+  let notes=incoming||decodeMotif(local)||[];
   let selected=-1,lastTime=0,previous=null,message='';
   const saved=()=>encodeMotif(notes);
   function persist() {
@@ -68,7 +70,11 @@ export function songbook({bridge,play,changed,initialCode}) {
     input.value='';lastTime=0;replace(parsed,'花谱已载入，可以回奏或继续改写。');
   });
   el('code-input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el('import-code').click();}});
-  if(initialCode&&decodeMotif(initialCode))persist();
+  if(incoming && persist()) {
+    // A handoff imports once. Refresh and Forward must reopen the arrangement the player edited.
+    handoffUrl.searchParams.delete('motif');
+    try { history.replaceState(history.state,'',handoffUrl); } catch { /* A restricted browser can still keep its original link. */ }
+  }
   return {
     render,code:saved,get notes(){return notes;},
     append(id) {
