@@ -1,10 +1,7 @@
 # Vibe Lab 与 PICO Space Program 提交一页纸
-
-> 核实日期：2026-12-05（北京时间）。本文是操作速查，字段、规格与时间以提交当天官方页面实时显示为准。
-> 来源标记：`[流]` 仓库 `docs/handoff/CONTEST_SUBMISSION_FLOW.md`；`[台]` 2026-12-05 Vibe Lab 控制台登录态逐字段实测并对照官方文档；`[备]` 仓库 `docs/SUBMISSION_READINESS.md`；`[分]` 仓库 `docs/DISTRIBUTION_AND_STORE.md`；`[官]` 官方链接见文末。
+> 核实日期 2026-12-05（北京时间）；字段、规格与时间以提交当天官方页面实时显示为准。来源标记：[流] 仓库 `docs/handoff/CONTEST_SUBMISSION_FLOW.md`；[台] 2026-12-05 Vibe Lab 控制台登录态逐字段实测并对照官方文档；[备] 仓库 `docs/SUBMISSION_READINESS.md`；[分] 仓库 `docs/DISTRIBUTION_AND_STORE.md`；[官] 官方链接见文末。
 
 ## 1. 先给结论
-
 **最少要求（缺一项就走不完参赛闭环）**
 
 | # | 要求 | 硬指标 | 来源 |
@@ -37,7 +34,6 @@
 8. 报名不收身份证号和银行账户，这些只在获奖发奖时收集（PICO 代扣个税，多人团队每人都要）；未满 18 岁须监护人同意。[流]
 
 ## 2. 时间线（北京时间）
-
 | 日期 | 事项 |
 | --- | --- |
 | 2026-10-29 | 报名开始 [流] |
@@ -50,7 +46,6 @@
 > 同期独立赛事：第十一届金陀螺奖报名 **2026-12-06 截止**（VR 陀螺/游戏陀螺主办，14 个类目；入口在官方文章二维码或「阅读原文」表单）。与 PICO 流程互不依赖，材料可复用；其获奖名单 2027 年 1 月初才公布，不影响本周期 PICO 评审。[流][官]
 
 ## 3. 三步操作与字段
-
 **第 1 步：官网报名（免登录）。** 打开活动官网点任意「立即报名」，弹窗填下表；未勾选条款时提交按钮禁用。[流]
 
 | 字段 | 必填 | 约束 |
@@ -65,8 +60,7 @@
 | Discord 等补充 | 否 | ≤500 字；另有 Tripo 注册邮箱仅特定条件显示，用于发放 Token [流][台] |
 | 条款同意 | 是 | 勾选《参赛条款》《隐私政策》并知悉规则 PDF，须本人确认 [流] |
 
-**第 2 步：Vibe Lab 上传作品（需 PICO 账号登录）。** 控制台 `developer-cn.picoxr.com/vibelab/myapp` 跳转 PICO SSO；登录只有手机号+短信验证码或账号密码两种，无扫码、无第三方登录。[流][台]
-两条路径：A（官方推荐）安装 CLI 后让 AI 助手一键发布；B 网页点「发布新作品」填单页长表单（右侧锚点：地区／基本信息／素材／其他／提交须知），可先「保存草稿」。[流][台]
+**第 2 步：Vibe Lab 上传作品（需 PICO 账号登录）。** 控制台 `developer-cn.picoxr.com/vibelab/myapp` 跳转 PICO SSO；登录只有手机号+短信验证码或账号密码两种，无扫码、无第三方登录。[流][台] 两条路径：A（官方推荐）装 CLI 后让 AI 助手一键发布；B 网页点「发布新作品」填单页长表单（右侧锚点：地区／基本信息／素材／其他／提交须知），可先「保存草稿」。[流][台]
 
 | Vibe Lab 字段 | 必填 | 约束/选项（2026-12-05 页面实测） |
 | --- | --- | --- |
@@ -91,7 +85,6 @@
 **支线：真机调试预约（飞书多维表格）。** 需要真机的团队在官网点「真机预约」进表，共 12 个字段：预约人姓名、手机号、邮箱、公司、职位、团队名称、作品名称、参赛赛道、预约工区、预约日期、预约时段、现场需求说明。须用本人飞书账号填写并加入通知群；团队每人分别填写、团队名与报名一致；提交后收到等候审批回执，测试日前短信通知签到地点/楼层；爽约后无法再次预约。自有 PICO 头显可直接做本地验收，不必等官方场次。[流][备]
 
 ## 4. 素材规格（按最严规格制作，向下兼容）
-
 | 素材 | 数量 | 规格 | 来源 |
 | --- | --- | --- | --- |
 | 作品图标 | 1 | 1024×1024，1:1；JPG/JPEG/PNG，≤4MB；页面为必填（官方指南曾标选填且仅 JPG，以页面为准） | [台][流] |
@@ -101,7 +94,6 @@
 | 详情页视频 | 0–3 个 | MP4，≤500MB，1080p 或 1440p；每个视频须配封面图（JPG/JPEG/PNG ≤5MB、2560×1440，可自动截首帧后修改）；用真实运行实录，不要纯概念片 | [台][流][备] |
 
 ## 5. 云构建与签名契约（Android Spatial / Unity）
-
 - 链路：平台拉取 GitHub 仓库指定 Commit → 云端构建 → 平台统一签名 → 自动打包校验 → 人工审核。产物只有一个 release APK；不支持 AAB 或 Split APK；工程仅一个 Application module；目标 `arm64-v8a`；云端 JDK 17。[台][流]
 - Android Spatial 基线：Gradle wrapper 8.13、AGP 8.13.x、compileSdk/targetSdk 35 或 36、minSdk ≤35；依赖只来自公开 Maven（不得用 mavenLocal 或私有源）；构建中不能调用 Node；不得提交 `local.properties` 和任何密钥；本地 `./gradlew assembleRelease` 必须成功。[台][分]
 - Unity 基线：Unity 6（6000.x）以上、IL2CPP、仅 arm64-v8a、不导出 Debug Symbols；导出 Android Gradle 工程后单独建仓，IL2CPP 在本机预编译（`libil2cpp.so` 随仓提交，超过 100MB 暂不支持）；保持模板默认 debug 签名引用，不要启用 Custom Keystore。[台]
@@ -110,7 +102,6 @@
 - 也可用官方发布 CLI 走本地发布链路（`pico-release-cli-cn init → add → commit → push`）；可执行名以 `pico-cli tool list --format json` 解析的当前区域名称为准。[分]
 
 ## 6. 审核状态、审核备注与常见驳回
-
 状态流转：草稿 → 审核中 → 审核拒绝 / 在架 → 已下架。拒绝后在作品列表或详情点「拒绝原因」查看错误日志，修改后「重新提交」；结果同时发站内信和联系邮箱。版本更新要求仓库地址或 Commit 至少一项变化且版本名不同于前序；只改对外展示信息走「信息修改」。[台]
 
 **审核备注（≤1000 字）写清六件事**：核心操作路径与测试步骤；运行条件与依赖（如离线模型需单独推送、需要局域网伴侣、特殊权限）；输入方式与手柄/键盘降级路径；真机或模拟器测试与 30 分钟稳定性结论；素材与第三方授权来源；混合栈或特殊形态说明。平台没有独立「操作说明」栏，这些内容同时写进作品简介和仓库 README。[台][流][备]
@@ -126,37 +117,29 @@
 | 赛事关联不上 | 官网确认手机号无报名记录；作品名/GitHub 链接与 Vibe Lab 不一致；简介缺参赛前缀 | 先完成第 1 步报名；三处名称与链接一致；简介首行加前缀 [流][台] |
 
 ## 7. 提交前检查方法（命令清单）
-
 ```bash
 git rev-parse HEAD                # 必须是完整 40 位十六进制，且就是评审包对应的提交
 git status --porcelain            # 工作区干净；有改动先提交再构建
 git remote -v                     # origin 指向表单填写的 GitHub 仓库
 git ls-remote origin main         # 远端 main SHA 与本地 HEAD 一致；私有库先确认 Deploy Key 可读
-pico-cli --version                # CLI 路径确认版本；网页路径可跳过
-java -version                     # 构建用 JDK 17/21，不要用 JDK 25
+java -version                     # 构建用 JDK 17/21，不要用 JDK 25（CLI 路径另跑 pico-cli --version）
 ./gradlew clean assembleRelease   # Android Spatial/Unity 本地必须构建成功
 ```
 
 素材逐文件核对像素与体积（macOS 示例）：`sips -g pixelWidth -g pixelHeight icon.png`，图标应为 1024×1024，海报/截图应为 2560×1440；大小用 `ls -lh` 或文件管理器查看：图标 ≤4MB，其余图片 ≤5MB，视频 ≤500MB。提交后：官网保存提交成功截图；Vibe Lab 列表确认状态进入「审核中」；把提交码/回执、审核日志、最终 Commit SHA 存档。[台][流][备]
 
 ## 8. 只能本人完成的动作
-
 决策是否参赛、报哪条赛道、以个人还是团队主体申报；提供真实姓名、手机号、微信、邮箱；用本人 PICO 账号完成短信或密码登录；逐字阅读并勾选两处协议；本人核对内容后点击三个提交按钮并保存回执；在本人 GitHub 账号建仓、推送、添加 Deploy Key；佩戴头显完成真机验收并确认结论（Agent 可代跑命令、采集日志，但不代勾验收清单）；金陀螺表单按其实际要求完成微信或手机号验证。[流][台][备]
 
 ## 来源与官方链接（2026-12-05 复核均可访问）
-
-- PICO Space Program 官网：<https://spaceprogram-cn.picoxr.com/>；规则 PDF：<https://spaceprogram-cn.picoxr.com/docs/pico-space-program-rules.pdf>；参赛条款：<https://spaceprogram-cn.picoxr.com/terms>；隐私政策：<https://spaceprogram-cn.picoxr.com/privacy>
-- Vibe Lab 控制台：<https://developer-cn.picoxr.com/vibelab/myapp>；发布指南：<https://developer-cn.picoxr.com/document/distribute/upload-to-vibelab/>；提交要求：<https://developer-cn.picoxr.com/document/distribute/pico-vibelab-requirements/>；创作者协议：<https://developer-cn.picoxr.com/document/distribute/pico-vibe-lab-service-agreement/>
-- PICO CLI 快速开始：<https://developer-cn.picoxr.com/document/pico-cli/quickstart-common/>
-- 真机调试预约表（飞书）：<https://my.feishu.cn/share/base/shrcnwoU2LHSfxhvJWa613BvZng>
-- 第十一届金陀螺奖启动文：<https://www.vrtuoluo.cn/546329.html>；倒计时文：<https://www.vrtuoluo.cn/546549.html>
+- PICO Space Program：官网 <https://spaceprogram-cn.picoxr.com/>；规则 PDF <https://spaceprogram-cn.picoxr.com/docs/pico-space-program-rules.pdf>；参赛条款 <https://spaceprogram-cn.picoxr.com/terms>；隐私政策 <https://spaceprogram-cn.picoxr.com/privacy>
+- Vibe Lab 与 CLI：控制台 <https://developer-cn.picoxr.com/vibelab/myapp>；发布指南 <https://developer-cn.picoxr.com/document/distribute/upload-to-vibelab/>；提交要求 <https://developer-cn.picoxr.com/document/distribute/pico-vibelab-requirements/>；创作者协议 <https://developer-cn.picoxr.com/document/distribute/pico-vibe-lab-service-agreement/>；PICO CLI 快速开始 <https://developer-cn.picoxr.com/document/pico-cli/quickstart-common/>
+- 其他官方入口：真机调试预约表（飞书）<https://my.feishu.cn/share/base/shrcnwoU2LHSfxhvJWa613BvZng>；金陀螺启动文 <https://www.vrtuoluo.cn/546329.html>、倒计时文 <https://www.vrtuoluo.cn/546549.html>
 
 ## 深入阅读（仓库详细文档）
-
 - [完整报名与提交流程、全部字段表与金陀螺流程](../handoff/CONTEST_SUBMISSION_FLOW.md)
 - [提交就绪评估：准入门槛、评分权重、倒排计划与真机验收](../SUBMISSION_READINESS.md)
 - [打包、侧载与商店上架：四条分发路径、云构建契约、签名与图标合规](../DISTRIBUTION_AND_STORE.md)
 - [赛事台账与其他参赛通道](../CONTEST_LEDGER.md)
 - [赛事与奖项总览](../CONTESTS_AND_AWARDS.md)
 - [素材与资产许可政策](../ASSET_LICENSE_POLICY.md)
-- [开发者账号与商店 listing 准备手册](../playbooks/DEV_ACCOUNT_AND_LISTING_PLAYBOOK.md)
