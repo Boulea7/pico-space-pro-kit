@@ -206,7 +206,7 @@ Web 层因此不需要自己处理 gaze 射线：所有动作都是真实 DOM �
 
 ## 6. 真机验证清单（T04 设备战役用，设备当前离线）
 
-设备上线（USB PB3110… 或无线桥 `127.0.0.1:15555` 恢复）后，建议按下列顺序验收 Buffin Spatial（安装前先 `bun run build:spatial` 再 `./gradlew :app:assembleDebug`，或用 `scripts/spacepro-auto-pair.sh --no-import` 走自动配对）：
+设备上线（USB 或无线桥 `127.0.0.1:15555` 恢复）后，建议按下列顺序验收 Buffin Spatial（安装前先 `bun run build:spatial` 再 `./gradlew :app:assembleDebug`，或用 `scripts/spacepro-auto-pair.sh --no-import` 走自动配对）：
 
 1. **环境与配对**：`adb devices` 确认；`spacepro system` 核对 PICO OS 6.3.x / Spatial SDK 运行时；走 `buffin pair` deep link 与手动粘贴两条路径完成配对，确认主座舱加载真实 bundle（非 fallback 占位页）。
 2. **无手柄眼手主走查**（手柄关机/不配对，开启系统眼动+手追踪）：左翼选会话/任务、折叠轨、新建任务 CTA、设置语言、通知中心开/关/跳转；主 deck 切 tab、刷新、窗口工具分离拓扑/差异；打开创建 sheet 走「项目→任务（标题用语音）→选目录→启动 agent」；在会话里发消息（文字 + 语音各一次）、中断；对一张审批卡做批准/拒绝、对一个 InputRequest 做选项+自定义回答。记录每一步是否仅靠凝视+捏合完成、误触率与 dwell/按压反馈是否可感知。
