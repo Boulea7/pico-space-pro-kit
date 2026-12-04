@@ -229,6 +229,8 @@ node tools/spatial-lint/cli.mjs --strict examples/
 | [Mac display inspection](docs/MAC_DISPLAY_CHECK.md) | Read the output resolution, logical size and refresh rate macOS reports for each display. |
 | [Mac 三屏桌面现场记录](docs/MAC_THREE_DISPLAY_FIELD_REPORT.md) | 比较扩展坞 HDMI 和 USB-C 两种输入下的物理与虚拟桌面、可选刷新率和实际串流采样。 |
 | [开发现场排查笔记](docs/DEVELOPER_FIELD_NOTES.md) | 按症状检查 ADB 映射、空间 Web 入口、APK 升级和投屏有效帧。 |
+| [`docs/BUG_REPORTS.md`](docs/BUG_REPORTS.md) | **硬件/系统/官方客户端缺陷台账**：18 条 `BUG-2026-NNN` 登记、状态与外发回执、官方反馈渠道、与坑库的分工 |
+| [`docs/BUG_REPORT_TEMPLATE.md`](docs/BUG_REPORT_TEMPLATE.md) | **中英双语缺陷报告模板**：复现步骤、设备信息占位、量化证据与提交前脱敏自检清单 |
 | [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](docs/MAC_WATCH_1PASSWORD_UNLOCK.md) | **Zero-bypass Mac × Apple Watch × 1Password** workflow while wearing Space Pro: Watch Auto Unlock, `op` CLI & SSH Agent Secure Enclave, `/etc/pam.d/sudo_local`, wear-synced `caffeinate`, and iPhone Mirroring boundaries |
 | [`docs/SPATIAL_DEV_ROUTES.md`](docs/SPATIAL_DEV_ROUTES.md) | Unity C# (`6.3.2` + Spatial Adapter `6.3.0`), Spatial Compose Kotlin (`6.3.4`), WebSpatial React (`@webspatial/react-sdk@2.0.0`), Chromium M138 WebXR, and Native OpenXR comparison & quickstarts |
 | [`docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md`](docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md) | Real-device display/HDR modes, 12+1 camera & dToF topology, 170 OpenXR runtime extensions, built-in ADB diagnostic binaries, and Android 16 `Gunyah` AVF boundaries |
