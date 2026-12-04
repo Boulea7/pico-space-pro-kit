@@ -114,7 +114,7 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 
 1. **Human TTY**: Colorized tables, severity badges, and remediation hints (`--no-color` / `NO_COLOR`).
 2. **Machine JSON / NDJSON (`--json`, `--ndjson`, `SPACEPRO_FORMAT=json`)**: Strict stdout-only envelope (`ok`, `schema_version`, `command`, `device`, `data`, `error{code,category,message,retryable,requires_user_action,remediation,next_commands}`), default secret/IP/serial redaction (`--no-redact` to opt out), `--dry-run` previews, non-interactive `!isatty` confirmation guard (`--confirm` / `--yes`), and deterministic exit codes `0..6`.
-3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 39 read-only tools. `spacepro mcp tools --allow-write` lists all 68 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`. `spacepro mcp install` registers that same server into Claude Code, Codex, Cursor, Claude Desktop, Antigravity, or Gemini configs (host-only writer, itself excluded from the MCP tool catalog so the 39/68 counts are unchanged).
+3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 39 read-only tools. `spacepro mcp tools --allow-write` lists all 68 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`. `spacepro mcp install` registers that same server into Claude Code, Codex, Cursor, Claude Desktop, Antigravity, or Gemini configs (host-only writer, itself excluded from the MCP tool catalog so the 39/68 counts are unchanged). The stdio runtime is production-grade for agents: the JSON-RPC read loop stays responsive while `tools/call` runs in goroutines (mutex-serialized frames), a default 120s per-call **execution** timeout (`--timeout` and `SPACEPRO_MCP_TIMEOUT` accept Go durations such as `30s`/`2m` or plain seconds such as `180`; the per-tool `spacepro.mcp_timeout` annotation overrides; the budget starts after queue and per-device lock wait) cancels and kills `adb`-style subprocesses, `notifications/cancelled` propagates cancellation even for back-to-back frames, a 4-call concurrency cap (`--max-concurrency` / `SPACEPRO_MCP_MAX_CONCURRENCY`, excess queued) plus per-device serialization of mutating tools (selectors are normalized and canonicalized to `ro.serialno`, so a USB serial and a `host:port` Wi-Fi target of the same headset share one lock), 256KiB output truncation with a notice (`--max-output-bytes` / `SPACEPRO_MCP_MAX_OUTPUT_BYTES`), `notifications/progress` heartbeats via `_meta.progressToken`, and base64 PNG/JPEG `image` content for read-only `xr capture-shot` (available in the default 39-tool server) and mutating `cast spatial-shot` (exposed only with `--allow-write`, 68 tools). See the [MCP runtime contract](docs/AGENT_ONBOARDING_PLAYBOOK.md#41-mcp-运行时契约--production-runtime-contract).
 
 ### Exit Code Contract (`0..6`)
 
@@ -314,6 +314,11 @@ make audit
 
 # Start stdio JSON-RPC 2.0 MCP server (default --readonly; pass --allow-write for mutations)
 ./bin/spacepro mcp serve --readonly
+
+# Runtime knobs (flags or environment): per-call timeout, concurrency cap, output cap.
+# --timeout accepts a Go duration (180s, 2m) or plain seconds (180), like SPACEPRO_MCP_TIMEOUT.
+SPACEPRO_MCP_TIMEOUT=180 SPACEPRO_MCP_MAX_CONCURRENCY=4 \
+  ./bin/spacepro mcp serve --allow-write --timeout 180 --max-concurrency 4
 ```
 
 The install command merges into existing configs without dropping other servers or keys and keeps a timestamped backup (`<config>.bak-<UTC>`); restart the agent after installing. The manual `mcpServers` JSON snippet in [Agent Onboarding Playbook](docs/AGENT_ONBOARDING_PLAYBOOK.md) remains the fallback for unsupported clients.

@@ -177,6 +177,45 @@ ssh -T spacepro 'getprop ro.product.model'
 ./bin/spacepro mcp tools --allow-write --json
 ```
 
+### 4.1 MCP 运行时契约 / Production Runtime Contract
+
+`spacepro mcp serve` 是生产级 Agent 工具运行时：JSON-RPC 读循环与工具执行解耦，`tools/call` 在独立 goroutine 中运行，读循环持续处理 `initialize` / `ping` / `tools/list` / `notifications`；所有响应与通知经同一把写锁序列化，JSON-RPC 帧绝不会交错。
+
+| 能力 / Capability | 默认值 / Default | 覆盖方式 / Override |
+| :--- | :--- | :--- |
+| 单次调用执行超时 / per-call execution timeout | `120s` | `mcp serve --timeout 30s`（Go duration；`--timeout` 与环境变量一样接受纯秒数 `180`）；环境变量 `SPACEPRO_MCP_TIMEOUT`（Go duration 如 `90s`/`2m`，或纯秒数 `120`）；工具元数据注解 `spacepro.mcp_timeout`（秒，见 `spacepro schema --json` 的 `mcp_timeout_sec`，优先级最高）。超时预算自信号量与同设备写锁获取成功、handler/子进程开始执行起算，不含并发排队与同设备锁等待 |
+| 并发上限 / concurrency cap | `4` | `mcp serve --max-concurrency 8`；`SPACEPRO_MCP_MAX_CONCURRENCY`；超出的调用排队，不阻塞读循环与 `ping`；排队期间只响应 `notifications/cancelled` |
+| 同设备写串行 / per-device write lock | 开启 | 所有 mutating 工具按 `--device` 参数 → `ADB_SERIAL` → `default` 选择器分设备加锁：选择器先做 TrimSpace 与 `host:port` 规范化，adb 可达时再经 `adb devices -l` 与 `getprop ro.serialno` 映射到稳定硬件序列号，因此同一 headset 的 USB 序列号（如 `PB3110...`）与 Wi-Fi `192.168.x.x:5555` 传输共享同一把锁；adb 不可达时回退为规范化选择器字符串。非字符串 `device` 参数以 JSON-RPC `-32602` 拒绝。同一设备同一时刻只有一个写操作，不同设备可并行 |
+| 输出上限 / output cap | `256 KiB` 文本 | `mcp serve --max-output-bytes 524288`；`SPACEPRO_MCP_MAX_OUTPUT_BYTES`；超限截断并在文本末尾注明原始/保留字节数 |
+| 截图图像内容 / image content | 开启 | `spacepro_xr_capture_shot` 与 `spacepro_cast_spatial_shot` 的 Envelope 中 `data.out_path` 指向真实 PNG/JPEG（魔数校验、≤16 MiB）时，额外返回 MCP `image` content（base64，`image/png` 或 `image/jpeg`）；文本 Envelope 始终保留。模式前提 / mode prerequisite：`spacepro_xr_capture_shot` 是只读工具，默认 `mcp serve`（39 个只读工具）即可调用；`spacepro_cast_spatial_shot` 被标注为 mutating（`internal/cast/cast.go` 的 `AnnotateMutating`），仅在 `mcp serve --allow-write`（68 个工具）下暴露与执行，默认只读服务器直接调用会得到 `MCP_READONLY_BLOCKED`（Envelope 带 remediation，按同文件下方 `--allow-write` 配置重启即可） |
+| 进度通知 / progress | 按需 | `tools/call` 参数带 `_meta.progressToken` 时发送 `notifications/progress`（开始帧 + 周期性心跳） |
+| 取消 / cancellation | 支持 | 客户端发送 `notifications/cancelled`（`params.requestId`）即取消该调用的 context，并传播到 Cobra handler 与 `app.Runner` 子进程；生产 `OSRunner` 基于 `exec.CommandContext`，超时或取消时杀掉 `adb`/`pico-cli`/`ffmpeg` 等子进程。终态返回 `isError=true` 的 Envelope，错误码 `MCP_CALL_CANCELLED` / `MCP_CALL_TIMEOUT` |
+
+带环境变量调优的 MCP 配置示例（Claude Code / Codex / Cursor 等）：
+
+```json
+{
+  "mcpServers": {
+    "spacepro": {
+      "command": "<path-to-pico-space-pro-kit>/bin/spacepro",
+      "args": ["mcp", "serve", "--allow-write"],
+      "env": {
+        "SPACEPRO_MCP_TIMEOUT": "180",
+        "SPACEPRO_MCP_MAX_CONCURRENCY": "4",
+        "SPACEPRO_MCP_MAX_OUTPUT_BYTES": "262144",
+        "ADB_SERIAL": "<optional-pinned-serial>"
+      }
+    }
+  }
+}
+```
+
+Agent 侧取消长任务的标准流程：先发起 `tools/call`（可带 `_meta.progressToken` 接收进度），需要中止时发送 `notifications/cancelled`；服务端保证 context 取消与子进程回收，调用最终收到 `MCP_CALL_CANCELLED` 结果。并发场景下 `ping` 与 `tools/list` 在长调用期间始终即时响应。运行时行为由 `internal/mcp/runtime_test.go` 覆盖（并发不互阻、并发上限排队、长调用期间 ping、超时、晚到取消与背靠背 call+cancel 取消竞态、排队不计入超时预算、帧原子性、截断、图像 content、同设备写串行、USB/Wi-Fi 选择器规范化与 `ro.serialno` 锁归并、非字符串 `device` 拒绝），验收命令：
+
+```bash
+go test -race -count=1 ./internal/mcp/...
+```
+
 ---
 
 ## 5. 7 款空间伴侣生态自动识别与一键配对 / 7-App Ecosystem Auto-Provisioning Matrix
