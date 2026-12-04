@@ -19,7 +19,7 @@
 | [Boulea7/fitcounter-xr](https://github.com/Boulea7/fitcounter-xr) | 健身计数 FitCounter（新建，仅用头部与双手柄 6DoF 计数；12-04 19:00 发布，MIT） | `44353c1a2fb6eb1ebf462040b7d750e5c0e25680` |
 | [Boulea7/spatialpuzzle-xr](https://github.com/Boulea7/spatialpuzzle-xr) | 空间拼图 SpatialPuzzle（新建，14 张原创场景 + 自有照片，面板模式，离线零权限；12-04 20:00 发布，MIT） | `456b2f8748cb9a46782041911817547577ba385a` |
 | [Boulea7/musicspace-xr](https://github.com/Boulea7/musicspace-xr) | 空间音乐 MusicSpace（新建，25/37/49 键空间钢琴 + 8 垫鼓组 + 跟练瀑布，原创合成音频，零权限；12-04 21:00 发布，MIT） | `15e7779e8316efea7207dd2adb86e39d6f3ec85b` |
-| [Boulea7/openstereo-xr](https://github.com/Boulea7/openstereo-xr) | OpenStereo 开源2D转立体（新建，本地照片/视频经 CPU DIBR + MiDaS Small 生成双眼 SBS，离线零权限；12-04 21:30 发布，MIT；MiDaS 权重不入库） | `8d3bbd773557c81e9fed659edd8188c4e60d1413` |
+| [Boulea7/openstereo-xr](https://github.com/Boulea7/openstereo-xr) | OpenStereo 开源2D转立体（新建，本地照片/视频经 CPU DIBR + MiDaS Small 生成双眼 SBS，离线零权限；12-04 21:30 发布，MIT；MiDaS 权重不入库） | `de8566960ac5a6eb7a2af46a4a110dd088ce2fa2` |
 
 ## 说明
 
@@ -45,3 +45,4 @@
 | spatialpuzzle-xr | 12-04 20:00 | `456b2f8748cb` | 首次发布：3×3/4×4/5×5 拼图、14 张原创场景 + 导入照片、图库与战绩、三步引导、中英双语，268 个测试；MR 房间模式未做 |
 | musicspace-xr | 12-04 21:00 | `15e7779e8316` | 首次发布：25/37/49 键钢琴（触摸/手柄/键盘/USB MIDI 四通道）、8 垫鼓组与 3 套原创鼓谱、三档跟练瀑布与错音统计、7 首公版/原创曲、双窗口 + 设置子窗，223 个测试，28 张真实渲染帧；真机延迟与 USB-MIDI 门禁未做 |
 | openstereo-xr | 12-04 21:30 | `8d3bbd773557` | 首次发布：本地照片与视频 2D 转立体（快速估深 / MiDaS / 灰度图三档）、CPU DIBR 重投影、播放条与键盘等价、库窗 + 放映窗 + 设置/调整子窗，199 个测试；真机帧率、MiDaS 时延、双眼融合未做 |
+| openstereo-xr | 12-04 22:00 | `de8566960ac5` | 首次 CI 失败修复：脚手架测试把「本机 git 身份、无远端」当断言，CI 全新检出必挂；改为仅本机运行，199 个测试不变 |
