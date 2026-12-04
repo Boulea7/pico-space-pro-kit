@@ -34,7 +34,7 @@
 
 ## 上架商店前（不影响参赛）
 
-- 长期发行签名密钥：现在所有包都是 Android Debug 证书。建议放 1Password，CI 用环境变量读取。
+- 长期发行签名密钥：12-04 已在本机生成（PKCS12，位于 `~/.local/share/pico-signing/`，权限 600，口令只在本机钥匙串里）。参赛提交前用 `scripts/sign-release.sh <仓库目录>` 签名，产物在仓库之外的 `~/Developer/Personal/_release/`。**需要你做的一件事：把密钥库文件和口令各备份一份到 1Password**。丢了密钥，以后就没法更新同一个应用。证书 SHA-256 指纹 `4B:5B:92:FE:…:89:0B`。
 - 开发者组织认证、发行商名称、客服邮箱、隐私政策 HTTPS 页面、国区分级和备案选项。详见 `DISTRIBUTION_AND_STORE.md`。
 
 ## 12-26 决赛路演（如果入围）
