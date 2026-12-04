@@ -40,10 +40,12 @@ type doctorADBPath struct {
 }
 
 type doctorADBPaths struct {
-	Listing             string          `json:"listing_status"`
-	Reference           string          `json:"identity_reference"`
-	SelectedTransportID uint64          `json:"selected_transport_id,omitempty"`
-	Paths               []doctorADBPath `json:"paths"`
+	Server              doctorServerEndpoint `json:"adb_server"`
+	Listing             string               `json:"listing_status"`
+	Reference           string               `json:"identity_reference"`
+	SelectedTransportID uint64               `json:"selected_transport_id,omitempty"`
+	SelectedADBCommand  string               `json:"selected_adb_command,omitempty"`
+	Paths               []doctorADBPath      `json:"paths"`
 }
 
 // RFC 6598 shared address space is also used by private overlay networks.
@@ -110,9 +112,9 @@ func readDoctorReference(path string) (string, error) {
 	return "", cli.ValidationError("ADB_IDENTITY_FILE", "The local reference must contain one headset hardware serial.")
 }
 
-func runDoctorADBPaths(cmd *cobra.Command, app *cli.App, hooks Hooks, serialFile string) error {
+func runDoctorADBPaths(cmd *cobra.Command, app *cli.App, hooks Hooks, serialFile string, server doctorServerEndpoint) error {
 	ref := ""
-	report := doctorADBPaths{Listing: "unavailable", Reference: "none", Paths: []doctorADBPath{}}
+	report := doctorADBPaths{Server: server, Listing: "unavailable", Reference: "none", Paths: []doctorADBPath{}}
 	if serialFile != "" {
 		var err error
 		ref, err = readDoctorReference(serialFile)
@@ -121,22 +123,23 @@ func runDoctorADBPaths(cmd *cobra.Command, app *cli.App, hooks Hooks, serialFile
 		}
 		report.Reference = "serial_file"
 	}
-	// Pin the client to the existing local server, even if a remote ADB_SERVER_SOCKET is configured.
-	query := func(ctx context.Context, args ...string) (cli.CmdResult, error) {
-		return app.Runner.Run(ctx, "adb", append([]string{"-H", "127.0.0.1", "-P", "5037"}, args...)...)
+	query := func(ctx context.Context, transportID uint64) (string, error) {
+		return server.read(ctx, hooks, transportID)
 	}
 	listCtx, stop := context.WithTimeout(cmd.Context(), doctorADBTimeout)
-	if hooks.dialTCP(listCtx, "127.0.0.1:5037") == nil {
-		listed, err := query(listCtx, "devices", "-l")
-		if err == nil && listCtx.Err() == nil {
-			stop()
-			report.Listing = "ok"
-			report.inspect(cmd.Context(), query, adb.ParseDevicesOutput(listed.Stdout), ref, app.DeviceSerial())
+	listed, err := query(listCtx, 0)
+	available := err == nil && listCtx.Err() == nil
+	stop()
+	if available {
+		report.Listing = "ok"
+		report.inspect(cmd.Context(), query, adb.ParseDevicesOutput(listed), ref, app.DeviceSerial())
+		if report.SelectedTransportID != 0 {
+			report.SelectedADBCommand = fmt.Sprintf("adb -H %s -P %d -t %d", server.Host, server.Port, report.SelectedTransportID)
 		}
 	}
-	stop()
 	return app.WriteResult(cmd, nil, report, func(w io.Writer, color bool) {
 		cli.PrintHeader(w, "Registered ADB paths", color)
+		cli.PrintKV(w, "Local ADB server", server.address())
 		cli.PrintKV(w, "Local ADB listing", report.Listing)
 		cli.PrintKV(w, "Identity reference", report.Reference)
 		var rows [][]string
@@ -149,14 +152,14 @@ func runDoctorADBPaths(cmd *cobra.Command, app *cli.App, hooks Hooks, serialFile
 		}
 		cli.PrintTable(w, []string{"PATH", "LOCAL ID", "ADB", "SHELL", "HEADSET"}, rows)
 		if report.SelectedTransportID != 0 {
-			cli.PrintKV(w, "Verified ADB selector", fmt.Sprintf("adb -t %d", report.SelectedTransportID))
+			cli.PrintKV(w, "Verified ADB selector", report.SelectedADBCommand)
 		} else if report.Reference == "none" || report.Reference == "multiple_usb_headsets" {
 			cli.PrintHint(w, "Use --serial-file with a known local hardware serial to match paths without a USB reference.", color)
 		}
 	})
 }
 
-type doctorADBQuery func(context.Context, ...string) (cli.CmdResult, error)
+type doctorADBQuery func(context.Context, uint64) (string, error)
 
 func (report *doctorADBPaths) inspect(ctx context.Context, query doctorADBQuery, devices []adb.Device, ref, selectedSerial string) {
 	var usbRef, selectedRef string
@@ -231,14 +234,14 @@ func (report *doctorADBPaths) inspect(ctx context.Context, query doctorADBQuery,
 func probeDoctorPath(ctx context.Context, query doctorADBQuery, path *doctorADBPath) {
 	probeCtx, stop := context.WithTimeout(ctx, doctorADBTimeout)
 	defer stop()
-	res, err := query(probeCtx, "-t", strconv.FormatUint(path.TransportID, 10), "shell", doctorIdentityShell)
+	replyText, err := query(probeCtx, path.TransportID)
 	switch {
-	case errors.Is(probeCtx.Err(), context.DeadlineExceeded) || errors.Is(err, context.DeadlineExceeded):
+	case errors.Is(probeCtx.Err(), context.DeadlineExceeded) || os.IsTimeout(err):
 		path.Shell = "timeout"
 	case err != nil || probeCtx.Err() != nil:
 		path.Shell = "failed"
 	default:
-		reply := strings.Fields(res.Stdout)
+		reply := strings.Fields(replyText)
 		if len(reply) == 0 {
 			path.Shell = "unexpected_reply"
 			return

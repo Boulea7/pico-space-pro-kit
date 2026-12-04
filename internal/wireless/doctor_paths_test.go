@@ -4,11 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -54,44 +57,38 @@ func TestDoctorADBPathsStaleBridgeAndVerifiedPrivateTransport(t *testing.T) {
 		t.Run(format, func(t *testing.T) {
 			runner := cli.NewFakeRunner()
 			var calls []string
-			runner.Handler = func(ctx context.Context, _ []string, name string, args ...string) (cli.CmdResult, error) {
-				if name != "adb" || len(args) < 6 || !slices.Equal(args[:4], []string{"-H", "127.0.0.1", "-P", "5037"}) {
-					t.Fatalf("unexpected command: %s %v", name, args)
+			var callsMu sync.Mutex
+			dial := mockDoctorADB(t, func(ctx context.Context, addr string, id uint64) (string, error) {
+				if addr != "127.0.0.1:5037" {
+					t.Errorf("unregistered server %s", addr)
 				}
 				if d, ok := ctx.Deadline(); !ok || time.Until(d) > doctorADBTimeout {
-					t.Fatal("missing ADB probe deadline")
+					t.Error("missing ADB probe deadline")
 				}
-				args = args[4:]
-				if slices.Equal(args, []string{"devices", "-l"}) {
+				callsMu.Lock()
+				defer callsMu.Unlock()
+				if id == 0 {
 					calls = append(calls, "list")
-					return cli.CmdResult{Stdout: listing}, nil
+					return listing, nil
 				}
-				if len(args) != 4 || args[0] != "-t" || args[2] != "shell" || args[3] != doctorIdentityShell {
-					t.Fatalf("unexpected ADB action %v", args)
-				}
-				calls = append(calls, args[1])
-				switch args[1] {
-				case "5":
-					return cli.CmdResult{Stderr: ip}, context.DeadlineExceeded
-				case "6":
-					return cli.CmdResult{Stdout: "B3110\r\n" + doctorSerialDigest(target) + "\r\n"}, nil
-				case "7":
-					return cli.CmdResult{Stdout: "B3110\n" + doctorSerialDigest(other)}, nil
-				case "12":
-					return cli.CmdResult{Stdout: "other_model"}, nil
+				calls = append(calls, strconv.FormatUint(id, 10))
+				switch id {
+				case 5:
+					return "", context.DeadlineExceeded
+				case 6:
+					return "B3110\r\n" + doctorSerialDigest(target) + "\r\n", nil
+				case 7:
+					return "B3110\n" + doctorSerialDigest(other), nil
+				case 12:
+					return "other_model", nil
 				default:
-					t.Fatalf("probed unexpected registration %s", args[1])
-					return cli.CmdResult{}, nil
+					t.Errorf("probed unexpected transport %d", id)
+					return "", errors.New("unexpected transport")
 				}
-			}
+			})
 			app, out, errOut := newWirelessTestApp(runner)
 			root := cli.NewRootCommand(app)
-			RegisterWirelessCommandsWithHooks(root, app, Hooks{DialTCP: func(ctx context.Context, addr string) error {
-				if addr != "127.0.0.1:5037" {
-					t.Fatal("unregistered network target")
-				}
-				return nil
-			}})
+			RegisterWirelessCommandsWithHooks(root, app, Hooks{DialADBServer: dial})
 			args := []string{"wireless", "doctor", "--adb-paths", "--serial-file", serialFile, "--no-redact"}
 			if format == "json" {
 				args = append(args, "--json")
@@ -100,8 +97,11 @@ func TestDoctorADBPathsStaleBridgeAndVerifiedPrivateTransport(t *testing.T) {
 			if code := cli.Execute(root, app); code != cli.ExitOK {
 				t.Fatalf("exit %d", code)
 			}
-			if !slices.Equal(calls, []string{"list", "5", "6", "7", "12"}) {
-				t.Fatalf("unexpected calls %v", calls)
+			callsMu.Lock()
+			recorded := slices.Clone(calls)
+			callsMu.Unlock()
+			if !slices.Equal(recorded, []string{"list", "5", "6", "7", "12"}) {
+				t.Fatalf("unexpected calls %v", recorded)
 			}
 			for _, value := range []string{target, other, ip, foreign, bridge, serialFile, "fd00::", doctorSerialDigest(target), doctorSerialDigest(other)} {
 				if strings.Contains(out.String()+errOut.String(), value) {
@@ -109,7 +109,7 @@ func TestDoctorADBPathsStaleBridgeAndVerifiedPrivateTransport(t *testing.T) {
 				}
 			}
 			if format == "human" {
-				if !strings.Contains(out.String(), "adb -t 6") || !strings.Contains(out.String(), "timeout") {
+				if !strings.Contains(out.String(), "adb -H 127.0.0.1 -P 5037 -t 6") || !strings.Contains(out.String(), "timeout") {
 					t.Fatal("missing usable transport or stale bridge status")
 				}
 				return
@@ -119,7 +119,7 @@ func TestDoctorADBPathsStaleBridgeAndVerifiedPrivateTransport(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := env.Data
-			if got.Listing != "ok" || got.Reference != "serial_file" || got.SelectedTransportID != 6 || len(got.Paths) != 7 {
+			if got.Server.Port != 5037 || got.SelectedADBCommand != "adb -H 127.0.0.1 -P 5037 -t 6" || got.Listing != "ok" || got.Reference != "serial_file" || got.SelectedTransportID != 6 || len(got.Paths) != 7 {
 				t.Fatalf("unexpected routing decision %+v", got)
 			}
 			want := []struct{ kind, state, shell, identity string }{
@@ -142,12 +142,12 @@ func TestDoctorPathReferences(t *testing.T) {
 	lan := adb.Device{Serial: "adb-private._adb-tls-connect._tcp.", Transport: "wifi", TransportID: "3", State: "device"}
 	usb := adb.Device{Serial: "headset-one", Transport: "usb", TransportID: "1", State: "device"}
 	usb2 := adb.Device{Serial: "headset-two", Transport: "usb", TransportID: "2", State: "device"}
-	query := func(ctx context.Context, args ...string) (cli.CmdResult, error) {
+	query := func(ctx context.Context, id uint64) (string, error) {
 		serial := usb.Serial
-		if args[1] == "2" {
+		if id == 2 {
 			serial = usb2.Serial
 		}
-		return cli.CmdResult{Stdout: "B3110\n" + doctorSerialDigest(serial)}, nil
+		return "B3110\n" + doctorSerialDigest(serial), nil
 	}
 	for _, tc := range []struct {
 		name, selected, reference string
@@ -177,11 +177,14 @@ func TestDoctorADBPathsOfflineServerAndInvalidReference(t *testing.T) {
 	app, out, _ := newWirelessTestApp(cli.NewFakeRunner())
 	root := cli.NewRootCommand(app)
 	dials := 0
-	RegisterWirelessCommandsWithHooks(root, app, Hooks{DialTCP: func(context.Context, string) error {
+	RegisterWirelessCommandsWithHooks(root, app, Hooks{DialADBServer: func(_ context.Context, network, address string) (net.Conn, error) {
 		dials++
-		return errors.New("offline")
+		if network != "tcp" || address != "127.0.0.1:5038" {
+			t.Fatalf("unexpected fallback to %s %s", network, address)
+		}
+		return nil, errors.New("offline")
 	}})
-	root.SetArgs([]string{"wireless", "doctor", "--adb-paths", "--json"})
+	root.SetArgs([]string{"wireless", "doctor", "--adb-server-port", "5038", "--json"})
 	if code := cli.Execute(root, app); code != cli.ExitOK || !strings.Contains(out.String(), `"listing_status": "unavailable"`) || len(app.Runner.(*cli.FakeRunner).Calls()) != 0 || dials != 1 {
 		t.Fatalf("offline server invoked a command or returned the wrong status: %s", out)
 	}
