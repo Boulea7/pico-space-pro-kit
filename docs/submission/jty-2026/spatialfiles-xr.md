@@ -14,7 +14,7 @@
 | 01 | 企业名称* | `Boulea7` |
 | 02 | 参评奖项-游戏类（多选≤2） | 不勾选 |
 | 03 | 参评奖项-XR类（多选≤2） | ☑ VR/AR创新之星 |
-| 04 | 参评作品名称*（50字内） | `SpatialFiles 空间文件柜：PICO Space Pro W1+W2 双窗原生空间文件管理` |
+| 04 | 参评作品名称*（50字内） | `SpatialFiles 空间文件柜：PICO Space Pro 双窗空间文件管理` |
 | 05 | 参评作品版号 | ☑ 无版号（工具/应用类，无游戏版号） |
 | 06 | 宣传视频链接（选填） | `无`（仓库当前无视频文件、`vibelab.yaml` videos 为空；旧稿已建议补录 1–3 分钟真机实录，本包不虚构链接） |
 | 07 | 参评企业/产品简介*（2000字内） | 见第二节正文 |
@@ -26,18 +26,13 @@
 
 ## 二、可直接粘贴的简介正文
 
-SpatialFiles（空间文件柜）是面向 PICO Space Pro / PICO OS 6 的原生空间文件管理应用，用 Kotlin 与 PICO Spatial SDK 6.3.4 的 Spatial Compose 构建，包名 `io.github.boulea7.spatialfiles`，版本 1.0.0，默认简体中文、可一键切换 English，产品代码与原创素材以 Apache-2.0 协议开源，仓库地址 https://github.com/Boulea7/spatialfiles-xr 。它没有把手机文件管理器拉伸成一块 2D 面板，而是按空间计算的使用方式重新设计了文件柜：W1 文件柜主窗与 W2 独立预览/传输窗在共享空间同屏协作，打通系统授权文件夹、U 盘与 GazeDrop 投件三条真实本地文件链路。
+SpatialFiles（空间文件柜）是面向 PICO Space Pro / PICO OS 6 的原生空间文件管理应用，用 Kotlin 加 PICO Spatial SDK 6.3.4 Spatial Compose 构建，包名 io.github.boulea7.spatialfiles，版本 1.0.0，默认中文、可切 English，Apache-2.0 开源，仓库 https://github.com/Boulea7/spatialfiles-xr 。它不把手机文件管理器拉伸成 2D 面板，而用 W1 主窗加 W2 独立预览/传输窗同屏的双窗结构，打通系统授权文件夹、U 盘与 GazeDrop 投件三条真实本地文件链路。
 
-技术创新体现在原生空间双窗架构与可复现工程上。W1 是 Manifest 声明的 MainPlanarWindow（Form.Planar，1120×680dp），作为进程级导航根，负责来源导航、目录面包屑与返回栈、搜索（支持中文拼音与物理键盘）、名称/修改时间/大小排序、网格/列表视图、新建文件夹与重命名/删除/复制/移动/信息等 CRUD；W2 是固定 id `spatialfiles_preview` 的独立 WindowContainer（920×780dp，Planar + Dynamic），承载图片、PDF、ZIP、文本预览与五态传输列表。应用级 `FileCabinetController` 以 StateFlow 单例统一持有来源、目录、预览与传输状态，控制器不依赖 Android Context，JVM 测试用确定性夹具文件系统、生产环境注入真实 SAF 来源，两套实现经同一 `FileSource` 端口与同一状态机；W2 反复开关只重建内容、不销毁控制器，窗口尺寸与位置记忆到 settings.json。文件链路全部真实接通：启动时注册系统 OpenDocumentTree，选中文件夹后立即 `takePersistableUriPermission(READ|WRITE)`，`SafFileSource`（DocumentFile）实现列目录、重命名、新建、删除与流式复制；tree URI 由 SourceStore 以 sources.json 原子写（tmp+fsync+重命名）加 `.bak` 备份与损坏隔离持久化，应用启动在 IO 协程恢复重建，授权失效时来源顶部出现「需要重新授权」状态条与重授按钮，不影响其他来源；U 盘经 ExternalStorageProvider 卷授权访问并监听插拔。GazeDrop 闭环方面，应用派生授权 Download 树下的约定目录 `Download/GazeDrop` 作为收件箱来源，Manifest 注册 ACTION_VIEW/ACTION_SEND（image/*、application/pdf、application/zip、*/*），singleTask Activity 在冷启动与热启动都解析 content URI、查询显示名与大小后直达 W2；FileProvider authority 为 `io.github.boulea7.spatialfiles.fileprovider`，只暴露 `cache/shared/` 与 `files/spatialfiles/transfers/` 两个子目录，「用其他应用打开」带临时读授权与系统选择器。
+技术创新：一是原生空间双窗架构——W1 为 MainPlanarWindow（1120×680dp）进程导航根，负责来源导航、目录树、搜索排序、网格列表与增删改查；W2 为固定 id spatialfiles_preview 的独立窗（920×780dp，Planar+Dynamic），承载图片、PDF、ZIP、文本预览与五态传输；应用级 FileCabinetController 以 StateFlow 单例持有状态，控制器不依赖 Android Context，JVM 测试用确定性夹具文件系统、生产环境注入真实 SAF 来源，经同一 FileSource 端口与状态机；W2 反复开关只重建内容不销毁控制器，窗口尺寸位置记忆。二是真实文件链路：SAF OpenDocumentTree 授权后立即 takePersistableUriPermission(READ|WRITE)，tree URI 经 sources.json 原子写加 .bak 备份与损坏隔离持久化、启动恢复，授权失效有重授状态机；U 盘经 ExternalStorageProvider 卷授权与插拔监听；GazeDrop 约定目录 Download/GazeDrop 派生自授权 Download 树，Manifest 注册 ACTION_VIEW/SEND（图片、PDF、ZIP、文本），singleTask 冷热启动解析 content URI 直达 W2；FileProvider 只暴露 cache/shared 与 files/spatialfiles/transfers 两个子目录。三是类型预览与传输：图片支持双手捏合缩放 0.5–4×（双手中点锚、边界阻尼）、拖拽、双击复位、旋转与键盘 +/-/0/方向键；PDF 用系统 PdfRenderer 逐页渲染并回收位图；ZIP 用自研纯 Kotlin 树构建器显示真实层级目录、中文 GBK 回退、拒绝路径穿越、加密包提示；复制移动走排队、进行、完成、失败、取消五态队列与真实字节流，同名策略支持自动重命名、覆盖确认与跳过。四是交互与无障碍：注视映射 hover 高亮，全部可点元素链式 spatialHoverEffect 且 hover 零触觉零音效；捏合确认、长按 350ms 菜单、手柄射线扳机、物理键盘 Tab/IME/F2/Delete/Ctrl+F/Esc 与 OnBackInvokedCallback 返回优先级链等价；热区 ≥60dp、三档字号、降低透明度、减弱动效、触觉提示音开关；200+ 中英键有反射完整性测试。质量上 222 个 JVM/Robolectric 测试全过（含状态机、传输队列、45 模拟分钟浸泡与 30 张截图断言），Python 物料工具 106 个 unittest，海报管线通过 WCAG 对比度与 CJK 断行回归。
 
-预览与传输能力按真实文件类型做深：图片预览支持裸手双手捏合改变间距缩放（0.5–4×，以双手中点为锚、边界阻尼）、单手拖拽平移、双击复位、旋转 90° 与上一张/下一张，手柄用扳机拖拽与摇杆缩放，物理键盘实现 `+/-/0/←/→`，所有变换只作用于图像层，文件名与「大小·格式·宽×高」元信息固定；PDF 经系统 PdfRenderer 逐页渲染、按钮/滑动/PageUp/PageDown 翻页、可缩放平移、离开页面回收位图，渲染失败给中文提示并可转交外部应用；ZIP 用自研纯 Kotlin ZipTreeBuilder 显示真实层级目录树，目录整行可展开、文件行可预览或提取，支持全部解压到 SAF 目标目录，对缺失 UTF-8 标志的中文 ZIP 按 GBK 回退，拒绝 `..` 路径穿越，加密 ZIP 明确提示暂不支持；视频/音频不在应用内解码，经 FileProvider 生成临时授权 content:// 转交系统播放器。复制与移动由 TransferQueue 驱动排队、进行、完成、失败、取消五态队列，IO 协程真实字节复制并回报进度，同名策略提供自动重命名、覆盖二次确认与跳过，失败分类给因。
+产品体验：白色液态玻璃视觉（令牌化颜色、圆角与反光边），中文即时切英文不重建 Activity；首启引导说明只访问所选文件夹、不申请所有文件访问、可撤销；来源导航显示状态点与真实文件计数，W1 浏览目录时 W2 可同屏预览或观察传输进度；删除二次确认并明示永久删除。v1.0 不声明 INTERNET 等任何网络权限，无账号、云同步、统计、崩溃上报与广告，allowBackup=false，中英隐私政策随仓与应用内可读，依赖与素材许可台账齐全。
 
-交互与无障碍遵循空间应用红线：系统 InteractionKit 把注视映射为面板 hover 高亮，全部自定义可点元素链式调用 `spatialHoverEffect()` 且 hover 零触觉、零音效、不触发动作；裸手捏合即点击确认，长按约 350ms（带进度环）打开上下文菜单或拖拽；手柄射线加扳机等价；物理键盘提供 Tab 焦点、IME 中文输入、F2 重命名、Delete 后 Enter 确认、Ctrl+F 搜索、Esc 与 Android 13+ OnBackInvokedCallback 的返回优先级链（对话框→上下文菜单→W2 关闭→W1 子路由→目录返回栈→根页退出）。所有可点区域 ≥60dp、相邻控件 ≥16dp，提供标准/大/特大三档字号、降低透明度（所有玻璃表面转为近不透明实白）、减弱动效（加载指示改静态图标）、触觉与 CC0 提示音开关；200+ 中英文案键有反射完整性测试。质量验证包括 222 个 Gradle JVM/Robolectric 测试全部通过（22 项控制器状态机、11 项传输队列与历史淘汰、4 项 45 模拟分钟固定种子浸泡/持久化/作用域释放/并发闸门、30 项 Roborazzi 截图断言 PNG 存在与精确 IHDR 尺寸等），Python 物料与校验工具 106 个 unittest 通过，海报/图标/详情由参数化 Pillow 管线合成并通过 WCAG 对比度与 CJK 断行回归。
-
-产品体验与隐私是它的差异化：白色液态玻璃视觉（冷白高不透明表面、同心圆角 32/22/16dp、冷蓝反光边、令牌化颜色字号间距），默认中文、StateFlow 即时切换英文不重建 Activity；首启引导用一张卡说明「只访问你选择的文件夹、不申请所有文件访问、可撤销」；W1 来源导航显示状态点与真实文件计数，评审可以在 W1 浏览目录的同时在 W2 查看图片/PDF 或观察传输进度。v1.0 合并清单不声明 INTERNET 等任何网络权限，无账号、无云同步、无统计、无崩溃上报、无广告、`allowBackup=false`，中英双语隐私政策见 `docs/PRIVACY.md` 与应用内设置；第三方依赖与素材许可台账（THIRD_PARTY_NOTICES.md、ASSET_CREDITS.md）齐全，PICO Spatial SDK 作为平台 Maven 依赖不复制再分发。
-
-应用价值上，SpatialFiles 是空间生产力工具从架构、数据链路到隐私的完整工程实践：在头显里管理下载文件夹与 U 盘、一键承接 GazeDrop 从电脑投来的图片/PDF/ZIP、不跳出应用即可预览、复制移动有五态进度，且飞行模式下完整可用。它也是「克隆即可复现」的开源样本——评审拿到仓库就能构建、跑 222 个测试、用同一套渲染与物料管线复现商店素材。作品以 Boulea7 团队名义独立开发，Apache-2.0 开源，无版号，按「无版号」填报；SMB/NAS 连接因离线构建缓存无 smbj 按回退闸门顺延 v1.1，v1.0 不声明网络权限、商店物料不宣传该能力，边界如实。
-
+应用价值：它把空间文件管理做成覆盖架构、数据链路与隐私的完整实践——在头显里管理下载文件夹与 U 盘、承接 GazeDrop 投来的图片/PDF/ZIP、不跳出应用即可预览、复制移动有五态反馈，飞行模式完整可用；克隆仓库即可构建、跑 222 个测试、复现物料管线，是隐私优先的空间生产力开源样本。作品以 Boulea7 团队独立开发，Apache-2.0 开源，无版号，按「无版号」填报；SMB/NAS 顺延 v1.1 且 v1.0 不宣传，边界如实。
 ---
 
 ## 三、参选素材清单（副本位于 `assets/`，已用指定 venv 的 Pillow 检查尺寸/大小并逐张 Read 目视核验）

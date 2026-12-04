@@ -14,7 +14,7 @@
 | 01 | 企业名称* | `Boulea7` |
 | 02 | 参评奖项-游戏类（多选≤2） | 不勾选 |
 | 03 | 参评奖项-XR类（多选≤2） | ☑ VR/AR创新之星　☑ 年度最佳XR技术创新 |
-| 04 | 参评作品名称*（50字内） | `GazeDrop XR：PICO Space Pro 注视锁定、同意优先的局域网隔空快传` |
+| 04 | 参评作品名称*（50字内） | `GazeDrop XR：PICO Space Pro 注视锁定、同意优先的局域网快传` |
 | 05 | 参评作品版号 | ☑ 无版号 |
 | 06 | 宣传视频链接（选填） | `https://github.com/user-attachments/assets/be9afbbd-8eff-472c-ba15-baa624133d00`（README 内嵌的 7.6 秒公开实录：14.9MB 压缩包经两个桌面伴侣回环传输，进度 8%→94%、送达、SHA-256 核对、对方已保存；已下载抽帧核验为干净的新版白色界面，无旧 IP 文字） |
 | 07 | 参评企业/产品简介*（2000字内） | 见第二节正文 |
@@ -26,16 +26,13 @@
 
 ## 二、可直接粘贴的简介正文
 
-GazeDrop XR 解决一个具体的空间计算日常问题：在 PICO Space Pro 和附近的电脑或另一台头显之间传文件，不需要拔线、登录云盘或加好友。作品以 MIT 协议开源，仓库地址 https://github.com/Boulea7/gazedrop-xr ，由 PICO Spatial Compose 原生 Android 客户端（Kotlin）、React 网页伴侣、Go 编写的 gazedropd 守护进程（mDNS 发现、X25519 握手、传输、收件决策与 MCP 服务）和 protobuf 线协议组成，完整安全规范见 `docs/PROTOCOL.md`，Android 侧有 `testDebugUnitTest`、lint 与 assembleDebug 验证。
+GazeDrop XR 解决 PICO Space Pro 与附近电脑或另一台头显之间的文件互传：不拔线、不登云、不加好友。作品 MIT 开源，仓库 https://github.com/Boulea7/gazedrop-xr ，由 Spatial Compose 原生 Android 客户端、React 网页伴侣、Go gazedropd 守护进程（mDNS、握手、传输、收件决策、MCP）与 protobuf 协议组成，安全规范见 docs/PROTOCOL.md。
 
-技术创新围绕「注视选择 + 密码学配对 + 同意门禁 + Agent 接力」四层展开。第一，注视锁定选设备：在 PICO 的「空间视图→空间选设备」中，用户把右手柄放到已核对配对码的接收设备旁按 A 键标记实际位置，完成系统眼动校准后看向光点按 A 确认；之后在共享空间里注视已标记的设备位置再按 A 即可选中接收方；位置不可用、眼动权限未授予或标记过近时，可以直接按名称选择，功能不被单一输入通道锁死。第二，配对与传输安全：两台设备连接同一受信局域网或经已授权的 USB/无线调试隧道，配对使用临时 X25519 ECDH 密钥交换，并派生原创的四符号 Cyber-Sigil 验证印记（16 符号调色板），双方在各自屏幕上核对符号与顺序、点击「配对码一致」后才建立会话；传输协议 v1 使用 HTTP、临时配对会话与 SHA-256 文件校验，客户端连接前校验私有目标地址、传输期间固定该地址，协议文档还规定了 CORS 与明文传输的隧道护栏。第三，同意优先的接收闭环：发送方必须先选择文件、预览、选择接收设备、核对配对码，再点击带接收设备名称的发送按钮，传输才开始；接收方在收件箱查看发送设备、文件名、大小与配对码后，独立选择「接受并保存」或「拒绝」；接受的普通文件保存在 `Downloads/GazeDrop`，用系统文件管理器即可打开，Mac 网页伴侣默认存到 `~/.gazedrop/inbox/`，完整到达的待决文件与决定在伴侣重启后保留 24 小时；发送页按实际字节显示进度（例如 21.3MB 照片的 34%、7.4MB/21.3MB），接收方校验完文件后发送页标出「已送达」，接收方保存或拒绝后再显示最终决定，落盘文件与源文件 SHA-256 一致——README 中的 7.6 秒实录记录了 14.9MB 文件从发送、送达到「对方已保存、SHA-256 已核对」的全过程。临时断线时在原配对有效期内继续查询，短暂断线每 5 秒重试，遇到另一台设备或连续四次失败时登记脚本自动停止。
+技术创新：一是注视锁定选设备——在「空间视图→空间选设备」中用手柄把接收设备标记到实际位置（A 键标记，眼动校准后注视光点按 A 确认），之后注视已标记位置按 A 即可选中；位置不可用或权限未授时可按名称选择。二是配对与传输安全：同一受信局域网或已授权调试隧道内，临时 X25519 ECDH 派生原创四符号 Cyber-Sigil 验证印记，双方核对符号顺序并点「配对码一致」后才建立会话；传输用 HTTP 加临时配对加 SHA-256 校验，连接前校验私有目标地址并固定传输地址。三是同意优先闭环：发送方选文件、预览、选接收方、核对配对码后，点带设备名的发送按钮传输才开始；接收方在收件箱查看设备、文件名、大小与配对码，独立选择接受保存或拒绝；文件落盘 Downloads/GazeDrop，Mac 伴侣存 ~/.gazedrop/inbox 并保留待决文件 24 小时；发送页按字节显示进度（21.3MB 照片的 34%、7.4MB/21.3MB），接收方保存后回执「对方已保存、SHA-256 已核对」；README 的 7.6 秒实录记录 14.9MB 文件完整送达与保存。断线时配对有效期内继续查询、短时每 5 秒重试。四是多形态内容与 Agent 接力：支持系统文件选择器与系统分享（相册/文件管理器「分享→GazeDrop」）和图片预览；可分享最多 4KiB 会话摘录，预览显示全文并自动遮盖疑似密钥，接受后存 UTF-8 文本并可重读。Agent 上下文胶囊（.agctx.json，Schema 1.0）打包脱敏的仓库名、分支、变更摘要、diff 统计、任务意图与关键摘录，收发双侧执行密钥脱敏与敏感文件过滤，以 0600 权限写入收件目录；MCP 工具含 gazedrop_send_file、gazedrop_send_context、gazedrop_list_peers、gazedrop_inbox_list、gazedrop_approve_dispatch、gazedrop_scan_analyze，可派发给本机 Claude Code、Codex 等 Agent；光鉴 OptiScan 现实物体光学扫描经 /api/v1/scan/analyze 与 MCP 提供视觉模型分析。网络支持 mDNS 双向发现、ADB reverse/forward 与 renew-usb-peer 登记脚本、多伴侣实例和 gazedrop://beam 深链。
 
-产品体验上，GazeDrop 支持系统文件选择器与系统分享入口：在系统相册或文件管理器选中文件后点「分享→GazeDrop」，文件出现在发送页并可预览图片；发送页支持所选照片预览、更换文件、附近设备刷新、与此设备配对、忘记本机连接。除普通文件外，还可以分享会话摘录或交接说明：在头显发送页点「分享摘录」，或在其他应用选中文字后共享给 GazeDrop，预览会显示接收方将看到的全文（最多 4 KiB），识别到的疑似密钥在预览中自动遮盖，核对文字、接收方与配对码后才发送；接收方在收件箱展开阅读并选择保存或拒绝，接受的摘录以 UTF-8 纯文本保存，在「收件箱→已存摘录」中可重读复制，重开应用仍在。界面默认中文、顶部 English 一键切换并记忆选择；应用图标是原创的「收件槽」三层图形（一张文件正滑入浅蓝色槽口），PICO 启动器底板、文件与槽面分层，网页标签、网页伴侣与 Android 启动器沿用同一图形，`brand/gazedrop.svg` 与图标导出验证脚本在仓内公开。
+产品体验：默认中文、一键 English 并记忆；原创「收件槽」三层图标（文件滑入浅蓝槽口）贯穿启动器、网页与 Android；传输记录区分已送达、已保存、已拒绝；每个文件与摘录都有接收方独立同意门，文字发送前可预览脱敏全文。
 
-面向 AI Agent 协作，GazeDrop 把「传文件」扩展为「上下文接力」：Agent 上下文胶囊（`.agctx.json`，Schema 1.0）打包脱敏后的仓库名、分支、变更摘要、diff 统计、任务意图（Prompt）与关键文件摘录，不传输原始凭据或完整仓库树；发送方 PackWorkspace 与接收方 ReceiveCapsule 双侧强制执行 SanitizeCapsule 密钥脱敏和敏感文件过滤，接收侧以 0600 权限写入收件目录并生成 `.handoff.md` 与 `.receipt.json`。守护进程同时暴露 MCP 工具（`gazedrop_send_file`、`gazedrop_send_context`、`gazedrop_list_peers`、`gazedrop_inbox_list`、`gazedrop_approve_dispatch`、`gazedrop_scan_analyze`），可把胶囊派发给本机 Claude Code、Codex、Antigravity 等 Agent；其中光鉴 OptiScan 现实物体光学扫描能力由守护进程调用视觉模型分析真实物体并生成参数档案，HTTP 端点 `/api/v1/scan/analyze` 与 MCP 工具同名开放。网络部署上，同一受信局域网可走 mDNS 双向发现（`_gazedrop._tcp.local.`），也可用 `adb reverse`/`forward` 与仓内 `scripts/renew-usb-peer.sh` 经 USB 隧道登记头显，还能以固定 `--peer-id` 和独立下载/收件/暂存目录并行运行多个伴侣实例，深链 `gazedrop://beam?peer=...&host=...&port=...` 可直接唤起指定对端。
-
-应用价值上，GazeDrop 把空间计算设备之间最基础的文件交接做成了「零账号、零云、接收方同意、全程可校验」的本地协议与完整实现，并进一步用上下文胶囊解决多 Agent 工作流中「把当前任务状态从头显/电脑递给另一个 Agent」的新问题；注视锁定与四符号配对让 MR 中的设备选择自然且可核对，同意门禁和双侧脱敏把隐私与安全做进默认流程。作品以 Boulea7 团队名义独立开发，MIT 开源，无游戏版号，按「无版号」填报；品牌、图标、界面与素材均为原创，不使用任何第三方作品的专有名称。
-
+应用价值：它把空间设备间最基础的文件交接做成零账号、零云、接收方同意、全程可校验的本地协议与完整实现，并用上下文胶囊解决多 Agent 工作流中的任务状态接力；注视选择加四符号配对让 MR 设备选择自然且可核对。面向开发者多机协作、课堂与办公场景。作品以 Boulea7 团队独立开发，MIT，无版号，按「无版号」填报；品牌、图标、界面与素材均为原创，不使用第三方作品专有名称。
 ---
 
 ## 三、参选素材清单（副本位于 `assets/`，已用指定 venv 的 Pillow 检查尺寸/大小并逐张 Read 目视核验）
@@ -46,7 +43,7 @@ GazeDrop XR 解决一个具体的空间计算日常问题：在 PICO Space Pro �
 | 2 | `assets/gazedrop-2-transfer-progress.png` | 1280×780 PNG，约 61 KB | 真实传输进度页：Mac 工作台/本机已连接、接收端「头显测试端」、死亡谷沙丘.png 21.3MB、正在发送 34%（7.4MB/21.3MB），按字节显示进度；与 README 配图说明一致，无旧 IP 文字 |
 | 3 | `assets/gazedrop-3-transfer-records.png` | 2464×1054 PNG，约 105 KB | Mac 网页伴侣「传输记录」：沙丘共享-1204.webp 已接收、来自 PICO Space Pro、416.8KB、SHA-256 已核对；证明送达与完整性回执闭环 |
 
-视频链接（第 06 题）已填 README 内的干净 7.6 秒实录 user-attachment 链接，已下载抽 8 帧核验为新版白色传输界面（桌面乙、海面-样张合集.zip 14.9MB、进度与 SHA-256 回执）。弃用：`gazedrop-xr-poster.png`、`gazedrop-xr-locked-poster.png`、`preview.webp`、`android/assets/banner-*.png` 与 Release v0.1.0 showcase 均为旧品牌（智子/三体/Kiroshi/Sophon 等烤字）资产，一律不选、不链接；旧 Release 视频 `gazedrop-xr-showcase.mp4` 已抽帧确认含旧品牌画面。
+视频链接（第 06 题）已填 README 内的干净 7.6 秒实录 user-attachment 链接，已下载抽 8 帧核验为新版白色传输界面（桌面乙、海面-样张合集.zip 14.9MB、进度与 SHA-256 回执）。弃用：`gazedrop-xr-poster.png`、`gazedrop-xr-locked-poster.png`、`preview.webp`、`android/assets/banner-*.png` 与 Release v0.1.0 showcase 均为改名前含第三方 IP 专有名称烤字的旧品牌资产，一律不选、不链接；旧 Release 视频 `gazedrop-xr-showcase.mp4` 已抽帧确认含旧品牌画面。
 
 ---
 
