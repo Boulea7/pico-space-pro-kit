@@ -167,6 +167,9 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro captions <run\|status\|speakers\|enroll\|stream>` | `[R/W]` | `spacepro_captions_*` | Manage `Boulea7/holovoice-xr` `holovoice-daemon` (`:9488`, defaults `--provider local`, requires real PCM for `enroll`) |
 | `spacepro gazedrop <run\|status\|peers\|send\|tunnel>` | `[R/W]` | `spacepro_gazedrop_*` | Manage `Boulea7/gazedrop-xr` `gazedropd` (`:9499`), LAN peer discovery, file/context-capsule beaming, and tunnels |
 | `spacepro mcp install [--target ...]` | `[W!]` | CLI only | Merge the canonical `spacepro mcp serve` entry into agent configs: `claude-code` (`~/.claude.json`), `project` (`./.mcp.json`), `cursor`, `claude-desktop`, `codex` (TOML), `antigravity`, `gemini`, `all`, or any file via `--config`; preserves unrelated keys/tables, writes timestamped `.bak-<UTC>` backups, supports `--dry-run` and the `--confirm` gate. Host config only; not exposed as an MCP tool |
+| `spacepro repo audit [path] [--staged] [--allowlist f]` | `[R]` | `spacepro_repo_audit` | Native zero-leak gate extending `scripts/zero-leak-audit.sh`: file:line + stable rule ids (serial, RFC1918/CGNAT/IPv6, tokens, keys, Wi-Fi secrets, `/Users` paths, email, phone) with redacted snippets only; exits `1` on findings. [Repo audit guide](docs/REPO_AUDIT_AND_SHIP.md) |
+| `spacepro redact [FILE\|-] [--text s]` | `[R]` | `spacepro_redact` | Streaming stdin/file → stdout redaction filter using the same rule set as `repo audit` and Envelope redaction; PEM blocks collapsed wholesale |
+| `spacepro repo ship --dry-run [-m msg] [--allowlist f] [--push] [--create-public-repo --name n]` | `[W!]` | CLI only | Build the gated ship plan (audit → staged guard for `bin/`/`authorized_keys`/`ssh_host_*`/`.apk` → personal-vs-company git identity → `go vet`/`bash -n`/`swiftc` → commit/push/`gh create` steps); plan-only in this revision, never pushes; auto-uses `scripts/repo-audit-allowlist.txt` when present; excluded from MCP |
 | `spacepro <schema\|skill export\|mcp serve\|mcp tools>` | `[R]` | — | Machine-readable CLI schema, compact `SKILL.md` export, stdio MCP server, and MCP tool catalog inspection |
 
 ---
@@ -247,6 +250,7 @@ node tools/spatial-lint/cli.mjs --strict examples/
 | [`docs/APK_AUDIT.md`](docs/APK_AUDIT.md) | **`spacepro system apk-audit` / `apk-compare` field guide**: per-build delivery verification (badging, signer cert SHA-256, `zipalign -P 16`, ELF `PT_LOAD 0x4000`, ZIP CRC, `packages.json` reconciliation, read-only device match), prefix hash diffs, exit codes, toolchain resolution, and the planned `apk freeze` archive step |
 | [`docs/ECOSYSTEM_AND_REVIEWS.md`](docs/ECOSYSTEM_AND_REVIEWS.md) | Verified Dec-2 launch specs (264g/390g, 100 Gbps 4.2 mm fiber, 9000 nit/45 PPD/1 ms ETAF, Luna 13-sensor <10 ms VST, Smartype, early-2027 Dock, Cloud Crystal, Seedance Space & PICO Story), creator reviews, and official GitHub directory |
 | [`docs/PLAYSTATION_AND_BEYOND_VISION.md`](docs/PLAYSTATION_AND_BEYOND_VISION.md) | PlayStation Remote (`Artemis`/`Chiaki`/`PXPlay`), DualSense HID kernel map, MS2130 USB-C UVC capture, and Space Pro capabilities beyond Vision Pro |
+| [`docs/REPO_AUDIT_AND_SHIP.md`](docs/REPO_AUDIT_AND_SHIP.md) | **Public-repo zero-leak gate**: `spacepro repo audit` rule ids/exit codes/allowlist, `spacepro redact` streaming filter, `spacepro repo ship --dry-run` plan, pre-push hook and `scripts/zero-leak-audit.sh` integration |
 | [`docs/IDEAS.md`](docs/IDEAS.md) | Geek workflow ideas & platform boundary notes |
 
 ---

@@ -29,6 +29,7 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"doctor", "wireless", "xr", "system", "device",
 		"cast", "gaming", "mac", "captions",
 		"netdeck", "gazedrop", "offline",
+		"repo", "redact",
 		"schema", "skill", "mcp",
 	}
 	foundTop := map[string]bool{}
@@ -132,6 +133,9 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"offline probe",
 		"offline tunnel",
 		"offline sideload",
+		"repo audit",
+		"repo ship",
+		"redact",
 		"schema",
 		"skill export",
 		"mcp serve",
@@ -212,10 +216,17 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"spacepro_captions_speakers",
 		"spacepro_captions_enroll",
 		"spacepro_captions_run",
+		"spacepro_repo_audit",
+		"spacepro_redact",
 	} {
 		if _, ok := mcpTools[wantMCP]; !ok {
 			t.Fatalf("expected MCP tool %q exposed in spacepro mcp", wantMCP)
 		}
+	}
+	// `repo ship` is an orchestration command that stays out of MCP exposure
+	// (plan-only in this build; future commit/push is high-risk and CLI-only).
+	if _, ok := mcpTools["spacepro_repo_ship"]; ok {
+		t.Fatalf("spacepro_repo_ship must not be exposed as an MCP tool")
 	}
 	for _, urlTool := range []string{"spacepro_captions_status", "spacepro_netdeck_status", "spacepro_gazedrop_status"} {
 		props, _ := mcpTools[urlTool].InputSchema["properties"].(map[string]any)
@@ -237,7 +248,7 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 			mcpReadOnly++
 		}
 	}
-	if mcpReadOnly != 43 || mcpAll != 72 {
-		t.Fatalf("MCP tool counts changed: readonly=%d allow-write=%d (want 43/72)", mcpReadOnly, mcpAll)
+	if mcpReadOnly != 45 || mcpAll != 74 {
+		t.Fatalf("MCP tool counts changed: readonly=%d allow-write=%d (want 45/74)", mcpReadOnly, mcpAll)
 	}
 }
