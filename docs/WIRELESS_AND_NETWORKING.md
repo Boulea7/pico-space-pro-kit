@@ -336,6 +336,8 @@ spacepro wireless doctor --adb-paths --serial-file "$PICO_SERIAL_FILE" --json
 
 `data.paths` 逐条报告 ADB 登记状态、Shell 响应和身份比对。某条记录的 `identity_status` 为 `matched` 后，`data.selected_transport_id` 给出可用于 `adb -t` 的当前通道编号。连接断开后重新执行命令取得新编号。返回空列表或没有选中编号时，先查看 `listing_status` 和逐条结果，继续保留现有配对。
 
+回查家庭路由器时，要在同一次终端表响应中核对头显型号和地址。一次宽泛的品牌匹配曾选到另一条记录。连续两次按 B3110 的 `name` 和 `oname` 复核后，得到的地址与此前正常工作的 ADB 地址一致。2026-12-05 的现场，三台 Mac 均能 ping 通该地址，但 5555 和已登记的 SSH 端口均返回连接被拒绝，Bonjour 也没有发现 TLS 调试服务。遇到这种情况，沿用已确认的地址，在头显上检查调试服务及其当前端口。
+
 ## 五、OBS 原生 4K HTTP-FLV 无线投屏（`:3342`）与 macOS / OBS `33.0.3` 避坑
 
 在视频会议、录屏演示或直播场景下，**不要**直接把 `OBS Virtual Camera` 作为普通人像摄像头塞给会议软件（服务端会压缩到 ~360p–540p 并可能叠加镜像）。经实机定型的最高清路径是：**头显原生 4K HTTP-FLV（`3840×2160 @ 30fps`，~`15 Mbps`）→ OBS `ffmpeg_source` → 独立 Retina 投影窗口 → 会议软件「共享窗口（清晰度优先 / SCC）」**。
