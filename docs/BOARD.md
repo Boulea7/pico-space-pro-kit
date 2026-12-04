@@ -78,7 +78,7 @@
 | W71 | Persona 实现（6 分区）恢复运行；Buffin 待负载稳定后恢复 | haiku | 🔁 Persona 进行中 | `_wt/persona/*` 分支 |
 | W72 | 套件仓库 10 个草稿 PR（#2 到 #11）清理联名痕迹：只改写各分支自己带尾注的 1 到 4 个提交（共享基础提交不动，文件内容逐分支核对一致），带租约强推；PR 正文去掉「Generated with」一行；备份包在 `_backup-pre-rewrite-20261204/kit-pr-branches.bundle` | 主线程 | ✅ | 套件仓库 `claude/cli-*` 分支 |
 | W73 | 空间文件补做 45 分钟稳定性模拟（第三轮 B 批时被漏掉）：SoakSimulationTest 4 例、传输历史上限、复制并发闸、检查清单 | haiku | ✅ 185 个测试全绿，验证通过 | `spatialfiles-xr` 提交 62d6fd8 |
-| W74 | 第四轮：把 24 份评审的问题分诊并修复（WordSpace、专注舱、眼神退退退、临摹台、灯下回信、抽象名画馆先行；云息、空间文件随后） | haiku | 🔁 实现阶段 | 各仓库提交 |
+| W74 | 第四轮：把 24 份评审的问题分诊并修复（WordSpace、专注舱、眼神退退退、临摹台、灯下回信、抽象名画馆先行；云息、空间文件随后） | haiku | 🔁 WordSpace、专注舱、眼神退退退、临摹台、抽象名画馆已核验并推送；灯下回信在修商店图的两处画面问题；空间文件进行中；云息待启动 | 各仓库提交 |
 | W75 | 描图台独立成仓（`tracing-table-xr`，取自套件仓库示例目录的当前提交，Codex 原目录只读不动）：独立构建、LICENSE/PRIVACY/vibelab.yaml/CI、商店素材、SPEC/ROADSHOW/SOAK_CHECKLIST、核验 | haiku | ✅ 13 个提交，27 个测试全绿，检查器 PASS 25 · WARN 1 · FAIL 0，已公开发布 `Boulea7/tracing-table-xr`（含第二窗口 W2 控制台） | `~/Developer/Personal/tracing-table-xr` |
 
 ## 已落库
