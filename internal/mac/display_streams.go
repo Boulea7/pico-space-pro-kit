@@ -68,7 +68,7 @@ func inspectDisplayStreams(ctx context.Context, home string, now time.Time, disp
 	}
 	base := filepath.Join(home, "Library", "Application Support")
 	sdk, sdkSource := readStreamSource(ctx, filepath.Join(base, "PICO Connect TMP", "logs"), "pico_connect_sdk", now.Location(), sdkStreamEvents)
-	encoder, encoderSource := readStreamSource(ctx, filepath.Join(base, "PICO Streaming Service", "swan"), "ps_server", now.Location(), encoderStreamEvents)
+	encoder, encoderSource := readStreamSource(ctx, psServerLogDir(home), "ps_server", now.Location(), encoderStreamEvents)
 	r.SDK, r.Encoder = sdkSource, encoderSource
 	r.summarize(displays, orderedStreamEvents(append(sdk, encoder...)), now)
 	return r

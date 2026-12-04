@@ -55,21 +55,26 @@ type checkedDisplay struct {
 }
 
 type displayReport struct {
-	Platform string           `json:"platform"`
-	Status   string           `json:"status"`
-	ReadOnly bool             `json:"read_only"`
-	Displays []checkedDisplay `json:"displays,omitempty"`
-	Note     string           `json:"note"`
-	Streams  *streamReport    `json:"stream_status,omitempty"`
+	Platform  string           `json:"platform"`
+	Status    string           `json:"status"`
+	ReadOnly  bool             `json:"read_only"`
+	Displays  []checkedDisplay `json:"displays,omitempty"`
+	Note      string           `json:"note"`
+	Streams   *streamReport    `json:"stream_status,omitempty"`
+	LogGrowth *psLogGrowth     `json:"ps_server_log_growth,omitempty"`
 }
 
 func newDisplayCheckCmd(app *cli.App, hooks Hooks) *cobra.Command {
 	var streams bool
+	var sample time.Duration
 	cmd := &cobra.Command{
 		Use:   "display-check",
 		Short: "Read physical and PICO virtual display pixels, UI scale, refresh rates and faster modes on this Mac",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if cmd.Flags().Changed("sample-log-writes") && (sample < time.Second || sample > 30*time.Second) {
+				return cli.ValidationError("LOG_SAMPLE_DURATION", "Use a duration from 1s to 30s for --sample-log-writes.")
+			}
 			report := displayReport{Platform: hooks.goos(), ReadOnly: true}
 			switch {
 			case app.Options.DryRun:
@@ -78,16 +83,22 @@ func newDisplayCheckCmd(app *cli.App, hooks Hooks) *cobra.Command {
 				if streams {
 					report.Note += " Would also read bounded tails of PICO Connect desktop and encoder logs."
 				}
+				if sample > 0 {
+					report.Note += " Would sample the logical sizes of ps_server log files for " + sample.String() + "."
+				}
 			case report.Platform != "darwin":
 				report.Status = "unavailable"
 				report.Note = "Run this command on the Mac whose desktop is being streamed."
 			default:
-				ctx, cancel := context.WithTimeout(cmd.Context(), 15*time.Second)
+				ctx, cancel := context.WithTimeout(cmd.Context(), 15*time.Second+sample)
 				defer cancel()
 				if err := report.read(ctx, app.Runner); err != nil {
 					return err
 				}
-				if streams {
+				if sample > 0 {
+					report.LogGrowth = samplePSLogGrowth(ctx, hooks, sample)
+				}
+				if streams && ctx.Err() == nil {
 					report.Streams = inspectDisplayStreams(ctx, hooks.homeDir(), hooks.now(), report.Displays)
 				}
 			}
@@ -95,6 +106,7 @@ func newDisplayCheckCmd(app *cli.App, hooks Hooks) *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(&streams, "stream-status", false, "Match recent PICO Connect stream requests, stops and encoder reports to the online displays")
+	cmd.Flags().DurationVar(&sample, "sample-log-writes", 0, "Sample ps_server log file growth for 1s to 30s using file metadata; combine with --stream-status for desktop encoder counts")
 	cli.AnnotateReadOnly(cmd)
 	return cmd
 }
@@ -345,5 +357,8 @@ func (r displayReport) render(w io.Writer, color bool) {
 	cli.PrintHint(w, r.Note, color)
 	if r.Streams != nil {
 		r.Streams.render(w, color)
+	}
+	if r.LogGrowth != nil {
+		r.LogGrowth.render(w)
 	}
 }
