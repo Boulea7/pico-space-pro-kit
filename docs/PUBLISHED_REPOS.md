@@ -20,7 +20,7 @@
 | [Boulea7/spatialpuzzle-xr](https://github.com/Boulea7/spatialpuzzle-xr) | 空间拼图 SpatialPuzzle（新建，14 张原创场景 + 自有照片，面板模式，离线零权限；12-04 20:00 发布，MIT） | `456b2f8748cb9a46782041911817547577ba385a` |
 | [Boulea7/musicspace-xr](https://github.com/Boulea7/musicspace-xr) | 空间音乐 MusicSpace（新建，25/37/49 键空间钢琴 + 8 垫鼓组 + 跟练瀑布，原创合成音频，零权限；12-04 21:00 发布，MIT） | `15e7779e8316efea7207dd2adb86e39d6f3ec85b` |
 | [Boulea7/openstereo-xr](https://github.com/Boulea7/openstereo-xr) | OpenStereo 开源2D转立体（新建，本地照片/视频经 CPU DIBR + MiDaS Small 生成双眼 SBS，离线零权限；12-04 21:30 发布，MIT；MiDaS 权重不入库） | `de8566960ac5a6eb7a2af46a4a110dd088ce2fa2` |
-| [Boulea7/slidespace-xr](https://github.com/Boulea7/slidespace-xr) | 空间课件 SlideSpace（新建，离线 PDF 课件：W1 观众窗 + W2 演讲者窗 + 380dp 设置子窗，三色激光与聚光灯，备注/计时/缩略图，零权限无 INTERNET；12-05 00:00 发布，MIT） | `685ce919783805ab8202d27cca8b01e8c0304764` |
+| [Boulea7/slidespace-xr](https://github.com/Boulea7/slidespace-xr) | 空间课件 SlideSpace（新建，离线 PDF 课件：W1 观众窗 + W2 演讲者窗 + 380dp 设置子窗，三色激光与聚光灯，备注/计时/缩略图，白纱/书签/最近库，零权限无 INTERNET；12-05 00:00 发布，MIT） | `44d16e2e2021d3f06d8cb3d0fc725fbdf9283811` |
 
 ## 说明
 
@@ -50,3 +50,4 @@
 | musicspace-xr / openstereo-xr | 12-04 22:10 | — | 首次 CI 均已通过（musicspace 首跑被 Maven Central 429 限流，重跑通过） |
 | slidespace-xr | 12-05 00:00 | `685ce919783` | 首次发布：P0 十二项（PDF 导入与哈希去重、四通道等价翻页、激光/聚光灯、W2 备注计时缩略图、中英双语、零权限）、243 个测试含 45 分钟种子化 soak 模拟；图片幻灯、白纱、书签、最近库、三步引导、字幕条（P1）与真机 30 分钟 soak 未做；发布前修了图标灰带与矩形阴影 |
 | slidespace-xr | 12-05 00:15 | `1374be6` | 首次 CI 门禁作业失败修复：全新检出没有 `app/build` 目录，依赖报告重定向失败；先建目录再导出，五个作业全绿 |
+| slidespace-xr | 12-05 01:30 | `44d16e2e2021` | 评委评审后迭代：商店帧改用真实 11 页样片，新增 S10 白纱遮屏（B）、S11 书签（K）、S13 最近课件书架与回首页，271 个测试；书签面板改实底；S02 图片幻灯、S15 引导、S17 字幕条与真机 soak 未做；CI 五作业全绿 |
