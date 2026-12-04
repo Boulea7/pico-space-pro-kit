@@ -401,19 +401,21 @@ type DockChannel struct {
 
 // DockStatusResult is the read-only payload returned by `spacepro xr dock-status`.
 type DockStatusResult struct {
-	Channels            []DockChannel `json:"channels"`
-	HALListingAvailable bool          `json:"hal_listing_available"`
-	TypeCStatus         string        `json:"typec_status,omitempty"`
-	ExternalDisplays    []string      `json:"external_displays"`
-	SubscriberActive    bool          `json:"pico_connect_subscriber_active"`
-	ReadyForWiredDock   bool          `json:"ready_for_wired_dock"`
-	SourceSignal        string        `json:"source_signal"`
+	Channels            []DockChannel     `json:"channels"`
+	HALListingAvailable bool              `json:"hal_listing_available"`
+	TypeCStatus         string            `json:"typec_status,omitempty"`
+	ExternalDisplays    []string          `json:"external_displays"`
+	SubscriberActive    bool              `json:"pico_connect_subscriber_active"`
+	ReadyForWiredDock   bool              `json:"ready_for_wired_dock"`
+	SourceSignal        string            `json:"source_signal"`
+	HeadsetPower        *DockHeadsetPower `json:"headset_power,omitempty"`
 }
 
 var reCamInfoLine = regexp.MustCompile(`info:\s*(\d+),\s*([^,]+),\s*(\d+),\s*(\d+),\s*(\d+),\s*([^,]*)`)
 var reExternalDisplayType = regexp.MustCompile(`,\s*type\s+(EXTERNAL|HDMI|WIFI)\s*[,}]`)
 
 func newDockStatusCmd(app *cli.App) *cobra.Command {
+	var power bool
 	cmd := &cobra.Command{
 		Use:   "dock-status",
 		Short: "Inspect DP/HDMI/USB-C external video dock channels (DP_IN0 / DP_IN1)",
@@ -481,6 +483,10 @@ func newDockStatusCmd(app *cli.App) *cobra.Command {
 				ReadyForWiredDock:   dp0.Detected || dp1.Detected,
 				SourceSignal:        "unmeasured",
 			}
+			if power {
+				sample := readDockHeadsetPower(ctx, client)
+				res.HeadsetPower = &sample
+			}
 
 			return app.WriteResult(cmd, devInfo, res, func(w io.Writer, color bool) {
 				cli.PrintHeader(w, "DP / HDMI / USB-C Dock Status", color)
@@ -501,9 +507,13 @@ func newDockStatusCmd(app *cli.App) *cobra.Command {
 				if res.TypeCStatus != "" {
 					cli.PrintKV(w, "USB-C Roles", res.TypeCStatus)
 				}
+				if res.HeadsetPower != nil {
+					res.HeadsetPower.print(w)
+				}
 			})
 		},
 	}
+	cmd.Flags().BoolVar(&power, "power", false, "Include headset battery, charging sources, temperature, uptime and boot reason")
 	cli.AnnotateReadOnly(cmd)
 	return cmd
 }
