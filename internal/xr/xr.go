@@ -25,6 +25,7 @@ func RegisterXRCommands(root *cobra.Command, app *cli.App) {
 		newHLInputCmd(app),
 		newAnchorsCmd(app),
 		newConnectCmd(app),
+		newTrackerCmd(app),
 		newWebSpatialDevCmd(app),
 		newPerfettoCmd(app),
 		newWorkspaceCmd(app),
