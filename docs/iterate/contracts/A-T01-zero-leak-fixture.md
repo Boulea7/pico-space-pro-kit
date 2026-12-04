@@ -3,7 +3,7 @@
 - 现象：在 A 区集成分支 `claude/kit-A`（T01 合并完成后）运行 `./scripts/zero-leak-audit.sh`，退出码 1，唯一 finding：
   - 规则：`RFC1918 private IPv4`（grep 核心规则，工作树扫描）
   - 位置：`examples/orbit-courier/test/logbook.test.cjs` 第 125 行
-  - 该行是链接消毒负向测试夹具：数组中包含一个合成的私网地址字面量，用于断言 `shareLink` 拒绝私网/本地 URL（同组还有 `localhost`、`test.localhost`、`user@example.org` 等负例）。
+  - 该行是链接消毒负向测试夹具：数组中包含一个合成的私网地址字面量，用于断言 `shareLink` 拒绝私网/本地 URL（同组还有 localhost、test.localhost 与一个示例邮箱字面量等负例；具体字面量不在本交接单转写，以免被审计规则二次命中）。
 - 归属与成因：该夹具由基点 13 个当日提交中的 `7f73afc`（Orbit Courier 挑战回放，2026-12-04 13:50）引入，晚于待办清单侦察时的 13:00–13:10 全绿基线；A 区已验证基点 `9e9a46c` 上同一行、同一审计脚本核心规则即会命中，**不是 T01 合并 PR #2–#11 引入的回归**。PR #8 对 `scripts/zero-leak-audit.sh` 的改动仅新增「存在 `bin/spacepro` 时追加原生 `repo audit` 超集门禁」，五条 grep 规则与扫描范围未变。
 - 分区边界：`scripts/zero-leak-audit.sh` 归 F 区维护（A 区只调用不修改）；`examples/orbit-courier/` 归 D 区（本轮 C/D 不做，Codex 正在改示例）。A 区未改动该脚本与该测试文件。
 - 建议处置（任选其一，由 F/D 决定，A 区不代改）：
