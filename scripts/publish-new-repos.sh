@@ -35,10 +35,8 @@
 #   1. 目录存在、是 git 仓库、当前分支 main、porcelain 为空、无 origin
 #      （已有 origin 时报告并跳过创建；仅当 URL 匹配 github.com/<owner>/<repo>
 #       才允许走推送步骤）。
-#   2. main 上每个提交恰好一行标准尾注
-#      `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` 或
-#      `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`（12-04 中午起
-#      主模型换成 Sonnet 5.5，新提交用后者）且无其他 Co-Authored-By 行。
+#   2. main 上任何提交都不得含 Co-Authored-By 尾注（不区分大小写；用户 12-04
+#      明确要求全部删除，推送前已对本地未推送仓库重写历史）。
 #   3. HEAD 跟踪文件 + main 全历史泄漏模式扫描；白名单见
 #      scripts/publish-leak-allowlist.txt（每行 `repo:path`）。
 #   4. 根目录有 vibelab.yaml 的 Android 仓库运行 vibelab_check.py，
@@ -83,7 +81,7 @@ DESC_MAX_CHARS=300
 
 # 尾注审计正则（grep -E）。
 TRAILER_EXACT='^Co-Authored-By: Claude (Opus|Sonnet) 5\.5 <noreply@anthropic\.com>$'
-TRAILER_ANY='^Co-Authored-By:'
+TRAILER_ANY='^co-authored-by:'
 
 # 泄漏模式（ERE，与任务清单一致）。HEAD 扫描直接交给 `git grep -E`；
 # 历史扫描用同一条模式经环境变量传给 awk（不能用 `awk -v` 传含反斜杠的
@@ -618,17 +616,17 @@ process_repo() {
     trailer_total=$((trailer_total + 1))
     tmsg="$(git -C "$repo_dir" log -1 --format=%B "$trailer_sha" 2>/dev/null || true)"
     texact="$(printf '%s\n' "$tmsg" | grep -cE "$TRAILER_EXACT" || true)"
-    tany="$(printf '%s\n' "$tmsg" | grep -cE "$TRAILER_ANY" || true)"
-    if [[ "$texact" -ne 1 || "$tany" -ne 1 ]]; then
+    tany="$(printf '%s\n' "$tmsg" | grep -ciE "$TRAILER_ANY" || true)"
+    if [[ "$tany" -ne 0 ]]; then
       trailer_bad=$((trailer_bad + 1))
       printf '  TRAILER-BAD %s exact=%s other-total=%s\n' "${trailer_sha:0:7}" "$texact" "$tany"
     fi
   done < <(git -C "$repo_dir" rev-list main)
   if [[ "$trailer_bad" -gt 0 ]]; then
-    reasons+=("尾注审计失败 / trailer audit: $trailer_bad/$trailer_total commits 缺少唯一标准尾注")
+    reasons+=("尾注审计失败 / trailer audit: $trailer_bad/$trailer_total commits 含 Co-Authored-By 尾注（应为 0）")
     blocked=1
   else
-    c_ok "尾注审计通过 / trailer audit OK（$trailer_total commits，均为唯一标准尾注）"
+    c_ok "尾注审计通过 / trailer audit OK（$trailer_total commits，均无 Co-Authored-By 尾注）"
   fi
 
   # --- 预检 3：泄漏扫描（HEAD + main 历史） ---
