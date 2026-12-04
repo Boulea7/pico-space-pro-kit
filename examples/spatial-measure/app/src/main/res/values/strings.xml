@@ -2,7 +2,7 @@
 <resources>
   <string name="app_name">Point Ruler</string>
   <string name="home_title">Measure between two points</string>
-  <string name="home_hint">Aim at a floor, wall or tabletop. Mark the start and end on surfaces detected by your headset.</string>
+  <string name="home_hint">Aim at a floor, wall or tabletop. Mark both ends on detected surfaces. Measure them again to compare readings.</string>
   <string name="home_scope">Starts a passthrough space and asks for spatial data. Measurements stay here until you leave.</string>
   <string name="start">Start measuring</string>
   <string name="starting">Opening…</string>
@@ -24,11 +24,20 @@
   <string name="last_missed">No fresh surface at capture time. Aim and try again.</string>
   <string name="timer">3-second timer</string>
   <string name="cancel">Cancel timer</string>
-  <string name="reset">Measure again</string>
   <string name="exit">Exit</string>
   <string name="done_hint">Straight-line distance between the two marks.</string>
   <string name="m_to_cm">Use cm</string>
   <string name="cm_to_m">Use m</string>
   <string name="meters">%1$s m</string>
   <string name="centimeters">%1$s cm</string>
+  <string name="head_to_plane">Headset to detected plane · %1$s</string>
+  <string name="start_to_cursor">Start to cursor · %1$s</string>
+  <string name="reference_distance">First reading · %1$s</string>
+  <string name="repeat_difference">First %1$s · Difference %2$s</string>
+  <string name="sub_centimeter">under 1 cm</string>
+  <string name="repeat_hint">Aim at both ends of the same object again. Press A or X, or use the timer.</string>
+  <string name="repeat_done">The difference compares two independent sets of marks.</string>
+  <string name="repeat_measure">Remeasure both points</string>
+  <string name="undo_start">Undo start</string>
+  <string name="new_measurement">New measurement</string>
 </resources>
