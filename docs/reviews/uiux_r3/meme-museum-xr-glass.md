@@ -87,7 +87,7 @@
 ### P1-3 ｜ 商店海报/方海报中文大标题用黑体，与游戏内宋体标题体系分裂（中-高，品牌一致性）
 
 - 现象：`store/poster-2560x1440.jpg` 主标题「抽象名画馆 / 黄团修复师」与 `store/square-poster-1024.jpg` 两行中文标题均为粗黑无衬线（笔画等粗、方头）；而 `store/detail-1.jpg` 标题卡、detail-6 证书名、detail-7 终章称号与分享卡标题都是衬线宋体（粗细对比 + 三角衬线）。同一商店列表中，横幅海报与第 1 张详情图的馆名字形声音明显不同。
-- 根因：海报脚本只捆绑 `tools/fonts/NotoSansSC-VF.ttf`（Noto Sans SC 可变字重，`tools/make_poster.py:75` 候选路径；`tools/fonts/` 下仅有该黑体与 OFL 文本），标题经 `fit_font(...,176/132,...)` 以 700/900 字重绘制（`make_poster.py:427-430,514-517`）；应用侧标题字体栈首项为自托管 `"Noto Serif SC"` 子集（`web/style.css:13-19,368`），分享卡 canvas 亦请求 `"Noto Serif SC","Songti SC",serif`（`web/share-card.mjs:107`）。
+- 根因：海报脚本只捆绑 `tools/fonts/NotoSansSC-VF.ttf`（Noto Sans SC 可变字重，`tools/make_poster.py:75` 候选路径；`tools/fonts/` 下仅有该黑体与 OFL 文本），标题经 `fit_font(...,176/132,...)` 以 700 字重（Noto Sans SC 可变字重轴 Bold）绘制（`make_poster.py:427-430,514-517`）；应用侧标题字体栈首项为自托管 `"Noto Serif SC"` 子集（`web/style.css:13-19,368`），分享卡 canvas 亦请求 `"Noto Serif SC","Songti SC",serif`（`web/share-card.mjs:107`）。
 - 影响：海报是商店推荐页第一杠杆（`docs/VIBELAB_RULES.md:338`），黑体大标题本身有力且与青色 chip 体系协调，但与应用内「博物馆衬线」品牌语言脱节；评委从海报点进 detail-1 会感到两套标题。属品牌收敛问题而非渲染错误。
 - 建议：二选一——(a) 给海报管线增加 Noto Serif SC 全字重字体（OFL，可放入 `tools/fonts/` 或复用 `tools/subset_noto_serif.py` 的源），海报主标题改宋体 Black、英文词标保留粗 sans，形成「宋体馆名 + 黑体信息」的统一层级；(b) 明确把「营销黑体 / 应用宋体」定义为双声音品牌规范，并让海报标题的字重/字距与应用宋体标题在视觉权重上呼应。无论哪种，重生成 poster 与 square-poster 并跑 `tools/vibelab_check.py`。
 
@@ -108,7 +108,7 @@
 ### P2-6 ｜ 分享卡页脚 22px 灰字对比约 3.3:1（中-低）
 
 - 现象：`docs/media/share-card-full.png` 底部页脚「Meme Museum: Blob Restorer · MIT 代码 · 公有领域名画」为 22px `#8A7E6B`（`web/share-card.mjs:141-143`），落在卡片渐变下端 `#F3E8D2`（`:83-86`）上；按代码色值计算对比约 **3.3:1**，像素采样近似 3.17:1。该卡会被保存为 PNG 并在社交场景以手机宽度展示，页脚是许可/署名信息。
-- 建议：页脚色加深到 `#6E6353`（对 `#F3E8D2` 约 5.3:1）或字号提到 24–26px；也可把页脚移到内金框之外的底边留白并压在更浅的 `#FDF9F0` 上。画格下画名 24px/600 `#6B6256` 实测约 5.23:1，达标，无需改。
+- 建议：页脚色加深到 `#6E6353`（对 `#F3E8D2` 按 WCAG 公式约 4.8:1）或字号提到 24–26px；也可把页脚移到内金框之外的底边留白并压在更浅的 `#FDF9F0` 上。画格下画名 24px/600 `#6B6256` 实测约 5.23:1，达标，无需改。
 
 ### P2-7 ｜ detail-1 标题图底部是纯桌面键鼠提示，与 PICO 目标平台文案不一致（中）
 
@@ -127,7 +127,7 @@
 
 ### P2-9 ｜ 七张详情图全为中文，缺英文商店物料（中，发行覆盖）
 
-- 现象：`store/detail-1..7.jpg` 全部是 zh-CN 捕获（目检 + `store/README.md:103-114` 捕获叙事为中文流程）；宽海报正文与 chip 为中文（仅标题/词标英文），方海报同样中文主标题。而游戏内 i18n 有完整 en-US（`web/i18n.mjs:381` 起，233 键 parity，`README.md:120`），可用 `?lang=en` 强制（`README.md:83-84`）。
+- 现象：`store/detail-1..7.jpg` 全部是 zh-CN 捕获（目检 + `store/README.md:103-114` 捕获叙事为中文流程）；宽海报正文与 chip 为中文（仅标题/词标英文），方海报同样中文主标题。而游戏内 i18n 有完整 en-US（`web/i18n.mjs:255` 起，233 键 parity，`README.md:120`），可用 `?lang=en` 强制（`README.md:83-84`）。
 - 影响：PICO 商店与 Space Program 赛事面向多语言用户；英文评委/用户在详情图中看不到英文界面证据，「中英双语」卖点只在海报 chip 与 README 中声明。
 - 建议：用同一 CDP 管线加跑 `?lang=en` 的 7 张（至少 detail-1/2/3/6/7），作为 `detail-*_en.jpg` 或商店英文描述配图；海报脚本已支持 `--title/--title-en/--subtitle` 参数（`make_poster.py:549-559`），可出英文版宽海报。属增量物料，不阻塞中文提交。
 
@@ -188,12 +188,12 @@
 2. **沉淀可复现的视觉回归流水线并自动重拍物料**：把本次使用的 CDP 1280×720@2x 捕获脚本（目前只在 `store/README.md:103-114` 有文字记录、不在仓库）沉淀为 `tools/capture_store_shots.mjs` 或仓库内 DOM 冒烟测试（`README.md:332-334` 路线图已列），加入像素断言：证书栏与 dock 不重叠、分享卡缩略图不切主体、关键文字对比度 ≥4.5、七张图精确 2560×1440；UI 改动后一键重拍 detail-1..7 与海报，杜绝「修了代码但物料过期」。
 3. **补 PICO 真机视觉证据与手柄射线交互验收**：在真实 PICO Space Pro 面板上拍标题/画廊/三类谜题/证书/分享卡保存的截图或录屏，核验 WebView backdrop-filter、自托管宋体在 canvas 的字形、60px 热区在面板角分辨率下的实际尺寸、控制器射线 hover/dwell 与震动（`docs/SOAK_CHECKLIST.md` 协议已备）；这是看板共性红线第 2 条要求，也是 Vibe Lab 提交前 `README.md:219-220` 自己列出的剩余步骤。
 4. **做英文（及可选日韩）成套商店物料**：i18n 已有 233 键中英 parity 与 `?lang=en` 开关，边际成本低；用升级点 2 的流水线产出 en-US 七图与英文海报（脚本已支持英文标题/副标题参数），让「中英双语」从 chip 声明变成详情图证据；若参加 Space Program 国际赛道，可再评估日/韩字体子集。
-5. **用「修复中」状态重拍画廊主图，强化进度系统与氛围叙事**：detail-2 目前是 0/6 初始态，地面地环为未修复暖白、画框无星标；可在捕获中驱动 2–3 幅完成后重拍画廊全景，让已修复站的青色常亮地环 + dock 星标 + 画框庆祝黄团入镜（GDD §9.2 地环语义 `docs/GDD.md:483`、dock 星标样式 `web/style.css:314-319`），一张图同时讲清「环形展厅 + 修复进度 + 黄团陪伴」；并可考虑用「修复前后对比」替换七张中信息量最低的一张（详情图上限 7 张，`docs/VIBELAB_RULES.md:188`，需替换而非新增）。
+5. **用「修复中」状态重拍画廊主图，强化进度系统与氛围叙事**：detail-2 目前是 0/6 初始态，地面地环为未修复暖白、画框无星标；可在捕获中驱动 2–3 幅完成后重拍画廊全景，让已修复站的青色常亮地环 + dock 星标 + 画框庆祝黄团入镜（GDD §9.2 地环语义 `docs/GDD.md:483`、dock 星标样式 `web/style.css:314-319`），一张图同时讲清「环形展厅 + 修复进度 + 黄团陪伴」；并可考虑用「修复前后对比」替换七张中信息量最低的一张（详情图上限 7 张，`docs/VIBELAB_RULES.md:187`，需替换而非新增）。
 
 ## 5. 评审方法与主要来源
 
 - 图片证据：`/Users/ln/Developer/Personal/meme-museum-xr/store/detail-1.jpg`～`detail-7.jpg`、`poster-2560x1440.jpg`、`square-poster-1024.jpg`、`icon-1024.jpg`（均用 Read 打开目检，超过任务要求的 6 张）；`/Users/ln/Developer/Personal/meme-museum-xr/docs/media/share-card-full.png`（1080×1350）、`finale-share.png`、`collection-certs.png`；放大裁切与采样脚本产物在 `/tmp/mm-review-crops/`（`measure.py`、`measure2.py` 及 20 余张裁切图）。
-- 文档与代码来源：`/Users/ln/Developer/Personal/meme-museum-xr/README.md`（项目说明、测试与宿主口径、路线图）、`docs/GDD.md`（§3.2 引导、§4.6 终章/分享、§4.7 时长、§9.2 空间、§9.3 色板、§9.5 玻璃、§9.6 字体与对比度、§10.1 几何）、`store/README.md`（物料规格与再生管线）、`vibelab.yaml`（提交清单与 review_notes）、`tools/make_poster.py`（海报/方图合成与文案）、`tools/paintings_processed.json`（六画缩略图精确尺寸）、`web/style.css`（设计令牌、玻璃、HUD、dock、证书、终章、响应式与引导样式）、`web/index.html`（外壳结构与默认文案）、`web/share-card.mjs`（分享卡绘制与 cover 裁切）、`web/scene.mjs`（铭牌/画框/徽章/灯光）、`web/catalog.mjs`（六画尺寸与框型）、`web/i18n.mjs`（中英字符串）、`web/app.mjs`（标题提示赋值）、`app/src/main/kotlin/io/github/boulea7/mememuseum/MemeMuseumApp.kt` 与 `web/MemeMuseumWebView.kt`（原生面板规格与 WebView 配置）。
+- 文档与代码来源：`/Users/ln/Developer/Personal/meme-museum-xr/README.md`（项目说明、测试与宿主口径、路线图）、`docs/GDD.md`（§3.2 引导、§4.6 终章/分享、§4.7 时长、§9.2 空间、§9.3 色板、§9.5 玻璃、§9.6 字体与对比度、§10.1 几何）、`store/README.md`（物料规格与再生管线）、`vibelab.yaml`（提交清单与 review_notes）、`tools/make_poster.py`（海报/方图合成与文案）、`tools/paintings_processed.json`（六画缩略图精确尺寸）、`web/style.css`（设计令牌、玻璃、HUD、dock、证书、终章、响应式与引导样式）、`web/index.html`（外壳结构与默认文案）、`web/share-card.mjs`（分享卡绘制与 cover 裁切）、`web/scene.mjs`（铭牌/画框/徽章/灯光）、`web/catalog.mjs`（六画尺寸与框型）、`web/i18n.mjs`（中英字符串）、`web/app.mjs`（标题提示赋值）、`app/src/main/kotlin/io/github/boulea7/mememuseum/MemeMuseumApp.kt` 与 `app/src/main/kotlin/io/github/boulea7/mememuseum/web/MemeMuseumWebView.kt`（原生面板规格与 WebView 配置）。
 - 对照口径：看板仓 `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/handoff/VISUAL_REVIEW.md` 的商店素材共性红线（裁切事故、实机证据边界、玻璃材质口径）与同批 `docs/reviews/uiux_r3/lamp-letters-xr-glass.md`、`spatialfiles-xr-glass.md` 的评分尺度。
 - 未验证项（待核）：PICO 真机 WebView 玻璃模糊/字体回退/热区/震动；detail-1 背景软化的确切成因；铭牌副行在原始无损母版上的精确对比度；本评审未运行游戏、未执行 adb、未访问网络、未修改作品仓文件。
 

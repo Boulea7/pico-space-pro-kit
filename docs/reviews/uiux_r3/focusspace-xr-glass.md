@@ -5,7 +5,7 @@
 - 输出文件：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/reviews/uiux_r3/focusspace-xr-glass.md`
 - 评审视角：白色液态玻璃合规性——材质一致、阴影高光、层级、间距、对比度（估算）、图标统一、中文排版；专项核查计时环、木鱼插图、锁定摘要条、底部渐隐
 - 设计基准：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/design/GLASS_DESIGN_SYSTEM.md`（Glass v1 暖纸白 + 陶土 `#C05F3C` 规范，下称《玻璃规范》）；被评作品令牌注释自述「落地白色液态玻璃 Glass v1 配方……替换为暖奶白玻璃底、专注蓝主色 `#2E5BFF`、原创暖木木鱼色」（`app/src/main/kotlin/io/github/boulea7/focusspace/tokens/FocusTokens.kt:20-30`）
-- 核查方法：用 Read 逐张查看 `store/screens/real-*.png` 全部 12 张与 `store/poster-2560x1440.jpg`；用 Pillow 做像素取色、WCAG 对比度核算、环弧角度/滑块位置/按钮几何测量与局部放大裁切；用 grep/Read 对照 Compose 源码、截图测试与海报脚本。未运行 app、未运行 adb、未修改被评仓库任何文件、未推送；裁切产物仅写 `/tmp/fs_crops/`、分析脚本仅写 `/tmp`
+- 核查方法：用 Read 逐张查看 `store/screens/real-*.png` 中本报告帧表所列 12 张（目录实有 13 张，另 1 张 `real-settings-demo-seed-zh.png` 为设置子窗演示数据确认卡，见 `store/README.md:208`，复核时已目检且无新问题）与 `store/poster-2560x1440.jpg`；用 Pillow 做像素取色、WCAG 对比度核算、环弧角度/滑块位置/按钮几何测量与局部放大裁切；用 grep/Read 对照 Compose 源码、截图测试与海报脚本。未运行 app、未运行 adb、未修改被评仓库任何文件、未推送；裁切产物仅写 `/tmp/fs_crops/`、分析脚本仅写 `/tmp`
 - 事实约定：关键结论标注来源（截图文件名或源码路径+行号）；JVM 渲染不能证明的真机材质项标「待核」。同轮姊妹报告 `docs/reviews/uiux_r3/focusspace-xr-interaction.md`（交互视角，11/15）与 `focusspace-xr-onboarding.md`（文案/首用，7.0/10）已覆盖输入链路与文案，本报告只在视觉/材质维度互证，不重复其结论
 
 ---
@@ -47,6 +47,8 @@
 | `store/screens/real-stats-week-zh.png` | 1440×1640 | W2 月历锚定帧：完整 2026-12 六周日历（今日 28 选中）+ 图例 + 最近记录，detail-5 源帧 |
 | `store/poster-2560x1440.jpg` | 2560×1440 | 宽海报：左文案 + 右侧嵌入 overview 真实帧的脚本玻璃画框 + 黑色胶囊说明 |
 
+> 计数复核（核对代理 2026-12-04，sips/ls 实测）：`store/screens/` 下 `real-*.png` 实有 13 个文件；上表 12 行为本报告逐帧核查的商店主帧（overview 与 running-zh 字节相同）。第 13 张 `real-settings-demo-seed-zh.png`（800×1040，设置子窗「载入演示数据？」确认卡，帧表见 `store/README.md:208`，由 `SettingsDemoSeedScreenshotTest` 渲染）属设置流程证据帧，未纳入本玻璃评审逐帧表；复核目检其材质语言与主帧一致，无个人信息或第三方 IP 内容。
+
 测量基线：截图测试统一 `xhdpi` 限定符（密度 2.0，px/2 = dp），尺寸由 IHDR 断言（`StoreScreenScreenshotTest.kt:514-543,359-389`）；帧外淡蓝-暖米-淡蓝三段渐变是测试宿主自绘占位背景 `#E4ECFF→#F7F2E8→#E8EDFB`，「站在半透明玻璃后的空间环境」（`StoreScreenScreenshotTest.kt:411-430`），**不是 App 真实背景，也不是真机透视**。
 
 ### 2.2 白色液态玻璃合规核对（对照《玻璃规范》）
@@ -54,7 +56,7 @@
 | 规范条目 | FocusSpace 落实（来源） | 核对 |
 | --- | --- | --- |
 | 主阅读窗暖奶白高不透明玻璃 `rgba(252,250,245,.86)`、内卡 `.72`、强面 `.94` | `GlassWindow=0xDBFCFAF5`、`GlassCard=0xB8FFFDF8`、`GlassWindowStrong=0xF0FDFBF7` 与 CSS 值 ARGB 1:1（`FocusTokens.kt:36-43`） | 合规 |
-| 边是 1.5px、138° 反光渐变环，无黑/深色描边 | `RimLight` 七段停止色与规范同序列（`FocusTokens.kt:147-155` vs `GLASS_DESIGN_SYSTEM.md:103`）；`focusGlassSurface` 先 `border(1.5dp, brush=rim)` 再叠 1dp 暖发丝线（`FocusTokens.kt:267-269`）；全 `ui/` grep 无 `Color.Black` 描边 | 合规 |
+| 边是 1.5px、138° 反光渐变环，无黑/深色描边 | `RimLight` 六段停止色（6 个色标，alpha/位置与规范逐值一致）与规范同序列（`FocusTokens.kt:148-154` vs `GLASS_DESIGN_SYSTEM.md:103`）；`focusGlassSurface` 先 `border(1.5dp, brush=rim)` 再叠 1dp 暖发丝线（`FocusTokens.kt:267-269`）；全 `ui/` grep 无 `Color.Black` 描边 | 合规 |
 | 内分隔只用暖灰低透明发丝线 `rgba(94,82,64,.14)` | `Hairline=0x245E5240`、`HairlineStrong=0x385E5240`、`Track=0x215E5240`（`FocusTokens.kt:63-67`）；声景行分隔实测为浅暖灰横线（`SoundscapePanel.kt:56-62`） | 合规 |
 | 暖调三层阴影、不用彩色发光 | `ShadowTint=0x4D423626`（暖棕），面板/卡/铬 elevation 12/4/10dp（`FocusTokens.kt:160-164`）；帧上卡片下缘可见柔和暖影，无霓虹 glow | 合规（Compose elevation 为单层映射，三层阴影未逐字复刻，观感接近） |
 | 同心圆角 外 32 / 面板 24 / 控件 16 / 胶囊 999 | `RadiusWindow=32 / RadiusPanel=22 / RadiusControl=16 / RadiusPill=999`（`FocusTokens.kt:169-174`）；主窗角实测约 60px≈30dp、按钮角约 28-32px≈14-16dp | 基本合规（面板 22 对规范 24 为 2dp 流派差，注释自陈「窗 32/面板 22」） |
@@ -160,7 +162,7 @@
 
 ### P1-5 ｜「专注蓝」品牌改编与基准暖纸玻璃流派的口径温差，海报冷蓝世界放大了偏离
 
-- 位置：令牌改编声明 `FocusTokens.kt:20-30`；强调色 `FocusTokens.kt:88` `Accent=#2E5BFF`；海报背景/环纹/画框 `tools/make_poster.py:118-123`（`ACCENT=(46,91,255)`、`BG_BOTTOM=(233,240,255)`）、`:307`（同心环用 ACCENT alpha）、`:369-371`（画框 4px 白 rim + 2px `ACCENT+(60,)` 蓝内边）、`:739`（detail 背景白→`(228,238,255)` 冷蓝渐变）
+- 位置：令牌改编声明 `FocusTokens.kt:20-30`；强调色 `FocusTokens.kt:88` `Accent=#2E5BFF`；海报背景/环纹/画框 `tools/make_poster.py:118-123`（`ACCENT=(46,91,255)`、`BG_BOTTOM=(233,240,255)`）、`:307`（同心环用 ACCENT alpha）、`:369-371`（画框 4px 白 rim + 2px `ACCENT+(60,)` 蓝内边）、`:732`（detail 背景白→`(228,238,255)` 冷蓝渐变）
 - 描述：FocusSpace 在材质结构上忠实移植 Glass v1，但把唯一陶土强调换成高饱和皇家蓝，且测试宿主背景与营销海报都采用冷蓝-暖米-冷蓝渐变和蓝色同心环；交付物的整体色温因此是「冷蓝玻璃 + 暖白纸卡」，与《玻璃规范》§1.3「一个强调色陶土橙」、禁忌 8「禁止冷蓝玻璃基调」（`GLASS_DESIGN_SYSTEM.md:21,343`）所代表的评审冠军流派存在可感知温差。需要强调：这是**有意识的品牌选择**（README 明确 `#2E5BFF` 为 FocusSpace focus blue，图标管线 `make_icon.py --accent '#2E5BFF'`），App 内蓝与暖奶白的搭配本身和谐、对比达标；问题在于本轮评审口径若严格按「白色液态玻璃（暖纸流派）」打分，营销层的冷蓝环境与蓝色画框边会被视为合规偏离，且海报画框的蓝色内边是《玻璃规范》「边是光不是框、无彩色描边」之外的营销破例。
 - 建议：① 在提交说明/评审记录中显式写明「Glass v1 材质配方 + 专注蓝品牌色」的改编映射（令牌注释已有，可提升到 `docs/SPEC.md` 视觉契约），把流派选择变成可辩护的决策；② 海报/detail 背景渐变降低冷蓝饱和（如底端 `#E9EEFB`→`#EEF1FA`）、同心环 alpha 再降一档，让暖纸画框成为色温主体；③ 画框保留 4px 白反光边，2px 蓝内边 alpha 从 60 降到 24-32 或改为暖灰发丝边；④ 若赛事视觉口径要求严格暖纸陶土，可出一套陶土强调的备选商店帧（令牌只需改 `Accent/AccentPressed/AccentSoft` 三处）。
 - 工作量：S（海报参数/文档）；M（备选陶土主题帧）
@@ -195,7 +197,7 @@
 
 ### P2-10 ｜W2 四大 KPI 数字使用蓝/绿/木棕三色，强调家族偏多
 
-- 位置：`ui/StatsWindow.kt` StatTiles（同轮交互评审引 `StatsWindow.kt:160-165` 一带）；`real-stats-top-zh.png` 四瓦片数字实测：128 蓝 `#2E5BFF`、6 绿（约 `#2E7D4F`，近 `Success #3F7A5B`）、28 与 36 木棕（约 `#8A5A2B`，近 `WoodDark #8F5E33`）
+- 位置：`ui/StatsWindow.kt` StatTiles（`StatsWindow.kt:200-203`；同轮交互评审引 `StatsWindow.kt:160-165` 一带）；`real-stats-top-zh.png` 四瓦片数字像素核心色经 Pillow 取核心众数，与令牌逐一吻合：128 为深蓝 `AccentPressed #1F47D6`（原采样近似值 `#2E5BFF` 实为柱体 `Accent` 色，非数字核心色）、6 为 `SuccessInk #2F6B45`、28 为 `WoodDark #8F5E33`、36 为 `WoodDeep #6E4525`（原报告把 28/36 均记为约 `#8A5A2B`，复核更正）
 - 描述：三色分别对应专注/番茄/连续/木鱼，有语义叙事且与 App 色板同源（绿=成功、棕=木鱼品牌），不算失控；但《玻璃规范》§1.3 的纪律是「一个强调色 + 墨面确认语言」，在同一行四个等权大数字上出现三个彩色，缩略图下色彩噪声大于信息层级；木棕同时是木鱼插画主色，跨材质（插画 vs 数据字）复用合理。
 - 建议：KPI 大数字统一 `TextPrimary #23201A`，仅「今日专注 128」主指标用 Accent 蓝；语义色降级为数字前 8-10px 状态点或瓦片小图标（绿勾/木鱼标）；或保留三色但把饱和度统一降到令牌色并在设计文档登记「数据色板」。
 - 工作量：S
@@ -243,14 +245,14 @@
 
 ### P2-17 ｜JPEG 营销物料小字边缘有压缩振铃（很低）
 
-- 位置：`store/poster-2560x1440.jpg`（314 KB）与 `store/detail-1..7.jpg`（约 180-211 KB）；`store/screens/*.png` 为无损 PNG 不受影响
+- 位置：`store/poster-2560x1440.jpg`（314,313 字节≈314 KB）与 `store/detail-1..7.jpg`（164,909–211,756 字节，约 165–212 KB）；`store/screens/*.png` 为无损 PNG 不受影响
 - 描述：100% 放大海报/详情图时，小字与 rim 边缘可见轻度 JPEG 振铃（文件体积远低于 5 MiB 上限，质量参数偏保守）；在商店列表缩略图尺寸下不可见，属卫生项。
-- 建议：海报/详情导出质量提到 ≥92 或对含大量小字的 detail 改用 PNG（Vibe Lab 规格允许 JPG/PNG，`store/README.md:27-35`）；母版与脚本保留无损中间件。
+- 建议：海报/详情导出质量提到 ≥92 或对含大量小字的 detail 改用 PNG（Vibe Lab 规格允许 JPG/PNG，`store/README.md:22-26`，JPG/PNG 条款见 :25）；母版与脚本保留无损中间件。
 - 工作量：S
 
 ### P2-18 ｜玻璃模糊/折射、焦点环与真机材质零证据（待核）
 
-- 位置：全部 12 张 `real-*.png` 均为 Roborazzi/Robolectric JVM Skia 渲染（`store/README.md:135-141`；`StoreScreenScreenshotTest.kt:36-48`）；被评仓库 README 自述无真机验收记录（同轮交互评审引 `README.md:76-78`）
+- 位置：本报告核查的 12 张 `real-*.png` 均为 Roborazzi/Robolectric JVM Skia 渲染（目录第 13 张设置演示帧同为 JVM 渲染；`store/README.md:135-141`；`StoreScreenScreenshotTest.kt:36-48`）；被评仓库 README 自述无真机验收记录（同轮交互评审引 `README.md:76-78`，该事实见根 `README.md:80-84`）
 - 描述：本报告所有材质结论只能证明「令牌配方与 Compose 绘制正确」；《玻璃规范》§2.4 的 blur(34px)/saturate(1.6)、138° rim 在 PICO Spatial 窗口材质下的真实表现、凝视 1.025 放大、3px 陶土/品牌蓝焦点环、micro-OLED 字重与对比度、1 米视距角尺寸均无本机证据。海报嵌入的也是 JVM 帧而非头显截图（`store/README.md:101-108` 已说明可用真机 capture 替换）。
 - 建议：按 `docs/SPEC.md` 真机矩阵补一组 PICO Space Pro 截图/录屏（主窗运行态、统计窗、设置、焦点态），用 `tools/make_poster.py --screenshot` 替换海报画框源或并列发布；在商店材料说明中标注渲染口径；本项需使用者本人在设备上执行。
 - 工作量：M（设备走查 + 物料替换）
@@ -278,7 +280,7 @@
 
 ## 七、评审边界与未验证项
 
-- 本报告全部视觉判断基于 `store/screens/real-*.png`（12 张，含 1 组字节重复帧）与 `store/poster-2560x1440.jpg` 的静态帧，以及被评仓库源码、测试与海报脚本；截图是 Roborazzi 1.49.0 + Robolectric 4.18.1（NATIVE Skia）在 JVM 渲染的真实 Compose 树，**不是 PICO Space Pro 真机截图**（`store/README.md:135-141`；`StoreScreenScreenshotTest.kt:36-48`）。
+- 本报告全部视觉判断基于 `store/screens/real-*.png` 帧表所列 12 张（目录共 13 张，另 1 张 `real-settings-demo-seed-zh.png` 未逐帧核查；12 张含 1 组字节重复帧）与 `store/poster-2560x1440.jpg` 的静态帧，以及被评仓库源码、测试与海报脚本；截图是 Roborazzi 1.49.0 + Robolectric 4.18.1（NATIVE Skia）在 JVM 渲染的真实 Compose 树，**不是 PICO Space Pro 真机截图**（`store/README.md:135-141`；`StoreScreenScreenshotTest.kt:36-48`）。
 - 标「待核」的项：真机玻璃模糊/折射与 rim 表现、凝视/焦点环、开关与 60dp 热区的真机尺寸、13sp 与字重在 micro-OLED 的可读性、动效帧（木鱼光环/呼吸环/入场）、海报在 PICO 商店退出确认弹窗下的安全区叠加。
 - 本次为只读评审：未运行被评 App、未执行 adb、未运行 Gradle、未修改 `/Users/ln/Developer/Personal/focusspace-xr` 中的任何文件；像素裁切与脚本产物仅在 `/tmp/fs_crops/`、`/tmp/fs_analyze.py`、`/tmp/fs_components.py`；本报告是唯一写入看板仓库的文件。
 - 商店发行主体、联系邮箱、隐私政策网址、版号/分级等用户才掌握的信息不在本视觉评审范围；如需在物料中出现，使用 `{{发行主体}}`、`{{联系邮箱}}`、`{{隐私政策网址}}` 占位，本报告不编造。

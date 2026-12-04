@@ -21,7 +21,7 @@
 | MR 合成示意与真实界面的区分 | 2.3 | `detail-1.jpg`/`detail-mr-tracing.jpg` 常驻中英「示意」徽标且 `store/source/PAPER_SOURCES.md` 登记来源，合规处理优秀；但上传序列的 `detail-4.jpg`（标定 HUD）右上角挂「真实应用界面 · Real Compose UI」标签，画面背景却是测试专用三段渐变（`StoreScreenScreenshotTest.kt:261-280` 注释自述 test-only），且其源帧 `real-calibration-step-zh.png` 带一个当前测试已不再渲染的 2D 准星与旧两按钮 HUD（P1-1、P1-2）；全套物料无真机 MR 截图（`store/README.md:241-245` 自列待拍） |
 | 线稿叠加可读性 | 2.7 | 合成 hook 图中银杏线稿粗实、Jade/暖墨双色 + 暖白 halo 的 L 角与开口准星在米色纸面上对比强、层次清楚（`detail-mr-tracing.jpg`）；控制台五色板/增强强度/不透明度 72% 等真实控件帧完整，令牌色对比核算全部达标；扣分在真实「线稿叠在纸面」效果无任何真实/高复杂背景帧佐证，且合成图双色银杏与应用单色着色模型不一致（P2-7、P2-8） |
 | 控制台第二窗口层次 | 2.6 | W2 独立 620×720dp 窗口（`TraceTokens.kt:68-70`、`ConsoleWindow.kt:83-110`）与 W1 共享同一控制器；窗面 86% 暖纸玻璃 → 状态卡/图层卡 72% 内卡 → 琥珀锁定横幅实底的三级层次清晰；锁定态标签/数值/轨道/步进钮同步变灰（`TraceKit.kt:318-326`）；扣分在三张 W2 帧从未与 W1 同框、detail-7 锁定帧未含「解锁」操作行（P2-5、P2-6） |
-| 物料体系、可复现与排版细节 | 1.8 | 尺寸/体积全部合规（PIL 实测：海报 2560×1440/306KB、方海报 1024×1024/55KB、detail 均 2560×1440 且 263-334KB、icon 1024×1024/53KB，均远低于 5MB/4MB 上限）；Python 管线 + 66 个工具测试 + `vibelab_check.py` + R1001 图标校验成体系；扣分在交付帧停留在 06:29/08:17 旧版本而测试源码 08:21 后已变（8 个截图测试 vs 6 张提交帧）、若干取景与密度 nit（P1-1、P2-3/4/11、P3 系列） |
+| 物料体系、可复现与排版细节 | 1.8 | 尺寸/体积全部合规（PIL 实测：海报 2560×1440/306KB、方海报 1024×1024/55KB、detail 均 2560×1440 且 244-334KB（detail-4 实测 243,962 字节为最小）、icon 1024×1024/53KB，均远低于 5MB/4MB 上限）；Python 管线 + 76 个工具测试（核对代理复跑 `python -I -m unittest discover -s tools`：Pillow venv 下 76 用例全 OK；`vibelab.yaml` 06:32 review_notes 记 66，当时为 test_make_icon 22 + test_vibelab_check 44，08:18 `3a66992` 新增 test_cjk_wrap 10 例后为 76）+ `vibelab_check.py` + R1001 图标校验成体系；扣分在交付帧停留在 06:29/08:17 旧版本而测试源码 08:21 后已变（8 个截图测试 vs 6 张提交帧）、若干取景与密度 nit（P1-1、P2-3/4/11、P3 系列） |
 | **合计** | **12.0 / 15** | 良好偏上、接近可提交水准；修掉两条 P1 物料同步/标注问题并补一张真机或高保真 MR 帧后，预计可达 13.5 |
 
 **为什么没有 P0**：未发现黑边红线、文字不可读、把合成图冒充真机截图（唯一全合成的 detail-1 有明确徽标）、规格超限或双语缺漏等阻断性问题；核心视觉契约在令牌与真实渲染帧中一致。最高严重度为 P1，且两条 P1 都属于「物料与源码版本对齐 + 图上标注」的 S/M 级修补，不需要改设计方向。
@@ -34,7 +34,7 @@
 
 **合规且做得好的部分**
 
-1. **材质令牌与 Glass v1 同源、数值对齐**：主窗 `GlassWindow = 0xDBF7F4EC`（86% 宣纸暖白，`TraceTokens.kt:137`）、强面 `GlassWindowStrong = 0xF0FBF8F1`（94%，:138）、内卡 `GlassCard = 0xB8FFFDF8`（72%，:139）、铬件 `GlassPill = 0xCCDFEAE5`（雾绿，:142），与 `GLASS_DESIGN_SYSTEM.md` §2.3 的四层分工和 alpha 档位一致；`EdgeLight` 六个停止点（白 .98→.72→.18→.05→.30→.82，`TraceTokens.kt:186-193`）与规范 §2.4 的 rim 渐变序列同构；圆角同心阶 32/24/18/16/14/999（:79-86）与规范 §2.6 一致；`HitMin = 60.dp`、`IconButtonSize = 60.dp`、`ButtonMinHeight = 60.dp`（:58-61）落到 `traceHitTarget()` 与全部按钮（`TraceKit.kt:103,159,235`）。
+1. **材质令牌与 Glass v1 同源、数值对齐**：主窗 `GlassWindow = 0xDBF7F4EC`（86% 宣纸暖白，`TraceTokens.kt:137`）、强面 `GlassWindowStrong = 0xF0FBF8F1`（94%，:138）、内卡 `GlassCard = 0xB8FFFDF8`（72%，:139）、铬件 `GlassPill = 0xCCDFEAE5`（雾绿，:142），与 `GLASS_DESIGN_SYSTEM.md` §2.3 的四层分工和 alpha 档位一致；`EdgeLight` 六个停止点（白 .98→.72→.18→.05→.30→.82，`TraceTokens.kt:186-193`）与规范 §2.4 的 rim 渐变序列同构；圆角同心阶 32/24/18/16/14/999（:79-86）与规范 §2.6 一致；`HitMin = 60.dp`、`IconButtonSize = 60.dp`、`ButtonMinHeight = 60.dp`（:58-61）落到 `traceHitTarget()` 与全部按钮（`TraceKit.kt:103,159`；开关处另见 `:280`）。
 2. **色板换皮是文档化的流派选择，不是随手改色**：规范基准流派是「暖纸白 + 陶土橙 `#c05f3c` + 暖近黑 `#23201a`」；TraceSpace 按 `docs/SPEC.md:51` 冻结为「宣纸 `#F7F4EC` + 深墨绿文字 `#203632` + Jade `#1B6458` + 雾绿 `#CCDFEAE5`」，`TraceTokens.kt:20-36` 注释明确记录移植来源与换皮理由。这与同轮 WordSpace 采用 v1 暖纸流派、Cloudbreath 换雾蓝同属「材质配方不变、强调色按产品语义重落」，判定为合规偏离。
 3. **无黑边红线通过像素与源码双核查**：Pillow 扫描六张 PNG 最外 60px 边框带近黑像素（RGB 均 <60）计数：calibration/ink/locked 为 0，library-zh/en 为 206/140、adjusted 为 129（占比 <0.04%，来自窗口圆角外缘的深 Jade 文字/描边像素，非黑色框线）；六张 PNG 均为不透明 RGBA（alpha 极值 255），四角为测试背板 sage 色 `(210,222,216)` 一类，说明 32dp 圆角外露出的是 `StoreBackdrop` 而非黑边。源码中玻璃边只走 `EdgeLight` 渐变笔刷或 `HairlineStrong` 暖墨低透明发丝（`TraceTokens.kt:172-173,255-266`），全仓未发现 `Color.Black`/`#000` 实色描边；画面中的深墨绿大面积元素（Jade 主钮、选中段、开关开态、朱红选中环）都是填充面。
 4. **对比度工程达标**：按令牌 hex 做 WCAG 相对亮度核算（本次脚本 `/tmp/ts_analyze2.py`）：
@@ -70,9 +70,9 @@
 
 **问题所在（本次评审最重要的发现之一）**
 
-1. **detail-4 的源帧是旧版本，与当前源码不一致（P1-1）**。交付的 `store/screens/real-calibration-step-zh.png`（文件时间 2026-12-04 06:29，git 已提交）画面中央有一个 Jade+暖白 halo 的四段开口 2D 准星，底部 HUD 只有「调整控制台 / 退出舞台」两个按钮；而当前 `StoreScreenScreenshotTest.kt` 的 `StageCaptureHost`（:217-237）只把 `StageCalibrationContent` 卡片放在底部，KDoc（:49-52）明确「The 3D reticle and paper entities live in StageScene (Spatial host, not rendered on the JVM); this frame renders the exact StageCalibrationContent card tree」，测试目录中也没有任何 2D 准星绘制代码。当前 `StageCalibrationContent` 在 CALIBRATING 态渲染的是「倒计时取点 / 立即取点 / 重新取点 / 调整控制台 / 退出舞台」多行操作组加键盘提示（`PaperStageScreen.kt:390-440`）。只读比对 `app/build/store-screens/real-calibration-step-zh.png`（12:58 全量测试产出，当前源码渲染）：中央准星已消失，HUD 变为更高的三行按钮 + 底部快捷键提示，与提交帧差异显著（同尺寸 2240×1640，缩图平均像素差 19.6/765）。时间线可互证：六张提交帧生成于 06:29、detail 系列生成于 08:17，而 Stage 运行时接线的 6 个提交（`0ef3d96`…`7ccce7c`）时间戳为 08:21，HEAD `c9bacca` 为 12:59；`store/README.md:148-155` 的帧表仍按旧帧描述「the open Jade/white reticle and the real bottom HUD card … 调整控制台 / 退出舞台 actions」。即：**按 README 文档重跑 `:app:recordStoreScreens` 会得到与已上传 detail-4 不同的标定帧**，物料可复现性承诺在该帧上不成立。
+1. **detail-4 的源帧是旧版本，与当前源码不一致（P1-1）**。交付的 `store/screens/real-calibration-step-zh.png`（文件时间 2026-12-04 06:29，git 已提交）画面中央有一个 Jade+暖白 halo 的四段开口 2D 准星，底部 HUD 只有「调整控制台 / 退出舞台」两个按钮；而当前 `StoreScreenScreenshotTest.kt` 的 `StageCaptureHost`（:217-237）只把 `StageCalibrationContent` 卡片放在底部，KDoc（:49-52）明确「The 3D reticle and paper entities live in StageScene (Spatial host, not rendered on the JVM); this frame renders the exact StageCalibrationContent card tree」，测试目录中也没有任何 2D 准星绘制代码。当前 `StageCalibrationContent` 在 CALIBRATING 态渲染的是「倒计时取点 / 立即取点 / 重新取点 / 调整控制台 / 退出舞台」多行操作组加键盘提示（`PaperStageScreen.kt:390-440`）。只读比对 `app/build/store-screens/real-calibration-step-zh.png`（12:58 全量测试产出，当前源码渲染）：中央准星已消失，HUD 变为更高的两行按钮（第一行「倒计时取点 / 立即取点」、第二行「重新取点 / 调整控制台 / 退出舞台」共 5 个操作）加底部快捷键提示，与提交帧差异显著（同尺寸 2240×1640，缩图平均像素差 19.6/765）。时间线可互证：六张提交帧生成于 06:29、detail 系列生成于 08:17，而 Stage 运行时接线的 6 个提交（`0ef3d96`…`7ccce7c`）时间戳为 08:21，HEAD `c9bacca` 为 12:59；`store/README.md:148-155` 的帧表仍按旧帧描述「the open Jade/white reticle and the real bottom HUD card … 调整控制台 / 退出舞台 actions」。即：**按 README 文档重跑 `:app:recordStoreScreens` 会得到与已上传 detail-4 不同的标定帧**，物料可复现性承诺在该帧上不成立。
 2. **detail-4 在「Real Compose UI」标签下把测试渐变背板呈现为 MR 透视环境（P1-2）**。该帧的 sage→米三段渐变来自测试专用 `StoreBackdrop`（`StoreScreenScreenshotTest.kt:261-280`，注释「Soft jade-mist -> rice-paper -> jade-mist vertical backdrop standing in for the Spatial window material / color-passthrough environment … Test-only decoration」），不是头显彩色透视画面；旧帧中央的 2D 准星也是测试期构图元素，而非生产代码中头部射线驱动的 3D 开口准星（生产准星在 `spatial/stage/StageScene`，SPEC §5.4 第 84 行定义为头前向射线与平面交点、0.12m 面板内 8mm 目标）。detail-4 没有像 detail-1 那样的「背景为示意」限定语，普通评审者在 2560×1440 详情图里会把渐变 + 准星读成真实 MR 取景。内部文档（`vibelab.yaml` review_notes「勿把合成图当真机截图」、README 里程碑清单）是诚实的，但上传图片本身的标注层级不足以区分。
-3. **全套上传物料没有一张真机 MR 画面**：`store/README.md:241-245` 与 `vibelab.yaml` 头部注释都把「live MR tracing hook frame with the metric overlay」「W1+W2 dual-window Shared Space view with real passthrough」列为冻结前待拍；BOARD.md W53 记录 MR 运行时接线在独立分支完成、真机标定精度与 30 分钟 soak 未验收。因此「真实 MR 合成」这一产品核心卖点在商店物料中目前只有程序合成图与 JVM HUD 两类证据。
+3. **全套上传物料没有一张真机 MR 画面**：`store/README.md:241-245` 与 `vibelab.yaml` 头部注释都把「live MR tracing hook frame with the metric overlay」「W1+W2 dual-window Shared Space view with real passthrough」列为冻结前待拍；看板仓 `docs/BOARD.md` W53 记录 MR 运行时接线在独立分支完成、真机标定精度与 30 分钟 soak 未验收。因此「真实 MR 合成」这一产品核心卖点在商店物料中目前只有程序合成图与 JVM HUD 两类证据。
 
 ### 2.3 线稿叠加的可读性：合成帧表现优秀，真实叠加与五色表现缺帧
 
@@ -135,3 +135,137 @@
 - 问题：图中能看到琥珀横幅写着「可隐藏参考图或解锁」，但真正的「解锁」按钮在滚动视口外；详情图的文字承诺缺少同帧控件证据，锁定防误触这一卖点的「出口」没有被拍到。
 - 建议：把锁定帧滚动偏移下调到约 260-320px（或为锁定态单独取一个停在操作行的 seam），让琥珀横幅 + 至少「隐藏参考图/解锁」操作行同框；若担心三滑块被裁，可做两张锁定帧分工（detail-7 用横幅+禁用滑块，另把操作行特写并入 detail-6 或新增槽位）。重生成 detail-7。
 - 工作量：S。
+
+### P2-7 detail-1 合成银杏是双色线稿，与应用五色单色着色模型不一致
+
+- 位置：`store/detail-1.jpg` / `store/detail-mr-tracing.jpg` 纸面银杏（外轮廓深暖墨、放射叶脉 Jade 两色）；着色模型 `app/src/main/kotlin/io/github/boulea7/tracespace/ui/console/ConsoleWindow.kt:386-395` 与 `core/LineArt.kt` ColorMatrix 单色染色（SPEC §5.5 第 4 条：「把线条染成所选色、保留抗锯齿与透明通道」）；五色令牌 `TraceTokens.kt:128-132`；合成脚本 `tools/make_mr_composite.py`（移植同源 ginkgo paths 但配色为脚本常量）。
+- 问题：合成图是标注过的示意，不构成虚假宣传；但它是商店第一槽位的核心 hook，双色银杏的精致度高于真实输出（真实叠加为单一墨色或单一 Jade 的半透明线），可能抬高评审对实际投影效果的预期。
+- 建议：把合成图银杏改为单一 InkBlack `#1F2A28`（或单一 Jade `#1B6458`）描线、靠透明度与纸纹表现层次，与 App 实际着色一致；若保留双色艺术处理，在徽标或底部胶囊补「配色为示意」。重跑 `make_mr_composite.py` 与 `make_detail_series.py`。
+- 工作量：S。
+
+### P2-8 核心「线稿叠在真实纸面」可读性缺真实/高复杂背景证据
+
+- 位置：交付物料中唯一叠加画面是程序合成 `detail-1.jpg`（程序纸面 + 程序纹理，无相机噪点/真实光照）；六张 `real-*.png` 无 Stage 叠加帧（`StoreScreenScreenshotTest.kt:49-52` 说明 3D reticle/paper entities 在 StageScene，JVM 不渲染）；待办见 `store/README.md:241-245`、`vibelab.yaml` 头部冻结清单；看板仓 `docs/BOARD.md` W53 记录真机精度/30 分钟 soak 未验收。
+- 问题：本任务四个视角中「线稿叠加的可读性」最终要在彩色透视 + 真实纸面上成立；现有证据只能证明控件与合成构图，62%/72% 透明度、墨黑/朱红/纸白在真实纸张与复杂墙面背景上的对比度、准星 halo 在彩色透视上的稳定性均无法从本机材料确认（待核）。
+- 建议：冻结前在 PICO Space Pro 补一组确定性实拍/录屏：① A4 校准格 + 银杏叠加（墨黑 62% 与 Jade 72% 各一）；② 朱红增强 64% 叠加；③ 三点标定 1/3 与 3/3 的 HUD + 准星；④ W1+W2 Shared Space 双窗同屏。按 README 清单替换 detail-1 或新增 detail 槽位（1-7 上限内调整），并在评审记录关闭待核项。
+- 工作量：L（真机会话 + 选片 + 物料重排）。
+
+### P2-9 JVM 帧的玻璃「液态感」偏弱：无折射模糊、光边不可见、内卡色差小
+
+- 位置：材质实现 `TraceTokens.kt:246-267`（无 blur/refraction）；测试背板 `StoreScreenScreenshotTest.kt:268-280`（低对比三段渐变）；像素实测控制台窗面 `(253,252,251)` 与卡面近白差 <5 级；规范要求 `GLASS_DESIGN_SYSTEM.md` §2.4（blur 34/saturate 1.6、rim 渐变环）与禁忌 7（不得退回平板材质）。
+- 问题：源码配方忠实，但交付 PNG 在商店尺度更像「暖白精致卡片」而非「白色液态玻璃」；半透 alpha 叠在同色渐变上不产生可辨折射，1.5dp 光边与 FaceLight 缩到详情图设备框后消失。真机 PICO 窗口材质（Manifest `materialbackground` 一类）是否提供模糊/折射无法从本机确认（待核）。
+- 建议：① 截图宿主背景换成高色彩复杂度场景（授权室内照片或手工 SVG 书桌/墙面，复用同轮 WordSpace 评审建议的 `pico-design-lab/glass/v1/room.jpg` 思路，注意素材授权与离线），让 86% 玻璃产生色彩聚拢；② 给 `TraceGlassCard` 内卡补 1dp `Hairline` 或极轻接触影，拉开窗/卡层级；③ 营销合成脚本对屏内 rim 做轻微增益；④ 真机拍一段面板悬浮录屏作为商店视频。
+- 工作量：M。
+
+### P2-10 银杏与几何标定两个品牌 mark 并存，物料未说明分工
+
+- 位置：应用内 W1 顶栏 logo 与选中线稿为银杏（`TraceDeskRoot.kt:300-317` 用 `BundledArt("leaf-ginkgo")`；`real-library-zh.png` 左上）；商店图标 `store/icon-1024.jpg`、`store/square-poster-1024.jpg` 与 R1001 三层图标为「Jade 玻璃卡 + 白色描图纸 + 圆内三角 + 三校准点」几何 mark（`tools/draw_icon_source.py`、`store/README.md:44-52`、`app/src/main/res/.../icon_3d_layer_*.png`）；`store/source/tracespace-ginkgo-1024.png` 是旧品牌 mark 备选。
+- 问题：两个 mark 都原创且各有语义（银杏=16 张线稿之首/临摹内容；几何=三点标定工具），但商店列表图标与海报内嵌应用顶栏 logo 不是同一图形，缺少一句话分工说明时，评审可能感知为品牌不统一。
+- 建议：在 `store/README.md` 品牌段补「图标用标定几何、窗内品牌用银杏内容 mark」的映射；海报或方海报可让两 mark 同框一次（如几何图标旁小字「临摹台 · 银杏线稿」）；长期评估启动器图标改用「银杏 + L 角」组合或在几何 mark 中融入银杏叶脉。
+- 工作量：S（文档/合成）/ M（图标重设计 + R1001 重跑校验）。
+
+### P2-11 截图测试数量与帧清单文档过期，build 库帧出现待核渲染异常
+
+- 位置：`StoreScreenScreenshotTest.kt` 现有 8 个 `@Test`（:84-150，含 `real-calibration-step-en.png` :105-110 与 `real-calibrated-en.png` :112-117）；`store/screens/` 只提交 6 张（`git ls-files` 确认）；`vibelab.yaml` review_notes 写「14 测试类 102 用例…含 6 个 Roborazzi…截图测试」，`store/README.md:145-155` 表标题为「The six committed frames」；`app/build/store-screens/` 有 12:58 产出的 8 帧。
+- 问题：计数与帧映射在源码新增两个英文 Stage 用例后未同步；另本次接触表发现 12:58 全量测试产出的 `app/build/store-screens/real-library-zh.png` 与 `real-library-en.png` 出现头部品牌名竖排、网格卡片缺失、语言钮被拉成整宽胶囊的布局塌陷（控制台/标定帧同次产出正常）。该 build 帧不是交付物，可能是 Robolectric 全量运行下的捕获时序/配置问题，也可能预示 record 任务在当前源码下重拍库帧会复现；标「待核」。
+- 建议：重跑 record 任务时先单独跑 `realLibraryChinese/English` 并 Read 复核库帧；若塌陷复现，排查 Roborazzi 捕获时机/qualifiers（`StoreScreenFixtures.MAIN_QUALIFIERS`）与 LazyGrid 首帧组合；把两个英文 Stage 帧纳入 `store/screens/` 或在 README 说明只提交 6 帧的选择；更新 yaml/README 测试计数。
+- 工作量：S/M。
+
+### P2-12 `icon-1024.jpg` 是满版渐变 JPG，与 PICO 分层图标上传口径需区分
+
+- 位置：`store/icon-1024.jpg`（1024×1024 JPG 52KB，PIL 目检为满幅 sage 渐变 + 居中 Jade 玻璃卡 mark，非 R1001 圆底分层）；`store/README.md:25-42` 说明 R1001 三层 PNG 与 SDF 在 `app/src/main/res/`、由 `tools/make_icon.py` 生成并通过 redline 校验；官方控制台分层图标要求 2-3 层 1024 PNG（同仓 `docs/reviews/CODEX_STORE_PREP_REVIEW.md` 引 PICO 开发者文档页面 1 第 2 条，抓取核验日期 2026-12-04）。
+- 问题：`vibelab.yaml` 的 `app.icon: store/icon-1024.jpg` 供 CLI/Vibe Lab 表单使用；若在 PICO 控制台 Swan 设备分层图标字段误传这张满版 JPG，将得不到三层视差效果且与包内 R1001 图标不一致。README 已有区分，但提交操作清单里值得再显式提示。
+- 建议：提交清单中写明「Vibe Lab icon 字段用 `store/icon-1024.jpg`；PICO 控制台分层图标上传 `app/src/main/res/` 的 `icon_3d_layer_0/1/2.png`（或 `make_icon.py` 输出目录）」；冻结前跑 `make_icon.py --check` 确认 FAIL=0/WARN=0（README:250-252 已列）。
+- 工作量：S（文档/操作核对）。
+
+### P3-13 语言钮显示「目标语言」且 FROST 底偏重，缺当前语言状态
+
+- 位置：`real-library-zh.png` 顶栏语言胶囊显示 globe +「EN」（中文界面下点击切英文，`TraceDeskRoot.kt:333-339` 用 `copy.languageButton`；SPEC §5.2 第 74 行描述顶部「EN / 中」）；英文帧对应显示「中」；按钮 tone=FROST（`TraceKit.kt:61` 用 `FrostGlass #CCDFEAE5`），视觉权重高于右侧白色 SECONDARY「调整窗」。
+- 问题：目标语言标签是常见模式且 contentDescription 完整，但按钮不表达「当前是中文」；FROST 雾绿实底让这个切换钮看起来像次级主操作。
+- 建议：改为「中 | EN」双段小控件（当前段用 Jade 文字/白浮块），或降为 SECONDARY 白底仅保留 globe + 目标语言；切换后的 Toast 已有（`TraceDeskRoot.kt:230-267`），保持。
+- 工作量：S。
+
+### P3-14 百分比与角度读数未使用等宽数字
+
+- 位置：`TraceKit.kt:318-326` 数值 Text 用 `TitleSmSize=19sp` SemiBold 默认字体；控制台 72%/115%/-12°/64% 与图库摘要 62%/100%/0° 均为动态值；规范建议数字 tabular-nums（`GLASS_DESIGN_SYSTEM.md` §2.7）。
+- 问题：拖动滑块或旋转时位数/负号变化（如 -12°↔0°、100%↔72%）会引起读数宽度微跳；静态帧不可见，属数据型界面排版素养。
+- 建议：定义 `TraceNumber` 样式加 `fontFeatureSettings = "tnum"`（或 `FontFamily` 等宽数字栈），所有滑块值、角点进度「角点 1/3」、统计数字统一使用。
+- 工作量：S。
+
+### P3-15 detail 系列编号叙事在 04→05 间状态回退
+
+- 位置：`detail-4.jpg`（04 · 标定）内嵌帧为「角点 1/3 · 请对准右上角」；`detail-5.jpg`（05 · 调整）内嵌控制台状态卡为「角点 0/3 · 请对准左上角」（`real-console-adjusted-zh.png` 夹具从三点流程起点构造，`StoreScreenFixtures.kt`）。
+- 问题：系列按 02-07 编号讲完整流程，细心读者会注意到进度从 1/3 退回 0/3；各图本是独立状态展示且 detail-5 胶囊已标「调整示例」，影响很小。
+- 建议：把 adjusted 夹具的标定状态改为 CALIBRATED/角点 3（或让控制台状态卡使用与 detail-4 连续的 1/3 状态），重拍 W2 调整帧与 detail-5；或在系列文案中弱化严格时序（如把步骤名改为功能名而非流程序号）。
+- 工作量：S。
+
+### P3-16 海报内嵌 UI 在列表缩略尺度不可读，建议加缩略自检
+
+- 位置：`store/poster-2560x1440.jpg` 设备框内 W1 截图 contain 后宽约 1066px/2560，卡片标题在全尺寸约 20px 高；商店列表缩略到约 300px 宽时内嵌界面文字不可读（主标题「临摹台」与四个卖点 chip 在缩略图仍清晰，已具备海报主信息）。
+- 问题：含截图海报的通病，可读任务由 detail 系列承担；但 workflow 验收常以缩略图首屏判断海报质量。
+- 建议：把海报缩到 320×180 与 600×338 两档目检，确认主标题/chip/CTA 轮廓可辨；若想增强缩略可读性，可把设备框内截图改为只保留首行卡片 + 底部参考卡的放大裁切（contain 改 cover 焦点裁切），或在框外增加一个「16 张原创线稿」的线稿 strip。
+- 工作量：S。
+
+### P3-17 控制台滚动帧底边「线稿颜色」标签贴边，取景下边距过紧
+
+- 位置：`real-console-adjusted-zh.png`（initialScroll=0）与 `real-console-locked-zh.png`（scroll=132）帧底均恰好停在「线稿颜色」标签，标签字形距 1240×1440 帧下沿约 10-20px（2x 下 5-10dp），圆角窗下缘与标签接近；`store/README.md:155` 称 locked 帧「ends cleanly at the label」。
+- 问题：标签完整未裁切，但在 detail 设备框缩小后底边显得拥挤，且与 W1 帧底部状态胶囊的充足下边距节奏不一致。
+- 建议：两个取景 seam 各上移/下调约 24-48px 让「线稿颜色」标签下方留 16-24dp 呼吸（locked 帧同时服务 P2-6 的操作行入框，可一并重定 seam）。
+- 工作量：S。
+
+### P3-18 海报页脚仓库 URL 用弱化灰字，小尺寸对比偏弱
+
+- 位置：`store/poster-2560x1440.jpg` 左下 `github.com/Boulea7/tracespace-xr · 离线 MR 空间描图台 · Offline MR tracing`，脚本常量 `FOOTER_TEXT` 用 `INK_MUTED`（`tools/make_poster.py:566`）；该 URL 已核验公开可访问（HTTP 200）。
+- 问题：页脚是信任与引流信息，`INK_MUTED` 一类灰在浅渐变底上对比约 3.5-4.5:1（本次未逐像素取到字形，标「待核」），缩到海报缩略后几乎消失；不影响合规，仅损失引流。
+- 建议：页脚改用 `Ink2 #455E58` 或 JadeDeep 一档（对比 ≥6:1），或给 URL 加一个极小的代码/链接图标；重出海报。
+- 工作量：S。
+
+### 问题统计与修复优先级
+
+- P1 两条建议在提交商店前闭环：P1-1 是「重跑截图管线 + 重生成 detail」的一次批量操作（S/M），P1-2 的图上限定语是脚本级 S；两者同批完成后，detail-4 的证据链即与源码一致。
+- P2 中 P2-3、P2-6、P2-7、P2-11、P2-12 为 S 级取景/文案/管线修补，可与 P1 同批；P2-4、P2-5、P2-9 为 M 级视觉升级，建议进入下一迭代或本轮收尾；P2-8 依赖真机，是冻结前必验项但不阻塞物料文本提交。
+- P3 均为 S 级打磨，可在重拍批次中顺手处理。
+- 已确认的优点（不在问题清单）：合成图标注纪律与来源台账；真实 Compose 帧 + 真实控制器夹具 + IHDR 尺寸断言的可复现管线；双语文案完整无溢出（`real-library-en.png` 全帧标签/分类/状态句完整，且有 `TraceCopyCompletenessTest` 锁键）；无黑边红线；关键对比达标且禁用态专门降对比；锁定/重标二次确认/快捷键/60dp 热区/减少透明度降级（`traceGlassSurface(opaque=true)` 实底 + HairlineStrong）等无障碍与防误触契约在源码与帧中互证；物料规格全部合规且体积余量充足；GitHub 公开仓与海报 URL 一致且可访问。
+
+---
+
+## 四、五个「一眼惊艳」的升级点
+
+1. **补一张真机「线稿落纸」英雄帧 + 一支 15 秒演示视频，把核心卖点从合成图变成证据（对应 P1-2、P2-8，工作量 L）。**
+   按 `store/README.md:241-245` 的待拍清单，在 PICO Space Pro 上拍：A4 校准格上银杏以墨黑 62% 半透明对齐、三点 L 角标定中的开口准星、标定成功后线稿「落」到纸面的瞬间、隐藏参考图后纸上真实笔迹。选一张 2560×1440 真机帧替换或新增为 detail-1（保留现有合成图作为「示意」槽位并继续带徽标），再剪 15 秒「选图 → 三点标定 → 滑块微调 → 照着描 → 隐藏检查」竖/横版视频作为商店视频。这是临摹品类最有说服力的第一眼证据，也能一次性关闭准星彩色透视可读性、真机玻璃折射、100mm 精度三个「待核」项。
+
+2. **做一张 W1+W2 双窗同框的 Shared Space 主视觉，让「双窗」文案有画面（对应 P2-5、2.4，工作量 M）。**
+   用现有六张真实帧在 Pillow/设计工具里合成：暖调真实书桌或墙面透视背景（高色彩复杂度，同时解决 P2-9 的玻璃折射观感），W1 图库大窗在左、W2 控制台 620×720 竖窗悬浮在右前方，两窗带统一的 EdgeLight 光边与暖影，W2 滑块停在 72%/115%/-12°、W1 底部参考卡摘要与之联动（可把两夹具状态统一）。这张图同时用于宽海报右侧设备位（替换单 W1 帧）和一张新 detail 图；若能再录一段「拖 W2 滑块 → W1 参考卡摘要与 Stage 纸面同步」的 3 秒动图/短视频，双窗实时同步就从 `vibelab.yaml` 的文字声明变成可看的交互。
+
+3. **把玻璃材质放回彩色背景，并把分段控件升级为玻璃浮 thumb 语言（对应 P2-4、P2-9，工作量 M）。**
+   截图宿主从三段渐变换成授权室内场景或手工 SVG 书桌/墙面，重拍六帧：86% 暖纸玻璃压在复杂暖色背景上，`EdgeLight` 反光环、`FaceLight` 左上柔光与三层暖影会像 `pico-design-lab/glass/v1/shot-wide.png` 一样产生材质层次；内卡补 1dp 暖发丝或极轻接触影。同时把 W1 导航/筛选两组实心 Jade 段改为 GlassPill 轨道 + 白色浮起 thumb（选中段 Jade 文字 + 字重 700 + 轻阴影），Jade 实心只留给每屏一个主动作。重拍后产出一张「玻璃材质特写」detail 图（窗缘光边、色板、滑块 thumb 阴影局部放大），把「白色液态玻璃合规」从令牌承诺变成评审第一眼可见的质感。
+
+4. **做「五色墨线 × 三种纸面」可读性对照资产，把线稿叠加做成可感知的专业能力（对应 P2-7、2.3，工作量 S/M）。**
+   用同一套原创银杏路径（与 `BundledArt`/`make_mr_composite.py` 同源）在米白纸、白墙、深色桌面三种背景上渲染五色线稿 + 25/62/72/100% 透明度与增强 0/64/100% 的对照矩阵，明确标注纸白色仅适用于深色面、开启增强后透明底的效果；合成 hook 图改为与 App 一致的单色着色。产出一张 detail 图或一张可交互的「配色可读性」长图，既补齐 P2-7 的预期一致性，又把「边缘提取增强 + 五色」从功能列表升级为品类里少见的可读性工程展示。
+
+5. **把「三点标定成功」做成品牌记忆时刻，并统一双 mark 叙事（对应 P2-10、P1-1，工作量 S/M）。**
+   利用已有动效令牌（`TraceTokens.kt:224-230` 的 150/220ms 与 `contentSpring`、SPEC 的减少动效降级）设计一个确定性的「第三点落定 → CornerGuide 三点变 Jade 实心 → 银杏线稿按米制尺寸淡入纸面（620ms 上浮 + 轻微缩放）→ 琥珀状态卡转绿色『纸面已定位』」的标定成功序列，导出为商店视频中的 2-3 秒高光或一张分镜 detail 图；视觉上让几何标定 mark（图标）与银杏内容 mark（窗内/合成）在同一镜头里完成「几何框 → 银杏落纸」的语义接力，并在 `store/README.md` 写明双 mark 分工。配合 P1-1 的管线重跑，让所有商店帧与当前源码、当前品牌资产严格同版。
+
+---
+
+## 五、证据来源与复核入口
+
+- 被评作品源码与物料（均在 `~/Developer/Personal/tracespace-xr/`）：
+  - 设计令牌与玻璃材质：`app/src/main/kotlin/io/github/boulea7/tracespace/tokens/TraceTokens.kt`（色板 92-132 行、四层玻璃 137-156 行、光学画笔 179-193 行、阴影 198-201 行、`traceGlassSurface` 246-267 行）
+  - 组件库：`app/src/main/kotlin/io/github/boulea7/tracespace/ui/components/TraceKit.kt`（按钮/图标钮/徽标/滑块行/开关/确认模态）、`ui/components/InkSwatchRow.kt`、`ui/components/TraceIcons.kt`
+  - 页面与窗口：`ui/desk/TraceDeskRoot.kt`（W1 脚手架与顶栏 288-354 行、语言 Toast 230-267 行）、`ui/desk/LibraryScreen.kt`（网格 193-196 行、参考卡摘要 444-479 行）、`ui/console/ConsoleWindow.kt`（W2 全文 114-497 行）、`ui/stage/PaperStageScreen.kt`（HUD 卡 233-460 行）
+  - 截图测试与夹具：`app/src/test/kotlin/io/github/boulea7/tracespace/screenshot/StoreScreenScreenshotTest.kt`（8 个用例 84-150 行、三个 CaptureHost 196-259 行、`StoreBackdrop` 267-280 行）、`StoreScreenFixtures.kt`
+  - 物料管线：`store/README.md`（帧映射表 148-155 行、detail 叙事顺序 210-217 行、重拍命令 113-128 行、真机待办 234-249 行）、`tools/make_detail_series.py`（SERIES 203-278 行、设备框 180-186 行）、`tools/make_poster.py`（海报框与胶囊 104、571-586 行、方海报 612-634 行）、`tools/make_mr_composite.py`、`tools/draw_icon_source.py`
+  - 项目契约与提交清单：`docs/SPEC.md` §4 设计基调（49-56 行）、§5.4 标定准星（82-95 行）、§5.5 调整（97-108 行）、§6 窗口结构（123-134 行）；`vibelab.yaml`（素材清单、review_notes、`app.id: null`）；`store/source/PAPER_SOURCES.md`
+  - 评审图像：`store/screens/real-*.png` 6 张全读、`store/poster-2560x1440.jpg`、`store/square-poster-1024.jpg`、`store/icon-1024.jpg`、`store/detail-1..7.jpg` 与 `store/detail-mr-tracing.jpg` 全读；构建产物比对：`app/build/store-screens/real-calibration-step-zh.png` 等 8 帧（只读）
+- 设计基准：`~/Developer/Personal/pico-space-pro-kit-claude/docs/design/GLASS_DESIGN_SYSTEM.md`（§2 材质令牌、§2.4 光边、§3.2/3.4 按钮与分段、§4 热区、§5 禁忌清单）；同轮姊妹评审 `docs/reviews/uiux_r3/wordspace-xr-glass.md`、`cloudbreath-xr-glass.md`、`gaze-repel-xr-glass.md` 的评分口径
+- 公开网页核验：`https://github.com/Boulea7/tracespace-xr`（`curl -o /dev/null -w "%{http_code}"` = 200；`gh repo view` = PUBLIC，pushedAt 2026-12-04T05:04:13Z）
+- 本次像素核查：Pillow 脚本 `/tmp/ts_analyze2.py`（尺寸/alpha/外框黑像素扫描、令牌色 WCAG 对比）、标签接触表 `/tmp/ts_crops/contact_screens.png`、`contact_details.png`、`contact_build.png` 与关键裁剪 `/tmp/ts_crops/`（均在仓库外，未写入被评仓库）
+- 待核项：① 真机 PICO Space Pro 彩色透视下玻璃材质/折射与准星 halo 表现；② 真实 MR 线稿叠加的对比度与 100mm 标定精度、30 分钟 soak（项目自身列为冻结前必验）；③ W1+W2 双窗在 Shared Space 的真实几何与同屏行为（SPEC §6 注记以 SDK 6.3.4 真机联调为准）；④ 12:58 build 库帧布局塌陷是否在 record 任务复现（P2-11）；⑤ 海报页脚灰字实际对比（P3-18）
+
+## 六、提交前仍需用户提供的非视觉信息（按公共规则以占位符保留）
+
+- 发行主体/开发者名称：`{{发行主体}}`；联系邮箱（PICO 控制台必填并需验证码绑定，`vibelab.yaml` 当前故意不填、以 GitHub Issues 联系）：`{{联系邮箱}}`；公开 HTTPS 隐私政策 URL（仓库已有 `PRIVACY.md`/`docs/PRIVACY.md` 与应用内隐私页，但需可访问的公开地址）：`{{隐私政策网址}}`。
+- 上述信息不属于本次视觉评审可从本机文件核实的范围，未编造；提交表单与 `vibelab.yaml` 冻结时由用户补齐。
+
+*本评审仅基于本机文件与已渲染图片及一次公开 URL 可达性核验；未运行 adb、未重跑构建或截图任务、未修改 tracespace-xr 仓库任何文件、未推送；输出仅为本文件。*

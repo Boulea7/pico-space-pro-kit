@@ -15,7 +15,7 @@
 | --- | ---: | --- |
 | 授权文件夹步骤与权限说明（35%） | 7.0/10 | SAF 接线正确（`takePersistableUriPermission` 读写持久授权、根文档名解析、按卷 id 分类去重、取消不崩溃，`LaunchActivity.kt:40-56,105-110`；`FileCabinetController.kt:284-332`）；引导隐私承诺与合并 Manifest 实测一致（debug/release 合并清单仅含 androidx 自动生成的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`，无 INTERNET/存储权限）。扣分：次路径 GazeDrop 首启必败（问题 1）、系统选择器步骤无预期管理且未预定位下载（问题 3）、取消反馈弱（问题 16） |
 | 空状态与错误态（25%） | 8.5/10 | 空文件夹（带「新建文件夹」CTA）、搜索无结果（带「清除搜索」）、GazeDrop 空收件箱、加载错误四态均为「图标 + 标题 + 解释 + 动作」结构，文案不恐吓、可执行（`CabinetScreen.kt:653-720`；截图 `real-empty-zh.png`/`real-error-zh.png`）；删除「不进入回收站、无法恢复」、外部打开「不内置视频/音频解码」均为诚实限制文案。扣分：错误页承诺「重新授权」却只有重试钮（问题 4）、GazeDrop 空态无动作无解释（问题 6） |
-| SMB 未支持的诚实提示（15%） | 7.0/10 | 外部诚实度是本批作品范本：`README.md:15`、`docs/SPEC.md:67-74` 执行记录、`docs/PRIVACY.md:50-59`、`vibelab.yaml` 描述末条、`store/README.md:11-24` 一致声明 SMB 顺延 v1.1、v1.0 不声明 INTERNET、6 张 SMB 截图不进商店物料；扣分在应用内无任何「NAS 即将支持」提示、隐私说明入口深、死键与 SPEC 矛盾（问题 7、8、9） |
+| SMB 未支持的诚实提示（15%） | 7.0/10 | 外部诚实度是本批作品范本：`README.md:15`、`docs/SPEC.md:67-74` 执行记录、`docs/PRIVACY.md:50-59`、`vibelab.yaml` 描述末条、`store/README.md:11-24` 一致声明 SMB 顺延 v1.1、v1.0 不声明 INTERNET、SMB 截图不进商店物料（该文档称 `real-smb-*.png` 为 6 张；2026-12-04 本机核对磁盘与截图测试均为 5 张，源文档计数疑似过期，见第四节证据链）；扣分在应用内无任何「NAS 即将支持」提示、隐私说明入口深、死键与 SPEC 矛盾（问题 7、8、9） |
 | 中英文案自然度与双语工程（25%） | 8.5/10 | 200+ 键中英字段一一对应，反射完整性测试保证键齐全、非空、`{0}` 占位符集合一致，另有关键短语锁定测试（`FilesI18nCompletenessTest.kt:31-70`）；中文短句口语化、无 AI 腔，英文整体是自然产品英语，语言切换即时不重建。扣分：tagline 术语堆叠与直译（问题 12）、个别工程腔（问题 17）、英文 SMB 裸反引号（问题 9）、路径命名不一致（问题 10） |
 | **合计（满分 10）** | **7.5** | **文案与状态体系是强项，首用主路径（授权下载 → 浏览）短而稳；失分集中在一条被截图掩盖的次路径缺陷、首启证据与真实生产状态的落差，以及范围回退后的应用内提示收尾** |
 
@@ -28,7 +28,7 @@
 | 0 | 从 PICO 启动器打开「空间文件柜」 | `SpatialApplication.onCreate` 注入 SAF 工厂与 JSON 持久化，IO 协程加载 `settings.json`/`sources.json` 后 `hydrateProductionSources`；UI 经 `launch(::mainApp)` 立即构建，控制器单例 `FileCabinetController.shared` 的 `sources` 默认是确定性夹具宇宙 | `SpatialApplication.kt:31-61`；`FileCabinetController.kt:164-168`；`Main.kt:52-60` |
 | 1 | 看到首启引导：左侧「文件来源」栏 + 右侧居中授权卡 | `activeSourceId=null` 时右栏渲染 `FirstRunGuide`：104dp 柜形图标砖、标题「授权访问头显里的文件」、正文（只访问授权文件夹/不申请所有文件访问/可撤销）、蓝色主钮「选择文件夹」（带文件夹图标，minWidth 280dp）、浅色次钮「打开 GazeDrop 收件箱」（带收件箱图标）、底部灰色 hint；右上有「EN」语言钮与设置齿轮 | 截图 `store/screens/real-first-run-zh.png`；`CabinetScreen.kt:122-141,372-429`；`FilesCopy.kt:338-346` |
 | 2 | 点「选择文件夹」 | 先 `actions.commit()` 触发刻意提交触觉，再 `context.findLaunchActivity()?.launchSourceTreePicker()`；Activity 注册 `ActivityResultContracts.OpenDocumentTree()`，以 `launcher.launch(null)` 拉起**系统**目录选择器（不传初始 URI） | `CabinetScreen.kt:125-134`；`LaunchActivity.kt:40-56,86-99,105-110` |
-| 3 | 在系统选择器选中「下载」（或任意文件夹/U 盘卷）并确认 | 回调拿到 tree URI：立即 `takePersistableUriPermission(READ|WRITE)`；后台查询根文档显示名；`onSafTreeResult` 按 document id 分类——规范 `primary:Download` 归 LocalTree 并显示「下载/Downloads」，`XXXX-YYYY:` 卷归 UsbVolume；同 id/同规范 Download 去重；授权 Download 时派生 `Download/GazeDrop` 子目录的 GazeDrop 源；激活新源、`loadCurrent()`、原子写 `sources.json`、settings 记 `lastSourceId/onboardingCompleted`、弹 3.2s toast「文件夹已授权，正在加载文件」 | `LaunchActivity.kt:43-56,179-191`；`FileCabinetController.kt:284-332`；`SourceTitles.kt:62-88`；`FilesCopy.kt:345` |
+| 3 | 在系统选择器选中「下载」（或任意文件夹/U 盘卷）并确认 | 回调拿到 tree URI：立即 `takePersistableUriPermission(READ|WRITE)`；在选择器回调内同步查询根文档显示名（`SafFileSource.queryTreeDisplayName` 为 ContentResolver 查询，非后台线程）；`onSafTreeResult` 按 document id 分类——规范 `primary:Download` 归 LocalTree 并显示「下载/Downloads」，`XXXX-YYYY:` 卷归 UsbVolume；同 id/同规范 Download 去重；授权 Download 时派生 `Download/GazeDrop` 子目录的 GazeDrop 源；激活新源、`loadCurrent()`、原子写 `sources.json`、settings 记 `lastSourceId/onboardingCompleted`、弹 3.2s toast「文件夹已授权，正在加载文件」 | `LaunchActivity.kt:43-56`、`SafFileSource.kt:179-191`（根文档显示名查询 `queryTreeDisplayName`）；`FileCabinetController.kt:284-332`；`SourceTitles.kt:62-88`；`FilesCopy.kt:345` |
 | 4 | 进入文件柜浏览 | 面包屑根名随 locale；搜索/排序/视图/刷新/新建文件夹工具条；文件夹为空时显示「这个文件夹是空的」+ 说明 + 主 CTA「新建文件夹」 | 截图 `real-empty-zh.png`、`real-cabinet-zh.png`；`CabinetScreen.kt:436-448,694-719` |
 | 5 | 在系统选择器点取消 | 回调 uri=null → `onSafTreeResult(null)` → toast「已取消选择；可重新选择文件夹，或先打开 GazeDrop 收件箱」；引导屏保留，可再次点主钮 | `FileCabinetController.kt:285-287`；`CabinetScreen.kt:904-918`；`FilesCopy.kt:346` |
 | 6 | （次路径）点「打开 GazeDrop 收件箱」 | `selectSource(GazeDrop)` 立即把 `onboardingCompleted=true`、`lastSourceId=GazeDrop` 写入设置；但全新安装 `sources.json` 为空时 `hydrateProductionSources(emptyList())` 给 GazeDrop 挂的是 `treeUri=null` 的适配器，`children()` 直接抛 `SecurityException` → 错误页「无法读取这个文件夹」+ 仅「重试」；可用性置 AUTHORIZATION_REQUIRED → 顶部琥珀横幅「文件夹授权已失效或被系统撤销…」+「重新选择文件夹」 | `FileCabinetController.kt:220-231,256-271,371-391`；`SafFileSource.kt:54-56,168-174`；`CabinetScreen.kt:607-636,657-668`。详见问题 1 |
@@ -59,7 +59,7 @@
 - **空文件夹**：`emptyFolderTitle`「这个文件夹是空的」+ `emptyFolderBody`「可以新建文件夹，或通过复制 / 移动把文件整理到这里。」+ 蓝色主 CTA「新建文件夹」（`FilesCopy.kt:377-378`；`CabinetScreen.kt:711-718`；截图 `real-empty-zh.png`），标题、原因、动作三要素齐全。
 - **搜索无结果**：`searchNoMatchPattern`「没有找到匹配「{0}」的文件」+ `searchNoMatchHint`「试试更短的关键词，或清除搜索查看全部文件」+「清除搜索」按钮（`FilesCopy.kt:350-351`；`CabinetScreen.kt:698-705`），占位符与按钮联动正确。
 - **加载错误**：`errorLoadTitle`「无法读取这个文件夹」+ `errorLoadBody` 列出「存储提供方暂时不可用、授权已失效或目录被移动」三类原因 +「重试」主钮（`FilesCopy.kt:383-384`；截图 `real-error-zh.png`）；SecurityException 另有琥珀横幅 `bannerAuthRequired` +「重新选择文件夹」动作（`CabinetScreen.kt:612-620`），注释明确错误页是唯一完整错误呈现、避免横幅叠加（`CabinetScreen.kt:634-635`）。
-- **破坏性与能力边界文案诚实**：删除确认「将从设备上永久删除「{0}」，不进入回收站，且无法恢复。」/ `"…will be permanently deleted… It will not go to Trash and cannot be restored."`（`FilesCopy.kt:393,657`）；外部打开「「{0}」将交给系统或专用播放器打开；SpatialFiles 不内置视频 / 音频解码。」（`FilesCopy.kt:547,814`）；PDF 损坏「文件可能已损坏或加密；可以改用其他应用打开」（`FilesCopy.kt:535,801`）；加密 ZIP「暂不支持预览，请在电脑上解密后再打开」（`CoreCopy.kt:173,251`）。
+- **破坏性与能力边界文案诚实**：删除确认「将从设备上永久删除「{0}」，不进入回收站，且无法恢复。」/ `"…will be permanently deleted… It will not go to Trash and cannot be restored."`（`FilesCopy.kt:393,657`）；外部打开「「{0}」将交给系统或专用播放器打开；SpatialFiles 不内置视频 / 音频解码。」（`FilesCopy.kt:547,814`）；PDF 损坏「文件可能已损坏或加密；可以改用其他应用打开」（`FilesCopy.kt:535,802`；`:801` 为英文标题行）；加密 ZIP「暂不支持预览，请在电脑上解密后再打开」（`CoreCopy.kt:173,251`）。
 - **W2 空态**：「选择一个文件开始预览」+「在主窗口点按图片、PDF、ZIP 或文本文件，内容会在这个独立窗口中打开并实时同步」（`FilesCopy.kt:524-525,791-792`）；传输空态有明确指引（但「下载」措辞见问题 17）。
 
 不足：① 错误正文承诺「重新授权」，但错误页 `FilesStateView` 只接了 `primary=重试`，组件本身支持 `secondaryLabel/onSecondary`（`FilesKit.kt:543-544,582-588`）却未使用；通用异常分支不切换 AUTHORIZATION_REQUIRED、不显示横幅（`FileCabinetController.kt:387-390`），该情形下用户在错误页找不到「重新选择文件夹」（问题 4）。② GazeDrop 空态分支没有任何按钮（`CabinetScreen.kt:706-710`），且文案假设用户知道 GazeDrop 是什么（问题 6）。③ 授权失效横幅文案在「从未授权」的首启 GazeDrop 场景下属于误诊（问题 5）。
@@ -74,7 +74,7 @@
 - `docs/SPEC.md:59-74` 保留原 SMB 方案与权限理由，并附 2026-12-04 执行记录：回退闸门已触发，「生产导航移除 SMB 入口（首启引导与 SourceRail 的『添加服务器』行、默认 SMB 来源运行时）」（`SPEC.md:69`）。
 - `docs/PRIVACY.md:50-59`（中）/ `:109-118`（英）专节说明 v1.0 无网络权限、v1.1 将声明 INTERNET、smbj 仅连用户自填局域网主机、Keystore 加密凭据、无遥测。
 - `vibelab.yaml` 商店描述最后一条主动写明「SMB / NAS 连接……按 docs/SPEC.md §4.2 顺延至 v1.1；当前版本保留完整表单、校验、分步状态、中文诊断建议与已保存服务器界面」；版本说明同样记录「本版本不申请网络权限；SMB / NAS 真实连接顺延 v1.1」。
-- `store/README.md:11-24` 声明 6 张 `real-smb-*.png` 仅作 v1.1 预留回归、不用于 v1.0 商店页，海报/详情无 SMB chip 或网络权限宣传；`tools/make_poster.py:1024-1031` 的海报 hero 候选顺序为 cabinet-zh → cabinet-en → first-run → smb-form，实际存在 `real-cabinet-zh.png` 时不会选用 SMB 帧；4 张详情图映射（`store/README.md:188-192`）不含 SMB。
+- `store/README.md:11-24` 声明 `real-smb-*.png` 仅作 v1.1 预留回归、不用于 v1.0 商店页，海报/详情无 SMB chip 或网络权限宣传；计数核对：该文档第 17 行与第 153-155 行称「6 张 / six files」，但 2026-12-04 本机核对 `store/screens/`（git 跟踪）与 `StoreScreenScreenshotTest.kt:191-245` 的 `fileName` 均只有 5 帧（`real-smb-form-zh`、`real-smb-form-opaque-zh`、`real-smb-fullwidth-zh`、`real-smb-advice-zh`、`real-smb-saved-zh`），源文档「6 张」与其自身物料表（`store/README.md:142-145` 列 4 行覆盖 5 文件）不一致，应为过期计数；`tools/make_poster.py:1024-1031` 的海报 hero 候选顺序为 cabinet-zh → cabinet-en → first-run → smb-form，实际存在 `real-cabinet-zh.png` 时不会选用 SMB 帧；4 张详情图映射（`store/README.md:188-193`）不含 SMB。
 - 构建产物佐证无网络权限：debug/release 合并 Manifest 均无 `INTERNET`（本机 `app/build/intermediates/merged_manifest/...` 实测）。
 
 应用内的缺口：
@@ -196,12 +196,12 @@
 
 **问题 15（严重度：低）默认语言固定简体中文，不跟随系统 locale**
 - 位置：默认中文 `FilesCopy.kt:294`（ZH_CN 为默认表）、`core/i18n/CoreCopy.kt:104`；`README.md:3` 声明「默认简体中文，可即时切换 English」；未见 `Locale.getDefault()` 首启检测（全仓检索口径）；语言钮在首启屏右上醒目（截图 `real-first-run-zh.png`）。
-- 描述：面向 PICO 中国区赛事与中文 NAS 画像，默认中文是合理且明示的产品决策；但英文系统/英文评审设备首屏为中文，可能影响第一印象与审核路径（`vibelab.yaml` 审核路径注释中语言切换是后续步骤）。是否刻意不跟随系统**待核**（仓内无决策注释）。
+- 描述：面向 PICO 中国区赛事与中文 NAS 画像，默认中文是合理且明示的产品决策；但英文系统/英文评审设备首屏为中文，可能影响第一印象与审核路径；`vibelab.yaml` 第 60 行被注释的 `review_notes` 测试路径（启动 → 授权下载 → 浏览 → 预览 → 复制到 GazeDrop）未包含语言切换步骤，审核实际是否先切语言**待核**。是否刻意不跟随系统**待核**（仓内无决策注释）。
 - 建议：首启未产生设置时按 `Locale.getDefault().language` 决定默认（`en` 开头用 EN），用户手动切换后持久化不再跟随；或保持现状，在商店英文描述首句注明 "Bilingual Chinese/English; switch anytime from the top-right button"。
 - 工作量：S（1–2 小时 + 测试）。
 
 **问题 16（严重度：低）取消选择仅靠 3.2 秒底部 toast，无持久内联反馈且文案指向问题路径**
-- 位置：toast 自动消失 `CabinetScreen.kt:906-917`（delay 3200ms）；文案 `FilesCopy.kt:346,610`；`FilesToast` 带「知道了」关闭钮（`CabinetScreen.kt:911-915`）。
+- 位置：toast 自动消失 `CabinetScreen.kt:906-917`（delay 3200ms）；文案 `FilesCopy.kt:346,610`；`FilesToast` 右侧为 X 图标关闭钮，其无障碍标签取 `toastDismiss`＝「知道了」（`CabinetScreen.kt:911-915`；`ui/FilesKit.kt:667-688`；`FilesCopy.kt:430`）。
 - 描述：取消 SAF 选择器后用户回到引导屏，引导卡本身没有状态变化；一条约 30 字的底部胶囊 3.2 秒后消失，VR 中注视/读取节奏下可能错过；且 toast 建议「先打开 GazeDrop 收件箱」正是问题 1 的断路径。
 - 建议：在引导按钮区下方增加持久内联提示（取消后显示「已取消选择，可随时重新选择文件夹」，下次点击主钮或授权成功后清除）；toast 文案缩短为「已取消选择」；与问题 1 的路径修复一起改。
 - 工作量：S。
@@ -215,7 +215,7 @@
 **问题 18（严重度：低（工程守卫））i18n 测试不覆盖死键、裸 Markdown 反引号与路径常量一致性**
 - 位置：`app/src/test/kotlin/io/github/boulea7/spatialfiles/i18n/FilesI18nCompletenessTest.kt:1-70`（反射键齐全 + 占位符 + 少量中文短语锁定）；死键现状见问题 8；反引号见问题 9；路径写法见问题 10。
 - 描述：200+ 键 × 双语的反射完整性是很好的基础，但回退删入口后残留死键与过期 SPEC 文案没有任何门禁；文案质量类问题（裸反引号、路径单复数）只能靠人工评审发现。
-- 建议：增加轻量守卫：① 扫描 `FilesCopy` 键在 `app/src/main` 的引用（允许测试/截图辅助引用），未引用键列入白名单或失败；② 断言英文文案不含未被渲染支持的 Markdown 标记（如裸反引号）；③ 把 GazeDrop 相对路径常量（`Download/GazeDrop`）集中到 `SourceConfig.GazeDrop.PRESET_PATH`（模型中已有该常量被夹具使用，`CabinetFixtures.kt:78`），文案与文档引用同一事实源。
+- 建议：增加轻量守卫：① 扫描 `FilesCopy` 键在 `app/src/main` 的引用（允许测试/截图辅助引用），未引用键列入白名单或失败；② 断言英文文案不含未被渲染支持的 Markdown 标记（如裸反引号）；③ 把 GazeDrop 相对路径常量（`Download/GazeDrop`）集中到 `SourceConfig.GazeDrop.PRESET_PATH`（模型中已有该常量被夹具使用，`CabinetFixtures.kt:77`；`:78` 为该 SourceRuntime 闭合行），文案与文档引用同一事实源。
 - 工作量：S–M（测试约 0.5 人日）。
 
 **问题 19（严重度：中（质量覆盖））首用真机链路未验收，问题 1/3/16 的真机表现待核**

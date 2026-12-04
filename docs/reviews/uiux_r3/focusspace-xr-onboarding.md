@@ -3,7 +3,7 @@
 - 评审日期：2026-12-04
 - 评审对象：`/Users/ln/Developer/Personal/focusspace-xr`（FocusSpace 专注舱 v0.1.0，PICO Space Pro / PICO OS 6，Kotlin + PICO Spatial SDK 6.3.4 Spatial Compose；`app/build.gradle.kts:17-18` versionCode 1 / versionName 0.1.0）
 - 任务范围：从打开到完成第一个番茄钟的步数、统计窗空状态、锁定摘要条文案、设置页、中英文案自然度、按钮歧义；产出总体评分、最多 20 条问题、重写后的 5 步引导文案（中英）
-- 证据来源（均为本机文件）：`README.md`、`docs/SPEC.md`、`docs/ROADSHOW.md`、`PRIVACY.md`、`vibelab.yaml`；全量双语文案 `app/src/main/kotlin/io/github/boulea7/focusspace/i18n/FocusStrings.kt`（下称 `Strings.kt`，ZH 束 208-372 行、EN 束 374-538 行）；`ui/FocusDesk.kt`、`ui/StatsWindow.kt`、`ui/StatsCharts.kt`、`ui/SettingsSubwindow.kt`、`ui/ConfigPanel.kt`、`ui/WoodfishPad.kt`、`ui/FocusComponents.kt`、`ui/TimerRing.kt`、`ui/SoundscapePanel.kt`、`ui/FocusFeedback.kt`；`state/FocusController.kt`、`state/FocusUiState.kt`；`core/PomodoroEngine.kt`、`core/FocusStats.kt`、`core/FocusModels.kt`、`core/FocusSettings.kt`、`core/Time.kt`；`data/FocusSettingsStore.kt`；`platform/LaunchActivity.kt`、`platform/FocusApplication.kt`、`Main.kt`、`AndroidManifest.xml`；测试 `app/src/test/.../screenshot/StoreScreenFixtures.kt`、`StoreScreenScreenshotTest.kt`、`i18n/I18nCompletenessTest.kt`、`core/PomodoroEngineTest.kt`；`store/screens/` 11 张截图
+- 证据来源（均为本机文件）：`README.md`、`docs/SPEC.md`、`docs/ROADSHOW.md`、`PRIVACY.md`、`vibelab.yaml`；全量双语文案 `app/src/main/kotlin/io/github/boulea7/focusspace/i18n/FocusStrings.kt`（下称 `Strings.kt`，ZH 束 208-372 行、EN 束 374-538 行）；`ui/FocusDesk.kt`、`ui/StatsWindow.kt`、`ui/StatsCharts.kt`、`ui/SettingsSubwindow.kt`、`ui/ConfigPanel.kt`、`ui/WoodfishPad.kt`、`ui/FocusComponents.kt`、`ui/TimerRing.kt`、`ui/SoundscapePanel.kt`、`ui/FocusFeedback.kt`；`state/FocusController.kt`、`state/FocusUiState.kt`；`core/PomodoroEngine.kt`、`core/FocusStats.kt`、`core/FocusModels.kt`、`core/FocusSettings.kt`、`core/Time.kt`；`data/FocusSettingsStore.kt`；`platform/LaunchActivity.kt`、`platform/FocusApplication.kt`、`Main.kt`、`AndroidManifest.xml`；测试 `app/src/test/.../screenshot/StoreScreenFixtures.kt`、`StoreScreenScreenshotTest.kt`、`i18n/I18nCompletenessTest.kt`、`core/PomodoroEngineTest.kt`；`store/screens/` 12 张截图（`StoreScreenScreenshotTest` 11 帧，另有 `WoodfishSoundToggleScreenshotTest` 产出的 `real-desk-fish-sound-zh.png` 1 帧）
 - 证据边界：只读评审，未运行应用、未执行 adb、未做真机验证。截图是 Roborazzi/Robolectric 在 JVM 渲染的同一套 Compose 树（`README.md:39-44`），且商店帧夹具统一 `controller.dismissCoach()`（`StoreScreenFixtures.kt:62-64`），**没有任何一张真实首启帧**；几何折下结论由源码布局参数、设计令牌与已提交帧尺寸互证，真机空间布局相关推断标「待核」
 
 ## 总体评分：7.0 / 10
@@ -23,11 +23,11 @@
 
 | 步 | 用户经历 | 界面/代码事实 | 来源 |
 | --- | --- | --- | --- |
-| 0 | 从 PICO 启动器打开「专注舱」 | 中文资源应用名「专注舱」、英文资源「FocusSpace」（`app/src/main/res/values-zh-rCN/strings.xml:3`、`values-en/strings.xml:3`；`AndroidManifest.xml:19` 引用 `@string/app_name`）；`LaunchActivity` 直接承载 Spatial 主窗，无欢迎页/权限弹窗/账号；Manifest 不声明任何 `<uses-permission>` | `platform/LaunchActivity.kt:26-42`；`platform/FocusApplication.kt:21-42`；`README.md:177-179` |
+| 0 | 从 PICO 启动器打开「专注舱」 | 中文资源应用名「专注舱」、英文资源「FocusSpace」（`app/src/main/res/values-zh-rCN/strings.xml:3`、`values-en/strings.xml:3`；`AndroidManifest.xml:19` 引用 `@string/app_name`）；`LaunchActivity` 直接承载 Spatial 主窗，无欢迎页/权限弹窗/账号；Manifest 不声明任何 `<uses-permission>` | `platform/LaunchActivity.kt:26-42`；`platform/FocusApplication.kt:21-42`；`README.md:1` |
 | 1 | 首帧进入 W1 主台（生产默认 1120×720 dp 宽双栏） | 窗口默认尺寸 1120×720 dp（`AndroidManifest.xml:53-55`；`Main.kt:39-60`）；默认简体中文、25/5 预设、每 4 块长休、长休 15 分钟开、雨轨开 40%、木鱼音效开、触觉开（`core/FocusSettings.kt:30-49`；`core/FocusModels.kt:46-50`）；`coachVisible` 初值为 `!isCoachDismissed()`，新装为 true | `state/FocusController.kt:100`；`data/FocusSettingsStore.kt:114-121` |
 | 2 | 首屏实际看到的内容 | 顶栏：品牌「FocusSpace 专注舱」+「统计」+ 蓝色「EN」语言钮 + 齿轮；左栏自上而下：计时环卡（环内 **`00:00`** /「准备开始」/「第 1 / 4 轮」）→「番茄配置」卡（25/5 选中、轮次 2/4/6、长休滑块）→ **coach 条（在折下）**；右栏：木鱼卡「今日 0 击 / 累计 0 击」+ 木鱼 +「注视木鱼，捏合或按 K 敲击」+「木鱼音效」开；底部常驻蓝「开始专注」+ 灰色禁用「结束」 | `ui/TimerRing.kt:144-164`；`core/PomodoroEngine.kt:43-57,243-259`（READY 无 block → label `00:00`）；`ui/FocusDesk.kt:496-524,560-592,1073-1117`；同状态运行帧 `store/screens/real-desk-overview-zh.png`（夹具为 RUNNING 有数据态，首启 READY 无截图） |
 | 3 | （可选）调整配置 | 默认 25/5 已可直接开始；改自定义需点「自定义」芯片后出现专注 1–120 / 短休 1–30 两个滑块；仅 READY 可改，开始后芯片锁定并在窄栏显示「计时进行中不可改，新配置下次专注生效」 | `ui/ConfigPanel.kt:43,53-87,161-168`；`Strings.kt:228-231`；锁定帧 `store/screens/real-config-locked-zh.png` |
-| 4 | 开始第一个番茄（最短路径核心动作） | 注视底部蓝色「开始专注」待高亮后捏合/扳机，或按 Space/Enter；汇聚到 `primaryAction → startFocus()`，引擎建 25 分钟 block 进入 RUNNING，环显 `25:00` 倒计时与蓝色弧，主钮变「暂停」，右侧变为红色可用「结束」，雨音 800ms 淡入 | `ui/FocusDesk.kt:690-711,1073-1094`；`state/FocusController.kt:242-250`；`core/PomodoroEngine.kt:138-151`；键盘映射 `README.md:161-170` |
+| 4 | 开始第一个番茄（最短路径核心动作） | 注视底部蓝色「开始专注」待高亮后捏合/扳机，或按 Space/Enter；汇聚到 `primaryAction → startFocus()`，引擎建 25 分钟 block 进入 RUNNING，环显 `25:00` 倒计时与蓝色弧，主钮变「暂停」，右侧变为红色可用「结束」，雨音 800ms 淡入 | `ui/FocusDesk.kt:690-711,1073-1094`；`state/FocusController.kt:242-250`；`core/PomodoroEngine.kt:138-151`；键盘映射 `README.md:168-178` |
 | 5 | 专注进行中（可选支线） | 注视木鱼捏合或按 K 敲击：合成音+180ms 回弹+金光粒子+短触觉+今日计数+2 秒连击；可开五轨声景、拖音量；可暂停/继续；点「结束」出确认卡，正文用真实已专注时长「已专注 X 分 Y 秒，将记入统计」，可选「继续专注」或「结束并记录」 | `ui/WoodfishPad.kt:199-250`；`state/FocusController.kt:306-318`；`ui/FocusDesk.kt:1121-1186`；`Strings.kt:260-265` |
 | 6 | 25 分钟自然到点，第一个番茄完成 | 引擎 `BlockCompleted`（session `completed=true`、actualSeconds=1500）→ 控制器异步落盘 `focus-log.json`、播完成铃与成功触觉 → 弹完成面板「本次专注完成 / 25 分钟 · 本轮第 1 个番茄 / 知道了」；**同时引擎已自动启动 5 分钟短休**（面板遮罩不暂停计时） | `core/PomodoroEngine.kt:262-288`；`state/FocusController.kt:186-200`；`ui/FocusDesk.kt:1188-1252`；完成链路确定性测试 `app/src/test/.../screenshot/StoreScreenFixtures.kt:109-131` |
 | 7 | 确认完成并回看统计 | 点「知道了」（或点遮罩/Esc）关面板，露出短休 `05:00` 与可选呼吸引导；短休自然结束回 READY 且轮次进 2；随时点顶栏「统计」（或 S）开 W2：今日 25 分钟 / 1 番茄 / 连续 1 天 / 月历今日打勾（≥60 秒口径）/ 最近记录首行「25 分钟 · 专注 · 自然完成」，空态文案消失 | `core/PomodoroEngine.kt:290-317`；`core/FocusStats.kt:84-110,171-204`；`ui/StatsWindow.kt:280-289,354-428`；`Main.kt:62-104` |
@@ -68,7 +68,7 @@
 ### P1 — 直接影响首次使用与核心文案正确性
 
 **F1｜唯一首启引导条在生产默认宽窗首屏不可见（布局回归）**
-- 证据：宽布局左栏顺序为 恢复横幅→计时环卡（wide `ringHeight=240dp`，测试注释实测计时卡约 326dp 口径含窄栏 286 环，`StoreScreenScreenshotTest.kt:546`）→完整 ConfigPanel（锁定帧实测卡片约 430dp 高，`store/screens/real-config-locked-zh.png` 1120×920 中卡面约 y25–891px）→CoachHint（`FocusDesk.kt:496-524`）；左栏滚动视口约 480dp（`FocusDesk.kt:469-472` 注释、`StoreScreenScreenshotTest.kt:514-516` 1120×720@2x）。coach 内容偏移约 740dp，scroll=0 时完全在折下；窄 880×600 视口约 360dp，ConfigPanel 本身约 410dp 已占满，coach（`FocusDesk.kt:629-633`）同样在折下。SPEC 要求「首启配置区下显示一行可关闭引导」（`docs/SPEC.md:96`），该顺序在单栏设计成立，宽双栏为路演首屏构图把计时环提前后（`FocusDesk.kt:467-472` 注释）引导被挤出首屏。商店 11 帧全部 `dismissCoach()`（`StoreScreenFixtures.kt:62-64`），无反证。
+- 证据：宽布局左栏顺序为 恢复横幅→计时环卡（wide `ringHeight=240dp`，测试注释实测计时卡约 326dp 口径含窄栏 286 环，`StoreScreenScreenshotTest.kt:546`）→完整 ConfigPanel（锁定帧实测卡片约 430dp 高，`store/screens/real-config-locked-zh.png` 1120×920 中卡面约 y25–891px）→CoachHint（`FocusDesk.kt:496-524`）；左栏滚动视口约 480dp（`FocusDesk.kt:469-472` 注释、`StoreScreenScreenshotTest.kt:514-516` 1120×720@2x）。coach 内容偏移约 740dp，scroll=0 时完全在折下；窄 880×600 视口约 360dp，ConfigPanel 本身约 410dp 已占满，coach（`FocusDesk.kt:629-633`）同样在折下。SPEC 要求「首启配置区下显示一行可关闭引导」（`docs/SPEC.md:96`），该顺序在单栏设计成立，宽双栏为路演首屏构图把计时环提前后（`FocusDesk.kt:467-472` 注释）引导被挤出首屏。商店 12 帧全部经同一夹具链路 `dismissCoach()`（`StoreScreenFixtures.kt:62-64`），无反证。
 - 影响：新装用户首屏看不到任何操作教学，任务核心的「首次使用引导」在默认设备几何下事实缺失。
 - 建议：把 coach 改为不依赖滚动位置的首屏浮层/顶部条（如 TopBar 下、或底部 CTA 上方的固定引导卡），或在宽栏把 CoachHint 移到 TimerSection 之前/与 CTA 同屏；至少保证 1120×720 与 880×600 两档 scroll=0 可见，并补一张 coachVisible=true 的截图测试。
 
@@ -146,7 +146,7 @@
 - 建议：图表轴标签用「周一/周二…」或今日列改「今天」（EN 可保留 Mon 或改 Today）；英文图例补 "a check marks a day with at least 1 focused minute"。
 
 **F17｜英文术语不统一与个别生硬译法**
-- 证据：核心物件在 EN 束中 `fishTitle="Wooden fish"`（`:441`）、`timbreSection="Wooden fish"`（`:510`）、缩放描述 "Shrink/Enlarge wooden fish"（`:450-451`），但音效开关是 `"Woodfish sound"`（`:455`）、设置里同开关复用该键（`SettingsSubwindow.kt:178`）；声景第二轨中文「林鸟」（`:295`，素材为林鸟 CC0，`README.md:24`）英文为 `"Forest"`（`:461`），单独成轨名像「森林」而非鸟鸣；完成面板 `"$minutes min · tomato #$round this cycle"`（`:435`）中 "tomato #1" 不符合英文番茄钟习惯（环内已有 "Round 1 / 4"，`TimerRing.kt:159`）；结束确认 `"You focused for $minutes min $seconds sec. It will be recorded."`（`:428`）缩写生硬。
+- 证据：核心物件在 EN 束中 `fishTitle="Wooden fish"`（`:441`）、`timbreSection="Wooden fish"`（`:510`）、缩放描述 "Shrink/Enlarge wooden fish"（`:450-451`），但音效开关是 `"Woodfish sound"`（`:455`）、设置里同开关复用该键（`SettingsSubwindow.kt:178`）；声景第二轨中文「林鸟」（`:295`，素材为林鸟 CC0，`README.md:25`）英文为 `"Forest"`（`:461`），单独成轨名像「森林」而非鸟鸣；完成面板 `"$minutes min · tomato #$round this cycle"`（`:435`）中 "tomato #1" 不符合英文番茄钟习惯（环内已有 "Round 1 / 4"，`TimerRing.kt:159`）；结束确认 `"You focused for $minutes min $seconds sec. It will be recorded."`（`:428`）缩写生硬。
 - 建议：统一物件名为 "Wooden fish"（开关改 "Wooden fish sound"，代码标识符 Woodfish 无需动）；轨道改 "Forest birds"；完成行改 `"$minutes min · Pomodoro $round of $rounds"`（需把 total 传入或复用 roundLabel 口径）；确认句改 `"You focused for X minutes and Y seconds. This will be saved to your stats."`（参数化单复数或接受 "Xm Ys" 口语形式）。
 
 **F18｜首启 coach 中文措辞与空间指代问题**
@@ -158,7 +158,7 @@
 - 建议：头显主交互是眼动+手柄，该提示更像桌面/调试辅助；收进设置页「关于/操作说明」或仅在检测到物理键盘时显示（PICO OS 外接键盘场景是否存在待核）；若保留在主台，缩短为「手柄 B / Esc 返回」等头显相关键，键盘映射放 README 与设置。
 
 **F20｜语言切换双入口重复；Augment 胶囊与底栏关系缺真机验证**
-- 证据：顶栏语言按钮（`FocusDesk.kt:770-786`）与底部 Augment 胶囊内语言按钮（`FocusDesk.kt:263-285`）调用同一 `toggleLocale()`、标签逻辑完全相同（ZH 态显 `EN`、EN 态显 `中`）；胶囊状态文本与计时环信息重复（`FocusDesk.kt:257-262,1267-1296`）。Augment 是 Spatial SDK 3D 锚点（`FocusDesk.kt:238-245`），不进入 JVM 截图树（测试宿主说明 `StoreScreenScreenshotTest.kt:36-44`），仓库明确无真机截图与验收记录（`README.md:76-78`）。
+- 证据：顶栏语言按钮（`FocusDesk.kt:770-786`）与底部 Augment 胶囊内语言按钮（`FocusDesk.kt:263-285`）调用同一 `toggleLocale()`、标签逻辑完全相同（ZH 态显 `EN`、EN 态显 `中`）；胶囊状态文本与计时环信息重复（`FocusDesk.kt:257-262,1267-1296`）。Augment 是 Spatial SDK 3D 锚点（`FocusDesk.kt:238-245`），不进入 JVM 截图树（测试宿主说明 `StoreScreenScreenshotTest.kt:36-44`），仓库明确无真机截图与验收记录（`README.md:77-81`）。
 - 影响：两个同功能语言按钮在空间中可能造成视觉重复；胶囊锚定窗口 Bottom 并带 y=-20/z=24 偏移（`FocusDesk.kt:241`），与窗内常驻底部 CTA 栏是否重叠、胶囊内 60dp 热区与注视链是否正常，均待真机核验。
 - 建议：真机验收时专项核对胶囊位置/遮挡/交互（纳入 SPEC §11.4 验收清单）；考虑移除胶囊内语言按钮、只保留状态文本，语言切换统一在顶栏与设置。
 
@@ -219,7 +219,7 @@
 2. 第 3 步可加对底部主 CTA 的临时高亮/锚点（不遮罩、不阻断，符合 `docs/SPEC.md:96`「不遮罩、不阻断、不弹权限框」）；眼动高亮链复用现有 `spatialHoverEffect` 与 60dp 热区。
 3. 配合 F3 把 READY 环显 `25:00`、F7 去掉禁用「结束」，首屏视觉与第 2/3 步文案完全一致。
 4. 统计空状态（F4/F5）建议与第 5 步呼应：W2 空态卡加「去开始第一个专注」按钮；引导第 5 步的「至少 1 分钟才打卡」口径可与 `calendarLegend` 对齐。
-5. 真机验收（由使用者本人在 Space Pro 执行，仓库目前无真机记录，`README.md:76-78`）：首启引导在双眼注视下的高亮/捏合、5 步翻页的手柄 B 行为（应只关引导或回上一步，不触发 `handleBack` 退出，需与 `FocusController.handleBack()` 优先级链协调，`FocusController.kt:526-571`）、Augment 胶囊与引导卡是否重叠——以上真机结论本评审标「待核」。
+5. 真机验收（由使用者本人在 Space Pro 执行，仓库目前无真机记录，`README.md:77-81`）：首启引导在双眼注视下的高亮/捏合、5 步翻页的手柄 B 行为（应只关引导或回上一步，不触发 `handleBack` 退出，需与 `FocusController.handleBack()` 优先级链协调，`FocusController.kt:526-571`）、Augment 胶囊与引导卡是否重叠——以上真机结论本评审标「待核」。
 
 ## 六、来源与边界声明
 

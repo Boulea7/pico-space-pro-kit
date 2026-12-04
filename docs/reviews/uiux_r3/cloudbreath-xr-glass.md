@@ -111,7 +111,7 @@
 - 四指标 `MetricTile` 用 30sp `AccentInk=#3D55D6` 数字+15sp muted 标签（`JournalWindow.kt:570-604`），蓝数字在 72% 玻璃卡上对比充足；12 连续天数 / 137 累计分钟 / 22 练习次数 / 4 本月打卡与月历 1–4 日四个打卡格、最近记录「12月4日 4-7-8 呼吸·5 分钟 · 自然完成」互相印证（截图内数据自洽；完成模态的 3/13/3 是另一套夹具状态，见下「数据口径」）。
 - 趋势图代码语义清楚：最右柱=今天用品牌实蓝，其余正值日用 35% 品牌蓝，零值日渲染 3dp 暖灰占位柱保持七列稳定；柱高 4–44dp 按周最大值归一（`JournalWindow.kt:488-542`）；每根柱有 `trendBarDescription(label, minutes)` 语义描述（`:553-555`），星期标签由真实日期反推（`JournalWindow.kt:285-289`），与 2026-12-04 为周五、标签序列「六日一二三四五」正确对应。空态 `real-journal-empty-zh.png` 的七根等长灰线即零值占位，不是渲染错误。
 - 月历是周一开头的固定 6 行网格（`JournalWindow.kt:400-413`），跨月溢出日期（11/30、次年 1/1–1/10）用 35% muted（`:651-655`）；打卡格用五档预混蓝阶+深色对勾（`CloudbreathTokens.kt:178-191`；`JournalWindow.kt:628-664`）；今天有 1.5dp `TodayRing` 渐变环+数字加粗（`JournalWindow.kt:632-638,646`）；月份导航左箭头始终可用、右箭头在当前月禁用并钳制到当月（`JournalWindow.kt:310-311,342-351`），逻辑正确。
-- 最近记录行的「自然完成」绿签用 `OkSurface=#E3F2E8`+`OkInk=#2F6B45`（`CloudbreathTokens.kt:156-157`；`RecordTag` 于 `JournalWindow.kt:675` 起），语义色与品牌蓝分工清楚；列表用 150dp 高 `LazyColumn`+底部 36dp 渐隐提示可滚动（`:441-460,471-486`），`real-journal-companion-zh.png` 底部可见第二条记录的绿签被渐隐溶解，滚动 affordance 成立。
+- 最近记录行的「自然完成」绿签用 `OkSurface=#E3F2E8`+`OkInk=#2F6B45`（`CloudbreathTokens.kt:156-157`；`RecordTag` 定义于 `JournalWindow.kt:717`、最近记录行 `RecentRecordRow` 起于 `:673`），语义色与品牌蓝分工清楚；列表用 150dp 高 `LazyColumn`+底部 36dp 渐隐提示可滚动（`:441-460,471-486`），`real-journal-companion-zh.png` 底部可见第二条记录的绿签被渐隐溶解，滚动 affordance 成立。
 - 伴侣条与主窗共享同一 `BreathFrame`/Controller（`BreathCompanionBar.kt:37-83`），`real-journal-companion-zh.png` 顶部条「吸气 2 秒」+进度条填充约 70%，与夹具「2.8s 进入 4s 吸气、倒计时 2」（`StoreScreenFixtures.kt:343` 附近常量）一致：条上进度是相位内已进行比例、秒数是向上取整剩余，二者口径不同但各自正确，不算缺陷。
 
 **问题**

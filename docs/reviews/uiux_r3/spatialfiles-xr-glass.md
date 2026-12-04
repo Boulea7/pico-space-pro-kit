@@ -24,7 +24,7 @@
 2. **状态色语义克制统一**：在线绿（`OkInk #2F6B45`/柔底 `#E3F2E8`）、警告琥珀、危险砖红（`DangerInk #96392F`/柔底 `#F7E7E3`）、来源砖蓝/紫/绿（`SpatialTokens.kt:147-166`）。`real-transfers-zh.png` 一屏完整区分进行（蓝条+速度+取消 X）、完成（绿条+「传输完成」+绿勾）、上传（绿砖上箭头）、失败（红字+蓝圆重试）、排队（灰条+灰字）五态。
 3. **空/错状态文案有指导性**：`real-empty-zh.png` 有类型图标砖、「这个文件夹是空的」标题、「可以新建文件夹，或通过复制/移动把文件整理到这里」解释、蓝色主 CTA、面包屑「下载 > 空文件夹」与「0 项」计数；`real-error-zh.png` 标题「无法读取这个文件夹」，说明列出「提供方不可用、授权失效或目录被移动」三类原因并给出重试指引。
 4. **品牌图标母版统一**：三抽屉柜线性 glyph 在 `store/icon-1024.jpg`、所有 real 截图头部蓝方块、宽海报、方形海报、四张详情卡中完全一致；图标管线实现 PICO R1001 内切圆红线与卡片留白 ≥12% 校验（`store/README.md`「Regenerate the icon set」、`tools/make_icon.py --check`）。
-5. **物料生产线可信、规格合规、标注诚实**：24 张 PNG 由生产 Composable + 确定性 fixture 渲染，测试断言文件存在、>30KB 与精确 IHDR 尺寸（`StoreScreenScreenshotTest.kt:465-485`）；海报/详情尺寸与字节符合 Vibe Lab 规格（看板仓 `docs/submission/spatialfiles-xr.md` 第 10 节实测表）；每张详情卡右上角有「真实界面 · JVM 渲染」蓝角标；6 张 SMB 预留截图被正确排除在 v1.0 海报/详情之外（`store/README.md`「SMB 截图用途说明」）。
+5. **物料生产线可信、规格合规、标注诚实**：24 张 PNG 由生产 Composable + 确定性 fixture 渲染，测试断言文件存在、>30KB 与精确 IHDR 尺寸（`StoreScreenScreenshotTest.kt:465-485`）；海报/详情尺寸与字节符合 Vibe Lab 规格（看板仓 `docs/submission/spatialfiles-xr.md` 第 10 节实测表）；每张详情卡右上角有「真实界面 · JVM 渲染」蓝角标；5 张 SMB 预留截图被正确排除在 v1.0 海报/详情之外（`store/README.md`「SMB 截图用途说明」正文称 6 张，但 `store/screens/` 与 git 跟踪均只有 5 个 `real-smb-*.png`、对应 5 个 SMB 截图测试，README 计数待核）。
 6. **双语与无障碍有同构证据**：`real-cabinet-en.png`/`real-settings-en.png` 与中文版同构图，UI 外壳全英文、用户文件名保留中文数据；语言按钮显示「目标语言」（中文界面显示地球+EN，英文界面显示地球+「中」，见 `real-cabinet-en.png` 右上）。设置含标准/大/特大字号、降低透明度、减弱动效、捏合触觉/确认音效开关，并有 `real-settings-display-zh.png`、`real-cabinet-opaque-large-zh.png`、`real-settings-opaque-zh.png`、`real-preview-image-opaque-zh.png` 成套降级画面。
 7. **商店海报模板成熟**：宽海报（`poster-2560x1440.jpg`）左文右图——蓝色品牌胶囊、超大黑粗中文标题、蓝色英文词标、三行通俗说明、6 个白胶囊卖点、仓库页脚，右侧主界面带柔影相框与淡同心圆弧；方形海报（`square-poster-1024.jpg`）以大玻璃 squircle 托住图标；四张详情卡统一「黑粗中文标题 + 蓝色英文副题 + 灰色一句说明 + 右上蓝角标」节奏。
 
@@ -51,7 +51,7 @@
 - 建议：W2 内 ZIP 树区独立滚动并给底部渐隐；传输卡改为紧凑条或可折叠；detail-3 增加一张与真实 920×780dp 同尺寸的滚动中段截图；排查幽灵块是否在真机复现。
 
 **4. 选中来源行内存在不明浅白小条残影，跨 zh/en/列表与海报可见**
-- 证据：`store/screens/real-cabinet-zh.png` 选中行「下载」标题与状态行之间有一个约 30×7px 的更浅圆角小条（像素采样：条内 `(228,234,255)`，行底 `(223,229,251)`，bbox 约 x=366-396、y=415-421）；`real-cabinet-en.png`「Downloads」行同位置、`real-cabinet-list-zh.png` 同行均有；缩小后在 `store/poster-2560x1440.jpg` 与 `store/detail-4.jpg` 的嵌入截图中仍可辨。对照 `real-cabinet-opaque-large-zh.png`（降低透明度+大字号）与 `real-gazedrop-inbox-zh.png` 的选中 GazeDrop 行均无此条。
+- 证据：`store/screens/real-cabinet-zh.png` 选中行「下载」标题与状态行之间有一个约 30×7px 的更浅圆角小条（像素采样：条内 `(228,234,255)`，行底 `(223,229,251)`，bbox 约 x=366-396、y=415-421）；`real-cabinet-en.png`「Downloads」行同位置、`real-cabinet-list-zh.png` 同行均有；缩小后在 `store/poster-2560x1440.jpg` 与 `store/detail-4.jpg` 的嵌入截图中仍可辨。对照 `real-cabinet-opaque-large-zh.png`（降低透明度+大字号）的选中行确无此条；但 `real-gazedrop-inbox-zh.png` 的选中 GazeDrop 行在同一相对位置存在同一残条（像素连通域为 200px、bbox x=367-395、y=584-590，条内同为 (228,234,255)），与 zh/en/list 选中行是同一瑕疵，也支撑 detail-4 嵌入图中的可见性。
 - 代码核对：`SourceRow` 布局只有左侧 4dp 选中条、48dp 图标砖、标题 Text 与状态 Row（`CabinetScreen.kt:263-333`），没有对应小条元素；`spatialHoverEffect()` 来自 PICO Spatial SDK。
 - 影响：旗舰主界面的选中态带着一个无法解释的瑕疵，且已随海报传播；若为 Roborazzi 渲染残留则不影响真机，若为 hover/focus 效果异常则影响交互观感——**待核**：重跑 `recordStoreScreens` 并在真机查看选中行。
 - 建议：截图测试前清除交互态/动画首帧；对该区域做人工 100% 复核；真机确认后再决定是否需要向 PICO SDK 反馈。
@@ -63,14 +63,14 @@
 - 建议：错误态按原因给两个动作——「重试」与「重新授权」（触发 SAF 重选/持久权限恢复）；读取失败时计数显示「—」或 0，并禁用排序/新建等依赖列表数据的控件。
 
 **6. 商店物料全部是纯色底 JVM 离屏渲染，无法证明「白色液态玻璃」在真机透视环境的表现**
-- 证据：所有 MainHost/W2Host 都在 `Box.background(CaptureBackdrop)` 上渲染，`CaptureBackdrop = Color(0xFFE9F0FF)`（`StoreScreenScreenshotTest.kt:338,347,358,507`）；`store/README.md` 说明 Spatial 宿主窗口 `DefaultWindowContainer/WindowContainer`、触觉与音频 CompositionLocal 不在截图渲染范围。`spatialGlassSurface` 的材质实现是 `shadow + clip + 高不透明 fill + FaceLight 渐变 + 1dp EdgeLight 描边`，没有背景模糊或折射（`SpatialTokens.kt:240-261`）；主窗填充 `GlassWindow=0xF8FFFFFF`（alpha≈97%，`SpatialTokens.kt:100`）。看板仓申报稿亦自承「真机验证、soak 报告与演示视频尚未入库」（`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/submission/spatialfiles-xr.md` 第 11 节）。
-- 影响：评审视角的「白色液态玻璃合规性」在现有素材中只能验证到「冷白玻璃拟态 + 光边 + 柔影」的平面语言，验证不到 PICO OS 6 彩色透视房间上的通透/模糊/折射；海报里的 App 窗是近不透明白卡，与「液态玻璃」的公众预期有差距。角标「真实界面 · JVM 渲染」表述诚实，不构成越界宣传，但冲奖材料缺真机证据是硬缺口（对照 `VISUAL_REVIEW.md` 红线 #2）。
+- 证据：所有 MainHost/W2Host 都在 `Box.background(CaptureBackdrop)` 上渲染，`CaptureBackdrop = Color(0xFFE9F0FF)`（`StoreScreenScreenshotTest.kt:342,352,365,515`）；`store/README.md` 说明 Spatial 宿主窗口 `DefaultWindowContainer/WindowContainer`、触觉与音频 CompositionLocal 不在截图渲染范围。`spatialGlassSurface` 的材质实现是 `shadow + clip + 高不透明 fill + FaceLight 渐变 + 1dp EdgeLight 描边`，没有背景模糊或折射（`SpatialTokens.kt:240-261`）；主窗填充 `GlassWindow=0xF8FFFFFF`（alpha≈97%，`SpatialTokens.kt:100`）。看板仓申报稿亦自承「真机验证、soak 报告与演示视频尚未入库」（`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/submission/spatialfiles-xr.md` 第 11 节）。
+- 影响：评审视角的「白色液态玻璃合规性」在现有素材中只能验证到「冷白玻璃拟态 + 光边 + 柔影」的平面语言，验证不到 PICO OS 6 彩色透视房间上的通透/模糊/折射；海报里的 App 窗是近不透明白卡，与「液态玻璃」的公众预期有差距。角标「真实界面 · JVM 渲染」表述诚实，不构成越界宣传，但冲奖材料缺真机证据是硬缺口（对照 `VISUAL_REVIEW.md` 红线 #1）。
 - 建议：提交前在 PICO Space Pro 补 W1/W2 同屏、玻璃面在复杂房间背景下的特写与 1-3 分钟实录；商店图保留 JVM 高清结构稿，另出一组真机截图并在文档中分开标注。
 
 ### 中严重度（体系一致性与密度层次）
 
 **7. 设置页三层嵌套圆角描边，右缘出现多重同心框线，底部行被切**
-- 证据：`real-settings-display-zh.png` 中「降低透明度/字号/减弱动效」包在一个分区大圆角容器内，每个设置行又各自是带 `spatialGlassSurface` 描边的卡片（`FilesSwitchRow`，`FilesKit.kt:261-272`；`SettingsScreen.kt:200` 起的分区容器）；画面右缘可同时看到外窗 rim、分区容器边、行卡边三条近似的浅蓝圆角线，底部「确认音效」行只露出图标砖与标题顶部（滚动截图 scrollPx=700，`StoreScreenScreenshotTest.kt:165,515`）。`real-settings-zh.png`（底部滚动位）右侧与右下同样有双层叠线。
+- 证据：`real-settings-display-zh.png` 中「降低透明度/字号/减弱动效」包在一个分区大圆角容器内，每个设置行又各自是带 `spatialGlassSurface` 描边的卡片（`FilesSwitchRow`，`FilesKit.kt:281-300`；`SettingsScreen.kt:200` 起的分区容器）；画面右缘可同时看到外窗 rim、分区容器边、行卡边三条近似的浅蓝圆角线，底部「确认音效」行只露出图标砖与标题顶部（滚动截图 scrollPx=700，`StoreScreenScreenshotTest.kt:165,521`）。`real-settings-zh.png`（底部滚动位）右侧与右下同样有双层叠线。
 - 影响：三层「白卡套白卡」且填充差极小（GlassCard 80% 白压在 97% 白窗上），描边却重复，视觉噪声集中在边缘；与主界面文件区「单层卡片」的干净节奏不一致。
 - 建议：设置页只保留一层卡片语言——分区用标题+发丝线分组，行卡去描边改柔底/hover；或反过来去掉分区容器。重拍设置图时选能完整容纳首屏组的滚动位。
 
@@ -80,12 +80,12 @@
 - 建议：二选一收敛——推荐选中段改用纯 Accent 实色+白字（与主 CTA 同族），或把渐变/发光固化为唯一「激活态」组件并让主按钮复用；令牌中补充分段选中专用色。
 
 **9. 文件类型图标存在两套语言，字母砖有占位感**
-- 证据：网格/收件箱视图用「柔底圆角砖 + 线性 glyph」：文件夹（蓝）、图片（紫）、视频（桃底红棕三角）、PDF（桃底砖内直接排「PDF」字母）、ZIP（米黄砖内排「ZIP」字母）、文本（浅绿砖内一个大写「T」），见 `real-cabinet-zh.png`、`real-gazedrop-inbox-zh.png`。但 ZIP 树内所有文件（csv/png/txt/pdf/mp4）统一使用灰色 `PicoIcons.Outlined.Article` 文档 glyph（`PreviewWindow.kt:498`），类型只能靠扩展名区分。
+- 证据：网格/收件箱视图用「柔底圆角砖 + 线性 glyph」：文件夹（蓝）、图片（紫）、视频（桃底红棕三角）、PDF（桃底砖内直接排「PDF」字母）、ZIP（米黄砖内排「ZIP」字母）、文本（浅绿砖内一个大写「T」），见 `real-cabinet-zh.png`、`real-gazedrop-inbox-zh.png`。但 ZIP 树内所有文件（csv/png/txt/pdf/mp4）统一使用灰色 `PicoIcons.Outlined.Article` 文档 glyph（`PreviewWindow.kt:532`，类型映射兜底在 `:593`），类型只能靠扩展名区分。
 - 影响：同一文件类型在不同屏的图标不一致；「T」字母砖与全套原创线性图标（`icons/FilesIcons.kt`，SPEC 要求原创线性矢量）相比像未完成的类型图标；PDF/ZIP 字母砖在小尺寸（详情图缩小后）辨识度尚可但风格偏「文字块」。
 - 建议：为文本/PDF/ZIP/视频/音频补统一线宽的类型 glyph（或把字母砖规范为同一字重/字距/底色语义的正式组件）；ZIP 树行按扩展名复用网格的类型砖或彩色小 glyph。
 
 **10. 两个「设置」入口重复且视觉语言不同**
-- 证据：左栏底部是蓝色齿轮线性图标 + 蓝色「设置」文字的无底色行（`RailActionRow`，`CabinetScreen.kt:230-237,351-359`）；顶栏右侧是深灰齿轮 glyph + `#F2F5FA` 灰底 60dp 圆角按钮（`FilesIconButton`，`CabinetScreen.kt:192-199`；`FilesKit.kt:161-188`）。同屏还有顶栏「地球+EN」灰底胶囊（`CabinetScreen.kt:182-191`），三个灰色铬件在白色头部排成一组，灰底接近禁用态观感。
+- 证据：左栏底部是蓝色齿轮线性图标 + 蓝色「设置」文字的无底色行（`RailActionRow`，`CabinetScreen.kt:230-237,351-359`）；顶栏右侧是深灰齿轮 glyph + `#F2F5FA` 灰底 60dp 圆角按钮（`FilesIconButton`，`CabinetScreen.kt:192-199`；`FilesKit.kt:191-218`）。同屏还有顶栏「地球+EN」灰底胶囊（`CabinetScreen.kt:182-191`），三个灰色铬件在白色头部排成一组，灰底接近禁用态观感。
 - 影响：同一功能两个入口、两种颜色与容器；顶栏灰按钮与可点的主蓝按钮（新建文件夹）权重对比下，设置/语言显得像不可用控件。
 - 建议：保留顶栏图标组作为全局铬件并统一为玻璃 pill/透明 hover 底（不要实灰），左栏底部设置改为与来源行同构的导航行或直接移除；语言按钮与齿轮按钮同尺寸同材质。
 
@@ -107,7 +107,7 @@
 ### 中低严重度（状态矩阵、物料叙事与品牌收敛）
 
 **14. 首启授权画面与侧边栏「全部已就绪」数据叙事矛盾**
-- 证据：`store/screens/real-first-run-zh.png`（测试头注释定义为「first-run SAF authorization guide (no source selected)」，`StoreScreenScreenshotTest.kt:49,116`；fixture `firstRun()` 直接返回 `FileCabinetController()`，`StoreScreenFixtures.kt:69`）中央是「授权访问头显里的文件」引导与「选择文件夹 / 打开 GazeDrop 收件箱」，但左侧三源仍显示绿色「已就绪 · 20/5/8 个文件」、图标彩色。
+- 证据：`store/screens/real-first-run-zh.png`（测试头注释定义为「first-run SAF authorization guide (no source selected)」，`StoreScreenScreenshotTest.kt:51,117`；fixture `firstRun()` 直接返回 `FileCabinetController()`，`StoreScreenFixtures.kt:69`）中央是「授权访问头显里的文件」引导与「选择文件夹 / 打开 GazeDrop 收件箱」，但左侧三源仍显示绿色「已就绪 · 20/5/8 个文件」、图标彩色。
 - 影响：这张图若被当作首启体验证据，评委会看到「还没授权却已有 33 个文件且全部就绪」的状态穿帮；它目前未进四张详情图，但在 `screens/` 与评审材料中会被看到。
 - 建议：首启截图使用空来源/未授权 fixture（文件数隐藏或为 0、状态为「待授权」琥珀色），与中央引导一致。
 
@@ -122,9 +122,9 @@
 - 建议：按状态机补「搜索 0 结果」「授权失效横幅」「加密 ZIP」「PDF 渲染失败」四张状态图，统一沿用现有「柔底图标砖+标题+说明+单一主动作」模板。
 
 **17. 传输失败行缺失败原因，重试按钮形状与其他行操作不统一，「3 / 5」语义不明**
-- 证据：`real-transfers-zh.png` 失败行「开题报告.pdf」仅有红字「复制 / 移动 · 失败」与 0% 灰条，右侧是蓝色实心圆形重试钮（约 110px 直径，带柔影）；其余进行中行是浅灰圆角方形 X 钮、完成行是绿色对勾。右上角计数「3 / 5」但列表实有 5 条任务（2 进行、1 完成、1 失败、1 排队）。
-- 影响：申报材料称五态队列「失败分类给因」（`docs/submission/spatialfiles-xr.md` 第 7 节），静态画面看不到原因；圆形蓝钮在一排方钮中过于突出且形状语言不一致；「3/5」容易被误读为进度。
-- 建议：失败行展开一行原因（如「目标空间不足 / 权限失效 / 同名冲突」）；重试改为与取消同尺寸的圆角方钮（蓝色图标或浅蓝底）；计数改为「5 个任务」或明确「3 个进行中」。
+- 证据：`real-transfers-zh.png` 失败行「开题报告.pdf」仅有红字「复制 / 移动 · 失败」与 0% 灰条，右侧是蓝色实心圆角方重试钮（`FilesIconButton(tone=PRIMARY)`，60dp 尺寸在 @2x 下为 120×120px、16dp 圆角；像素实测蓝色填充 bbox x=1600-1719、y=675-794，角部扫描符合圆角方而非圆形）；其余进行中行是同尺寸浅灰圆角方 X 钮（`FilesIconButton(tone=SECONDARY)`）、完成行是绿色对勾。右上角计数「3 / 5」但列表实有 5 条任务（2 进行、1 完成、1 失败、1 排队）。
+- 影响：申报材料称五态队列「失败分类给因」（`docs/submission/spatialfiles-xr.md` 第 4 节操作说明第 6 步），静态画面看不到原因；蓝色实心重试方钮与浅灰取消方钮虽同形同尺寸，但填充权重反差过大、在一排浅灰钮中过于突出；「3/5」是「非终态任务数/总数」（代码 `count { !it.isTerminal } / size`，`PreviewWindow.kt:830`），仍容易被误读为进度。
+- 建议：失败行展开一行原因（如「目标空间不足 / 权限失效 / 同名冲突」）；重试钮保持与取消同尺寸圆角方钮，但改为浅蓝柔底+蓝色图标或统一的次级按钮样式以降低权重反差；计数改为「5 个任务」或标注「3 个未完成 / 共 5」。
 
 **18. 详情卡标题承诺与画面内容不完全对应；PDF/图片卖点画面是占位 mock**
 - 证据：`detail-1.jpg` 标题「文件柜主窗 + 独立预览窗 · 传输状态实时可见」，画面只有 W2 预览/传输窗（来源候选 `real-preview-image-zh.png`，`make_poster.py:192-197`），没有 W1 主窗；`detail-2.jpg` 的 PDF 页面是深灰标题条+灰色线条 mock（`real-preview-pdf-zh.png`，JVM 下未走真实 PdfRenderer 位图），缩略图观感接近骨架屏；`detail-1.jpg` 的图片舞台中央是紫色大图占位 glyph 而非真实照片（`real-preview-image-zh.png`）。
@@ -132,8 +132,8 @@
 - 建议：用 `make_poster.py` 做一张 W1+W2 同屏合成卡（或真机双窗截图）作为 detail-1；PDF/图片改用带真实文档/照片位图的 fixture 渲染或真机截图；灰线 mock 至少换成带文字排版的仿真页面。
 
 **19. v1.1 预留的 SMB 诊断屏出现跨产品「NetSight」按钮**
-- 证据：`store/screens/real-smb-advice-zh.png` 底部有「用 NetSight 诊断」浅色按钮（与蓝色「重新测试」并列）；测试注释明确该卡覆盖「标题/编号步骤/诊断详情/重试与 NetSight」（`StoreScreenScreenshotTest.kt:223-226`）。NetSight 是看板仓内另一款独立应用（`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/compliance/netsight.md`）。
-- 影响：SMB 按 `docs/SPEC.md` §4.2 顺延 v1.1，6 张 SMB 图不进 v1.0 商店物料（`store/README.md` 说明），故当前无商店风险；但 v1.1 发布时若保留该按钮，需明确是真实深链跳转还是占位，避免审核与用户困惑，也避免在 SpatialFiles 内为另一产品导流的口径问题。
+- 证据：`store/screens/real-smb-advice-zh.png` 底部有「用 NetSight 诊断」浅色按钮（与柔红底「重新测试」并列；后者为 `FilesTone.DANGER` 语义色，`SmbScreen.kt:505-510`）；测试注释明确该卡覆盖「标题/编号步骤/诊断详情/重试与 NetSight」（`StoreScreenScreenshotTest.kt:223-226`）。NetSight 是看板仓内另一款独立应用（`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/compliance/netsight.md`）。
+- 影响：SMB 按 `docs/SPEC.md` §4.2 顺延 v1.1，5 张 SMB 图不进 v1.0 商店物料（`store/README.md` 说明；该 README 与看板申报稿均称 6 张，实际 `store/screens/` 仅 5 张，计数待核），故当前无商店风险；但 v1.1 发布时若保留该按钮，需明确是真实深链跳转还是占位，避免审核与用户困惑，也避免在 SpatialFiles 内为另一产品导流的口径问题。
 - 建议：v1.1 前将按钮改为通用「网络诊断」（应用内诊断步骤）或接入经确认的跨应用跳转并在文案中说明。
 
 **20. 品牌图标容器在三处物料中处理不一**
@@ -143,7 +143,7 @@
 
 ## 四、5 个升级点（按投入产出排序）
 
-1. **补真机玻璃证据与双轨物料（最高优先级，直接服务冲奖）**：在 PICO Space Pro（PICO OS 6）上录制 W1 主窗 + W2 预览窗同屏、白色玻璃面在彩色透视房间下的特写、以及「授权→浏览→GazeDrop 投件→预览→传输」60-90 秒实录；真机图与现有 JVM 高清结构稿分开标注。这是把「白色液态玻璃合规性」从 3.0 推向 4.0 的唯一途径，也补齐申报稿第 11 节自认的视频/真机缺口（依据：`docs/submission/spatialfiles-xr.md` §11；`docs/handoff/VISUAL_REVIEW.md` 红线 #2）。
+1. **补真机玻璃证据与双轨物料（最高优先级，直接服务冲奖）**：在 PICO Space Pro（PICO OS 6）上录制 W1 主窗 + W2 预览窗同屏、白色玻璃面在彩色透视房间下的特写、以及「授权→浏览→GazeDrop 投件→预览→传输」60-90 秒实录；真机图与现有 JVM 高清结构稿分开标注。这是把「白色液态玻璃合规性」从 3.0 推向 4.0 的唯一途径，也补齐申报稿第 11 节自认的视频/真机缺口（依据：`docs/submission/spatialfiles-xr.md` §11；`docs/handoff/VISUAL_REVIEW.md` 红线 #1）。
 2. **做一次「裁切与残影」专项收口**：统一滚动区安全区 + 底部渐隐 + 细滚动条；卡片名称定高、长文件名两行省略；W2 把 ZIP 树设为独立滚动区、传输卡改紧凑可折叠；重跑 `:app:recordStoreScreens` 后对 24 张 PNG 逐张 100% 检查，并对问题 4 的小条残影做重渲染/真机双验；修复后重新合成 poster 与 detail-1/3/4。预计可直接消掉问题 1-4、12-13。
 3. **收敛一套组件语言**：选中分段与主按钮统一强调态（建议纯蓝实色为唯一激活语言，渐变发光仅用于品牌图标）；设置页改为单层卡片分组；顶栏铬件（语言/设置）统一为透明玻璃按钮并与左栏设置去重；把「T/PDF/ZIP」字母砖升级为统一线宽类型 glyph 或正式字母砖规范，ZIP 树按类型给图标。对应问题 7-10、20。
 4. **补全状态矩阵并打通恢复闭环**：把错误文案里的「重新授权」做成真实按钮并复用 `SourceBanners`；新增搜索无结果、授权失效、U 盘未插入、加密 ZIP、PDF 渲染失败五张状态图，全部沿用现有「柔底图标砖 + 标题 + 说明 + 单一主动作」模板；传输失败行展示分类原因并统一重试按钮形制；错误态计数与工具栏联动。对应问题 5、15-17。

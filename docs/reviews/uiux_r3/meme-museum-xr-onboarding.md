@@ -22,7 +22,7 @@
 
 ## 一、打开应用到第一次有效收集：步数还原
 
-全新存档默认 `zh-CN`（`i18n.mjs:6,502-512`，系统语言不改变首启默认，有测试守卫）；字幕默认开、dwell 默认 600ms（`web/config.mjs:31-37`；`web/state.mjs` 默认设置）。目标面板 1280×720 dp（`README.md:152-154`），仓库自带详情截图正是 1280×720 CSS × DSF2 的 2560×1440（`store/README.md:103-109`）。
+全新存档默认 `zh-CN`（`i18n.mjs:6,502-512`，系统语言不改变首启默认，有测试守卫）；字幕默认开、dwell 默认 600ms（`web/config.mjs:50-55` DWELL 默认 600ms 与四档、`web/config.mjs:91-105` SETTINGS_DEFAULTS 中 `subtitles: true`；`web/state.mjs:35-65` 建默认档）。目标面板 1280×720 dp（`README.md:152-154`），仓库自带详情截图正是 1280×720 CSS × DSF2 的 2560×1440（`store/README.md:103-109`）。
 
 | 步 | 用户经历（最短主路径） | 界面/代码事实 | 来源 |
 | --- | --- | --- | --- |
@@ -40,7 +40,7 @@
 ## 二、「不知道点哪里」的时刻
 
 1. **旗舰引导帧的箭头压在操作提示行上（最主要的视觉确定性问题）**。进站后引导指针用 `place-above`：CSS 对该类设 `flex-direction: column-reverse`（`web/style.css:1382`），DOM 顺序是黄团 SVG（88px）在前、青色下箭头 chevron（36px）在后（`web/guide.mjs:39-57`），column-reverse 后**视觉从上到下是 chevron、黄团**——即下箭头位于整个指针栈最顶端、离目标最远，黄团反而贴近目标。JS 按实测栈高把整栈放在目标上方 18px（`web/guide.mjs:175-177`）。以 `store/detail-3.jpg`（2560×1440，即 1280×720@2x）与本次英文 CDP 帧 `cdp2-station-en.png` 实测：大目标顶边约在 CSS y≈333，指针栈顶约 y≈189，chevron 占据约 y 189–225，而修复台提示行文字在 y≈192–214——**chevron 正好叠在提示句中部**（中文帧压在「0.6 秒，或直接点击」附近，英文帧压在 "0.6s, or" 上，箭头与文字笔画相交）。指针黄团本体又压在画作上沿。该层 `pointer-events:none` 不挡点击，文字仍可读，但首用最强引导帧同时出现「提示句被箭头穿过」的拥挤构图，且官方商店第 3 张详情图就是这一帧。
-2. **标题页键位说明与目标输入模态不符**。`#title-keyboard` 无条件写入 `hint.keyboard`＝「鼠标移动=注视 · 单击=捏合 · 拖拽=环视 · 1–6 选站 · H 提示 · Esc 菜单」（`web/i18n.mjs:203`；`web/app.mjs:186`），没有任何指针类型/设备检测分支；本次 390×844 移动模拟截图（`/tmp/mm-qa/cdp2-title-mobile-zh.png`）显示触屏手机上同样显示鼠标键位串并折成 3 行。目标交付形态是 PICO Spatial 面板内 WebView，`docs/SOAK_CHECKLIST.md:38-39` 明确人工验收用「手柄射线/扳机或头显内指针」，而 GDD §15.1 的「纯凝视可通关」依赖 WebXR/head-ray，当前 WebXR 入口按设计隐藏（`web/app.mjs:1059-1072`；`README.md:307-312`）。也就是说，首屏教的是鼠标/键盘，引导台词教的是「盯着我」，真实手柄射线在 WebView 里产生何种 hover/dwell 事件尚未真机验证（待核）。
+2. **标题页键位说明与目标输入模态不符**。`#title-keyboard` 无条件写入 `hint.keyboard`＝「鼠标移动=注视 · 单击=捏合 · 拖拽=环视 · 1–6 选站 · H 提示 · Esc 菜单」（`web/i18n.mjs:203`；`web/app.mjs:186`），没有任何指针类型/设备检测分支；本次 390×844 移动模拟截图（`/tmp/mm-qa/cdp2-title-mobile-zh.png`）显示触屏手机上同样显示鼠标键位串并折成 2 行（键位串两行，上方另有许可行）。目标交付形态是 PICO Spatial 面板内 WebView，`docs/SOAK_CHECKLIST.md:38-39` 明确人工验收用「手柄射线/扳机或头显内指针」，而 GDD §15.1 的「纯凝视可通关」依赖 WebXR/head-ray，当前 WebXR 入口按设计隐藏（`web/app.mjs:1059-1072`；`README.md:307-312`）。也就是说，首屏教的是鼠标/键盘，引导台词教的是「盯着我」，真实手柄射线在 WebView 里产生何种 hover/dwell 事件尚未真机验证（待核）。
 3. **提示文案的 dwell 秒数是写死的**。`stage.findHint`＝「把光标停在小黄团上 0.6 秒，或直接点击抓住它」/ "Hold your gaze on a Blob for 0.6s, or click it to catch it"（`web/i18n.mjs:224,470`），`setHintLine` 直接取静态串、不传 dwell 变量（`web/puzzle-stage.mjs:139-143`）；而设置里 dwell 可切 0.4/0.6/0.8/1.0 秒（`index.html:213-220`；`state.mjs` updateSettings 白名单），视图实际用的是 `settings.dwellMs`（`puzzle-stage.mjs:211`；`find.mjs:116`）。用户若改成「快（0.4 秒）」或「很慢（1.0 秒）」，提示行仍说 0.6 秒，文案与实际环时长不一致；「光标」一词也是桌面视角。
 4. **首卡之后顶栏控件密度高**。游戏内 HUD 一行有：画作身份卡、修复进度/星数、提示、地图、证书、语言、设置、暂停共 8 个玻璃控件（`web/index.html:26-67`；截图 `store/detail-3.jpg` 顶部），新用户在第一幅画期间可能误开地图/证书/设置；这些入口没有任何首用预告（引导只指 dock 1 与画中目标）。控件均 ≥60px 热区且有 aria-label，误触成本低（模态可关、进度自动存），但认知负担集中在首局。
 5. **字幕条与画中关键区域接近**。`body.at-station .subtitle { bottom: calc(152px + env(safe-area-inset-bottom)) }`（`web/style.css:255`），在 720p 面板上字幕条约占 y 505–565；P1 画作在修复台内下沿约 y 590，底部的「黄团到此一游」贴纸（GDD 设定为纯装饰、不计目标，`docs/GDD.md:102`）位于画框下沿 y≈575–595，引导字幕出现时与贴纸/画底距离很近（`store/detail-3.jpg`、`cdp2-station-en.png` 可见字幕玻璃条压在画作下沿附近）。字幕 9–11s 自动消失且可在设置关闭，影响有限，但 GDD §15.2 要求字幕「不遮挡画作关键区域」，而 P1 的第 4/5 个迷你目标恰在画面下部。
@@ -104,7 +104,7 @@
 
 **问题 4（中高）首 60 秒引导的完成语义与 GDD 不符：`intro60sDone` 要等整幅 P1 通关才置位，中途退出/「继续」路径会跳过或错锁引导**
 - 位置：`web/guide.mjs:433-443,345-354`（`notifyViewComplete`→outro→`complete`→`onFinish`）；`web/app.mjs:1033-1036`（`markIntroDone`）；`web/app.mjs:594-611`（仅非 continue 分支启动 guide）；`web/app.mjs:754-758`（返回标题 `guide.cancel()` 不标记）；`web/state.mjs:133`；测试断言 `test/dom-smoke.test.mjs:131-137`。
-- 描述：GDD §3.2 的脚本在第二次收集后约 1:00 即结束教学（`docs/GDD.md:85-87`），验收标准是「60 秒内完成 2 次收集」（`docs/GDD.md:1003`）。实现把导演存活到整幅 5/5 完成；若新玩家在 2 次收集后经暂停→返回标题，`cancel()` 不写 `intro60sDone`，下次从标题点「继续修复」（`hasProgress` 因 `lastStation`/sessions 为真，`state.mjs:96-99`）走 `startGame(true)` 直达站点且**不启动 guide**，而重开的 find 视图因 `initialFound` 已有进度会在 `open()` 时立即把提示行置为 faded（`puzzle-stage.mjs:114-116,244-257`）；若再从设置「重看引导」，`replayGuide` 会 `restartPainting(p1)` 重置本幅（`app.mjs:574`），但普通「开始修复」（非继续）重跑 guide 时，`resolveFirstTarget` 对 find 取 `markers`（含已 caught 的大目标，`app.mjs:986-990`），强环可能锁在已收集的 ★ 标记上。
+- 描述：GDD §3.2 的脚本在第二次收集后约 1:00 即结束教学（`docs/GDD.md:85-87`），验收标准是「60 秒内完成 2 次收集」（`docs/GDD.md:1003`）。实现把导演存活到整幅 5/5 完成；若新玩家在 2 次收集后经暂停→返回标题，`cancel()` 不写 `intro60sDone`，下次从标题点「继续修复」（`hasProgress` 因 `lastStation`/sessions 为真，`state.mjs:92-95`）走 `startGame(true)` 直达站点且**不启动 guide**，而重开的 find 视图因 `initialFound` 已有进度会在 `open()` 时立即把提示行置为 faded（`puzzle-stage.mjs:114-116,244-257`）；若再从设置「重看引导」，`replayGuide` 会 `restartPainting(p1)` 重置本幅（`app.mjs:574`），但普通「开始修复」（非继续）重跑 guide 时，`resolveFirstTarget` 对 find 取 `markers`（含已 caught 的大目标，`app.mjs:986-990`），强环可能锁在已收集的 ★ 标记上。
 - 建议：把 `markIntroDone` 时机提前到第二次收集台词之后（`guide.mjs` 进入 `secondPulse` 并播完 line2 时回调 `onIntroScriptDone`），导演视觉 cue 仍可延续到通关；`startGame(true)` 时若 `intro60sDone=false` 也启动 guide（或至少不依赖它）；`resolveFirstTarget` 过滤 `.caught`；补一条「收集 2 个后返回标题→继续」的流程测试。
 - 工作量：M（状态机时机 + 三条路径 + 测试，约 0.5–1 人日）。
 
@@ -132,7 +132,7 @@
 - 位置：`store/README.md:11-23`（表称 detail-1=Title、detail-2=Gallery and tutorial、detail-7=Finale）；`vibelab.yaml:44-51`（同样注释）；实际文件内容（本次逐张查看）：`store/detail-1.jpg` 是画廊站近景（3D 蒙娜丽莎画框 + 浮动目标条「找到全部 5 只黄团 / 黄团 2/5 / ★打开修复台」，QA 中途态）；`store/detail-2.jpg` 是终章分享弹窗；`store/detail-7.jpg` 才是画廊+引导指针帧（文件 mtime 12-04 08:19，其余 detail 为 05:58）；`detail-3..6` 与清单一致（找黄团引导/序列/拼图/证书）。
 - 描述：Vibe Lab 物料按 detail-1..7 顺序展示，第一张本应是标题钩子，实际是带「打开修复台」折叠按钮和 2/5 中途进度的画廊帧，新买家第一眼看到的是未完成态 UI；终章被放到第 2 张、画廊引导落到第 7 张，叙事顺序与两份清单文档矛盾（`tools/vibelab_check.py` 只校验尺寸/字节，不校验内容语义，故 0 WARN 不能发现）。7 张全部中文，没有英文物料帧，而清单强调中英双语。
 - 建议：按 `store/README.md:103-114` 的捕获管线重跑并重新编号：`01-title`（用 `docs/media/core-desktop.png` 同场景重截 2560×1440 水合帧）→ `02-gallery-guide`（现 detail-7）→ `03-find`（现 detail-3）→ `04-sequence`（现 detail-4）→ `05-tiles`（现 detail-5）→ `06-cert`（现 detail-6）→ `07-finale`（现 detail-2）；补 `?lang=en` 一套或至少标题/终章英文帧；同步修正文档与 yaml 注释（或反过来改清单，但提交物料顺序应以叙事为准）。
-- 工作量：S–M（重跑 CDP 捕获/转换脚本 + 核对，约 0.5 人日；捕获脚本目前未入库，见问题 18）。
+- 工作量：S–M（重跑 CDP 捕获/转换脚本 + 核对，约 0.5 人日；捕获脚本目前未入库，见问题 16）。
 
 **问题 9（中低）官方截图中证书「修复用时 1 秒」、证书墙六张全「1 秒」，营销数据失真**
 - 位置：`store/detail-6.jpg`（证书卡「修复用时 1 秒」、HUD 星星 3/18）；`docs/media/certificate-p1.png`（同为 1 秒）；`docs/media/collection-certs.png`（六张证书均「修复用时 1 秒」）；计时下限逻辑 `web/puzzle-stage.mjs:360`（`durationMs = Math.max(1000, performance.now() - openedAt)`）；捕获方式 `store/README.md:110-112`（驱动真实通关逻辑）。
@@ -155,8 +155,8 @@
 - 工作量：S（改 4 条字符串）。
 
 **问题 12（低）英文文案个别处有直译腔/语气风险**
-- 位置：`web/i18n.mjs:351`（`Stare at me`）、`:366`（`not that order / spot~`）、`:377`（`the wind is normal again`）、`:315`（`Smooth Locomotion (not recommended)` 对应未实现开关，见问题 5）；波浪号在 `:351-352,363,366` 等角色台词中多次出现。
-- 描述：中文人格靠「～」和口语成立；英文里 "Stare at me" 更像恐吓/催眠语境，教学句应是 "Look at me until the ring fills"；共用斜杠句像调试占位；`success.p3` 的 "the wind is normal again" 对不熟悉《呐喊》的英文玩家指代不清（笑点是黄团的嗝）。整体英文仍达可发布水平，属打磨。
+- 位置：`web/i18n.mjs:351`（`Stare at me`）、`:366`（`not that order / spot~`）、`:377`（`the wind in the painting is normal again`）、`:302`（`Smooth Locomotion (not recommended)` 对应未实现开关，见问题 5）；波浪号在 `:351-352,363,366` 等角色台词中多次出现。
+- 描述：中文人格靠「～」和口语成立；英文里 "Stare at me" 更像恐吓/催眠语境，教学句应是 "Look at me until the ring fills"；共用斜杠句像调试占位；`success.p3` 现英文（`i18n.mjs:377`）为 "Shhh — the wind in the painting is normal again. That shout earlier… was just my hiccup."，黄团打嗝的笑点已在句中，仅前半句 "the wind in the painting is normal again" 对不熟悉《呐喊》的英文玩家仍偏隐晦，可把 wind 改为 scream 一类直白说法（建议见 6.4）。整体英文仍达可发布水平，属打磨。
 - 建议：按第六节重写关键引导句；错误句按谜题拆分；`success.p3` EN 可改 "Shhh — the painting's scream has quieted down. That noise earlier… was just my hiccup."
 - 工作量：S（文案）。
 
@@ -248,7 +248,7 @@
 | --- | --- | --- | --- |
 | `stage.sequenceHint`（替换 `:226/:472`） | 按 1 → 5 的序号点亮；也可以顺着漩涡的光和笔触找方向 | Light them in order 1 → 5 — or follow the swirl's light and brushstrokes | 实现里序列标记有明确序号徽章（`store/detail-4.jpg`），原句只说「按画中的顺序」与可见编号脱节 |
 | `stage.tilesHint`（替换 `:225/:471`，同时是拼图托盘标签 `puzzles/tiles.mjs:178`） | 按住碎片，拖到画里淡淡的影子上；靠近正确位置会自动吸住 | Press and drag a tile onto the faint outline; it snaps to home when close | 补「按住/Press」与键盘拾起语义一致 |
-| `success.p3` EN（替换 `:377`） | 中文保留：嘘——听，画里的风又恢复正常了。刚才那声……是我打的嗝。 | Shhh — the painting's scream has quieted down. That noise earlier… was just my hiccup. | 原英文 "the wind is normal again" 对不熟悉《呐喊》的玩家指代不清 |
+| `success.p3` EN（替换 `:377`） | 中文保留：嘘——听，画里的风又恢复正常了。刚才那声……是我打的嗝。 | Shhh — the painting's scream has quieted down. That noise earlier… was just my hiccup. | 原英文前半句 "the wind in the painting is normal again" 对不熟悉《呐喊》的玩家偏隐晦（后半句已含 "was just my hiccup" 笑点） |
 | `hint.p4`（保留） | 光从左边的窗户来哦——先点亮最亮的珍珠，再是头巾的蓝高光，最后是肩膀的柔光！ | Light comes from the left window — brightest pearl first, then the blue turban highlight, then the soft shoulder glow! | 与 P4 实际 3 个序列点一致（`docs/SOAK_CHECKLIST.md:59`） |
 
 ### 6.5 证书、终章与分享卡（对应问题 7、9）
