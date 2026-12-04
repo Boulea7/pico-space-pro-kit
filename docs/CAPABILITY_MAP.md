@@ -3,7 +3,7 @@
 > 任务 T34（分区 E）：把泳道高价值能力地图去重脱敏后归并主干，并按本 worktree 基线（分支 `claude/kit-E`，基点 `9e9a46c` + E 区文档提交）重新校准计数与链接。
 > 设备基线：零售量产锁机版 **PICO Space Pro**（`B3110` / 高通 `SM8850P` / PICO OS `6.3.0` / Android 16 SDK 36 / 国行 GMS-Free），核对时点 2026-12-04。
 > 证据分级：**实测**＝本仓文档、CLI 回执或真机记录在案（私有验收证据包细节见私有笔记）；**代码**＝仓内命令/包/测试存在且离线单测覆盖；**文档**＝官方文档/公开规格/真机导出目录记载、本项目未独立复验；**待真机**＝需用户时间窗佩戴或硬件验收（[`DEVICE_ACCEPTANCE_SPEC.md`](DEVICE_ACCEPTANCE_SPEC.md)）；**受限**＝锁机固件/OS 6.3 当前不支持或被策略阻断。
-> 计数真值：MCP 工具 **39 只读 / 68 总计**（本轮在 E HEAD 重新构建 `spacepro` 实测 `mcp tools --json` 与 `--allow-write --json`），分组真值表见 [`MCP_TOOL_COUNTS.md`](MCP_TOOL_COUNTS.md)；`spacepro schema --json` 本轮列出 80 个命令条目（含 `mcp`/`schema`/`skill` 元命令）。T01 合并 PR 分支后计数会变，一律以集成分支实测为准。
+> 计数真值：集成分支（合并 A/B/E 三区并装配 B-T36 `pico-cli`、B-T44 `feedback` 命令组后）实测 MCP 工具 **70 只读 / 62 写 / 132 总计**（2026-12-04，`make mcp-counts` 与 `cmd/spacepro/testdata/mcp_counts.json` 黄金台账一致），分组真值表见 [`MCP_TOOL_COUNTS.md`](MCP_TOOL_COUNTS.md)；`spacepro schema --json` 本轮列出 148 个命令条目（含 `mcp`/`schema`/`skill` 元命令与父组）。下文第 3 节分组表已按集成树刷新；历史基点 39/68 与 A 区栈 52/91 见台账变更记录。
 
 ---
 
@@ -25,7 +25,7 @@ spacepro offline probe --json      # RAM/UFS/FastRPC/OpenCL/NCM/AX88179/exFAT/UV
 spacepro doctor --json             # 设备、传输、守护与工具链状态
 spacepro xr openxr-probe           # 170 项 OpenXR 扩展与权限
 spacepro system sensors --imu      # 相机拓扑 + 头部 IMU
-spacepro mcp tools --json          # 默认只读工具计数（当前 39）
+spacepro mcp tools --json          # 默认只读工具计数（集成树当前 70，以实测为准）
 ```
 
 ---
@@ -68,24 +68,33 @@ spacepro mcp tools --json          # 默认只读工具计数（当前 39）
 
 单个静态 Go 二进制 `spacepro`（模块 `github.com/Boulea7/pico-space-pro-kit`，v0.3.0 已发布四平台资产），三种接口同构于同一 Cobra 处理器：人类 TTY、`--json/--ndjson` Envelope（SchemaVersion 1.0.0，默认 `RedactValue` 深扫脱敏）、薄 stdio MCP（工具目录由 Cobra 树动态派生，`readOnlyHint` 随 Mutating 注解）；确定性退出码 0–6；非交互确认立即退出（exit 4）。
 
-| 命令组 | 本轮实测 MCP 工具（总/只读） | 能力映射 | 主要仓内文档/包 |
+| 命令组 | 集成树实测 MCP 工具（总 / 只读） | 能力映射 | 主要仓内文档/包 |
 | --- | --- | --- | --- |
-| `xr` | 17 / 11 | OpenXR 探测、截图/录屏、soak、app-function、workspace、dock-status、interact、spatialml、emulator、a11y | [`BUILTIN_TOOLS_AND_ARCHITECTURE.md`](BUILTIN_TOOLS_AND_ARCHITECTURE.md)、`internal/xr/` |
-| `wireless` | 10 / 4 | 四层无线持久化、MLO 诊断、TLS 调试、sshd/tailcat 回环、反向隧道 | [`WIRELESS_AND_NETWORKING.md`](WIRELESS_AND_NETWORKING.md)、`internal/wireless/` |
-| `mac` | 9 / 5 | CoreAudio 护麦、Watch/1Password 审计、display-check、keepawake | [`MAC_DISPLAY_CHECK.md`](MAC_DISPLAY_CHECK.md)、[`MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md)、`internal/mac/` |
-| `system` | 6 / 5 | doctor、root-check（锁机裁决 exit 6）、sensors、audio-doctor、preflight、verify-apk、phantom-fix、support-bundle | [`DEVELOPER_FIELD_NOTES.md`](DEVELOPER_FIELD_NOTES.md)、`internal/system/` |
+| `xr` | 51 / 25 | OpenXR 探测、截图/录屏、soak、app-function、workspace 三窗编排、connect 多屏/键鼠反控、anchors 锚点台账、tracker 24 关节/磁干扰、display 模式/HDR、dock dp-input 诊断、assistant 104 函数目录、a11y | [`BUILTIN_TOOLS_AND_ARCHITECTURE.md`](BUILTIN_TOOLS_AND_ARCHITECTURE.md)、[`CONTROLLERS_AND_TRACKERS.md`](CONTROLLERS_AND_TRACKERS.md)、`internal/xr/`、`internal/assistant/` |
+| `wireless` | 10 / 4 | 四层无线持久化、MLO 诊断、TLS 调试、sshd/tailcat 回环、反向隧道、proc/net 端口解析 | [`WIRELESS_AND_NETWORKING.md`](WIRELESS_AND_NETWORKING.md)、`internal/wireless/` |
+| `mac` | 9 / 5 | CoreAudio 护麦、Watch/1Password 审计、display-check、keepawake（serial/PATH 固化 + 拔线故障转移） | [`MAC_DISPLAY_CHECK.md`](MAC_DISPLAY_CHECK.md)、[`MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md)、`internal/mac/` |
+| `system` | 9 / 7 | doctor、root-check（锁机裁决 exit 6）、sensors、audio-doctor、preflight、verify-apk、phantom-fix、support-bundle、apk-audit/compare、root-plan 安全方案包 | [`DEVELOPER_FIELD_NOTES.md`](DEVELOPER_FIELD_NOTES.md)、[`APK_AUDIT.md`](APK_AUDIT.md)、`internal/system/` |
+| `app` | 10 / 2 | 生命周期 9 叶子（list/info 只读 + install/launch/stop/uninstall/clear/grant/accept 写）与 `app build` 可复现构建 | [`APP_LIFECYCLE.md`](APP_LIFECYCLE.md)、`internal/app/`、`internal/build/` |
 | `cast` | 5 / 3 | FLV 启停/校验、sample-check、camera、spatial-shot、obs-doctor | [`CAST_SAMPLE_CHECK.md`](CAST_SAMPLE_CHECK.md)、`internal/cast/` |
-| `gaming` | 4 / 3 | HID/UVC 审计、串流 APK 安装（SHA 强校验）、controller-check、demo | [`PLAYSTATION_AND_BEYOND_VISION.md`](PLAYSTATION_AND_BEYOND_VISION.md)、[`GAME_PREVIEWS.md`](GAME_PREVIEWS.md)、`internal/gaming/` |
-| `gazedrop` | 5 / 2 | GazeDrop daemon 编排、peer、send、tunnel | `internal/gazedrop/`、[`IP_RENAME_MAP.md`](IP_RENAME_MAP.md) |
 | `captions` | 4 / 2 | HoloVoice daemon、声纹注册、流式字幕 | [`CONTROLLERS_AND_TRACKERS.md`](CONTROLLERS_AND_TRACKERS.md) 邻接、`internal/captions/` |
+| `gaming` | 4 / 3 | HID/UVC 审计、串流 APK 安装（SHA 强校验）、controller-check、demo | [`PLAYSTATION_AND_BEYOND_VISION.md`](PLAYSTATION_AND_BEYOND_VISION.md)、[`GAME_PREVIEWS.md`](GAME_PREVIEWS.md)、`internal/gaming/` |
+| `gazedrop` | 5 / 2 | GazeDrop daemon 编排、peer、send、tunnel | `internal/gazedrop/`、[`IP_RENAME_MAP.md`](IP_RENAME_MAP.md)、[`store/README.md`](../store/README.md) |
 | `netdeck` | 4 / 2 | NetSight bridge 编排、发现、隧道 | `internal/netdeck/` |
 | `offline` | 3 / 1 | probe、tunnel（六 profile）、sideload（16KB 预检） | [`OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`](OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md)、[`OFFLINE_OS6_MATRIX.md`](OFFLINE_OS6_MATRIX.md)、`internal/offline/` |
+| `pico-cli` | 4 / 3 | 官方 `@picoxr/pico-cli` 适配层：status/surface/guide 只读、run 映射执行（B-T36，已在集成分支装配） | `internal/picocli/` |
+| `recipe` | 3 / 2 | 声明式 recipe 序列（list/show 只读、run 写） | [`RECIPES.md`](RECIPES.md)、`recipes/`、`internal/recipe/` |
+| `docs` | 2 / 2 | 离线文档搜索与 Markdown 链接/锚点门禁 | [`RECIPES.md`](RECIPES.md)、[`QA_GALLERY.md`](QA_GALLERY.md)、`internal/docssearch/`、`internal/docs/` |
+| `feedback` | 2 / 1 | 中英双语缺陷报告预览（只读）与授权后经 pico-cli 提交（写、requires_confirm），对齐 E-T35 模板（B-T44，已装配） | [`BUG_REPORT_TEMPLATE.md`](BUG_REPORT_TEMPLATE.md)、[`BUG_REPORTS.md`](BUG_REPORTS.md)、`internal/feedback/` |
+| `device` | 2 / 2 | 只读设备快照与 diff | [`DEVICE_SNAPSHOT.md`](DEVICE_SNAPSHOT.md)、`internal/device/` |
+| `toolchain` | 1 / 1 | 宿主工具链发现与可复现环境导出 | [`TOOLCHAIN_AND_WORKFLOWS.md`](TOOLCHAIN_AND_WORKFLOWS.md)、`internal/toolchain/` |
+| `repo` / `redact` | 各 1 / 各 1 | 零泄漏 repo audit/ship 计划与流式脱敏 | [`REPO_AUDIT_AND_SHIP.md`](REPO_AUDIT_AND_SHIP.md)、`internal/repo/`、`internal/repoaudit/` |
+| `qa` | 1 / 0 | 声明式 QA 证据画廊构建（写） | [`QA_GALLERY.md`](QA_GALLERY.md)、`internal/qa/` |
 | `doctor` | 1 / 1 | 全局体检 | `internal/` |
-| **合计** | **68 / 39** | 另有 `mcp`/`schema`/`skill` 元命令；计数以 `spacepro mcp tools --json` 为准 | [`MCP_TOOL_COUNTS.md`](MCP_TOOL_COUNTS.md) |
+| **合计** | **132 / 70** | 21 个组；另有 `mcp`/`schema`/`skill` 元命令与 `mcp install`/`mcp status`（不派生 MCP 工具）；计数以 `make mcp-counts` 与 [`MCP_TOOL_COUNTS.md`](MCP_TOOL_COUNTS.md) 为准 | [`MCP_TOOL_COUNTS.md`](MCP_TOOL_COUNTS.md)、`cmd/spacepro/testdata/mcp_counts.json` |
 
-- **MCP 现状与在途**：工具命名 `spacepro_<group>_<subcmd>`；默认 39 只读，`--allow-write` 全量 68（39 只读 + 29 写）；只读模式写工具返回 `MCP_READONLY_BLOCKED`。并发串行、缺超时/取消/截断/心跳是已知缺口，PR #5 实现了运行时加固（A 区 T55 合并后 race/压力验证）；T05 动态计数门禁消除硬编码断言；T37 补 `mcp install status` 与官方 agent-tool 握手。
+- **MCP 现状与在途**：工具命名 `spacepro_<group>_<subcmd>`；默认只读目录 70 个，`--allow-write` 全量 132（70 只读 + 62 写）；只读模式写工具返回 `MCP_READONLY_BLOCKED`。生产运行时已具备并发不互阻、每调用超时/取消/子进程回收、并发上限排队、输出截断、进度心跳与图像 content（A 区 T55/T56 与 PR #5）；T05 动态计数门禁 + 黄金台账消除硬编码断言；T37 落地 `mcp status` 挂载审计与 stdio 握手探针。B-T36 的 `internal/picocli` 命令适配已在集成分支装配；A-T37 预留的 `mcp.AgentToolInspector` 官方 agent-tool 挂载接缝尚未由 picocli 实现，`mcp status` 无该段时行为不变，列为后续跨区项。
 - **投屏链路**：PicoCast `:3342` → 回环 `13342` → `cast flv-start` 唤醒 → 4K HTTP-FLV → OBS 媒体源；`cast sample-check` 做画面变化与音频块信号断言；FLV 断流/静帧坑见坑库 §3.8。零依赖 [`tools/spatial-cast/`](../tools/spatial-cast/spatial_cast.swift) 提供 MJPEG 帧广播。
-- **质量工程**：[`tools/spatial-lint/`](../tools/spatial-lint/README.md) 零依赖 30 条规则、34 个 node:test；CI strict 扫 examples 150 文件 0 error/0 warning。[`scripts/zero-leak-audit.sh`](../scripts/zero-leak-audit.sh) 为硬门禁；CI 三个 job（Go vet/race/跨构建、spatial-lint、Docs/Script/Zero-Leak）定义见 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) 与 [`DOD_QUALITY_GATE.md`](DOD_QUALITY_GATE.md)。通用验收门与阈值见 [`DOD_QUALITY_GATE.md`](DOD_QUALITY_GATE.md)，设备八步验收见 [`DEVICE_ACCEPTANCE_SPEC.md`](DEVICE_ACCEPTANCE_SPEC.md)。
+- **质量工程**：[`tools/spatial-lint/`](../tools/spatial-lint/README.md) 零依赖 30 条规则、34 个 node:test；CI strict 扫 examples 156 文件 0 error/0 warning（2026-12-04 集成树实测）。[`scripts/zero-leak-audit.sh`](../scripts/zero-leak-audit.sh) 为硬门禁（当前唯一 grep 命中是 D 区 `examples/orbit-courier` 负向测试夹具，处置契约见 [`iterate/contracts/E-T01-gate-zero-leak-test-fixture.md`](iterate/contracts/E-T01-gate-zero-leak-test-fixture.md)）；CI 四个作业（Go vet/race/跨构建、spatial-lint、Docs/Script/Zero-Leak+Store 门禁、预留 C/D 视觉作业）定义见 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) 与 [`DOD_QUALITY_GATE.md`](DOD_QUALITY_GATE.md)。通用验收门与阈值见 [`DOD_QUALITY_GATE.md`](DOD_QUALITY_GATE.md)，设备八步验收见 [`DEVICE_ACCEPTANCE_SPEC.md`](DEVICE_ACCEPTANCE_SPEC.md)。
 
 ---
 

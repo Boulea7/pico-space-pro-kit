@@ -152,7 +152,7 @@ ssh -T spacepro 'getprop ro.product.model'
 ./bin/spacepro mcp install --target claude-code --mode allow-write --confirm
 ```
 
-安装后重启对应 Agent（或开新会话）即可加载；`spacepro mcp install` 本身是主机配置写入命令，按 `[W!]` high_risk 注解且不派生为 MCP 工具，因此 `mcp tools` 的 39（只读）/ 68（含写）计数不变。
+安装后重启对应 Agent（或开新会话）即可加载；`spacepro mcp install` 本身是主机配置写入命令，按 `[W!]` high_risk 注解且不派生为 MCP 工具，因此不改变 `mcp tools` 的计数；只读/全量工具数以 `make mcp-counts` 与 [`MCP_TOOL_COUNTS.md`](MCP_TOOL_COUNTS.md) 的集成分支实测真值为准（合并 A/B/E 与跨区装配后为 70 只读 / 132 总计）。
 
 **手工配置（fallback）/ Manual config (fallback)** — 不使用一键命令或客户端路径特殊时，把下面片段加入对应 MCP 设置：
 
@@ -189,7 +189,7 @@ ssh -T spacepro 'getprop ro.product.model'
 | 并发上限 / concurrency cap | `4` | `mcp serve --max-concurrency 8`；`SPACEPRO_MCP_MAX_CONCURRENCY`；超出的调用排队，不阻塞读循环与 `ping`；排队期间只响应 `notifications/cancelled` |
 | 同设备写串行 / per-device write lock | 开启 | 所有 mutating 工具按 `--device` 参数 → `ADB_SERIAL` → `default` 选择器分设备加锁：选择器先做 TrimSpace 与 `host:port` 规范化，adb 可达时再经 `adb devices -l` 与 `getprop ro.serialno` 映射到稳定硬件序列号，因此同一 headset 的 USB 序列号（如 `PB3110...`）与 Wi-Fi `192.168.x.x:5555` 传输共享同一把锁；adb 不可达时回退为规范化选择器字符串。非字符串 `device` 参数以 JSON-RPC `-32602` 拒绝。同一设备同一时刻只有一个写操作，不同设备可并行 |
 | 输出上限 / output cap | `256 KiB` 文本 | `mcp serve --max-output-bytes 524288`；`SPACEPRO_MCP_MAX_OUTPUT_BYTES`；超限截断并在文本末尾注明原始/保留字节数 |
-| 截图图像内容 / image content | 开启 | `spacepro_xr_capture_shot` 与 `spacepro_cast_spatial_shot` 的 Envelope 中 `data.out_path` 指向真实 PNG/JPEG（魔数校验、≤16 MiB）时，额外返回 MCP `image` content（base64，`image/png` 或 `image/jpeg`）；文本 Envelope 始终保留。模式前提 / mode prerequisite：`spacepro_xr_capture_shot` 是只读工具，默认 `mcp serve`（39 个只读工具）即可调用；`spacepro_cast_spatial_shot` 被标注为 mutating（`internal/cast/cast.go` 的 `AnnotateMutating`），仅在 `mcp serve --allow-write`（68 个工具）下暴露与执行，默认只读服务器直接调用会得到 `MCP_READONLY_BLOCKED`（Envelope 带 remediation，按同文件下方 `--allow-write` 配置重启即可） |
+| 截图图像内容 / image content | 开启 | 截图类工具的 Envelope 中 `data.out_path` 指向真实 PNG/JPEG（魔数校验、≤16 MiB）时，额外返回 MCP `image` content（base64，`image/png` 或 `image/jpeg`）；文本 Envelope 始终保留。覆盖 `spacepro_xr_screenshot`（T38 新增的只读帧缓冲捕获，`adb exec-out screencap -p`，默认 `mcp serve` 只读目录即可调用）、`spacepro_xr_capture_shot`（空间 FOV 截图，因含 `--launch` 混合写动作，T38 起整体标注为 mutating，仅在 `mcp serve --allow-write` 下暴露执行）与 `spacepro_cast_spatial_shot`（mutating，`internal/cast/cast.go` 的 `AnnotateMutating`）。只读服务器调用 mutating 截图工具会得到 `MCP_READONLY_BLOCKED`（Envelope 带 remediation，按同文件下方 `--allow-write` 配置重启即可）；当前只读/全量工具数见 [`MCP_TOOL_COUNTS.md`](MCP_TOOL_COUNTS.md) |
 | 进度通知 / progress | 按需 | `tools/call` 参数带 `_meta.progressToken` 时发送 `notifications/progress`（开始帧 + 周期性心跳） |
 | 取消 / cancellation | 支持 | 客户端发送 `notifications/cancelled`（`params.requestId`）即取消该调用的 context，并传播到 Cobra handler 与 `app.Runner` 子进程；生产 `OSRunner` 基于 `exec.CommandContext`，超时或取消时杀掉 `adb`/`pico-cli`/`ffmpeg` 等子进程。终态返回 `isError=true` 的 Envelope，错误码 `MCP_CALL_CANCELLED` / `MCP_CALL_TIMEOUT` |
 

@@ -166,7 +166,7 @@ Agent / MCP 用法：`spacepro mcp serve`（默认 `--readonly`）即暴露 `spa
 - `internal/device/parse_test.go`：电池/热/磁盘/焦点/ANR ls+Subject+exit-info/包 dump/包列表/窗口过滤的表驱动解析测试，夹具取自真机格式但使用虚构包名与拼接的 mock 序列号。
 - `internal/device/device_test.go`：用 `cli.FakeRunner` 的 Handler 按命令片段路由全部只读探针，覆盖完整采集+健康判定、脱敏标记、`--dry-run` 零调用、无设备(3)/未授权(4)、`--fail-on-unhealthy`(1)、`--out`/`--markdown-out` 落盘与 `0600` 权限、`--no-redact`、diff 命令与文件/参数错误(2)、注解与 MCP 暴露。
 - `internal/mcp/device_tools_test.go`：MCP readonly 列表包含两个 device 工具且 `readOnlyHint=true`，经 JSON-RPC 调用 snapshot 返回 OK Envelope 且不泄漏序列号，`dry_run` 经 argv 桥生效且不执行探针。
-- `cmd/spacepro/main_test.go`：全树接线回归更新为 MCP 计数 41 read-only / 70 total（本 lane 新增两个只读工具）。
+- `cmd/spacepro/main_test.go`：全树接线回归与 MCP 计数黄金门（`TestFullSpaceproCommandTreeWiring` / `TestMCPCountGoldenGate`）从注册表动态累计只读/总数并比对 `testdata/mcp_counts.json`；本 lane 新增两个只读工具后用 `make mcp-counts-update` 再生成台账，不再手写计数。
 
 运行：`go build ./... && go vet ./... && go test -race ./...`。
 

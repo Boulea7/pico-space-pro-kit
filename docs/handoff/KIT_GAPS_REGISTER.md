@@ -22,7 +22,7 @@
 
 | 缺口 | 持久结论 | 仓内证据 | 映射任务 | 状态 |
 | --- | --- | --- | --- | --- |
-| MCP 计数漂移与硬编码断言 | README/SKILL/Release 多处手写数漂移；E 已统一到基点实测 39/68 真值表 | [`MCP_TOOL_COUNTS.md`](../MCP_TOOL_COUNTS.md)、[`README.md`](../../README.md) | T06（E 已完成）、T05（A 动态门禁）、T01 合并后回写 | E 侧已闭环；合并后需回写 |
+| MCP 计数漂移与硬编码断言 | README/SKILL/Release 多处手写数漂移；E 已统一到基点实测 39/68 真值表，集成分支合并 A/B/E 并装配 picocli/feedback 后回写为 70 只读 / 132 总计 | [`MCP_TOOL_COUNTS.md`](../MCP_TOOL_COUNTS.md)、[`README.md`](../../README.md)、`cmd/spacepro/testdata/mcp_counts.json` | T06（E 已完成）、T05（A 动态门禁）、T01 合并后回写 | **集成分支已闭环**（黄金台账 + 文档回写，2026-12-04） |
 | MCP 运行时并发 | 严格串行，长工具阻塞 ping；缺超时/并发上限/截断/心跳/取消 | `internal/mcp/server.go` | T55（A，PR#5 合并后加固） | 在途 |
 | 子进程输出全量缓冲 | `bytes.Buffer` 缓存 stdout/stderr，perfetto/logcat 有内存膨胀风险 | `internal/cli/runner.go` | T56（A 流式化） | 在途 |
 | `mcp install` 无 status/握手 | 只注册自身 MCP，缺六类 Agent 配置合并、备份、幂等与挂载闭环 | [`AGENT_ONBOARDING_PLAYBOOK.md`](../AGENT_ONBOARDING_PLAYBOOK.md) | T37（A，吸收 PR#2） | 在途 |

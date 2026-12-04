@@ -205,9 +205,9 @@ manifest/引用/类别/计数断言失败返回 `error.code="GALLERY_ASSERT_FAIL
 spacepro schema qa gallery build --json
 spacepro schema docs check-links --json
 
-# MCP 工具目录
-spacepro mcp tools --json                 # 40 个只读工具，含 spacepro_docs_check_links
-spacepro mcp tools --allow-write --json   # 70 个工具，含 spacepro_qa_gallery_build
+# MCP 工具目录（计数以 `make mcp-counts` / docs/MCP_TOOL_COUNTS.md 为准）
+spacepro mcp tools --json                 # 默认只读目录，含 spacepro_docs_check_links
+spacepro mcp tools --allow-write --json   # 全量目录，含 spacepro_qa_gallery_build
 ```
 
 MCP 默认只读服务器暴露 `spacepro_docs_check_links`；`spacepro_qa_gallery_build` 是 `modify` 级写工具，仅在 `spacepro mcp serve --allow-write` 下出现与调用，只读服务器调用它会得到 `MCP_READONLY_BLOCKED`。MCP `tools/call` 与 CLI 走同一棵 Cobra 树和同一个 RunE（自动追加 `--json`），因此 `--check`、`--dry-run`、断言与退出码行为完全一致。
