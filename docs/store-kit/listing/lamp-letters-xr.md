@@ -110,13 +110,13 @@
 
 ## 7. 审核员备注（review notes，建议 ≤1000 字符）
 
-> 审核员您好。本应用为纯离线空间写信应用（Kotlin + PICO Spatial SDK 6.3.4 Spatial Compose，仅 arm64-v8a，minSdk 32 / targetSdk 35）。应用自身 AndroidManifest 未声明任何 uses-permission，release 合并清单仅含 AndroidX 自动生成的 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION；不申请 INTERNET、存储、相机、麦克风、位置或眼动/手部追踪权限。`vibelab.yaml` features 仅勾选 controller_support（手柄）；注视启封是应用内停留进度交互，并提供按钮、捏合、扳机、键盘 Enter 等价路径，不依赖眼动硬件。
+> 审核员您好。本应用为纯离线空间写信应用（Kotlin + PICO Spatial SDK 6.3.4 Spatial Compose，仅 arm64-v8a，minSdk 32 / targetSdk 35）。应用自身 AndroidManifest 未声明任何 uses-permission，release 合并清单仅含 AndroidX 自动生成的 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION；不申请 INTERNET、存储、相机、麦克风、位置或眼动/手部追踪权限。vibelab.yaml 的 features 仅勾选 controller_support（手柄）；注视启封是应用内停留进度交互，并提供按钮、捏合、扳机、键盘 Enter 等价路径，不依赖眼动硬件。
 >
 > 建议测试路径：1) 启动进入书桌主窗，可见程序化台灯、信封信匣与右侧灯控；2) 注视任一信封约 1 秒（或手柄指向卡片按扳机 / 点「启封·Open」），进度环走完后打开竖幅信纸窗；3) 阅读窗用 A−/A+ 与行距按钮调排版，点「导出文本 / 导出图片」弹出系统 SAF 选择保存位置；4) 打开写信台，切到「写给未来的自己」，选日期后「封入信封」并在二次确认中确认，主窗卡片显示倒计时；5) 底部胶囊循环四季主题，设置面板切 English、开关减少透明度/降低动态/音效/触觉；6) 设置 →「清除我的全部信件」需二次确认，清除后内置三封经典书信保留。
 >
 > 内容说明：内置三封书信为中国公有领域作品短片段（傅雷、朱生豪、林觉民），应用内附出处与著作权保护期依据卡，完整依据见公开仓库 docs/LETTER_SOURCES.md（https://github.com/Boulea7/lamp-letters-xr ）。商店图为仓库脚本基于真实 Compose 界面渲染合成的原创物料。联系邮箱：{{联系邮箱}}；隐私政策：{{隐私政策网址}}。
 
-- 字符数：约 700 余汉字（含标点与英文），在 `vibelab.yaml` 注释给出的 `review_notes` ≤1000 字符限制内；粘贴前请按后台实际计数复核。
+- 字符数：模板实测 829 字符（含标点、英文与两个占位符；占位符替换为真实邮箱/隐私网址后约 860 字符），在 `vibelab.yaml` 注释给出的 `review_notes` ≤1000 字符限制内；粘贴前请按后台实际计数复核。
 
 ## 8. 年龄分级要点（分级问卷填报参考）
 
@@ -260,13 +260,13 @@
 
 ## 7. Reviewer Notes (suggested ≤1000 characters)
 
-> Reviewer notes: Fully offline spatial letter app. It declares no Android permissions and no INTERNET; the features list declares controller_support only. Gaze dwell is an in-app progress interaction with button / pinch / trigger / Enter equivalents, so no eye-tracking hardware is required.
+> Reviewer notes: Fully offline spatial letter app. It declares no Android permissions and no INTERNET; the features list declares controller_support only. Gaze dwell has button / pinch / trigger / Enter equivalents; no eye-tracking hardware is required.
 >
-> Test path: launch to the lamp desk; dwell on an envelope about 1 second (or use the trigger / tap Open) to open the reader; adjust type size and spacing; Export TXT/PNG uses the system SAF picker; in the writing desk choose "Letter to the future", pick a date, seal and confirm to see the countdown; cycle seasons; Settings offers English and accessibility toggles; Delete-all-letters asks confirmation and keeps the three bundled classic letters.
+> Test path: launch to the lamp desk; dwell on an envelope about 1 second (or use the trigger / tap Open) to open the reader; adjust type and spacing; Export TXT/PNG uses the system SAF picker; writing desk: choose "Letter to the future", pick a date, seal and confirm → countdown appears; cycle seasons; Settings offers English and accessibility toggles; Delete-all-letters asks confirmation and keeps the three bundled classic letters.
 >
-> Content: three public-domain Chinese classic letter excerpts (Fu Lei, Zhu Shenghao, Lin Juemin) with in-app source and copyright cards (evidence: repo docs/LETTER_SOURCES.md). Images are original Compose renders. Contact: {{联系邮箱}}; privacy: {{隐私政策网址}}.
+> Content: three public-domain Chinese classic letter excerpts (Fu Lei, Zhu Shenghao, Lin Juemin) with in-app source and copyright cards (repo docs/LETTER_SOURCES.md). Images are original Compose renders. Contact: {{联系邮箱}}; privacy: {{隐私政策网址}}.
 
-- Length: the block above is measured at the count printed by the packaging check (template with placeholders); it is kept within the `review_notes` ≤1000-character limit recorded in `vibelab.yaml`. Replacing the two placeholders with a real email and privacy URL adds characters; if the result exceeds 1000, delete the repo-evidence sentence or the image sentence. Verify the live backend counter before pasting.
+- Length: the three paragraphs above total 929 characters as a template (including punctuation and the two placeholders); with sample real contact values (a 21-char email and a 27-char privacy URL) the total is 959, within the `review_notes` ≤1000-character limit recorded in `vibelab.yaml`. If the final email/privacy URL are longer, delete the repo-evidence clause or the image clause. Verify the live backend counter before pasting.
 
 ## 8. Age Rating Points (questionnaire reference)
 

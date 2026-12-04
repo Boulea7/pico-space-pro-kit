@@ -47,11 +47,12 @@
 2.3 上述数据不含姓名、账号或设备标识，本身不直接识别自然人；但学习记录反映您的学习习惯，本应用仍按最小化原则仅将其保存在您的设备上，且应用没有任何网络通道可以传出这些数据。
 
 2.4 随安装包分发的内置词库不是您的个人信息：三个词库（CET-4 核心 1000、CET-6 核心 800、日常高频 300，共 2100 张卡）由开源词典数据库 ECDICT（作者 skywind3000 / Linwei，MIT License，`Copyright (c) 2025 Linwei`）的 `ecdict.csv` 经 `tools/build_decks.py` 按考试标签与词频筛选、清洗生成，以静态 TSV 形式打包在 `app/src/main/assets/decks/`，`index.json` 中每个词库的 `source` 均标注 `ECDICT (MIT)`。ECDICT 源数据不含例句，内置卡的例句列全部留空，本应用未编造例句（来源：`wordspace-xr/app/src/main/assets/decks/index.json`；`wordspace-xr/third_party/README.md`；`wordspace-xr/third_party/ECDICT/LICENSE`；<https://github.com/skywind3000/ECDICT>，2026-12-04 核验可达）。
+
 ## 3. 权限与硬件特性逐项说明
 
 3.1 本应用源清单 `wordspace-xr/app/src/main/AndroidManifest.xml`（共 67 行）**不声明任何 `<uses-permission>`**；文件中唯一的权限相关内容是第 9–10 行一段注释，说明未来若在 Full Space Stage 内启用 SensePack / TrackingPack，才需声明并运行时请求 `com.picovr.permission.SPATIAL_DATA`、`HAND_TRACKING`、`EYE_TRACKING` 或 `ETFR`（来源：`wordspace-xr/app/src/main/AndroidManifest.xml:9-10`）。
 
-3.2 对构建产物合并清单的核验表明：debug 与 release 合并清单中唯一的 `uses-permission` 是 `io.github.boulea7.wordspace.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`（2026-12-04 对 `app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml` 与 `app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml` 提取 `uses-permission` 均仅命中该项）。该权限是 AndroidX 组件在 Manifest 合并时自动生成的**签名级**应用内部权限，用于保护运行时注册、带 `RECEIVER_NOT_EXPORTED` 标志的广播接收器；它由系统在安装时按签名自动授予，**不弹出运行时授权框、用户不可见，也不授予网络或任何用户数据访问能力**（来源：`wordspace-xr/PRIVACY.md` 第 1 节；`wordspace-xr/app/src/main/assets/legal/README.md` 说明）。
+3.2 对构建产物合并清单的核验表明：debug 与 release 合并清单中唯一的 `uses-permission` 是 `io.github.boulea7.wordspace.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`（2026-12-04 对 `app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml` 与 `app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml` 提取 `uses-permission` 均仅命中该项；同日对当前 release APK（`app/build/outputs/apk/release/app-release-unsigned.apk`）运行 `aapt2 dump permissions`（Android SDK build-tools 37.0.0），输出包名 `io.github.boulea7.wordspace` 且权限仅该一项，无 `INTERNET`）。该权限是 AndroidX 组件在 Manifest 合并时自动生成的**签名级**应用内部权限，用于保护运行时注册、带 `RECEIVER_NOT_EXPORTED` 标志的广播接收器；它由系统在安装时按签名自动授予，**不弹出运行时授权框、用户不可见，也不授予网络或任何用户数据访问能力**（来源：`wordspace-xr/PRIVACY.md` 第 1 节；`wordspace-xr/app/src/main/assets/legal/README.md` 说明）。
 
 3.3 清单仅声明一项硬件特性：`android.hardware.vr.headtracking`，`android:required="false"`、`android:version="1"`（`AndroidManifest.xml:4-7`）。这是硬件特性声明而非权限申请：它向商店/系统表明应用使用 VR 头部追踪能力，且不作为安装过滤条件；在不支持该特性的设备上仍可安装。本应用的操作路径为 PICO Spatial Compose 分发的系统高层事件（视线悬停、捏合/手柄点击、物理键盘）与 `com.pico.spatial.ui.platform.LocalHandControllerHaptic` 手柄触觉，主源码中没有任何 `import com.pico.spatial.sense.*` 或 `import com.pico.spatial.tracking.*`，也没有 `requestPermissions` 调用（来源：`wordspace-xr/app/src/main/kotlin/io/github/boulea7/wordspace/spatial/SpatialHapticFeedback.kt:8,77-78`；2026-12-04 对 `app/src/main/kotlin` 的 import 与权限请求检索无命中）。
 
@@ -91,6 +92,7 @@
 4.4 **导入文件原件**：导入向导只读取您选定的原始词表文件用于本机解析与预览；确认导入后，词表内容写入应用私有 `wordspace.json`。应用不修改、不移动、不删除您的原始文件，也不保留对它的访问授权。若您通过系统文件选择器选择的位置属于某云盘同步目录，该原始文件的云端状态由对应云服务及其隐私政策管辖。
 
 4.5 除上述您主动导出到自选位置的文件外，本应用不向任何服务器、第三方或系统备份写入您的数据；数据保存地点即您持有该设备的地点（设备本地），不涉及跨境传输。
+
 ## 5. 数据安全说明
 
 5.1 **存储安全**：学习数据位于 Android 应用私有目录，受系统沙箱保护，其他应用无法访问；`android:allowBackup="false"` 阻止系统备份带出数据。写入采用「临时文件 `wordspace.json.tmp` + flush + fsync + 原子 rename」提交，并在每次成功保存前保留上一版 `wordspace.json.bak`；启动加载时若主文件损坏，会进入损坏隔离与备份恢复逻辑；存储层带 `schemaVersion` 迁移框架，未来版本升级不会无提示覆盖数据；所有落盘经单一写者队列串行执行，Application `onStop` 时强制落盘，避免会话数据丢失（来源：`wordspace-xr/app/src/main/kotlin/io/github/boulea7/wordspace/core/Store.kt` 文件布局与写入注释；`data/SerializedSaveQueue.kt`；`platform/WordSpaceApplication.kt`；`wordspace-xr/README.md`「数据与稳定性」节）。
@@ -126,6 +128,7 @@
 7.1 本应用**不提供个性化推荐、不投放任何广告、不进行用户画像或自动化决策**，因此没有个性化推荐关闭开关，也不采集 OAID 等广告标识符；应用内没有广告位、广告 SDK 或广告归因组件（来源：`wordspace-xr/PRIVACY.md` 第 1 节；`wordspace-xr/vibelab.yaml` 无广告/支付字段）。
 
 7.2 本应用 1.0 版本为免费应用，**没有账号、没有内购、没有订阅、没有支付功能**，不收集支付信息；未来若引入付费或内购，将通过 PICO 平台合规支付通道并在本政策更新后另行说明（该未来事项不在当前版本承诺内，待核）。
+
 ## 8. 儿童与未成年人保护
 
 8.1 本应用是面向普通英语学习者的通用语言学习工具，**不专门面向不满 14 周岁的儿童设计**，不提供账号注册、社交交流、聊天、UGC 公开发布、直播或付费功能，也不针对未成年人收集任何个人信息；内置内容为考试词表（CET-4/CET-6）与日常高频词汇，不含暴力、色情、恐怖、赌博等不适宜内容（来源：`wordspace-xr/PRIVACY.md` 第 6 节；`wordspace-xr/vibelab.yaml` 分类为 `application` / 教育标签 `vibelab_server_vibe_app_tag_education`）。
@@ -221,7 +224,7 @@
 
 3.1 The source manifest `wordspace-xr/app/src/main/AndroidManifest.xml` (67 lines) declares **no `<uses-permission>`**. The only permission-related text is a comment at lines 9-10 noting that `com.picovr.permission.SPATIAL_DATA`, `HAND_TRACKING`, `EYE_TRACKING` or `ETFR` would have to be declared and requested at runtime only if SensePack / TrackingPack are enabled inside a Full Space Stage (Source: `AndroidManifest.xml:9-10`).
 
-3.2 Verification of the merged build manifests shows that the only `uses-permission` in both the debug and release merged manifests is `io.github.boulea7.wordspace.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (on 2026-12-04, extracting `uses-permission` from `app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml` and `.../release/processReleaseManifest/AndroidManifest.xml` returned only that item). It is a **signature-level** permission automatically generated by the AndroidX manifest merger to protect internally registered broadcast receivers using the `RECEIVER_NOT_EXPORTED` flag. The system grants it automatically at install based on the signing certificate; **no runtime authorization prompt is shown to the user**, and it grants no network or user-data access (Sources: `wordspace-xr/PRIVACY.md` section 1; `app/src/main/assets/legal/README.md`).
+3.2 Verification of the merged build manifests shows that the only `uses-permission` in both the debug and release merged manifests is `io.github.boulea7.wordspace.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (on 2026-12-04, extracting `uses-permission` from `app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml` and `.../release/processReleaseManifest/AndroidManifest.xml` returned only that item; on the same day `aapt2 dump permissions` (Android SDK build-tools 37.0.0) on the current release APK `app/build/outputs/apk/release/app-release-unsigned.apk` reported package `io.github.boulea7.wordspace` with that single permission and no `INTERNET`). It is a **signature-level** permission automatically generated by the AndroidX manifest merger to protect internally registered broadcast receivers using the `RECEIVER_NOT_EXPORTED` flag. The system grants it automatically at install based on the signing certificate; **no runtime authorization prompt is shown to the user**, and it grants no network or user-data access (Sources: `wordspace-xr/PRIVACY.md` section 1; `app/src/main/assets/legal/README.md`).
 
 3.3 The manifest declares one hardware feature: `android.hardware.vr.headtracking` with `android:required="false"` and `android:version="1"` (`AndroidManifest.xml:4-7`). This is a feature declaration, not a permission request: it tells the store and system that the App uses VR head tracking and does not filter installation on devices lacking it. The App's input paths are high-level system events delivered through PICO Spatial Compose (gaze hover, pinch/controller click, physical keyboard) and controller haptics via `com.pico.spatial.ui.platform.LocalHandControllerHaptic`. The main Kotlin sources contain no `import com.pico.spatial.sense.*` or `import com.pico.spatial.tracking.*` and no `requestPermissions` call (Sources: `spatial/SpatialHapticFeedback.kt:8,77-78`; grep audit of `app/src/main/kotlin` on 2026-12-04).
 
@@ -261,3 +264,95 @@
 4.4 **Original imported files:** the import wizard reads only the original word-list file you select for on-device parsing and preview; after confirmation, the deck content is written into the private `wordspace.json`. The App does not modify, move or delete your original file and keeps no access grant to it. If you pick a location inside a cloud-sync folder, the cloud status of that original file is governed by that cloud service and its privacy policy.
 
 4.5 Apart from files you actively export to a location of your choice, the App writes your data to no server, third party or system backup. The data is stored on the device you hold; there is no cross-border transmission by the App.
+
+## 5. Data security statement
+
+5.1 **Storage security:** study data resides in the Android App-private directory protected by the system sandbox, inaccessible to other apps; `android:allowBackup="false"` prevents the system backup from carrying it out. Writes use a "temp file `wordspace.json.tmp` + flush + fsync + atomic rename" commit, and the previous main file is kept as `wordspace.json.bak` before each successful save. On startup, a corrupted main file triggers quarantine and backup-recovery logic; the storage layer includes a `schemaVersion` migration framework so future upgrades never overwrite data silently; all persistence goes through a single-writer queue and the Application `onStop` hook forces a flush (Sources: `core/Store.kt` layout and write documentation; `data/SerializedSaveQueue.kt`; `platform/WordSpaceApplication.kt`; README "Data and stability").
+
+5.2 **Transmission security:** the App has no network transmission at all, so there is no transport interception or tampering surface; the APK does not hold the `INTERNET` permission and the process cannot open sockets at the platform level. Files you export are written by SAF to the location you choose; the write path never passes through any server operated by us.
+
+5.3 **Supply chain and auditability:** the application code is public under Apache License 2.0 (<https://github.com/Boulea7/wordspace-xr>), so anyone can audit the source behind these statements. The dependency set is minimal and consists of well-known components (see section 6); there is no hot-fix mechanism, no dynamic executable-code loading and no unknown-source SDK. The repository CI (`.github/workflows/ci.yml`) runs 137 JVM unit tests (including 12 Roborazzi screenshot tests; on 2026-12-04 the aggregate of 17 XML files under `app/build/test-results` showed zero failures/errors/skipped), `assembleRelease`, the vendored PICO spatial-lint strict gate (2026-12-04 run: 66 files scanned, 0 errors / 0 warnings) and deck row-count/header consistency checks (Sources: README "Build and test"; `.github/workflows/ci.yml`).
+
+5.4 **Security boundaries:** our security commitments cover the App's own code and local storage. The following are outside our control: the security of your device (lock screen, system updates, malware), the export destination storage and its sync services that you choose, the Android/PICO system TextToSpeech engine (if configured with online voices, its network behavior is governed by that engine provider's privacy policy), the system browser and GitHub reached from the Legal panel, and the PICO system services' own data handling. Keep your device updated and protect the exported study-data files yourself.
+
+## 6. Third-party components, licenses and data sharing
+
+6.1 We **do not sell, rent, share or transfer your personal information to any third party**, and we do not provide data to third parties for commercial purposes, because no in-App channel moves any data off the device. Third-party components shipped with the App run locally on your device:
+
+| Component / data | Provider | License and source | Use in the App | Data note |
+| --- | --- | --- | --- | --- |
+| PICO Spatial SDK 6.3.4 (`com.pico.spatial:bom:6.3.4` with core, foundation, ui:platform, ui:foundation, ui:design, ui:sense, ui:tracking) | PICO (PICO Immersive Pte. Ltd.) | Proprietary SDK governed by the PICO SDK License Terms (<https://developer.picoxr.com/document/distribute/sdk-license-terms/>, reachable 2026-12-04); versions in `gradle/libs.versions.toml` | PICO spatial windows, Spatial Compose UI, high-level interaction and controller haptics (`LocalHandControllerHaptic`) | Communicates with PICO system services via local Binder/IPC; the App does not collect or upload personal information through it; product code does not import the sense/tracking packages; PICO system services' own data handling is governed by the PICO privacy policy (URL to be verified) |
+| AndroidX (`androidx.core:core-ktx:1.13.0`, `androidx.appcompat:appcompat:1.6.1`, `androidx.annotation:annotation:1.7.0` and transitive lifecycle/activity/fragment libraries; includes the `androidx.graphics.path` native library `libandroidx.graphics.path.so`) | Android Open Source Project / AndroidX | Apache License 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>) | Base compatibility, Kotlin extensions and UI support | Runs locally with no data collection; it is the only packaged native library (compliance audit recorded in `pico-space-pro-kit-claude/docs/compliance/wordspace.md` B1) |
+| Kotlin 2.1.20 and the Compose compiler plugin | JetBrains / Kotlin community | Apache License 2.0 | Language and UI compilation (runtime via AndroidX/Compose libraries) | Runs locally |
+| ECDICT vocabulary data (`cet4-core.tsv` 1,000 rows, `cet6-core.tsv` 800 rows, `daily-300.tsv` 300 rows, plus `index.json`) | skywind3000 (Linwei) and ECDICT contributors | MIT License, `Copyright (c) 2025 Linwei`; full text at `wordspace-xr/third_party/ECDICT/LICENSE`, in-App copy `app/src/main/assets/legal/ecdict-mit.txt`; source <https://github.com/skywind3000/ECDICT> | Words, phonetics, parts of speech and Chinese meanings of the 2,100 built-in cards | Public dictionary data, not personal information; copyright and license notices retained as MIT requires; selection/cleaning rules and upstream SHA-256 ledger in `third_party/README.md` and `app/src/main/assets/legal/README.md` |
+| Noto Sans SC (variable font) | Google / Noto Fonts project | SIL Open Font License 1.1 (<https://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=OFL>); license at `wordspace-xr/tools/fonts/NotoSansSC-OFL.txt`, in-App copy `app/src/main/assets/legal/noto-ofl.txt` | Chinese rendering in the store poster/detail-image and screenshot pipeline (`tools/make_store_assets.py`); the OFL text is shown in the in-App legal panel | Used for build-time store assets, not as a user-data channel; no personal information involved |
+| Apache License 2.0 text | Apache Software Foundation | Apache License 2.0 (`wordspace-xr/LICENSE`; in-App copy `app/src/main/assets/legal/apache-2.0.txt`) | Open-source license of the App code | App code is released under this license |
+| Android system TextToSpeech engine | The system TTS engine provider installed on the device (PICO/Android system or a user-installed engine) | Governed by the system / engine provider | Word and example pronunciation synthesis and playback (`speech/SpeechPlayer.kt`, applicationContext singleton, rates 0.8/1.0/1.2x) | WordSpace bundles no voice data and makes no network request; if the system engine uses online voices, its network behavior is governed by that engine provider's privacy policy (Source: `PRIVACY.md` section 4) |
+| Android Storage Access Framework (SAF) pickers | Android system | System component | Import `ACTION_OPEN_DOCUMENT` and export `ACTION_CREATE_DOCUMENT` | The system provides the picker UI and Uri grants; the App accesses only the single user-selected file |
+| System browser | Device browser | Browser's own license and policy | The Legal panel's "View source on GitHub" opens <https://github.com/Boulea7/wordspace-xr> | Networking and data handling after the jump occur on the browser and GitHub side |
+
+6.2 Build- and development-time dependencies not shipped in the release runtime: JUnit 4.13.2, `org.json:json:20240303` (real org.json for tests), Roborazzi 1.49.0, Robolectric 4.18.1 and `androidx.test:core:1.6.1`, all `testImplementation` (Sources: `gradle/libs.versions.toml`; `app/build.gradle.kts`). During development and builds, the development machine accessed public Maven repositories, the Gradle distribution and the ECDICT data repository to download dependencies and generate decks; these activities do not involve end users or their devices, and the generated vocabulary ships as static files inside the package.
+
+6.3 The in-App panel **Settings → About → Licenses, privacy & credits** (`legalPanelEntry` English key) shows the four bundled legal texts (Apache-2.0, ECDICT MIT, Noto OFL 1.1 and the Chinese privacy policy) as read-only assets read by `LegalScreen` via `AssetManager` and guarded by `LegalAssetsTest` for existence and mapping; it involves no network (Sources: `ui/LegalScreen.kt`; `app/src/main/assets/legal/README.md`).
+
+## 7. Personalized recommendations, advertising and payments
+
+7.1 The App provides **no personalized recommendations, displays no advertising and builds no user profiles or automated decisions**; accordingly there is no recommendation toggle, and it collects no advertising identifiers such as OAID. There are no ad slots, ad SDKs or ad-attribution components (Sources: `PRIVACY.md` section 1; `vibelab.yaml` contains no advertising or payment fields).
+
+7.2 Version 1.0 is a free App with **no account, no in-app purchase, no subscription and no payment functionality**, and it collects no payment information. If paid features are introduced in the future, they will use PICO's compliant payment channels and this policy will be updated first; such future work is not a commitment of the current version (待核 / to be verified).
+
+## 8. Children and minors
+
+8.1 The App is a general-purpose language-learning tool for ordinary English learners and is **not designed specifically for children under 14**. It offers no account registration, social communication, chat, public UGC posting or paid features, and it does not actively collect personal information from minors. Its bundled content consists of exam word lists (CET-4/CET-6) and daily high-frequency vocabulary with no content inappropriate for learners (Sources: `PRIVACY.md` section 6; `vibelab.yaml` category `application` with the education preset tag `vibelab_server_vibe_app_tag_education`).
+
+8.2 If a minor uses the App under a guardian's guidance, all study data remains stored only on that device and the App has no channel to transmit it. If a guardian believes the App has processed a minor's personal information without valid guardian consent, contact `{{联系邮箱}}` or the GitHub Issues channel in section 11; because the App has no server-side data, deleting the local data per section 4.2 removes it immediately.
+
+8.3 The store age rating is determined by the PICO platform / the IARC questionnaire (mainland China: PICO assigns 8+/12+/16+; non-mainland channels require the IARC questionnaire); this draft does not self-label a rating icon. Status: 待核 / to be verified (platform process recorded in `pico-space-pro-kit-claude/docs/compliance/wordspace.md` F10).
+
+## 9. Your rights
+
+Because the App does not collect or upload your personal information, you can exercise your rights directly on the device:
+
+| Right | How it is implemented in the App | Source |
+| --- | --- | --- |
+| Information and access | All study data is visible on the Today, Decks, Mistake book and Statistics pages; this policy is readable in-App at Settings → About → Licenses, privacy & credits → Privacy | `PRIVACY.md` section 7; `WordSpaceStrings.kt:631-632,939` |
+| Correction | Search and inspect full card fields in deck details; reset a single card's or a deck's progress; re-import a corrected word list; switch language, font scale, motion and TTS rate in Settings | README "Decks and cards" |
+| Deletion | Settings → Data & privacy → Erase all data deletes `wordspace.json`/`.bak`/`.tmp` and returns to onboarding; delete individual decks/card progress; or uninstall the App | `AppContainer.kt:156-168`; `PRIVACY.md` sections 2 and 7 |
+| Withdrawal of consent | The App requests no runtime permissions, has no account authorization and no SDK consent, so there is no consent to withdraw; uninstalling removes all App data. If a future version requests permissions, you can disable them in system settings at any time; doing so does not delete already stored local data | `AndroidManifest.xml` (no uses-permission); `PRIVACY.md` section 7 |
+| Account deletion | The App has no account system; account deletion is not applicable | `PRIVACY.md` section 1 |
+| Portability / export | Export learning data as the nine-column CSV or the full-progress JSON to a location you choose | `DataExport.kt`; README export section |
+| Complaints | Contact `{{联系邮箱}}` or the public GitHub Issues <https://github.com/Boulea7/wordspace-xr/issues>; when filing an Issue, do not attach real name, phone number, email, identity documents or other sensitive personal information | `PRIVACY.md` section 7; `vibelab.yaml:82` |
+
+## 10. Policy updates and withdrawal
+
+10.1 **Updates:** the authoritative source text is maintained at `wordspace-xr/PRIVACY.md` in the public repository, with every revision recorded in the Git commit history. The in-App legal panel shows the static copy bundled in the APK (`app/src/main/assets/legal/privacy.md`); the copy date and SHA-256 ledger against the source are in `app/src/main/assets/legal/README.md`. The formal hosted version is published at `{{隐私政策网址}}`. Where the purpose, method or scope of processing changes materially (for example a future networking feature, new permissions or new third-party SDKs), we will update this policy and the hosted page first, refresh the in-App text with the App version, and note the change in store release notes; a prominent in-App notice mechanism (such as a launch prompt) for material changes remains a pre-submission item to be confirmed (待核).
+
+10.2 **Withdrawal:** the current version involves no personal-information processing requiring your authorization (no runtime permissions, no account, no network), so there is no consent to give or withdraw. You may end all local data processing at any time via the deletion actions in section 4.2 or by uninstalling the App. If a future version introduces permission-gated capabilities, we will follow "request only at first use, allow decline, degrade gracefully" and update this policy; you may revoke granted permissions in system settings at any time.
+
+10.3 This policy is provided for the non-mainland-China channel. The governing law and dispute-resolution terms are to be confirmed by {{发行主体}}'s legal counsel (待核); the Chinese Part 1 applies to the mainland-China channel and states PRC law.
+
+## 11. Contact
+
+- Operator / data controller: {{发行主体}} (must match the verified PICO developer organization entity)
+- Privacy and data contact email: {{联系邮箱}}
+- Public feedback channel: GitHub Issues <https://github.com/Boulea7/wordspace-xr/issues> (verified reachable on 2026-12-04)
+- Hosted policy URL: {{隐私政策网址}}
+- Open-source repository: <https://github.com/Boulea7/wordspace-xr> (application code under Apache-2.0)
+
+We will never ask you for passwords, verification codes, identity-document images or payment information by email or in Issues; please do not paste sensitive personal information into public Issues.
+
+---
+
+## English source list (for verification)
+
+1. `wordspace-xr/README.md` (325 lines, 2026-12-04 baseline): features, permissions, storage, import/export, tests and licenses; <https://github.com/Boulea7/wordspace-xr/blob/main/README.md>.
+2. `wordspace-xr/PRIVACY.md` (67 lines, effective date 2026-12-04): authoritative Chinese privacy text with English summary; <https://github.com/Boulea7/wordspace-xr/blob/main/PRIVACY.md> (raw returned HTTP 200 on 2026-12-04).
+3. `wordspace-xr/app/src/main/AndroidManifest.xml` (67 lines): no `<uses-permission>`, `allowBackup="false"`, `vr.headtracking` feature, PICO metadata and future-permission comment.
+4. `wordspace-xr/app/src/main/assets/legal/`: `privacy.md` (bundled policy copy), `README.md` (SHA-256 ledger for the four legal texts), `apache-2.0.txt`, `ecdict-mit.txt`, `noto-ofl.txt`.
+5. `wordspace-xr/vibelab.yaml` (128 lines): store manifest, package/version/SDK, education tag, note that `contact_email` is intentionally omitted in favor of GitHub Issues, review test path.
+6. Build and dependencies: `wordspace-xr/app/build.gradle.kts`, `wordspace-xr/gradle/libs.versions.toml`; merged manifests under `app/build/intermediates/merged_manifests/{debug,release}/` (2026-12-04: only `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`).
+7. Sources: `core/Store.kt`, `core/DataExport.kt`, `core/DeckParser.kt`, `data/AppContainer.kt`, `data/SerializedSaveQueue.kt`, `export/ExportService.kt`, `import/ImportService.kt`, `platform/LaunchActivity.kt`, `speech/SpeechPlayer.kt`, `spatial/SpatialHapticFeedback.kt`, `ui/LegalScreen.kt`, `ui/SettingsScreen.kt`, `ui/ImportScreen.kt`, `i18n/WordSpaceStrings.kt`, `state/StudyController.kt`.
+8. Data and licenses: `app/src/main/assets/decks/index.json`, `third_party/README.md`, `third_party/ECDICT/LICENSE`; public URLs <https://github.com/skywind3000/ECDICT> (MIT), <https://developer.picoxr.com/document/distribute/sdk-license-terms/>, <https://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=OFL>, <https://www.apache.org/licenses/LICENSE-2.0> (all returned HTTP 200 on 2026-12-04).
+9. Board reference: `pico-space-pro-kit-claude/docs/compliance/wordspace.md` (PICO store compliance checklist with platform-source notes and open items).
+
+> 草稿结束 / End of draft. 提审前请完成：替换三处 `{{...}}` 占位符、用最终 release APK 重跑权限与合并清单核验、确认托管 URL 可公开访问且中英文版本分别填入 PICO 控制台两个隐私政策字段、由 {{发行主体}} 法务复核适用法律与主体一致性。

@@ -71,7 +71,7 @@
 
 | 权限 / 声明 | 类型 | 是否申请 | 逐项用途 | 来源 |
 | --- | --- | --- | --- | --- |
-| `com.picovr.permission.SPATIAL_DATA` | PICO 运行时权限（dangerous 级，运行时弹窗请求） | 是，唯一业务权限 | 本机平面 / 网格识别、头部姿态获取，用于三点标定、新鲜度校验、失效判定与锚点恢复；不用于读取相机帧 | `AndroidManifest.xml` 第 13 行；`LaunchActivity.kt` 第 115–125、258 行 |
+| `com.picovr.permission.SPATIAL_DATA` | PICO 运行时权限（应用经系统权限弹窗请求，见 `LaunchActivity.kt` 第 115–125 行） | 是，唯一业务权限 | 本机平面 / 网格识别、头部姿态获取，用于三点标定、新鲜度校验、失效判定与锚点恢复；不用于读取相机帧 | `AndroidManifest.xml` 第 13 行；`LaunchActivity.kt` 第 115–125、258 行 |
 | `io.github.boulea7.tracespace.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | AndroidX / AGP 自动生成的签名级权限 | 合并 Manifest 自动加入，非业务申请 | 供 AndroidX 组件内部动态广播接收使用，应用自身不据此收集数据 | release 合并 Manifest（2026-12-04 核查）；`PRIVACY.md` 第 26–28 行 |
 | `android.hardware.vr.headtracking`（`required="false"`） | `<uses-feature>` 硬件特性声明，不是权限 | 声明 | 表明应用可利用头追硬件；设备不支持时仍可安装，跟踪不可用走降级提示 | `AndroidManifest.xml` 第 5–8 行 |
 | `android.permission.INTERNET` | 网络权限 | **未声明** | 无；应用完全离线，无网络请求 | `AndroidManifest.xml` 全文；合并 Manifest |
@@ -129,7 +129,7 @@
 
 1. 替换全部占位符：{{发行主体}}、{{联系邮箱}}、{{隐私政策网址}}；中文 URL 填 PICO 中国控制台、英文 URL 填全球控制台（来源：`docs/compliance/wordspace.md` 第 24–29 行引 PICO《编辑应用信息-隐私政策》）。
 2. 发行方在浏览器逐字核对 PICO 官方隐私政策中相机 / 空间数据 / SDK 条款（第 3、8 节标注「待核」处），并决定是否在本政策中增加 PICO 数据处理摘要链接。
-3. 参赛冻结前用最终 release 签名包复核合并 Manifest 权限与依赖树（当前事实基于 2026-12-04 本地代码与未签名 release 构建产物；`README.md` 第 37–38、40 行记载 MR Stage 真机验收与仓库推送尚未完成）。
+3. 参赛冻结前用最终 release 签名包复核合并 Manifest 权限与依赖树（当前事实基于 2026-12-04 本地代码与未签名 release 构建产物；`README.md` 第 37–38 行记载 MR Stage 真机验收尚未完成；公开仓库已于 2026-12-04 推送并实测可访问，见来源台账，但冻结提交的完整 40 位 SHA 仍需按 `vibelab.yaml` 第 16–18 行锁定）。
 4. 本稿为 store-kit 看板证据版草稿；正式上架文案应与 `~/Developer/Personal/tracespace-xr/PRIVACY.md` 及应用内 `PrivacyScreen` / `TraceCopy.privacyBody` 保持一致，任何功能增删后同步修订。
 
 ---
@@ -196,7 +196,7 @@
 
 | Permission / declaration | Type | Requested? | Purpose | Source |
 | --- | --- | --- | --- | --- |
-| `com.picovr.permission.SPATIAL_DATA` | PICO runtime (dangerous) permission, prompted at runtime | Yes, the only business permission | On-device plane/mesh detection and head pose for 3-point calibration, freshness checks, invalidation and anchor restore; not used to read camera frames | `AndroidManifest.xml` line 13; `LaunchActivity.kt` lines 115–125 and 258 |
+| `com.picovr.permission.SPATIAL_DATA` | PICO runtime permission, requested through the system permission dialog (see `LaunchActivity.kt` lines 115–125) | Yes, the only business permission | On-device plane/mesh detection and head pose for 3-point calibration, freshness checks, invalidation and anchor restore; not used to read camera frames | `AndroidManifest.xml` line 13; `LaunchActivity.kt` lines 115–125 and 258 |
 | `io.github.boulea7.tracespace.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Signature-level permission auto-added by AndroidX/AGP | Added in merged manifest, not a business request | Used internally by AndroidX components for dynamic broadcast receivers; the app collects no data through it | Release merged manifest (checked 2026-12-04); `PRIVACY.md` lines 26–28 |
 | `android.hardware.vr.headtracking` (`required="false"`) | `<uses-feature>` hardware declaration, not a permission | Declared | Indicates optional head-tracking hardware; the app installs on devices without it and shows a degradation message when tracking is unavailable | `AndroidManifest.xml` lines 5–8 |
 | `android.permission.INTERNET` | Network permission | **Not declared** | None; the app is fully offline with no network requests | `AndroidManifest.xml`; merged manifest |
@@ -254,7 +254,7 @@
 
 1. Replace all placeholders: {{发行主体}} / {{Operator Entity}}, {{联系邮箱}} / {{Contact Email}}, {{隐私政策网址}} / {{Privacy Policy URL}}; submit the Chinese URL to the PICO China console and the English URL to the Global console (Source: `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/compliance/wordspace.md` lines 24–29, citing PICO's official Edit App Information – Privacy Policy).
 2. The operator should review the PICO official privacy policy clauses on camera / spatial data / SDK in a browser (the "to be verified" notes in Sections 3 and 8) and decide whether to add a PICO data-processing summary link.
-3. Before the contest freeze, re-check the merged manifest permissions and dependency tree with the final signed release package. The facts in this draft are based on the 2026-12-04 local source and the unsigned release build output; `README.md` lines 37–40 record that real-device MR acceptance and the repository push are not yet complete.
+3. Before the contest freeze, re-check the merged manifest permissions and dependency tree with the final signed release package. The facts in this draft are based on the 2026-12-04 local source and the unsigned release build output; `README.md` lines 37–38 record that real-device MR acceptance is still pending. The public repository was pushed and verified reachable on 2026-12-04 (see the source ledger), but the full 40-character frozen commit SHA still has to be locked per `vibelab.yaml` lines 16–18.
 4. This is the store-kit evidence-annotated draft; the final store text must stay consistent with `~/Developer/Personal/tracespace-xr/PRIVACY.md` and the in-app `PrivacyScreen` / `TraceCopy.privacyBody`, and be revised whenever features change.
 
 ---
@@ -280,4 +280,4 @@
 - PICO 中国隐私政策：<https://www.picoxr.com/cn/legal/privacy-policy>（HTTP 200）
 - PICO 全球隐私政策：<https://www.picoxr.com/legal/privacy-policy>（HTTP 200）
 - PICO 开发者文档《编辑应用信息》：<https://developer-cn.picoxr.com/document/distribute/edit-app-information/>（URL 收录于看板合规核查材料）
-- TraceSpace 公开仓库（vibelab.yaml 登记的预期地址，截至 2026-12-04 本地 README 记载尚未推送，URL 可达性待核）：<https://github.com/Boulea7/tracespace-xr>
+- TraceSpace 公开仓库 <https://github.com/Boulea7/tracespace-xr> 与 Issues 页 <https://github.com/Boulea7/tracespace-xr/issues>：2026-12-04 经 `curl -L` 实测均返回 HTTP 200，并经已登录 `gh repo view Boulea7/tracespace-xr` 确认 `visibility=PUBLIC`、仓库描述与 TraceSpace 一致、`pushedAt=2026-12-04T05:04:13Z`；本机 `~/Developer/Personal/tracespace-xr` 已配置 `origin` 指向该 URL，HEAD 为 `c9bacca chore: remove machine-specific paths before publishing`。注意 `README.md` 第 40 行未勾选清单仍写于推送前（「全部仅在本地、无 remote」），冻结时仍需锁定完整 40 位 commit SHA。

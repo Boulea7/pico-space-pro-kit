@@ -300,3 +300,42 @@ FocusSpace requests no android.permission.INTERNET and no network permissions; i
 
 - Asset specs and narrative order: `store/README.md` lines 102–122; every image is exactly 2560×1440 JPEG and ≤5 MiB.
 - Honesty note: the committed detail images are composited from real JVM Compose renders (Roborazzi 1.49.0 + Robolectric 4.18.1 NATIVE Skia), not PICO Space Pro headset captures; replace them with real 2560×1440 headset captures before final submission if the store requires device screenshots (`store/README.md` lines 39–44, 76–92). The copy does not claim real-device photography.
+
+---
+
+# 第三部分 · 来源、核验与待核事项
+
+## A. 关键结论来源清单（本机文件 + 公开网页，核对日期 2026-12-04）
+
+| 结论 | 来源 |
+| --- | --- |
+| 应用名、slogan、长描述底稿、标签、版本名 / 说明 / 审核备注、7 图清单、构建口径 | `/Users/ln/Developer/Personal/focusspace-xr/vibelab.yaml`（第 17–109 行） |
+| 功能清单、三通道操作与键盘映射、离线权限与数据存储、物料生成方式 | `/Users/ln/Developer/Personal/focusspace-xr/README.md`（第 15–35、37–92、159–185 行） |
+| 7 张详情图叙事顺序与中英烧录标题、规格、JVM 渲染帧性质 | `/Users/ln/Developer/Personal/focusspace-xr/store/README.md`（第 19–26、39–44、102–129 行） |
+| 零权限、合并清单唯一权限、本地存储、allowBackup、儿童数据、隐私口径 | `/Users/ln/Developer/Personal/focusspace-xr/PRIVACY.md`（第 10–66 行） |
+| 合并清单实际权限与 headtracking uses-feature | `/Users/ln/Developer/Personal/focusspace-xr/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml` 第 11、20 行；`/Users/ln/Developer/Personal/focusspace-xr/app/src/main/AndroidManifest.xml` 第 4–14 行 |
+| 中英官方界面措辞 | `/Users/ln/Developer/Personal/focusspace-xr/app/src/main/kotlin/io/github/boulea7/focusspace/i18n/FocusStrings.kt` 第 209、375–440、523 行 |
+| 字段长度、Markdown 白名单、标签契约、Store / Vibe Lab 口径差异、年龄合规 | `/Users/ln/Developer/Personal/focusspace-xr/docs/VIBELAB_RULES.md` 第 20–23、180–200、347–364 行 |
+| 公开仓库存在且 PUBLIC | `https://github.com/Boulea7/focusspace-xr`（2026-12-04 `gh repo view Boulea7/focusspace-xr` 返回 visibility=PUBLIC；curl HTTP 200） |
+| 申报口径交叉核对 | `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/submission/focusspace-xr.md` |
+
+## B. 字符数核验（本包粘贴字段，按 Unicode 码点；写入后由脚本从代码块复核）
+
+| 字段 | 中文 | English | 上限 |
+| --- | --- | --- | --- |
+| 副标题 slogan | 44 | 75 | 80（Vibe Lab）/ 60（PICO Store 一句话） |
+| 短描述 | 70 | 215 | 无已核实硬上限，建议按后台裁剪 |
+| 长描述 | 673 | 997 | 1000 |
+| 首发版本说明 | 475 | 920 | 1000 |
+| 审核员备注 | 504 | 915 | 1000 |
+
+## C. 待核 / 需用户补全
+
+1. `{{发行主体}}`、`{{联系邮箱}}`、`{{隐私政策网址}}` 由维护者在开发者后台与商店表单填写；隐私政策可将仓库 `PRIVACY.md` 发布到公开网址后填入。
+2. PICO 最终年龄分级以后台分级问卷 / IARC 与平台审核结果为准；本包按全年龄效率工具口径撰写。
+3. 正式 PICO Store 表单「短描述」字段长度上限未在本机文档检出明文（已核实 Store 一句话 ≤60 字符、更新日志 ≤8000 字符，见 `docs/VIBELAB_RULES.md` 第 364 行转引）；提交前以官方审核标准页 `https://developer-cn.picoxr.com/document/distribute/app-information-review/` 后台实际字段为准。
+4. 长描述首行赛事前缀为团队 `vibelab.yaml` 约定标记；官方静态文本未直接检出该前缀（`docs/VIBELAB_RULES.md` §10 待复核 #1），赛事报名与最终表单提交由维护者本人完成；海外区是否需要对应标记待核。
+5. 7 张详情图当前为 JVM Compose 真实渲染帧合成物料，非头显真机截图；是否替换为 PICO Space Pro 2560×1440 真机捕获由维护者按提交计划决定。
+6. 英文包面向海外区（`developer.picoxr.com`，运营主体 Pico Immersive Pte. Ltd.）时，字段语言与长度以海外后台为准；本包英文受限字段均按 ≤1000 字符撰写。
+
+> 本文件仅为文案包，不替代 `vibelab.yaml` 清单与官方表单；建草稿、上传物料、提交审核、赛事报名等动作由维护者本人执行。本包不含姓名、手机号、住址、邮箱、IP、设备序列号、令牌或公司内部信息；未使用第三方游戏或影视 IP 的名称、角色与美术。

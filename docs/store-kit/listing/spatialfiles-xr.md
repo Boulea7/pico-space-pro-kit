@@ -163,7 +163,7 @@ SMB / NAS 局域网连接（表单、校验、全角拦截、诊断建议、已�
 - detail-6 候选（`real-settings-display-zh.png`）：「看得舒服：实底模式、三档字号、减弱动效」——无障碍设置。
 - detail-7 候选（`real-cabinet-list-zh.png` / `real-info-dialog-zh.png`）：「列表视图与文件信息，类型大小时间一目了然」。
 
-注意：`real-smb-*` 六张截图为 v1.1 预留素材，**不要**用于 v1.0 详情图或宣传（来源：`store/README.md` 第 17-29、187-199 行）。
+注意：`real-smb-*` 截图实为 **5 张**（`real-smb-form-zh.png`、`real-smb-form-opaque-zh.png`、`real-smb-fullwidth-zh.png`、`real-smb-advice-zh.png`、`real-smb-saved-zh.png`；`store/screens/` 磁盘文件、git 跟踪清单与 `StoreScreenScreenshotTest` 枚举均为 5 张；`store/README.md` 第 17、153 行散文所称「6 张」与其自身表格（第 142-145 行）及实际资产不符），为 v1.1 预留素材，**不要**用于 v1.0 详情图或宣传（来源：`store/README.md` 第 17-29、152-158 行）。
 
 ---
 
@@ -196,11 +196,11 @@ Sources: current slogan verbatim at `vibelab.yaml` line 21; store artwork delibe
 
 ## 3. Short description
 
-Recommended short description (about 280 characters; fits the store summary / search snippet):
+Recommended short description (about 330 characters / 59 words; fits the store summary / search snippet):
 
 > SpatialFiles is a fully on-device spatial file manager for PICO. Authorize the folders you want, such as Downloads, or a USB drive, then browse in grid or list, search and sort, and preview images, PDFs, ZIPs and text. Copy and move files with live progress. No account, no network permission, no ads — your files stay on your device.
 
-Shorter version (about 140 characters, for tightly limited fields):
+Shorter version (about 150 characters / 23 words, for tightly limited fields):
 
 > A fully local file cabinet for PICO: browse authorized folders and USB drives, preview images/PDF/ZIP in a separate window, with live transfer progress.
 
@@ -208,7 +208,7 @@ Sources: v1.0 scope in README lines 9-15; "v1.0 declares no INTERNET, no account
 
 ## 4. Long description
 
-Paste-ready English long description (Markdown; for the Vibe Lab CLI `description` field, keep within 1-1000 characters and use only H1-H3, bold, lists, links and code blocks):
+Paste-ready English long description for the PICO Store English web form (Markdown; the Vibe Lab CLI `description` field takes the Chinese text in `vibelab.yaml` (the same source as Part 1 §4, 965 characters) and is capped at 1-1000 characters with only H1-H3, bold, lists, links and code blocks — the English block below is about 2,500 characters and is not for that CLI field; the English web-form character limit is to be confirmed at submission, 待核):
 
 【PICO Space Program submission】
 
@@ -320,7 +320,7 @@ Optional extra slots (assets already exist under `store/screens/` if the set is 
 - detail-6 candidate (`real-settings-display-zh.png`): "Comfortable by design: solid surfaces, three font sizes, reduced motion" — accessibility settings.
 - detail-7 candidate (`real-cabinet-list-zh.png` / `real-info-dialog-zh.png`): "List view and file info: type, size and time at a glance".
 
-Do not use the six `real-smb-*` screenshots in v1.0 detail images or marketing: they are reserved v1.1 regression assets (source: `store/README.md` lines 17-29, 187-199).
+Do not use the five `real-smb-*` screenshots in v1.0 detail images or marketing: they are reserved v1.1 regression assets (the `store/screens/` files, the git-tracked list and the `StoreScreenScreenshotTest` enumeration all contain exactly five — `real-smb-form-zh.png`, `real-smb-form-opaque-zh.png`, `real-smb-fullwidth-zh.png`, `real-smb-advice-zh.png`, `real-smb-saved-zh.png`; the "six files" prose at `store/README.md` lines 17 and 153 is stale and contradicts its own table at lines 142-145 and the assets on disk; source: `store/README.md` lines 17-29, 152-158).
 
 ---
 

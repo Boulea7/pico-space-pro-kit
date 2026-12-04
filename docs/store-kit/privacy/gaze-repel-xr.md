@@ -21,9 +21,9 @@
 
 1. **游戏如何使用"注视"**：注视蓄力不读取眼动原始数据，而是经由 PICO Spatial SDK 的空间输入管线——系统把视线焦点与手柄射线统一映射为 Compose 悬停（hover/focus），把裸手捏合与手柄扳机映射为点击（click）。应用在每只团子上放置透明命中盒，只接收"某个团子命中盒被悬停 / 离开"的事件与团子 id；蓄力进度由本地游戏引擎按悬停时长计算（120ms 锁定防抖、约 600ms 满蓄、视线移开后 180ms 衰减且不跨团子保留）。（来源：`app/src/main/kotlin/io/github/boulea7/gazerepel/ui/game/BlobHitLayer.kt` 第 30–39、68–95 行；`docs/SPEC.md` §6「注视 + 捏合主路径」；`README.md`「玩法与输入」第 12–16 行）
 
-2. **本应用不申请眼动权限、不调用眼动原始数据接口**：源 `AndroidManifest.xml` 没有任何 `<uses-permission>` 声明；全文唯一与 `EYE_TRACKING` 有关的内容是一行注释，说明"若未来在 Full Space Stage 中启用 SensePack / TrackingPack，才需在运行时声明并申请 `com.picovr.permission.SPATIAL_DATA`、`HAND_TRACKING`、`EYE_TRACKING` 或 ETFR"。构建合并后的 Manifest 中实际权限只有 AndroidX 自动生成的签名级 `io.github.boulea7.gazerepel.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`（另有 AndroidX ProfileInstallReceiver 受系统 `android.permission.DUMP` 保护，属 AndroidX 标准组件，与用户数据无关）。Kotlin 源码中不存在 `requestPermissions` / `checkSelfPermission` 调用，也没有任何 `com.pico.spatial.sense` / `com.pico.spatial.tracking` 的 import 或 API 调用；Gradle 中保留了 `spatial-ui-sense`、`spatial-ui-tracking` 依赖，但首版主源码无调用。（来源：`app/src/main/AndroidManifest.xml` 第 8–12 行；`app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml`；`gradle/libs.versions.toml` 第 55–56 行；`app/build.gradle.kts` 第 95–96 行；`docs/SPEC.md` §6 权限口径、§12）
+2. **本应用不申请眼动权限、不调用眼动原始数据接口**：源 `AndroidManifest.xml` 没有任何 `<uses-permission>` 声明；全文唯一与 `EYE_TRACKING` 有关的内容是一行注释，说明"若未来在 Full Space Stage 中启用 SensePack / TrackingPack，才需在运行时声明并申请 `com.picovr.permission.SPATIAL_DATA`、`HAND_TRACKING`、`EYE_TRACKING` 或 ETFR"。构建合并后的 Manifest 中实际权限只有 AndroidX 自动生成的签名级 `io.github.boulea7.gazerepel.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`（另有 AndroidX ProfileInstallReceiver 受系统 `android.permission.DUMP` 保护，属 AndroidX 标准组件，与用户数据无关）。Kotlin 源码中不存在 `requestPermissions` / `checkSelfPermission` 调用，也没有任何 `com.pico.spatial.sense` / `com.pico.spatial.tracking` 的 import 或 API 调用；Gradle 中保留了 `spatial-ui-sense`、`spatial-ui-tracking` 依赖，但首版主源码无调用。（来源：`app/src/main/AndroidManifest.xml` 第 9–10 行；`app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml`；`gradle/libs.versions.toml` 第 36–37 行；`app/build.gradle.kts` 第 95–96 行；`docs/SPEC.md` §6 权限口径、§12）
 
-3. **PICO 平台眼动权限的官方口径**：PICO 官方文档《视线追踪》载明，`com.picovr.permission.EYE_TRACKING` 属于运行时权限，"使用视线追踪功能前，必须先申请权限。只有在用户明确授权后，应用才能访问视线位置与方向数据"，且"仅当应用的模式为 Full Space 时，才可以获取视线追踪数据"，原始视线数据通过 `EyeTrackingProvider` 读取视线位置与方向。本应用使用 Planar 平面空间窗口（Manifest 中 `pico.spatial.windowcontainer.style=1`），不是 Full Space Stage，也不申请该权限，因此不进入上述原始眼动数据链路。（来源：https://developer-cn.picoxr.com/document/spatial-sdk/eye-tracking/ ，2026-12-04 抓取核查；`app/src/main/AndroidManifest.xml` 第 44–52 行）
+3. **PICO 平台眼动权限的官方口径**：PICO 官方文档《视线追踪》载明，`com.picovr.permission.EYE_TRACKING` 属于运行时权限，"使用视线追踪功能前，必须先申请权限。只有在用户明确授权后，应用才能访问视线位置与方向数据"，且"仅当应用的模式为 Full Space 时，才可以获取视线追踪数据"，原始视线数据通过 `EyeTrackingProvider` 读取视线位置与方向。本应用使用 Planar 平面空间窗口（Manifest 中 `pico.spatial.windowcontainer.style=1`），不是 Full Space Stage，也不申请该权限，因此不进入上述原始眼动数据链路。（来源：https://developer-cn.picoxr.com/document/spatial-sdk/eye-tracking/ ，2026-12-04 抓取核查；`app/src/main/AndroidManifest.xml` 第 46–52 行）
 
 4. **眼动相关数据是否存储、是否离开设备**：应用从系统输入管线获得的只有"当前悬停的团子 id"这一 UI 焦点结果，以及本地计算的蓄力值；这些状态仅存在于进程内存（游戏引擎与 RoundSession），不写入任何文件、不持久化，进程结束即清除。两个本地 JSON 存档（`leaderboard.json`、`profile.json`）与 SharedPreferences 中没有任何眼动、注视轨迹、视线坐标或生物特征字段（字段清单见第二节）。应用未声明 `android.permission.INTERNET`，源 Manifest 与合并清单均无网络权限，从 Android 系统层面即无法发起网络连接；依赖中没有任何网络库或统计 / 广告 / 崩溃上报 SDK。因此：**眼动数据不被本应用存储，也不离开你的设备；本应用没有接收任何数据的云端服务器。** 若 PICO 系统运行时在设备层面处理眼动追踪以生成空间焦点，该处理属于 PICO 平台能力，其数据处理遵循 PICO 的隐私政策与设备设置（待核：PICO 官方隐私条款中关于眼动数据的具体表述，定稿前由 `{{发行主体}}` 核对）。（来源：`core/Models.kt` 第 184–238 行；`core/GameRepository.kt`；`data/SettingsStore.kt`；`AndroidManifest.xml`；`app/build.gradle.kts` 第 86–96 行；`gradle/libs.versions.toml`；`PRIVACY.md` 第 20–30 行）
 
@@ -130,10 +130,127 @@ Gaze Repel (Android package `io.github.boulea7.gazerepel`, version 0.1.0) is an 
 
 1. **How gaze is used.** The gaze-charge mechanic does not read raw eye-tracking data. It runs through the PICO Spatial SDK spatial input pipeline, which maps the system gaze focus and the controller ray to Compose hover/focus, and maps bare-hand pinch and controller trigger to click. The app places transparent hit boxes on each blob and receives only hover-enter / hover-exit events carrying a blob id; the charge progress is computed locally by the game engine from hover duration (120 ms lock debounce, about 600 ms to full charge, 180 ms decay after the target is lost, never carried across blobs). (Sources: `app/src/main/kotlin/io/github/boulea7/gazerepel/ui/game/BlobHitLayer.kt` lines 30-39, 68-95; `docs/SPEC.md` §6; `README.md` "Gameplay and inputs" lines 12-16.)
 
-2. **No EYE_TRACKING permission and no raw eye API.** The source `AndroidManifest.xml` declares no `<uses-permission>` at all. The only mention of `EYE_TRACKING` is an XML comment noting that `com.picovr.permission.SPATIAL_DATA`, `HAND_TRACKING`, `EYE_TRACKING` or ETFR would have to be declared and requested at runtime only if SensePack / TrackingPack were enabled inside a Full Space Stage. The merged manifest contains only the AndroidX-generated signature-level `io.github.boulea7.gazerepel.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (the AndroidX ProfileInstallReceiver is additionally protected by the system `android.permission.DUMP`; this is a standard AndroidX component with no user-data impact). No Kotlin code calls `requestPermissions` / `checkSelfPermission`, and there are no imports or calls of `com.pico.spatial.sense` or `com.pico.spatial.tracking` APIs; the Gradle dependencies `spatial-ui-sense` and `spatial-ui-tracking` are retained but not called by main-source code in the first release. (Sources: `app/src/main/AndroidManifest.xml` lines 8-12; `app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml`; `gradle/libs.versions.toml` lines 55-56; `app/build.gradle.kts` lines 95-96; `docs/SPEC.md` §6 and §12.)
+2. **No EYE_TRACKING permission and no raw eye API.** The source `AndroidManifest.xml` declares no `<uses-permission>` at all. The only mention of `EYE_TRACKING` is an XML comment noting that `com.picovr.permission.SPATIAL_DATA`, `HAND_TRACKING`, `EYE_TRACKING` or ETFR would have to be declared and requested at runtime only if SensePack / TrackingPack were enabled inside a Full Space Stage. The merged manifest contains only the AndroidX-generated signature-level `io.github.boulea7.gazerepel.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (the AndroidX ProfileInstallReceiver is additionally protected by the system `android.permission.DUMP`; this is a standard AndroidX component with no user-data impact). No Kotlin code calls `requestPermissions` / `checkSelfPermission`, and there are no imports or calls of `com.pico.spatial.sense` or `com.pico.spatial.tracking` APIs; the Gradle dependencies `spatial-ui-sense` and `spatial-ui-tracking` are retained but not called by main-source code in the first release. (Sources: `app/src/main/AndroidManifest.xml` lines 9-10; `app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml`; `gradle/libs.versions.toml` lines 36-37; `app/build.gradle.kts` lines 95-96; `docs/SPEC.md` §6 and §12.)
 
-3. **PICO's official eye-tracking requirement.** PICO's official "Eye tracking" documentation states that `com.picovr.permission.EYE_TRACKING` is a runtime permission: before using eye tracking the app must request it, and only after explicit user authorization can the app access eye position and direction data; eye-tracking data can be obtained only when the app is in Full Space mode; raw eye position and direction are read through `EyeTrackingProvider`. Gaze Repel uses a Planar spatial window (`pico.spatial.windowcontainer.style=1`), not a Full Space Stage, and does not request this permission, so it never enters that raw eye-data path. (Source: https://developer-cn.picoxr.com/document/spatial-sdk/eye-tracking/ , fetched and verified on 2026-12-04; `app/src/main/AndroidManifest.xml` lines 44-52.)
+3. **PICO's official eye-tracking requirement.** PICO's official "Eye tracking" documentation states that `com.picovr.permission.EYE_TRACKING` is a runtime permission: before using eye tracking the app must request it, and only after explicit user authorization can the app access eye position and direction data; eye-tracking data can be obtained only when the app is in Full Space mode; raw eye position and direction are read through `EyeTrackingProvider`. Gaze Repel uses a Planar spatial window (`pico.spatial.windowcontainer.style=1`), not a Full Space Stage, and does not request this permission, so it never enters that raw eye-data path. (Source: https://developer-cn.picoxr.com/document/spatial-sdk/eye-tracking/ , fetched and verified on 2026-12-04; `app/src/main/AndroidManifest.xml` lines 46-52.)
 
 4. **Storage and off-device movement of eye-related data.** The only gaze-derived values the app receives are the hovered blob id (a UI focus result) and the locally computed charge value. They exist in process memory only (the game engine and RoundSession), are never written to disk, and are cleared when the process ends. Neither the two JSON save files (`leaderboard.json`, `profile.json`) nor SharedPreferences contain any eye-tracking, gaze-trace, eye-coordinate or biometric fields (see the field list in Section 2). The app does not declare `android.permission.INTERNET` (absent from both source and merged manifests), so it cannot open network connections at the Android system level; the dependency set contains no networking, analytics, advertising or crash-reporting SDK. **Eye data is therefore neither stored by the app nor leaves the device, and we operate no server that receives it.** If the PICO system runtime processes eye tracking on-device to produce spatial focus, that is a PICO platform capability governed by PICO's privacy policy and device settings (to be verified: the exact eye-data wording in PICO's privacy terms, to be confirmed by `{{发行主体}}` before finalization). (Sources: `core/Models.kt` lines 184-238; `core/GameRepository.kt`; `data/SettingsStore.kt`; `AndroidManifest.xml`; `app/build.gradle.kts` lines 86-96; `gradle/libs.versions.toml`; `PRIVACY.md` lines 20-30.)
 
 5. **Full play without eye tracking.** Controller ray plus trigger and a physical keyboard (arrows / Tab, Space / Enter, E / F, Esc) are equivalent input paths sharing the same hover/click hit layer and engine. If eye tracking is uncalibrated, unavailable or unused, every feature — rounds, repels, ultimate, settlement, share card and challenge codes — remains fully playable. (Sources: `README.md` lines 12-16; `docs/SPEC.md` §6.)
+
+## 2. Data stored on your device
+
+All persistent data resides in app-private storage or the system media library. It contains no name, phone number, email, address, location, device serial number, account or eye data.
+
+| Data | Fields | Location | Purpose | Retention / deletion |
+| --- | --- | --- | --- | --- |
+| Local leaderboard | Per entry: round id, difficulty (Easy / Normal / Hard), score, repelled count, max combo, title id, duration seconds, end reason (time up / calm depleted), achieved timestamp (epoch ms); Top 10 per difficulty, global cap 100 | App-private `filesDir/gazerepel/leaderboard.json` | Difficulty Top-10 tabs in the "Leaderboard & Achievements" Hall window | Until clear app data or uninstall; writes use a `.tmp` file plus atomic rename; corrupt files are quarantined as `.corrupt-<timestamp>` and the app continues with empty data |
+| Player profile | Lifetime totals (rounds, repelled, ultimates, perfect charges, share saves, time-up counts per difficulty), 12 achievements with unlock ids and epoch timestamps, seen title ids, first-round gaze-coach completion flag `coachCompleted`, daily best scores keyed by local date `yyyy-MM-dd` (`dailyBest`) | App-private `filesDir/gazerepel/profile.json` | Achievement wall, titles, totals, coach dismissal, daily best | Same as above |
+| Preferences | Language (Simplified Chinese / English), font scale (standard / large / extra-large), reduce transparency, reduce motion, sound on/off, haptics on/off, master volume (0-1), default difficulty | App-private SharedPreferences `gazerepel_settings` (keys: `locale`, `font_scale`, `reduce_transparency`, `reduced_motion`, `sound_enabled`, `haptics_enabled`, `volume`, `default_difficulty`) | Personalization | Until clear app data or uninstall |
+| Share images | 1080x1350 PNG settlement cards (contents in Section 3) | System Gallery `Pictures/GazeRepel/` via Android MediaStore (`RELATIVE_PATH`, PNG) | View, keep and share yourself | Public media files; delete them from the Gallery yourself; never uploaded by the app |
+
+(Sources: `core/Models.kt` lines 184-238; `core/GameRepository.kt` lines 10-40, 60-200; `core/JsonFileStore.kt`; `data/SettingsStore.kt` lines 61-71; `data/MediaStoreSaver.kt` lines 19-63; `README.md` "Local data and privacy" lines 101-103; `PRIVACY.md` lines 9-16. The manifest sets `android:allowBackup="false"` — `app/src/main/AndroidManifest.xml` line 14.)
+
+The "titles" on the leaderboard and settlement card are playful in-game labels generated from performance (game-internal joke text), not user nicknames and not linked to real identity. (Sources: `core/TitleEvaluator.kt`; `PRIVACY.md` line 16; `i18n/GazeCopy.kt`.)
+
+## 3. What the challenge code and share card contain
+
+### 3.1 Challenge code `GR-XXXX-XXXX`
+
+- Each settled round produces an 8-character code over a 32-symbol alphabet (uppercase letters excluding the ambiguous I/O; digits excluding 0/1), formatted `GR-XXXX-XXXX` (`GR` = Gaze Repel).
+- Its 40-bit payload encodes only game parameters: 2 bits for the difficulty ordinal (three levels), 32 bits for the deterministic wave seed, and a 6-bit XOR-fold checksum. It contains no personal information, device identifier, eye data or timestamp; the seed of a normal round is a locally generated random integer in `1..Int.MAX_VALUE-1`.
+- Entering a friend's code in the main menu (parsing tolerates case, spaces, hyphens and the `GR` prefix; an invalid checksum or difficulty prompts a retry) reproduces the exact same wave schedule on your device from the same difficulty and seed. The codec is pure Kotlin with no network, no new permission and no upload.
+- The Daily Challenge derives a fixed seed from the local calendar date (ISO `yyyy-MM-dd`) via a pure function (fixed Normal difficulty), so every device gets the same wave on the same day; the per-date best score is merged by max into the local `profile.json` `dailyBest`.
+
+(Sources: `core/ChallengeCode.kt` lines 1-118; `core/DailyChallenge.kt` lines 29-37; `core/Dates.kt` lines 14-26; `README.md` challenge-code and daily-challenge paragraphs lines 16-17.)
+
+### 3.2 Settlement card and 1080x1350 share image
+
+The in-app settlement card and the saveable share image contain only the following game content:
+
+1. Branding: the Chinese wordmark "眼神退退退" and the Latin "GAZE REPEL", original blob illustrations and the tagline "注视蓄力 · 捏合退退退 / Gaze charge · pinch repel";
+2. The in-game title earned that round (playful generated text), plus a "new record" badge when applicable;
+3. Difficulty name, end reason (time up / calm depleted) and the round date (`yyyy-MM-dd`, formatted from the round timestamp in the device local time zone);
+4. The challenge code `GR-XXXX-XXXX`;
+5. For daily rounds only, a pill reading `Daily challenge <date> · Best <score>`;
+6. Performance numbers: total score, repelled count, max combo, perfect-charge count, escaped count, duration in seconds and ultimate count (the card's 3x2 grid shows repelled / max combo / perfect / escaped / duration / ultimate, with the total score shown as a large hero number);
+7. Five original cartoon "worry blob" illustrations (original characters themed around overtime, unread messages, deadlines, alarms and Monday meetings; all drawn for this project, with no third-party game or film IP characters or art).
+
+The card contains no name, avatar, account, location, device information or eye/gaze data (the `ShareCardRenderer` source comment states: "The card contains NO personal information — only game data, the bilingual brand and a date"). The share image is written to Gallery `Pictures/GazeRepel` via MediaStore only after you tap "Save share image"; a repository-wide search finds no `ACTION_SEND` / `createChooser` system-share call, and the app never sends the image anywhere. Whether you then share the image or code through other apps (social or messaging) is entirely your choice; such sharing is governed by those apps' privacy policies. Note that the card includes the round date and results, so public posting may reveal your gameplay performance and play time to others.
+
+(Sources: `data/ShareCardRenderer.kt` lines 22-62, 119-157, 212-303, 317-323; `data/MediaStoreSaver.kt`; `i18n/GazeCopy.kt` lines 334-348, 493-495; repository-wide grep finds no `ACTION_SEND`; `README.md` lines 3, 27-35, 107.)
+
+## 4. Permissions and system capabilities, item by item
+
+| Permission / capability | Status in this app | Purpose and notes |
+| --- | --- | --- |
+| `android.permission.INTERNET` | Not declared (absent from source and merged manifests) | Fully offline; no network requests at the system level |
+| `com.picovr.permission.EYE_TRACKING` (eye tracking) | Not declared, never requested at runtime, no `EyeTrackingProvider` calls | Gaze input arrives through the high-level PICO Spatial Compose hover/click pipeline as "which UI node has focus" results; raw eye position/direction is not read. PICO documents this as a runtime permission available only in Full Space mode (see Section 1) |
+| `com.picovr.permission.HAND_TRACKING` (hand tracking) | Not declared, no hand-tracking API calls | Bare-hand pinch is mapped by the system spatial input pipeline to a click; hand-joint or biometric data is not read |
+| `com.picovr.permission.SPATIAL_DATA` (spatial data) | Not declared | The app uses Planar windows, Compose layout and Canvas drawing; no spatial mesh, scene understanding or world-anchor raw data |
+| Storage permissions (`READ/WRITE_EXTERNAL_STORAGE`, `READ_MEDIA_*`) | Not declared | Share images use MediaStore into `Pictures/GazeRepel`; with `minSdk 32` (Android 12L) this write requires no storage runtime permission |
+| Camera `CAMERA`, microphone `RECORD_AUDIO`, location, contacts, phone | Not declared; no related API calls | No photo, recording, location, contacts or telephony features; sound effects are bundled CC0 audio played locally via `SoundPool` |
+| `android.hardware.vr.headtracking` | Declared as a uses-feature with `android:required="false"` | Indicates the app can run on devices with head tracking; no head data is collected or stored |
+| `io.github.boulea7.gazerepel.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Signature-level permission auto-generated by AndroidX | Protects AndroidX non-exported receivers; granted automatically at install; no privacy impact |
+
+The app has no runtime permission request flow and never prompts for a permission before a feature is used. You can review system-level permission status anytime in system Settings → Apps → Gaze Repel → Permissions; if you disable eye tracking in PICO system settings, the game automatically falls back to controller ray or keyboard with all features intact. (Sources: `app/src/main/AndroidManifest.xml` (full file); merged manifest; `docs/SPEC.md` §12; `PRIVACY.md` lines 18-24.)
+
+## 5. Third-party components and data recipients
+
+- **PICO Spatial SDK 6.3.4** (coordinates `com.pico.spatial:bom:6.3.4` with the `core`, `foundation`, `ui.platform`, `ui.foundation`, `ui.design`, `ui.sense` and `ui.tracking` modules): the PICO platform spatial UI/input runtime, resolved from the public Maven repository at build time. It provides spatial windows, Compose spatial controls and hover/click input mapping. The app does not send your data to `{{发行主体}}` or any third party through this SDK; the SDK and PICO system runtime's own data handling is governed by the PICO developer agreement and the PICO privacy policy (to be verified: add the PICO privacy policy URL and eye-data wording before finalization).
+- **AndroidX** (core-ktx 1.13.0, appcompat 1.6.1, annotation 1.7.0) and the Kotlin 2.1.20 standard library: base compatibility and language runtime; they collect no data.
+- **Audio and fonts:** all sound effects are CC0 1.0 public-domain assets bundled with the app and never fetched at runtime; sources and licenses are registered in the repository's `ASSET_CREDITS.md`. The bundled Noto Sans SC font is licensed under SIL OFL 1.1 (`README.md` line 109).
+- The app integrates no analytics, advertising, crash-reporting, account, push or hot-fix SDK. Apart from images you actively save to the system Gallery and content you later share yourself through other apps, there is no data recipient.
+
+(Sources: `gradle/libs.versions.toml`; `app/build.gradle.kts` lines 86-96; `ASSET_CREDITS.md`; `README.md` lines 105-109; `PRIVACY.md` lines 26-30.)
+
+## 6. Your rights and data deletion
+
+1. **Access:** leaderboard, achievements and totals are visible in the in-app "Leaderboard & Achievements" Hall window; preferences in the settings panel; share images in the system Gallery folder `Pictures/GazeRepel`.
+2. **Delete local data:** use system Settings → Apps → Gaze Repel → Clear storage / Clear data to remove `leaderboard.json` and `profile.json` under `filesDir/gazerepel/` and the SharedPreferences; uninstalling removes all app-private data. Delete saved share images yourself from the Gallery or file manager.
+3. **Withdraw consent:** the app requests no runtime sensitive permissions, so there is no in-app consent to withdraw; disabling eye/hand tracking in PICO system settings leaves the controller and keyboard paths fully functional.
+4. **Accounts and cancellation:** there is no account registration or login and no account data; no cancellation procedure applies. Uninstalling removes all local game records.
+5. **Personalized recommendations and advertising:** none — no profiling, no ads, and no opt-out toggle is required.
+6. **Contact and complaints:** email `{{联系邮箱}}` or contact the operator `{{发行主体}}`; you may also use the public repository Issues at <https://github.com/Boulea7/gaze-repel-xr/issues> (the in-app privacy summary under Settings points to the same channel; the public repository contains no personal information about you).
+
+(Sources: `PRIVACY.md` lines 32-50; `i18n/GazeCopy.kt` lines 318-331; `ui/settings/SettingsPanel.kt` lines 249-336.)
+
+## 7. Children
+
+Gaze Repel is a casual single-player offline game with no accounts, social chat, public UGC, payments or in-app purchases, and it does not knowingly collect personal information from children. If you are a minor, use the app with a guardian's guidance. If a guardian believes we have processed a child's personal information without valid consent, contact `{{联系邮箱}}` (`{{发行主体}}`) for deletion. Real-name verification and anti-addiction requirements for games on the PICO store apply per PICO platform rules and regulatory requirements (to be confirmed in writing with PICO support before submission regarding software copyright / app filing / game license / real-name rules for individual developers in the China channel; see the kanban repository's `docs/compliance/README.md` §2.7 and §2.9).
+
+## 8. Policy changes
+
+We may update this policy as features change. New versions will be published at `{{隐私政策网址}}` with an updated date; material changes to purposes, methods or scope will be reflected in the in-app privacy summary under Settings → About & asset credits → Privacy policy. The hosted full policy prevails over the in-app summary.
+
+---
+
+## 事实来源清单（核查依据；定稿托管时可删除本节及正文中的来源标注）
+
+本地只读核查仓库：`/Users/ln/Developer/Personal/gaze-repel-xr`（核查日 2026-12-04）。
+
+1. `README.md` — 玩法与三条输入路径、挑战码、每日挑战、本地数据与隐私、素材许可、提交状态（第 1–5、12–21、101–109、133–137 行）。
+2. `PRIVACY.md` — 仓库自带简体中文隐私政策与英文摘要（标注更新日期 2026-12-04）。
+3. `vibelab.yaml` — 应用名、`category: game`、SDK `com.pico.spatial:bom:6.3.4`、`build.features` 仅声明 `controller_support`（`eye_tracking` 按注释待真机验证后加）。
+4. `docs/SPEC.md` — §6 技术架构与权限口径（第 89–90 行）、§12 权限隐私与合规（第 171–181 行）、§13 首版明确不做项（第 183–191 行）、§15 真机验收待办（第 251、265 行）。
+5. `app/src/main/AndroidManifest.xml` — 源 Manifest 零 `<uses-permission>`；`EYE_TRACKING` 仅存于注释（第 9–10 行）；`android:allowBackup="false"`（第 14 行）；`headtracking` uses-feature `required="false"`（第 4–7 行）；Planar 窗口 `style=1`（第 46–52 行）。
+6. `app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml` 与 release 合并清单 — 合并后仅 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 一个 uses-permission；`EYE_TRACKING` 仅出现在继承的注释中。
+7. `app/src/main/kotlin/io/github/boulea7/gazerepel/ui/game/BlobHitLayer.kt` — 命中盒 hover/click 实现、gaze/ray→hover 映射注释、hover 事件写入引擎目标。
+8. `app/src/main/kotlin/io/github/boulea7/gazerepel/core/ChallengeCode.kt` — `GR-XXXX-XXXX` 的 40-bit 布局、32 字符字母表、6-bit 校验和、纯本地容错编解码。
+9. `app/src/main/kotlin/io/github/boulea7/gazerepel/core/DailyChallenge.kt` 与 `core/Dates.kt` — 日期种子派生与 `yyyy-MM-dd` 格式。
+10. `app/src/main/kotlin/io/github/boulea7/gazerepel/data/ShareCardRenderer.kt` — 1080×1350 分享卡的全部文字与数据字段。
+11. `app/src/main/kotlin/io/github/boulea7/gazerepel/data/MediaStoreSaver.kt` — `Pictures/GazeRepel`、MediaStore 写入与失败清理。
+12. `app/src/main/kotlin/io/github/boulea7/gazerepel/data/SettingsStore.kt` — SharedPreferences 名 `gazerepel_settings` 与全部键。
+13. `app/src/main/kotlin/io/github/boulea7/gazerepel/core/GameRepository.kt`、`core/Models.kt`、`core/JsonFileStore.kt` — 两个 JSON 的字段、Top10 / 全局 100 裁剪、原子写与坏档隔离。
+14. `app/src/main/kotlin/io/github/boulea7/gazerepel/i18n/GazeCopy.kt`（第 318–348、477–495 行）与 `app/src/main/kotlin/io/github/boulea7/gazerepel/ui/settings/SettingsPanel.kt`（第 66、249–336 行）— 应用内隐私简版中英文案与入口。
+15. `gradle/libs.versions.toml`、`app/build.gradle.kts` — 版本目录与实际 `implementation` 依赖；无网络 / 统计 / 广告 / 崩溃 SDK；`minSdk 32`、`targetSdk 35`、`applicationId io.github.boulea7.gazerepel`、versionName `0.1.0`。
+16. 公开网页：PICO 开发者平台《视线追踪 / Eye tracking》<https://developer-cn.picoxr.com/document/spatial-sdk/eye-tracking/>（2026-12-04 抓取正文，载明 `EYE_TRACKING` 运行时权限、用户明确授权后才可访问视线位置与方向、仅 Full Space 可获取、`EyeTrackingProvider` 用法）。
+17. 看板仓库内既有平台核查：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/compliance/README.md` §2.4（PICO 权限与隐私要求、CN/EN 隐私 URL 分渠道、中国大陆隐私政策必备项）与 `docs/compliance/gazedrop.md` 第 3 节（同类中英隐私政策体例参考）。
+
+## 待核 / 定稿前必须处理
+
+- `{{发行主体}}`、`{{联系邮箱}}`、`{{隐私政策网址}}` 与生效日期待用户填写；运营主体须与 PICO 开发者组织认证主体逐字一致；中国大陆渠道需简体中文且可稳定访问的政策 URL，非中国大陆渠道需英文 URL（依据来源 17）。
+- PICO Spatial SDK 6.3.4 与 PICO 系统对视线 / hover 输入数据的隐私条款原文本次未抓取，定稿前应补充 PICO 隐私政策链接并核对表述。
+- 眼动注视链路、MediaStore 相册写入与 30 分钟稳定性尚待在 PICO Space Pro 真机验收（`README.md`「提交状态」、`docs/SPEC.md` §15）；本政策关于运行时行为的结论基于 2026-12-04 的代码与构建清单静态核查，未做真机运行验证。
+- 中国区游戏类应用的软件版权 / 应用备案 / 游戏版号 / 实名防沉迷对个人开发者的适用口径，需以 PICO 工单或主管部门书面口径为准。
+- 若后续版本加入联网、账号、UGC、第三方分享 SDK 或直接眼动原始数据 API（即按 Manifest 注释启用 EYE_TRACKING），本政策必须同步重写，并在功能触发时按 PICO 要求动态申请权限、取得单独同意。

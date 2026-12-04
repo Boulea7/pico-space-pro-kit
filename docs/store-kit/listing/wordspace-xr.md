@@ -47,7 +47,7 @@ PICO Space Pro 离线背词：2100 张 ECDICT 词卡、SM-2 复习、离线发�
 
 （实测 `len()`=79 字符、去空白 72；事实依据 S1:4-7、S2 `description`。）
 
-## 4. 长描述（≤1500 字，分点；实测正文约 1120 字符）
+## 4. 长描述（≤1500 字，分点；代码块实测 1155 字符）
 
 > 可直接粘贴到商店「详细描述」字段；若走 Vibe Lab（字段上限 1000 字符、仅允许受限 Markdown，S2:32），可删去末两条要点或改用 S2 中已固化的 7 条短版。首行「参赛作品」前缀仅赛事通道保留，普通商店页可删（S2:33 注明提交前按当期赛事表单复核）。
 
@@ -163,18 +163,17 @@ Spatial word cards, SM-2 review, offline pronunciation.
 
 （Platform one-line pitch limit is 60 characters for PICO and 80 for Vibe Lab per S6 E7; this line is the verified 55-character draft from S6 §4.2/§4.7. The privacy/offline pitch is carried in the long description.）
 
-## 4. Long Description (bulleted; ~1,460 non-space characters)
+## 4. Long Description (bulleted; 1487 total / 1264 non-space characters)
 
 ```text
-WordSpace is an open-source (Apache-2.0) spatial vocabulary trainer for PICO Space Pro (PICO OS 6, Android 16, PICO Spatial SDK 6.3.4). It replaces rhythm mini-games with a real spaced-repetition loop: fully offline, no account, no network permission, no ads, no data collection.
-
-- 2,100 real cards from ECDICT (MIT): CET-4 core 1,000, CET-6 core 800, daily high-frequency 300, with word, IPA, part of speech, Chinese meaning and offline system TTS (0.8/1.0/1.2x speed, auto-read). Cyrillic look-alike phonetics are normalized to canonical IPA. Bundled decks contain no example sentences (none in the source data; none were invented); the example area appears only for imported decks with an example column.
-- Exact SM-2 scheduling with Anki-style 1m/10m learning steps, 1d/4d graduation and daily new/review caps. Four grades (Again/Hard/Good/Easy) appear only after flipping, with live interval previews and undo. Two Again grades send a card to the Mistake Book; three consecutive passes remove it.
-- A 760x470dp white liquid-glass card flips in real 3D on the Y axis with two queued backdrop cards for depth; cards never auto-advance. Works with gaze+pinch, controller ray/trigger and Bluetooth keyboard (Space/Enter flip, 1-4 grade, R replay, Esc back); all targets are >=60dp with content labels and haptics.
-- A 520x720 live stats board shares one state store with the main window and updates on every grade: streak, 30-day retention, grade distribution, 7-day bars, an 18-week/126-cell calendar heatmap, next-7-day due forecast and per-deck progress.
-- Import CSV/TSV/semicolon/pipe and Anki plain text with UTF-8/GBK and delimiter detection, a 10-row preview, duplicate counts and a 5MB/20,000-row limit; export a nine-column CSV or full progress JSON through the system picker, with no new permissions.
-- Full Simplified Chinese/English UI, three font sizes, reduce-transparency and reduce-motion toggles; an in-app legal panel bundles Apache-2.0, ECDICT MIT, Noto Sans SC OFL 1.1 and the privacy policy.
-- Privacy by design: the manifest declares no permissions and the merged APK has no INTERNET; study data lives in one app-private JSON file with atomic writes and a .bak backup, and can be erased in one tap. The source code is Apache-2.0 and auditable.
+WordSpace is an open-source (Apache-2.0) spatial vocabulary trainer for PICO Space Pro: a real SM-2 loop, not rhythm mini-games. Fully offline, no account, no network permission, no ads, no tracking.
+- 2,100 real ECDICT (MIT) cards: CET-4 1,000, CET-6 800, daily 300 - word, IPA, POS, Chinese meaning and offline TTS (0.8-1.2x). Cyrillic look-alike phonetics normalize to IPA. Bundled decks have no example sentences; examples appear only in imported decks with an example column.
+- Exact SM-2 with Anki-style 1m/10m steps, 1d/4d graduation and daily caps; four grades show live interval previews and undo. Two Again grades enter the Mistake Book; three passes remove a card.
+- A 760x470dp liquid-glass card flips in real 3D with two backdrop queue cards; no auto-advance. Gaze+pinch, controller and keyboard (Space/1-4/R/Esc); >=60dp labeled targets with haptics.
+- A 520x720 live stats board shares state with the main window: streak, retention, grade distribution, 7-day bars, 18-week/126-cell calendar heatmap, 7-day forecast, deck progress.
+- Import CSV/TSV/Anki text with encoding/delimiter detection and 10-row preview (<=5MB, 20k rows); export a 9-column CSV or progress JSON via the picker, no new permissions.
+- Full zh/en UI, three font sizes, reduce-transparency/motion; in-app legal panel with Apache-2.0, ECDICT MIT, Noto OFL and privacy policy.
+- No manifest permissions, no INTERNET in the APK; data in one app-private JSON with atomic writes, .bak backup, one-tap erase.
 ```
 
 Sources: deck counts and licenses S1:28, S1:188-202; SM-2 S1:29; card geometry S1:40-44; dual windows S1:54; import/export S1:49-53; privacy S1:179-186 and S5.
@@ -268,11 +267,11 @@ Offline education app: no account, network or permissions; no test account neede
 | 字段 | 限制 | 实测 | 结论 |
 | --- | --- | --- | --- |
 | 中文短描述 | ≤80 字 | 79 字符（去空白 72） | 通过 |
-| 中文长描述 | ≤1500 字 | 约 1120 字符（含标点/项目符号，不含换行；脚本 `len` 含换行 1128） | 通过 |
+| 中文长描述 | ≤1500 字 | 1155 字符（含赛事前缀、标点与项目符号，代码块实测） | 通过 |
 | 中文审核备注 | ≤1000 字符 | 722 字符（含换行；去空白 659） | 通过 |
 | 英文短描述 | ≤80 字符 | 55 字符 | 通过 |
 | 英文审核备注 | ≤1000 字符 | 991 字符（含换行；去空白 853） | 通过 |
-| 英文长描述 | ≤1500 字（按非空白字符计） | 1463 非空白字符（含换行总长 1720） | 通过 |
+| 英文长描述 | ≤1500 字符（含空格/换行最严口径） | 1487 字符；去空白 1264 | 通过 |
 
 ## 13. 提交前必须完成的核对（本包不替代真机验收）
 
