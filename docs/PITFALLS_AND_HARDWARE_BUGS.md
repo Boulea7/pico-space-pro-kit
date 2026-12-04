@@ -350,7 +350,7 @@ spacepro wireless doctor
 2. **4.2 mm 100 Gbps 聚合光纤线头显端固定设计（影视飓风 `BV1Sv1CzTEX6`）**：
    - 该 10 芯聚合光纤线在**头显本体侧为不可插拔固定连接**（仅计算主机侧可插拔），日常穿戴与收纳切忌硬折、拉扯线根或小半径死弯，避免光纤微裂导致整机返修。
 3. **跨应用拖拽暂缺（影视飓风 `BV1Sv1CzTEX6`）与替代方案**：
-   - PICO OS 6 首发版本在部分应用之间暂不支持原生跨 App 拖拽传文件/内容；跨设备与跨 Agent 传文件/代码上下文可直接使用本生态开源的 **[`Boulea7/gazedrop-xr`](https://github.com/Boulea7/gazedrop-xr)**（Kiroshi 对视锁定局域网快传与 `.agctx.json` 上下文胶囊）。
+   - PICO OS 6 首发版本在部分应用之间暂不支持原生跨 App 拖拽传文件/内容；跨设备与跨 Agent 传文件/代码上下文可直接使用本生态开源的 **[`Boulea7/gazedrop-xr`](https://github.com/Boulea7/gazedrop-xr)**（OptiScan 光鉴对视锁定局域网快传与 `.agctx.json` 上下文胶囊接力）。
 4. **低电量刷新率/PWM 滚动条纹（路遇兔 `BV19Bk6zoEFz`）**：
    - 首发买家实测电量过低时，Micro-OLED 偶发静默降刷或 PWM 滚动条纹干扰；细字阅读/编码场景建议保持电量 `>20%`（或桌面接入稳压 PD，同时遵守 3.4 节防 100% 满电高温久充建议）。
 5. **躺姿误触侧边旋钮（小白测评）**：

@@ -67,11 +67,11 @@
     - Shared Space 或关闭相机时无缝提供 **Gaze-Pin `WorldAnchor`（看谁捏一下即锁定）**、**10/12/2 点环形座位图** 与 **底部边缘懒跟随 + 视野外方向箭头**；
     - **四级弹性算力路由**：Tier 1 `100% 端侧纯离线`（`sherpa-onnx v2.0.3` + `ten-vad` + `x-asr-480ms` + `SenseVoiceSmall` + `3dspeaker CAM++` + `HY-MT1.5-1.8B`） / Tier 2 `Mac 局域网算力 (:9488)` / Tier 3 `手机伴侣麦` / Tier 4 `云端实时（OpenAI Realtime / 豆包 SAUC v3 / Deepgram）`。
 
-### 6. 三体人「眼神互传」与 AI Agent 上下文意念接力：`GazeDrop XR`
-- **核心理念**：「**不戴 PICO Space Pro 的是面壁者，戴上 Space Pro 的是三体人**」——在办公室或黑客松现场，传统跨机传文件/给同事移交一个 Claude Code / Codex / Antigravity 调试上下文需要建群、复制粘贴、打包脱敏、发链接，繁琐无比。
+### 6. 「眼神互传」与 AI Agent 上下文接力（Relay）：`GazeDrop XR`
+- **核心理念**：「**对视锁定，设备之间直接接力**」——在办公室或黑客松现场，传统跨机传文件/给同事移交一个 Claude Code / Codex / Antigravity 调试上下文需要建群、复制粘贴、打包脱敏、发链接，繁琐无比。
 - **开源旗舰落地：[`Boulea7/gazedrop-xr`](https://github.com/Boulea7/gazedrop-xr)**（`dev.gazedrop.xr` + Go `gazedropd :9499` + `gazedrop mcp`）：
-  - **Kiroshi / 智子局域网雷达**：通过 `_gazedrop._tcp` 自动发现同网段同事的 Space Pro / Mac / Linux 节点及其正在运行的活跃 Agent 徽章（仅广播仓库名与分支，绝不泄露源码或密钥）；
-  - **对视锁定 + 4 符号赛博印记（Cyber-Sigil）**：注视对方 1.0 秒触发 Kiroshi 锁定环，双方交换临时 **X25519 ECDH** 公钥，在彼此视野同时亮出完全一致的 **4 符号验证印记**（如 `◈ ⬡ △ ⌘`），肉眼防中间人；
+  - **OptiScan / 光鉴局域网雷达**：通过 `_gazedrop._tcp` 自动发现同网段同事的 Space Pro / Mac / Linux 节点及其正在运行的活跃 Agent 徽章（仅广播仓库名与分支，绝不泄露源码或密钥）；
+  - **对视锁定 + 4 符号赛博印记（Cyber-Sigil）**：注视对方 1.0 秒触发 OptiScan 光鉴锁定环，双方交换临时 **X25519 ECDH** 公钥，在彼此视野同时亮出完全一致的 **4 符号验证印记**（如 `◈ ⬡ △ ⌘`），肉眼防中间人；
   - **捏合投送文件与 `.agctx.json` 上下文胶囊**：支持高速流式局域网传文件/截图（SHA-256 校验），更能用 `gazedrop pack` 自动提取当前仓库的脱敏 `git_diff_stat`、关键文件与 `prompt_intent`，一键「意念」投送给对方；
   - **+40dp Z 悬浮全息同意门禁（Consent Gate）**：接收方头显前方浮出醒目的全息审批卡，必须**显式点击 `[保存]` / `[派发给我的 Agent]` / `[拒绝]`** 才会落盘或移交本地 Claude Code / Codex / Antigravity / Persona / Buffin，安全零越权！支持通过 `spacepro gazedrop {run,status,peers,send,tunnel}` 与内置 MCP 驱动。
 
@@ -106,9 +106,9 @@
 | **OpenLark Spatial**（`open-lark`） | `:3333` / `:8081` | 1:1 飞书/Lark 空间多窗工作台 + `olk` Agent 空间简报/聚光灯/悬浮审批特效总线 | `scripts/spacepro-provision-local.sh` · `skills/openlark-spacepro/SKILL.md` |
 | **Persona Spatial**（`persona`） | `:18660` / `:18662` | 多机 AI Agent 驾驶舱 + 3D 语音球 + 远程桌面独立拆窗，自动同步本机 Claude/Codex/Antigravity 会话 | `scripts/spacepro-auto-pair.sh` · `skills/persona-spacepro/SKILL.md` |
 | **Buffin Spatial**（`buffin`） | `:19514` | E2EE TLS-1.3 Agent 编排工作台 + 3D 拓扑体（`BuffinTopologyVolume`）+ 独立代码 Diff 窗 | `scripts/spacepro-auto-pair.sh` · `skills/buffin-spacepro/SKILL.md` |
-| **[`Boulea7/netsight-mr`](https://github.com/Boulea7/netsight-mr)** | `:9477` | Kiroshi 黑客视野局域网设备扫描、多协议物联网控制（HA/Matter/米家/TV/ONVIF）与实时视频流窗 | `spacepro netdeck {run,status,discover,tunnel}` |
+| **[`Boulea7/netsight-mr`](https://github.com/Boulea7/netsight-mr)** | `:9477` | Cyber Optics 赛博光学视野局域网设备扫描、多协议物联网控制（HA/Matter/米家/TV/ONVIF）与实时视频流窗 | `spacepro netdeck {run,status,discover,tunnel}` |
 | **[`Boulea7/holovoice-xr`](https://github.com/Boulea7/holovoice-xr)** | `:9488` | 100% 离线/四级算力 3D 说话人锚定双语 MR 字幕与 CAM++ 声纹识别 | `spacepro captions {run,status,speakers,enroll,stream}` · `push-offline-models.sh` |
-| **[`Boulea7/gazedrop-xr`](https://github.com/Boulea7/gazedrop-xr)** | `:9499` | 三体人眼神互传（X25519 4 符号赛博印记）文件快传与 `.agctx.json` Agent 上下文接力 | `spacepro gazedrop {run,status,peers,send,tunnel}` · `gazedrop mcp` |
+| **[`Boulea7/gazedrop-xr`](https://github.com/Boulea7/gazedrop-xr)** | `:9499` | 对视「眼神互传」Agent 上下文接力（X25519 4 符号赛博印记）文件快传与 `.agctx.json` 上下文胶囊 | `spacepro gazedrop {run,status,peers,send,tunnel}` · `gazedrop mcp` |
 
 ---
 
@@ -130,7 +130,7 @@
 | [`Boulea7/pico-space-pro-kit`](https://github.com/Boulea7/pico-space-pro-kit) | Super-CLI (`spacepro`) + MCP + 免 Root 无线 SSH/tailcat + `spatial-lint` + 全量实战手册 |
 | [`Boulea7/netsight-mr`](https://github.com/Boulea7/netsight-mr) | 多协议 MR 局域网设备扫描、智能家居控制与实时监控/投屏工作台 |
 | [`Boulea7/holovoice-xr`](https://github.com/Boulea7/holovoice-xr) | 100% 离线/四级算力 3D 说话人锚定双语实时 MR 字幕系统 |
-| [`Boulea7/gazedrop-xr`](https://github.com/Boulea7/gazedrop-xr) | Kiroshi 对视锁定局域网快传与三体人 AI Agent 上下文胶囊接力 |
+| [`Boulea7/gazedrop-xr`](https://github.com/Boulea7/gazedrop-xr) | OptiScan 光鉴对视锁定局域网快传与 Relay 接力 AI Agent 上下文胶囊 |
 
 ### 4.3 串流、游戏、网络与远程终端生态
 | 仓库 | 用途 |
