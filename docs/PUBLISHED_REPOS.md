@@ -15,6 +15,7 @@
 | [Boulea7/tracespace-xr](https://github.com/Boulea7/tracespace-xr) | 临摹台 TraceSpace（含 MR 运行时） | `c9bacca2611ae67a0655a6b2fc714edba097968d` |
 | [Boulea7/laser-party-xr](https://github.com/Boulea7/laser-party-xr) | 激光派对 Laser Party（WebXR） | `58d079c112f3eab03699e26df774e23ff266d805` |
 | [Boulea7/tracing-table-xr](https://github.com/Boulea7/tracing-table-xr) | 描图台 Tracing Table（独立成仓，取自套件示例目录；12-04 14:35 发布） | `6ea99bb28a51880a77f5bd21aff8faca2c2f8892` |
+| [Boulea7/photospace-xr](https://github.com/Boulea7/photospace-xr) | 空间相册 PhotoSpace（新建，白色液态玻璃；12-04 17:00 发布，Apache-2.0） | `7cccef720512d7416dbca46a5f8ba596fd2a61ee` |
 
 ## 说明
 
@@ -35,3 +36,4 @@
 | spatialfiles-xr | 12-04 16:25 | `62c56b4339dc` | 第四轮：首启死路修复与终稿文案、键盘兜底、长按拖拽整理、传输协作取消、SAF 浏览移出主线程、减弱动效接线、首启图加高不再裁字，222 个测试 |
 | lamp-letters-xr | 12-04 15:20 | `79bd0426f2c7` | 第四轮：翻页箭头移到页脚分页区，不再遮挡书写框；稳定性模拟与清单，166 个测试 |
 | cloudbreath-xr | 12-04 15:20 | `eeabd905b9c1` | 第三轮：五套呼吸序列、15/20 分钟档位、伴随条与稳定性清单，135 个测试 |
+| photospace-xr | 12-04 17:00 | `7cccef720512` | 首次发布：原生 SBS/JPS/MPO、端侧 2D 转 3D（快速深度，MiDaS 权重不入库）、360° 全景、相册墙与双窗口，229 个测试 |
