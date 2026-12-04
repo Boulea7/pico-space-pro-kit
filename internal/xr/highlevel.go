@@ -77,11 +77,11 @@ type ScreenshotResult struct {
 
 // InputResult is the payload for `spacepro xr input {text,key,tap}`.
 type InputResult struct {
-	DryRun bool     `json:"dry_run,omitempty"`
-	Action string   `json:"action"` // text | key | tap
-	Target string   `json:"target"`
+	DryRun  bool     `json:"dry_run,omitempty"`
+	Action  string   `json:"action"` // text | key | tap
+	Target  string   `json:"target"`
 	Command []string `json:"command"`
-	Applied bool    `json:"applied"`
+	Applied bool     `json:"applied"`
 }
 
 // ClipboardResult is the payload for `spacepro xr clipboard get/set`.
@@ -325,35 +325,35 @@ func ParseClipboardText(raw string) string {
 
 // adbKeyCodeNames maps stable symbolic key names to Android keycodes.
 var adbKeyCodeNames = map[string]int{
-	"home":            3,
-	"back":            4,
-	"menu":            82,
-	"enter":           66,
-	"power":           26,
-	"camera":          27,
-	"search":          84,
-	"volume_up":       24,
-	"volume_down":     25,
-	"volume_mute":     164,
-	"dpup":            19,
-	"dpdown":          20,
-	"dpleft":          21,
-	"dpright":         22,
-	"dpcenter":        23,
-	"dpad_up":         19,
-	"dpad_down":       20,
-	"dpad_left":       21,
-	"dpad_right":      22,
-	"dpad_center":     23,
-	"tab":             61,
-	"space":           62,
-	"delete":          67,
-	"del":             67,
-	"recent":          187,
-	"app_switch":      187,
+	"home":             3,
+	"back":             4,
+	"menu":             82,
+	"enter":            66,
+	"power":            26,
+	"camera":           27,
+	"search":           84,
+	"volume_up":        24,
+	"volume_down":      25,
+	"volume_mute":      164,
+	"dpup":             19,
+	"dpdown":           20,
+	"dpleft":           21,
+	"dpright":          22,
+	"dpcenter":         23,
+	"dpad_up":          19,
+	"dpad_down":        20,
+	"dpad_left":        21,
+	"dpad_right":       22,
+	"dpad_center":      23,
+	"tab":              61,
+	"space":            62,
+	"delete":           67,
+	"del":              67,
+	"recent":           187,
+	"app_switch":       187,
 	"media_play_pause": 85,
-	"media_next":      87,
-	"media_previous":  88,
+	"media_next":       87,
+	"media_previous":   88,
 }
 
 // ParseAdbKeyCode resolves a numeric keycode or symbolic name (with optional

@@ -99,13 +99,13 @@ func TestParseSystemStatusShellFixture(t *testing.T) {
 
 func TestParseClipboardTextShapes(t *testing.T) {
 	cases := map[string]string{
-		`{"text":"copied value"}`:                          "copied value",
-		`{"data":{"clipboard_text":"nested"}}`:             "nested",
-		`{"result":{"content":"deep"}}`:                    "deep",
-		`{"clipboardText":"camel"}`:                         "camel",
-		`plain clipboard output`:                           "plain clipboard output",
-		``:                                                  "",
-		`{"text":""}`:                                       "",
+		`{"text":"copied value"}`:              "copied value",
+		`{"data":{"clipboard_text":"nested"}}`: "nested",
+		`{"result":{"content":"deep"}}`:        "deep",
+		`{"clipboardText":"camel"}`:            "camel",
+		`plain clipboard output`:               "plain clipboard output",
+		``:                                     "",
+		`{"text":""}`:                          "",
 	}
 	for raw, want := range cases {
 		if got := ParseClipboardText(raw); got != want {

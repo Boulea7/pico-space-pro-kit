@@ -204,8 +204,8 @@ func TestTrackerCommands(t *testing.T) {
 	}
 	var jointsEnv struct {
 		Data struct {
-			Count  int           `json:"count"`
-			Joints []JointInfo  `json:"joints"`
+			Count  int         `json:"count"`
+			Joints []JointInfo `json:"joints"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(outJ.Bytes(), &jointsEnv); err != nil {

@@ -19,9 +19,9 @@ func buildSyntheticEDID(t *testing.T, withExtension bool) []byte {
 	edid := make([]byte, 128)
 	copy(edid[0:8], []byte{0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00})
 	// Manufacturer "GSM": G=7 -> 7, S=19, M=13.
-	edid[8] = (7 << 2) | (19 >> 3)  // 0x1E
+	edid[8] = (7 << 2) | (19 >> 3)    // 0x1E
 	edid[9] = ((19 & 0x07) << 5) | 13 // 0x6D
-	edid[10] = 0x34 // product code 0x1234 little-endian
+	edid[10] = 0x34                   // product code 0x1234 little-endian
 	edid[11] = 0x12
 	edid[12] = 0x01 // serial number 1
 	edid[18] = 1    // EDID version 1.4
@@ -38,15 +38,15 @@ func buildSyntheticEDID(t *testing.T, withExtension bool) []byte {
 	copy(edid[77:77+len(name)], name)
 
 	// First detailed timing descriptor at offset 54: 3840x2160@30, 297 MHz.
-	pixelClock10k := 29700 // 297.0 MHz / 10 kHz
+	pixelClock10k := 29700                // 297.0 MHz / 10 kHz
 	edid[54] = byte(pixelClock10k & 0xFF) // 0x1C
 	edid[55] = byte(pixelClock10k >> 8)   // 0x74
-	edid[56] = 0x00                        // hActive low
-	edid[57] = 0x30                        // hBlank low (560 = 0x0230)
-	edid[58] = 0xF2                        // hActive high nibble 0xF, hBlank high 0x2
-	edid[59] = 0x70                        // vActive low (2160 = 0x0870)
-	edid[60] = 0x5A                        // vBlank low (90 = 0x005A)
-	edid[61] = 0x80                        // vActive high 0x8, vBlank high 0x0
+	edid[56] = 0x00                       // hActive low
+	edid[57] = 0x30                       // hBlank low (560 = 0x0230)
+	edid[58] = 0xF2                       // hActive high nibble 0xF, hBlank high 0x2
+	edid[59] = 0x70                       // vActive low (2160 = 0x0870)
+	edid[60] = 0x5A                       // vBlank low (90 = 0x005A)
+	edid[61] = 0x80                       // vActive high 0x8, vBlank high 0x0
 
 	edid[127] = edidChecksum(edid[:127])
 

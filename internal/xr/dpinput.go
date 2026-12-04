@@ -30,18 +30,18 @@ import (
 
 // DPInputDiagnosis is the payload for `spacepro xr dock dp-input`.
 type DPInputDiagnosis struct {
-	Channel          string            `json:"channel"`
+	Channel          string              `json:"channel"`
 	ChannelModes     map[string][]string `json:"channel_modes,omitempty"`
-	Detected         bool              `json:"detected"`
-	Signal           *DPSignal         `json:"signal,omitempty"`
-	LinkTraining     *LinkTraining     `json:"link_training,omitempty"`
-	EDID             *EDIDInfo         `json:"edid,omitempty"`
-	EDIDSource       string            `json:"edid_source,omitempty"` // device-sysfs | local-file
-	ExternalDisplays []string          `json:"external_displays,omitempty"`
-	SourceComparison *SourceComparison `json:"source_comparison,omitempty"`
-	Recommendations  []string          `json:"recommendations,omitempty"`
-	Source           string            `json:"source"`
-	Note             string            `json:"note,omitempty"`
+	Detected         bool                `json:"detected"`
+	Signal           *DPSignal           `json:"signal,omitempty"`
+	LinkTraining     *LinkTraining       `json:"link_training,omitempty"`
+	EDID             *EDIDInfo           `json:"edid,omitempty"`
+	EDIDSource       string              `json:"edid_source,omitempty"` // device-sysfs | local-file
+	ExternalDisplays []string            `json:"external_displays,omitempty"`
+	SourceComparison *SourceComparison   `json:"source_comparison,omitempty"`
+	Recommendations  []string            `json:"recommendations,omitempty"`
+	Source           string              `json:"source"`
+	Note             string              `json:"note,omitempty"`
 }
 
 // DPSignal describes the incoming video format on a dock input.

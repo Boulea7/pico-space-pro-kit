@@ -423,8 +423,8 @@ func newAnchorsListCmd(app *cli.App) *cobra.Command {
 func newAnchorsAddCmd(app *cli.App) *cobra.Command {
 	var (
 		store, id, name, kind, room, imageTarget, source, notes string
-		x, y, z, qx, qy, qz, qw, confidence                        float64
-		persistent, shared                                         bool
+		x, y, z, qx, qy, qz, qw, confidence                     float64
+		persistent, shared                                      bool
 	)
 	cmd := &cobra.Command{
 		Use:   "add --id ID --kind spatial|image|object [pose flags]",

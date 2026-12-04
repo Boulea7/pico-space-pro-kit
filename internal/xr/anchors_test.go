@@ -15,7 +15,7 @@ func testAnchor(id, kind string, pos [3]float64, q [4]float64, conf float64) Anc
 		ID: id, Name: "anchor-" + id, Kind: kind,
 		Pose:       AnchorPose{Position: pos, Orientation: q},
 		Confidence: conf, Persistent: true, Source: "fixture",
-		CreatedAt:  "2026-12-04T00:00:00Z",
+		CreatedAt: "2026-12-04T00:00:00Z",
 	}
 }
 

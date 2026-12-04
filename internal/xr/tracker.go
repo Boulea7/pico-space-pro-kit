@@ -87,15 +87,15 @@ func JointCatalog(mode string) []JointInfo {
 
 // TrackerDevice is one parsed tracker/controller telemetry line.
 type TrackerDevice struct {
-	Kind         string  `json:"kind"` // tracker | controller
-	Index        int     `json:"index,omitempty"`
-	Hand         string  `json:"hand,omitempty"`
-	Link         string  `json:"link,omitempty"`
-	Battery      int     `json:"battery,omitempty"`
-	MagAnomaly   float64 `json:"mag_anomaly,omitempty"`
-	MagUT        float64 `json:"mag_uT,omitempty"`
-	YawDriftDeg  float64 `json:"yaw_drift_deg,omitempty"`
-	Raw          string  `json:"raw,omitempty"`
+	Kind        string  `json:"kind"` // tracker | controller
+	Index       int     `json:"index,omitempty"`
+	Hand        string  `json:"hand,omitempty"`
+	Link        string  `json:"link,omitempty"`
+	Battery     int     `json:"battery,omitempty"`
+	MagAnomaly  float64 `json:"mag_anomaly,omitempty"`
+	MagUT       float64 `json:"mag_uT,omitempty"`
+	YawDriftDeg float64 `json:"yaw_drift_deg,omitempty"`
+	Raw         string  `json:"raw,omitempty"`
 }
 
 // MagneticWarning is the interference/drift assessment for one device.
@@ -108,17 +108,17 @@ type MagneticWarning struct {
 
 // TrackerStatusResult is the payload for `spacepro xr tracker status`.
 type TrackerStatusResult struct {
-	RawStatus        string             `json:"raw_status,omitempty"`
-	RawControllers   string             `json:"raw_controllers,omitempty"`
-	Trackers         []TrackerDevice    `json:"trackers"`
-	Controllers      []TrackerDevice    `json:"controllers"`
-	Warnings         []MagneticWarning  `json:"warnings,omitempty"`
-	MagneticInterf   bool               `json:"magnetic_interference"`
-	BodyJointCatalog int                `json:"body_joint_catalog"`
-	StreamHz         int                `json:"stream_hz"`
-	Ready            bool               `json:"ready"`
-	Source           string             `json:"source"`
-	Note             string             `json:"note,omitempty"`
+	RawStatus        string            `json:"raw_status,omitempty"`
+	RawControllers   string            `json:"raw_controllers,omitempty"`
+	Trackers         []TrackerDevice   `json:"trackers"`
+	Controllers      []TrackerDevice   `json:"controllers"`
+	Warnings         []MagneticWarning `json:"warnings,omitempty"`
+	MagneticInterf   bool              `json:"magnetic_interference"`
+	BodyJointCatalog int               `json:"body_joint_catalog"`
+	StreamHz         int               `json:"stream_hz"`
+	Ready            bool              `json:"ready"`
+	Source           string            `json:"source"`
+	Note             string            `json:"note,omitempty"`
 }
 
 var reKVToken = regexp.MustCompile(`([A-Za-z_][A-Za-z0-9_]*)=([^\s]+)`)
@@ -189,14 +189,14 @@ func EvaluateMagneticWarnings(devices []TrackerDevice) []MagneticWarning {
 		case d.MagAnomaly >= 0.7 || d.MagUT > 100:
 			warns = append(warns, MagneticWarning{
 				DeviceID: id, Level: "high",
-				Reason:   fmt.Sprintf("magnetic anomaly (anomaly=%.2f, mag_uT=%.1f) suggests a strong nearby magnet", d.MagAnomaly, d.MagUT),
-				Advice:   "Move the tracker away from speaker magnets, metal belt clips or the host PC; run the 5-second recalibration.",
+				Reason: fmt.Sprintf("magnetic anomaly (anomaly=%.2f, mag_uT=%.1f) suggests a strong nearby magnet", d.MagAnomaly, d.MagUT),
+				Advice: "Move the tracker away from speaker magnets, metal belt clips or the host PC; run the 5-second recalibration.",
 			})
 		case d.YawDriftDeg >= 5:
 			warns = append(warns, MagneticWarning{
 				DeviceID: id, Level: "medium",
-				Reason:   fmt.Sprintf("IMU yaw drift %.1f deg accumulated", d.YawDriftDeg),
-				Advice:   "Expose the tracker IR LEDs to the HMD cameras for ~1 second or trigger one-tap recalibration; do not restart the app.",
+				Reason: fmt.Sprintf("IMU yaw drift %.1f deg accumulated", d.YawDriftDeg),
+				Advice: "Expose the tracker IR LEDs to the HMD cameras for ~1 second or trigger one-tap recalibration; do not restart the app.",
 			})
 		}
 	}
@@ -205,8 +205,8 @@ func EvaluateMagneticWarnings(devices []TrackerDevice) []MagneticWarning {
 
 // JointFrame is one captured joint-stream frame (JSONL).
 type JointFrame struct {
-	Seq         int                `json:"seq"`
-	TimestampMs int64              `json:"ts_ms"`
+	Seq         int                   `json:"seq"`
+	TimestampMs int64                 `json:"ts_ms"`
 	Joints      map[string][3]float64 `json:"joints"`
 }
 
@@ -218,17 +218,17 @@ type FrameGap struct {
 
 // StreamStats summarizes a captured joint stream.
 type StreamStats struct {
-	Mode               string      `json:"mode"`
-	Frames             int         `json:"frames"`
-	DurationMs         int64       `json:"duration_ms"`
-	MeasuredHz         float64     `json:"measured_hz"`
-	ExpectedHz         int         `json:"expected_hz"`
-	RateDeviationPct   float64     `json:"rate_deviation_pct"`
-	JointsMin          int         `json:"joints_min"`
-	JointsMax          int         `json:"joints_max"`
+	Mode                string     `json:"mode"`
+	Frames              int        `json:"frames"`
+	DurationMs          int64      `json:"duration_ms"`
+	MeasuredHz          float64    `json:"measured_hz"`
+	ExpectedHz          int        `json:"expected_hz"`
+	RateDeviationPct    float64    `json:"rate_deviation_pct"`
+	JointsMin           int        `json:"joints_min"`
+	JointsMax           int        `json:"joints_max"`
 	MissingJointIndices []int      `json:"missing_joint_indices,omitempty"`
-	Gaps               []FrameGap  `json:"gaps,omitempty"`
-	Warnings           []string    `json:"warnings,omitempty"`
+	Gaps                []FrameGap `json:"gaps,omitempty"`
+	Warnings            []string   `json:"warnings,omitempty"`
 }
 
 // AnalyzeJointStream computes cadence/completeness statistics for captured
@@ -332,15 +332,15 @@ func ParseJointStreamFile(path string) ([]JointFrame, error) {
 // HapticRecipe is a validated HyperSense pulse specification ready for the
 // OpenXR / Unity / Kotlin haptic bridge in the app layer.
 type HapticRecipe struct {
-	Hand            string  `json:"hand"`
-	Amplitude       float64 `json:"amplitude"`
-	DurationMs      int     `json:"duration_ms"`
-	FrequencyHz     int     `json:"frequency_hz"`
-	OpenXRFrequency float64 `json:"openxr_frequency_hz"`
-	OpenXRDurationNs int64  `json:"openxr_duration_ns"`
-	UnityCall       string  `json:"unity_call"`
-	KotlinNote      string  `json:"kotlin_note"`
-	AntiFatigue     string  `json:"anti_fatigue"`
+	Hand             string  `json:"hand"`
+	Amplitude        float64 `json:"amplitude"`
+	DurationMs       int     `json:"duration_ms"`
+	FrequencyHz      int     `json:"frequency_hz"`
+	OpenXRFrequency  float64 `json:"openxr_frequency_hz"`
+	OpenXRDurationNs int64   `json:"openxr_duration_ns"`
+	UnityCall        string  `json:"unity_call"`
+	KotlinNote       string  `json:"kotlin_note"`
+	AntiFatigue      string  `json:"anti_fatigue"`
 }
 
 // BuildHapticRecipe validates a HyperSense pulse against the hardware spec
@@ -370,11 +370,11 @@ func BuildHapticRecipe(hand string, amplitude float64, durationMs, frequencyHz i
 	}
 	return &HapticRecipe{
 		Hand: hand, Amplitude: amplitude, DurationMs: durationMs, FrequencyHz: frequencyHz,
-		OpenXRFrequency: float64(frequencyHz),
+		OpenXRFrequency:  float64(frequencyHz),
 		OpenXRDurationNs: int64(durationMs) * 1_000_000,
-		UnityCall:       fmt.Sprintf("PXR_Input.SendHapticImpulse(PXR_Input.VibrateType.%s, %.2ff, %d, %d);", handType, amplitude, durationMs, frequencyHz),
-		KotlinNote:      fmt.Sprintf("xrApplyHapticFeedback on action path %s with XrHapticVibration{frequency=%dHz, duration=%dns, amplitude=%.2f}; use rememberSpatialHapticFeedback() in Compose.", path, frequencyHz, int64(durationMs)*1_000_000, amplitude),
-		AntiFatigue:     "Emit one short pulse only on discrete state transitions (lock/submit/snap/reject); never buzz on ray hover; respect the system haptics switch and audio focus.",
+		UnityCall:        fmt.Sprintf("PXR_Input.SendHapticImpulse(PXR_Input.VibrateType.%s, %.2ff, %d, %d);", handType, amplitude, durationMs, frequencyHz),
+		KotlinNote:       fmt.Sprintf("xrApplyHapticFeedback on action path %s with XrHapticVibration{frequency=%dHz, duration=%dns, amplitude=%.2f}; use rememberSpatialHapticFeedback() in Compose.", path, frequencyHz, int64(durationMs)*1_000_000, amplitude),
+		AntiFatigue:      "Emit one short pulse only on discrete state transitions (lock/submit/snap/reject); never buzz on ray hover; respect the system haptics switch and audio focus.",
 	}, nil
 }
 
@@ -446,17 +446,17 @@ func newTrackerStatusCmd(app *cli.App) *cobra.Command {
 			controllers := ParseTrackerDevices(ctrlOut+"\n"+statusOut, "controller")
 			warnings := EvaluateMagneticWarnings(trackers)
 			res := TrackerStatusResult{
-				RawStatus:      strings.TrimSpace(statusOut),
-				RawControllers: strings.TrimSpace(ctrlOut),
-				Trackers:       trackers,
-				Controllers:    controllers,
-				Warnings:       warnings,
-				MagneticInterf: len(warnings) > 0,
+				RawStatus:        strings.TrimSpace(statusOut),
+				RawControllers:   strings.TrimSpace(ctrlOut),
+				Trackers:         trackers,
+				Controllers:      controllers,
+				Warnings:         warnings,
+				MagneticInterf:   len(warnings) > 0,
 				BodyJointCatalog: len(BodyJoints),
-				StreamHz:       200,
-				Ready:          len(trackers) > 0 || len(controllers) > 0 || strings.Contains(statusOut, "tracking=ok"),
-				Source:         "adb pvrtracking_inject",
-				Note:           "Structured key=value telemetry is the kit fixture contract; real vendor fields and thresholds are 真机待验.",
+				StreamHz:         200,
+				Ready:            len(trackers) > 0 || len(controllers) > 0 || strings.Contains(statusOut, "tracking=ok"),
+				Source:           "adb pvrtracking_inject",
+				Note:             "Structured key=value telemetry is the kit fixture contract; real vendor fields and thresholds are 真机待验.",
 			}
 			return app.WriteResult(cmd, devInfo, res, func(w io.Writer, color bool) {
 				cli.PrintHeader(w, "Motion Tracker & Controller Status", color)

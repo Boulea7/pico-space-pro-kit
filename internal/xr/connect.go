@@ -33,12 +33,12 @@ import (
 
 // ConnectScreen is one display enumerated while PICO Connect is active.
 type ConnectScreen struct {
-	Name     string `json:"name"`
-	UniqueID string `json:"unique_id,omitempty"`
-	Type     string `json:"type,omitempty"`
-	State    string `json:"state,omitempty"`
-	Streaming bool  `json:"streaming"`
-	Raw      string `json:"raw,omitempty"`
+	Name      string `json:"name"`
+	UniqueID  string `json:"unique_id,omitempty"`
+	Type      string `json:"type,omitempty"`
+	State     string `json:"state,omitempty"`
+	Streaming bool   `json:"streaming"`
+	Raw       string `json:"raw,omitempty"`
 }
 
 // ConnectStatusResult is the payload for `spacepro xr connect status`.
@@ -57,12 +57,12 @@ type ConnectStatusResult struct {
 type ConnectActionResult struct {
 	DryRun             bool           `json:"dry_run,omitempty"`
 	Kind               string         `json:"kind"`
-	AppFunction         string         `json:"app_function"`
+	AppFunction        string         `json:"app_function"`
 	Params             map[string]any `json:"params,omitempty"`
 	Command            []string       `json:"command"`
 	Stdout             string         `json:"stdout,omitempty"`
 	Output             any            `json:"output,omitempty"`
-	ScreenLimitReached bool          `json:"screen_limit_reached,omitempty"`
+	ScreenLimitReached bool           `json:"screen_limit_reached,omitempty"`
 	LimitReason        string         `json:"limit_reason,omitempty"`
 	Note               string         `json:"note,omitempty"`
 }
@@ -70,9 +70,9 @@ type ConnectActionResult struct {
 var (
 	reDisplayInfoLine = regexp.MustCompile(`DisplayDeviceInfo\{([^}]*)\}`)
 	reQuotedName      = regexp.MustCompile(`^"([^"]+)"`)
-	reAttrUniqueID   = regexp.MustCompile(`uniqueId="([^"]*)"`)
-	reAttrType       = regexp.MustCompile(`,\s*type\s+([A-Z_]+)`)
-	reAttrState      = regexp.MustCompile(`,\s*state\s+([A-Z_]+)`)
+	reAttrUniqueID    = regexp.MustCompile(`uniqueId="([^"]*)"`)
+	reAttrType        = regexp.MustCompile(`,\s*type\s+([A-Z_]+)`)
+	reAttrState       = regexp.MustCompile(`,\s*state\s+([A-Z_]+)`)
 )
 
 // ParseConnectScreens extracts display records from `dumpsys display`

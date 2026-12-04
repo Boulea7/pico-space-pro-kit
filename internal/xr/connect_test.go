@@ -72,8 +72,8 @@ func TestConnectStatusCommand(t *testing.T) {
 		t.Fatalf("connect status exit=%d out=%s", code, out.String())
 	}
 	var env struct {
-		OK   bool                 `json:"ok"`
-		Data ConnectStatusResult  `json:"data"`
+		OK   bool                `json:"ok"`
+		Data ConnectStatusResult `json:"data"`
 	}
 	if err := json.Unmarshal(out.Bytes(), &env); err != nil {
 		t.Fatal(err)
