@@ -1,6 +1,6 @@
 ---
 name: spacepro
-description: Operate PICO Space Pro (B3110 / SM8850P / PICO OS 6 / Android 16) via the static Go `spacepro` Super-CLI & MCP server — wireless WireGuard loopback bridge, macOS CoreAudio mic guard, offline AI/air-gap tunnels & split-APK sideloading, read-only device snapshot/health baseline with cross-time diff, Android app lifecycle & one-click acceptance (list/info/install/launch/stop/uninstall/clear/grant/accept), native zero-leak repo audit/redact, OpenXR/scene-inspector/capture, gaming HID/UVC, NetSight MR, HoloVoice XR, and GazeDrop XR.
+description: Operate PICO Space Pro (B3110 / SM8850P / PICO OS 6 / Android 16) via the static Go `spacepro` Super-CLI & MCP server — wireless WireGuard loopback bridge, macOS CoreAudio mic guard, offline AI/air-gap tunnels & split-APK sideloading, read-only device snapshot/health baseline with cross-time diff, Android app lifecycle & one-click acceptance (list/info/install/launch/stop/uninstall/clear/grant/accept), reproducible app build and toolchain discovery, native zero-leak repo audit/redact, offline Markdown docs search (`docs search`) and declarative safety-tiered recipes (`recipe list/show/run`), OpenXR/scene-inspector/capture, gaming HID/UVC, NetSight MR, HoloVoice XR, and GazeDrop XR.
 ---
 
 # spacepro Super-CLI & MCP Reference
@@ -36,6 +36,7 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 
 ## Command Groups (`[R]` read-only, `[W]` mutating, `[W!]` confirm required)
 
+- **Discovery & Recipes**: `docs search <query> [--limit N] [--scope all|docs|skills]` [R] — offline full-text search over the embedded `docs/*.md` + `skills/*/SKILL.md` corpus, returning path/heading-path/line/snippet (MCP `spacepro_docs_search`). `recipe list [--tag <t>]` [R] (`spacepro_recipe_list`) | `recipe show <id> [--set k=v]...` [R] (`spacepro_recipe_show`) | `recipe run <id> [--dry-run] [--confirm] [--set k=v]...` [W!] (`spacepro_recipe_run`, MCP write set) — embedded `recipes/*.yaml` sequences of registered subcommands with `safe|modify|high_risk` tiers and dynamic confirmation layering. Built-in read-only recipes: `device-health-check` (`doctor` + `system root-check`), `apk-delivery-verify` (`system verify-apk --set package=... --set apk=...`), `wireless-status-patrol` (`wireless status`); see `docs/RECIPES.md`.
 - **Core**: `doctor` [R] — ADB, 2.4 vs 5/6 GHz Wi-Fi, `pico-cli`, PDC/Connect conflict, VPN, Mac Watch summary.
 - **Device Baseline**: `device snapshot [--watch <pkg>]... [--anr-window 168h] [--all-packages] [--no-host] [--out f.json] [--markdown-out f.md] [--fail-on-unhealthy] [--dry-run]` [R] — versioned read-only baseline (transports, getprop identity, 25 watched package versions, focus, battery/thermal/disk, Wi-Fi MLO, `/data/anr` + exit-info ANRs, Mac LaunchAgent/ports) with redacted JSON + Markdown health verdict; `device diff <a.json> <b.json>` [R] compares snapshots locally. See [`docs/DEVICE_SNAPSHOT.md`](../../docs/DEVICE_SNAPSHOT.md).
 - **Build & Toolchain**: `toolchain resolve [--export]` [R] (`spacepro_toolchain_resolve`) — discover adb/Android SDK platforms+build-tools/JDK 17|21/Gradle wrapper/scrcpy/ffmpeg/node/python with versions; `eval "$(spacepro toolchain resolve --export)"` injects `JAVA_HOME`/`ANDROID_HOME`/`PATH`. `app build --project <dir> [--target android|go] [--variant debug|release] [--tasks test,assemble] [--jdk 17|21] [--offline] [--log-dir] [--dry-run]` [W] (`spacepro_app_build`, MCP write-set only) — injects resolved env, serializes same-project builds via `~/.cache/spacepro/locks/build-<hash>.lock`, writes unique logs to `~/.cache/spacepro/logs`, parses only this run's variant-scoped/fresh JUnit totals and reports APK/binary `path/bytes/sha256`; exit `3` `TOOLCHAIN_MISSING`, exit `1` with `error.code` `TESTS_FAILED` (test/assertion failure) or `BUILD_FAILED` (compile/runtime), exit `2` for bad flags; exit `5` stays resource conflicts such as `APK_HASH_MISMATCH`. Always preview with `--dry-run` first.
@@ -66,6 +67,12 @@ spacepro toolchain resolve --json
 eval "$(spacepro toolchain resolve --export)"
 spacepro app build --project ~/Developer/Personal/vibelab-starter --jdk 17 --dry-run --json
 spacepro app build --project ~/Developer/Personal/vibelab-starter --variant debug --jdk 17 --json
+spacepro docs search "UsbFfs reverse" --limit 10 --json
+spacepro recipe list --json
+spacepro recipe show device-health-check
+spacepro recipe run device-health-check --dry-run --json
+spacepro recipe run device-health-check --json
+spacepro recipe run wireless-status-patrol --json
 spacepro wireless doctor --json
 spacepro mac audio-guard audit --prefer-mic "BOYA" --json
 spacepro mac watch-check --json
@@ -87,4 +94,4 @@ spacepro mcp tools --allow-write --json
 spacepro mcp install --target claude-code --dry-run --json
 ```
 
-For full beginner-friendly zero-to-hero onboarding and 6-app auto-provisioning, read `skills/spacepro-zero-to-hero/SKILL.md` and `docs/PITFALLS_AND_HARDWARE_BUGS.md`.
+For full beginner-friendly zero-to-hero onboarding and 6-app auto-provisioning, read `skills/spacepro-zero-to-hero/SKILL.md`; for the recipe format and safety model read `docs/RECIPES.md`; for field defects read `docs/PITFALLS_AND_HARDWARE_BUGS.md`.

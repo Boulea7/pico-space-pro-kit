@@ -17,6 +17,7 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/cast"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 	"github.com/Boulea7/pico-space-pro-kit/internal/device"
+	"github.com/Boulea7/pico-space-pro-kit/internal/docssearch"
 	"github.com/Boulea7/pico-space-pro-kit/internal/gaming"
 	"github.com/Boulea7/pico-space-pro-kit/internal/gazedrop"
 	"github.com/Boulea7/pico-space-pro-kit/internal/mac"
@@ -24,6 +25,7 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/netdeck"
 	"github.com/Boulea7/pico-space-pro-kit/internal/offline"
 	"github.com/Boulea7/pico-space-pro-kit/internal/repo"
+	"github.com/Boulea7/pico-space-pro-kit/internal/recipe"
 	"github.com/Boulea7/pico-space-pro-kit/internal/schema"
 	"github.com/Boulea7/pico-space-pro-kit/internal/system"
 	"github.com/Boulea7/pico-space-pro-kit/internal/toolchain"
@@ -62,6 +64,11 @@ func buildRoot(app *cli.App) *cobra.Command {
 	// created by internal/app above (its appGroup helper reuses an existing group).
 	toolchain.RegisterToolchainCommands(root, app)
 	build.RegisterAppCommands(root, app)
+
+	// Agent discovery & orchestration: embedded offline docs search and the
+	// declarative recipe library (recipe steps reuse the same Cobra tree).
+	docssearch.RegisterDocsCommands(root, app)
+	recipe.RegisterRecipeCommandsWithHooks(root, app, recipe.Hooks{BuildRoot: buildRoot})
 
 	// Agent ergonomics: self-describing schema, SKILL.md export, and thin stdio MCP
 	schema.RegisterSchemaCommands(root, app)

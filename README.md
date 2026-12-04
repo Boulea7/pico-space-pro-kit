@@ -181,6 +181,36 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro redact [FILE\|-] [--text s]` | `[R]` | `spacepro_redact` | Streaming stdin/file → stdout redaction filter using the same rule set as `repo audit` and Envelope redaction; PEM blocks collapsed wholesale |
 | `spacepro repo ship --dry-run [-m msg] [--allowlist f] [--push] [--create-public-repo --name n]` | `[W!]` | CLI only | Build the gated ship plan (audit → staged guard for `bin/`/`authorized_keys`/`ssh_host_*`/`.apk` → personal-vs-company git identity → `go vet`/`bash -n`/`swiftc` → commit/push/`gh create` steps); plan-only in this revision, never pushes; auto-uses `scripts/repo-audit-allowlist.txt` when present; excluded from MCP |
 | `spacepro <schema\|skill export\|mcp serve\|mcp tools>` | `[R]` | — | Machine-readable CLI schema, compact `SKILL.md` export, stdio MCP server, and MCP tool catalog inspection |
+| `spacepro docs search <query> [--limit N] [--scope all\|docs\|skills]` | `[R]` | `spacepro_docs_search` | Offline full-text search over the embedded `docs/*.md` and `skills/*/SKILL.md` corpus; returns file, Markdown heading path, line number and snippet ([Recipe & Docs guide](docs/RECIPES.md)) |
+| `spacepro recipe list [--tag <t>]` | `[R]` | `spacepro_recipe_list` | List the embedded declarative recipe library with step counts and maximum safety tier |
+| `spacepro recipe show <id> [--set k=v]...` | `[R]` | `spacepro_recipe_show` | Show a recipe's resolved command paths, safety tiers and parameters without executing it |
+| `spacepro recipe run <id> [--dry-run] [--confirm] [--set k=v]...` | `[W!]` | `spacepro_recipe_run` | Run a recipe's registered-command sequence in-process through the same Cobra handlers; dynamic `safe`/`modify`/`high_risk` confirmation layering and propagated exit codes ([docs/RECIPES.md](docs/RECIPES.md)) |
+
+### Offline Docs Search & Declarative Recipes
+
+Agents no longer need to guess which document or command to use: `docs search`
+indexes the Markdown shipped inside the binary (`go:embed`, so it works offline
+from any cwd and matches the built source revision), and `recipe` packages
+verified workflows as YAML sequences that only call registered `spacepro`
+subcommands. Three read-only recipes ship in `recipes/`: `device-health-check`
+(`doctor` + `system root-check`), `apk-delivery-verify` (`system verify-apk`
+with `--set package=... --set apk=...`), and `wireless-status-patrol`
+(`wireless status`).
+
+```bash
+spacepro docs search "UsbFfs reverse" --limit 10 --json
+spacepro recipe list --json
+spacepro recipe show device-health-check
+spacepro recipe run device-health-check --dry-run --json   # plan only, no subprocess
+spacepro recipe run device-health-check --json            # read-only, runs immediately
+spacepro recipe run apk-delivery-verify \
+  --set package=com.example.app --set apk=./app.apk --dry-run --json
+```
+
+Recipes containing `modify`/`high_risk` steps follow the same confirmation
+contract as standalone commands (non-TTY without `--confirm` exits `4`); the
+`recipe run` MCP tool is therefore in the `--allow-write` set. Full format,
+tier rules, and authoring guidance: [`docs/RECIPES.md`](docs/RECIPES.md).
 
 ---
 
@@ -243,6 +273,7 @@ node tools/spatial-lint/cli.mjs --strict examples/
 
 | Document | Coverage |
 | :--- | :--- |
+| [`docs/RECIPES.md`](docs/RECIPES.md) | **Recipe Library & Offline Docs Search**: declarative `recipes/*.yaml` sequences (`recipe list/show/run`), safety-tier confirmation layering and `--dry-run`, the three built-in read-only recipes (device health, APK delivery verify, wireless patrol), `--set` parameters, and `docs search` over the embedded `docs/` + `skills/` Markdown corpus |
 | [`docs/CONTESTS_AND_AWARDS.md`](docs/CONTESTS_AND_AWARDS.md) | **PICO Space Program 2026 CN** (`spaceprogram-cn.picoxr.com`), **Global "Build with AI" Devpost**, Vibe Lab, Store Early Access, 10-point 100/100 Award Rubric, employee COI boundaries, and 7-project v2 elevation playbooks (including `GazeDrop XR`) |
 | [`docs/VISIONOS_MIGRATION_AND_PITFALLS.md`](docs/VISIONOS_MIGRATION_AND_PITFALLS.md) | **visionOS 1–27** teardowns (12 apps), quantified Cloud Crystal ergonomics, 12 Vision Pro post-launch pitfalls mapped to Space Pro engineering fixes, and Pre-Ship Checklist |
 | [`docs/CONTROLLERS_AND_TRACKERS.md`](docs/CONTROLLERS_AND_TRACKERS.md) | **PICO Space Controller (6DoF)** + **PICO Motion Tracker & Waist Version** SDKs, OpenXR bindings (`XR_BD_*`/`XR_PICO_*`), 24-joint `BodyTrackerRole`, HyperSense `50–500 Hz` haptics, and Day-1 hardware runbook |

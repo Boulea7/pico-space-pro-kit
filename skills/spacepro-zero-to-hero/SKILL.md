@@ -38,6 +38,24 @@ command -v adb tailcat pico-cli ffmpeg go node || true
 
 Verify `./bin/spacepro doctor --json` and check whether a Space Pro is already connected over USB or wireless `127.0.0.1:15555`.
 
+### Discover Commands and Run Verified Recipes
+
+Before hand-writing `adb` or reading 20+ docs, use the built-in discovery entry points (all offline):
+
+```bash
+# Full-text search over the embedded docs/ and skills/ Markdown
+./bin/spacepro docs search "UsbFfs reverse" --limit 10 --json
+
+# List, inspect and preview the built-in recipe library
+./bin/spacepro recipe list --json
+./bin/spacepro recipe show device-health-check
+./bin/spacepro recipe run device-health-check --dry-run --json
+./bin/spacepro recipe run device-health-check --json   # doctor + system root-check
+./bin/spacepro recipe run wireless-status-patrol --json
+```
+
+The three shipped recipes are read-only: `device-health-check`, `apk-delivery-verify` (pass `--set package=<id> --set apk=<path>`), and `wireless-status-patrol`. Recipes containing `modify`/`high_risk` steps print a plan with `--dry-run` and require `--confirm` (or a TTY `y`) otherwise exit `4`. Format and tier rules: [`docs/RECIPES.md`](../../docs/RECIPES.md).
+
 ---
 
 ## Phase 1 — Guide the User to Enable Developer Mode (First Time Only)
@@ -347,6 +365,7 @@ cat device-log.txt | ./bin/spacepro redact > device-log.redacted.txt
 
 | Problem Domain | Reference Document |
 | :--- | :--- |
+| Recipe library (`recipe list/show/run`, YAML sequences, safe/modify/high_risk layering, `--dry-run`/`--confirm`, `--set`) and offline `docs search` | [`docs/RECIPES.md`](../../docs/RECIPES.md) |
 | Zero-tech 3-line prompt & turnkey `./scripts/one-click-setup.sh` / `./scripts/verify-all-repos.sh` | [`docs/AGENT_ONBOARDING_PLAYBOOK.md`](../../docs/AGENT_ONBOARDING_PLAYBOOK.md) |
 | PICO Connect mic mute/hijack, `UsbFfs` reverse wipe, macOS Local Network, `sherpa-onnx` `SIGILL`, MS2130 UVC, DP-In vs laptop hub, OBS 33.0.3, WebSpatial issues (`#1340`/`#1325`/`#1286`/`#1209`) | [`docs/PITFALLS_AND_HARDWARE_BUGS.md`](../../docs/PITFALLS_AND_HARDWARE_BUGS.md) |
 | Local `llama.cpp` / `LiteRT-LM` / `HY-MT1.5-1.8B` RAM limits (`4.25 GB` Shared Space), `sherpa-onnx v2.0.3` stack, zero-router links, Travel Mode, `./scripts/offline-llm-pack.sh` | [`docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`](../../docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md) · [`docs/SM8850P_OFFLINE_BENCHMARKS.md`](../../docs/SM8850P_OFFLINE_BENCHMARKS.md) |
