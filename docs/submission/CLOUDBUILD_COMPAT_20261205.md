@@ -565,7 +565,7 @@
 
 ### 5.11 Boulea7/fitcounter-xr — FitCounter 健身计数
 
-- **锁定提交**：`44353c1a2fb6eb1eb1f462040b7d750e5c0e25680`（`git ls-remote --symref` 确认 refs/heads/main 与 HEAD
+- **锁定提交**：`44353c1a2fb6eb1ebf462040b7d750e5c0e25680`（`git ls-remote --symref` 确认 refs/heads/main 与 HEAD
   均指向该 SHA；`gh run list` 显示该提交 CI completed/success，4m43s，ubuntu-24.04 + Temurin JDK21，
   含 `:app:assembleRelease` 与 assembleDebugAndroidTest）。
 - **判定**：✅ 无阻断；1 项文档示例加固。
@@ -602,7 +602,7 @@
      与 `vibelab.yaml:82 build.command: "./gradlew assembleRelease"`（云端实际入口，已验证）保持一致。
      无需改任何 Gradle 脚本或源码。
   2. 提交动作：`vibelab.yaml:16 app.id: null` 首次提交正确取值；正式提交填仓库地址与完整 SHA
-     `44353c1a2fb6eb1eb1f462040b7d750e5c0e25680`；平台分配 app id 后后续更新必须沿用包名
+     `44353c1a2fb6eb1ebf462040b7d750e5c0e25680`；平台分配 app id 后后续更新必须沿用包名
      `io.github.boulea7.fitcounter`（官方明确改包名视为另一个应用、已安装用户收不到更新）。
      包名与 PICO 线上已有应用的唯一性无法只读核实（GitHub API 未认证限流），需提交者在表单侧确认。
   3. 可选加固：`.github/workflows/ci.yml` android 作业仅 JDK21，可增加 JDK17 矩阵腿与云基线对齐
