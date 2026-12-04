@@ -76,6 +76,7 @@
 | W69 | 群消息增量分析（08:55 到 13:12，342 条）：私有笔记新增第 12 节，公开抽象版 80 行 | haiku | ✅ | `docs/community/PULSE_DELTA_20261204_PM.md` |
 | W70 | 第四轮：把 24 份评审的 P1 和 S/M 级问题分诊成修复清单，每款单一写入者分块实现，改后重录截图和海报，再核验 | haiku | ⏳ 等第三轮收尾后启动（脚本已备） | 各仓库提交 |
 | W71 | Persona 实现（6 分区 + 集成）：A 10 项、B 12 项、C 3 项、D 4 项、E 2 项、F 5 项已完成并并入集成分支 `claude/persona-xr-iterate`（Android 255 个测试，兼容标识守卫 14 项通过，PR 双语说明在 `docs/iterate/PR_DESCRIPTION.zh-en.md`）；B 区剩余 T14、T19、T24、T25 在后续工作流里补做；T26 Demo 口径、T11/T13/T36 真机项待你决策或真机。**未推送，向 `nwverse/persona` 开 PR 需你批准** | haiku | 🔁 B 区补做中 | `_wt/persona/integrate` 提交 15810d25c |
+| W78 | Buffin 实现（6 分区 + 集成）：A 4 项（协议单点守卫、发布签名与 CI、长运行 teardown、系统通知通道）、B 3 项（配对闭环、多宿主、通知中心）、C 6 项、D 3 项、E 7 项、F 4 项，集成分支 `claude/buffin-xr-iterate`（47 个提交无联名尾注；Android 36 个测试、spatial 默认层 342、真实 Chromium 层 26、scripts 层 1645 全过）；协议 7/32 路线（U1）待你决策；**未推送，向 `buffin-ai/buffin` 开 PR 需你批准** | haiku | ✅ 核验通过（文档里的本机路径已改成相对路径） | `_wt/buffin/integrate` 提交 9e83ce78 |
 | W72 | 套件仓库 10 个草稿 PR（#2 到 #11）清理联名痕迹：只改写各分支自己带尾注的 1 到 4 个提交（共享基础提交不动，文件内容逐分支核对一致），带租约强推；PR 正文去掉「Generated with」一行；备份包在 `_backup-pre-rewrite-20261204/kit-pr-branches.bundle` | 主线程 | ✅ | 套件仓库 `claude/cli-*` 分支 |
 | W73 | 空间文件补做 45 分钟稳定性模拟（第三轮 B 批时被漏掉）：SoakSimulationTest 4 例、传输历史上限、复制并发闸、检查清单 | haiku | ✅ 185 个测试全绿，验证通过 | `spatialfiles-xr` 提交 62d6fd8 |
 | W74 | 第四轮：把 24 份评审的问题分诊并修复（WordSpace、专注舱、眼神退退退、临摹台、灯下回信、抽象名画馆先行；云息、空间文件随后） | haiku | 🔁 WordSpace、专注舱、眼神退退退、临摹台、抽象名画馆已核验并推送；灯下回信在修商店图的两处画面问题；空间文件已核验并推送（222 个测试）；云息进行中 | 各仓库提交 |
