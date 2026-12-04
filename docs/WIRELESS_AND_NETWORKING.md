@@ -315,6 +315,27 @@ spacepro wireless status --wifi-only --json
 
 ---
 
+### NetSight 从头显实际能读到什么
+
+2026-12-05 02:31，NetSight 0.3.2（`versionCode 5`）在息屏的 B3110 上用自身普通应用 UID 读取 `WifiManager`。系统返回以下两条已关联的链路。接收和发送均从头显的角度计。
+
+| 频段与信道 | 接收协商速率 | 发送协商速率 |
+| --- | ---: | ---: |
+| 5 GHz · 44 | 1,921 Mb/s | 2,401 Mb/s |
+| 5 GHz · 149 | 0 Mb/s | 0 Mb/s |
+
+两条链路均标为 `Active`。这里的零是系统给出的数值。该应用当时处于后台，系统没有给它默认网络，DNS、商店应答和下载三个结果均为“未测”。02:33 用 CLI 再读，信道 44 的协商速率已变为接收 1,441、发送 2,593 Mb/s。本次可以确认两个 5 GHz 分链；验证 600 Mb/s 视频仍需记录实际编码码率和头显收帧。
+
+同一轮还遇到无线调试桥显示 `device`，头显 Shell 却已无响应的情况。`spacepro wireless doctor --json` 会同时给出 `wireless_adb_state` 和 `headset_shell_status`。若后者为 `timeout`，应等到同一台已配对头显重新回答后再执行安装。排查桌面画质时可另用 `spacepro mac display-check --stream-status` 取各屏编码记录。
+
+同一台 Mac 可能同时登记 USB、局域网直连和回环桥。以下命令从这些已登记的通道里查找当前能回答的头显。`--serial-file` 指向机主事先通过数据线核对、仅自己可读的硬件序列号文件。
+
+```sh
+spacepro wireless doctor --adb-paths --serial-file "$PICO_SERIAL_FILE" --json
+```
+
+`data.paths` 逐条报告 ADB 登记状态、Shell 响应和身份比对。某条记录的 `identity_status` 为 `matched` 后，`data.selected_transport_id` 给出可用于 `adb -t` 的当前通道编号。连接断开后重新执行命令取得新编号。返回空列表或没有选中编号时，先查看 `listing_status` 和逐条结果，继续保留现有配对。
+
 ## 五、OBS 原生 4K HTTP-FLV 无线投屏（`:3342`）与 macOS / OBS `33.0.3` 避坑
 
 在视频会议、录屏演示或直播场景下，**不要**直接把 `OBS Virtual Camera` 作为普通人像摄像头塞给会议软件（服务端会压缩到 ~360p–540p 并可能叠加镜像）。经实机定型的最高清路径是：**头显原生 4K HTTP-FLV（`3840×2160 @ 30fps`，~`15 Mbps`）→ OBS `ffmpeg_source` → 独立 Retina 投影窗口 → 会议软件「共享窗口（清晰度优先 / SCC）」**。
