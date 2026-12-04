@@ -56,6 +56,15 @@ type InstallHooks struct {
 	WriteFile  func(name string, data []byte, perm os.FileMode) error
 	MkdirAll   func(path string, perm os.FileMode) error
 	Stat       func(name string) (os.FileInfo, error)
+	// Probe performs the `mcp status --probe` post-mount handshake smoke.
+	// Nil resolves to OSHandshakeProber (real subprocess); tests inject a fake.
+	Probe HandshakeProber
+	// ProbeTimeout bounds one handshake probe; zero resolves to
+	// DefaultHandshakeTimeout.
+	ProbeTimeout time.Duration
+	// AgentTools optionally reports the official pico-cli agent-tool mounts
+	// (T36/B-zone seam). Nil skips the agent_tools section in `mcp status`.
+	AgentTools AgentToolInspector
 }
 
 func (h InstallHooks) withDefaults() InstallHooks {
@@ -87,6 +96,12 @@ func (h InstallHooks) withDefaults() InstallHooks {
 	}
 	if h.Stat == nil {
 		h.Stat = os.Stat
+	}
+	if h.Probe == nil {
+		h.Probe = OSHandshakeProber{}
+	}
+	if h.ProbeTimeout <= 0 {
+		h.ProbeTimeout = DefaultHandshakeTimeout
 	}
 	return h
 }

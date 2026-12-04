@@ -220,7 +220,7 @@ func RegisterMCPCommandsWithHooks(root *cobra.Command, app *cli.App, builder Roo
 	cli.AnnotateReadOnly(countsCmd)
 	cli.AnnotateNoMCP(countsCmd)
 
-	mcpCmd.AddCommand(serveCmd, toolsCmd, countsCmd, newInstallCmd(app, installHooks))
+	mcpCmd.AddCommand(serveCmd, toolsCmd, countsCmd, newInstallCmd(app, installHooks), newStatusCmd(app, installHooks))
 	root.AddCommand(mcpCmd)
 }
 
