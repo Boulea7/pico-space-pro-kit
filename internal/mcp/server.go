@@ -65,8 +65,15 @@ type callToolResult struct {
 	IsError bool             `json:"isError"`
 }
 
-// RegisterMCPCommands attaches `spacepro mcp serve [--readonly|--allow-write]` to root.
+// RegisterMCPCommands attaches `spacepro mcp serve [--readonly|--allow-write]`,
+// `spacepro mcp tools`, and `spacepro mcp install` to root.
 func RegisterMCPCommands(root *cobra.Command, app *cli.App, builder RootBuilder) {
+	RegisterMCPCommandsWithHooks(root, app, builder, InstallHooks{})
+}
+
+// RegisterMCPCommandsWithHooks attaches the mcp command tree with injectable
+// install hooks (offline tests point HomeDir/FS at t.TempDir()).
+func RegisterMCPCommandsWithHooks(root *cobra.Command, app *cli.App, builder RootBuilder, installHooks InstallHooks) {
 	mcpCmd := cli.NewGroupCommand(
 		"mcp",
 		"Thin stdio JSON-RPC 2.0 MCP server wrapping spacepro handlers",
@@ -144,7 +151,7 @@ func RegisterMCPCommands(root *cobra.Command, app *cli.App, builder RootBuilder)
 	cli.AnnotateReadOnly(toolsCmd)
 	cli.AnnotateNoMCP(toolsCmd)
 
-	mcpCmd.AddCommand(serveCmd, toolsCmd)
+	mcpCmd.AddCommand(serveCmd, toolsCmd, newInstallCmd(app, installHooks))
 	root.AddCommand(mcpCmd)
 }
 

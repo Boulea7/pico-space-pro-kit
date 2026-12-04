@@ -114,7 +114,7 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 
 1. **Human TTY**: Colorized tables, severity badges, and remediation hints (`--no-color` / `NO_COLOR`).
 2. **Machine JSON / NDJSON (`--json`, `--ndjson`, `SPACEPRO_FORMAT=json`)**: Strict stdout-only envelope (`ok`, `schema_version`, `command`, `device`, `data`, `error{code,category,message,retryable,requires_user_action,remediation,next_commands}`), default secret/IP/serial redaction (`--no-redact` to opt out), `--dry-run` previews, non-interactive `!isatty` confirmation guard (`--confirm` / `--yes`), and deterministic exit codes `0..6`.
-3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 39 read-only tools. `spacepro mcp tools --allow-write` lists all 68 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
+3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 39 read-only tools. `spacepro mcp tools --allow-write` lists all 68 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`. `spacepro mcp install` registers that same server into Claude Code, Codex, Cursor, Claude Desktop, Antigravity, or Gemini configs (host-only writer, itself excluded from the MCP tool catalog so the 39/68 counts are unchanged).
 
 ### Exit Code Contract (`0..6`)
 
@@ -159,6 +159,7 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro netdeck <run\|status\|discover\|tunnel>` | `[R/W]` | `spacepro_netdeck_*` | Manage `Boulea7/netsight-mr` `netdeck-bridge` (`:9477`), LAN discovery, and loopback tunnels |
 | `spacepro captions <run\|status\|speakers\|enroll\|stream>` | `[R/W]` | `spacepro_captions_*` | Manage `Boulea7/holovoice-xr` `holovoice-daemon` (`:9488`, defaults `--provider local`, requires real PCM for `enroll`) |
 | `spacepro gazedrop <run\|status\|peers\|send\|tunnel>` | `[R/W]` | `spacepro_gazedrop_*` | Manage `Boulea7/gazedrop-xr` `gazedropd` (`:9499`), LAN peer discovery, file/context-capsule beaming, and tunnels |
+| `spacepro mcp install [--target ...]` | `[W!]` | CLI only | Merge the canonical `spacepro mcp serve` entry into agent configs: `claude-code` (`~/.claude.json`), `project` (`./.mcp.json`), `cursor`, `claude-desktop`, `codex` (TOML), `antigravity`, `gemini`, `all`, or any file via `--config`; preserves unrelated keys/tables, writes timestamped `.bak-<UTC>` backups, supports `--dry-run` and the `--confirm` gate. Host config only; not exposed as an MCP tool |
 | `spacepro <schema\|skill export\|mcp serve\|mcp tools>` | `[R]` | — | Machine-readable CLI schema, compact `SKILL.md` export, stdio MCP server, and MCP tool catalog inspection |
 
 ---
@@ -282,6 +283,18 @@ make audit
 ### 3. Connect Your AI Agent via Skills & MCP
 
 ```bash
+# One-click registration of the built binary into Claude Code (~/.claude.json, user scope).
+# Preview the merge first (reads existing config, writes nothing), then apply with --confirm.
+./bin/spacepro mcp install --target claude-code --binary "$(pwd)/bin/spacepro" --dry-run
+./bin/spacepro mcp install --target claude-code --binary "$(pwd)/bin/spacepro" --confirm
+
+# Team-shared project config (./.mcp.json), or every detected client at once:
+./bin/spacepro mcp install --target project --binary "$(pwd)/bin/spacepro" --confirm
+./bin/spacepro mcp install --target all --binary "$(pwd)/bin/spacepro" --confirm
+# Other targets: codex (~/.codex/config.toml), cursor, claude-desktop, antigravity, gemini;
+# any other JSON/TOML client config: --config /path/to/mcp_config.json
+# Add --mode allow-write to register the MCP server with mutating tools enabled (default: --readonly).
+
 # Export compact SKILL.md into Antigravity / Claude Code / Codex / Cursor
 ./bin/spacepro skill export --target antigravity --out ~/.gemini/antigravity/skills
 
@@ -291,6 +304,8 @@ make audit
 # Start stdio JSON-RPC 2.0 MCP server (default --readonly; pass --allow-write for mutations)
 ./bin/spacepro mcp serve --readonly
 ```
+
+The install command merges into existing configs without dropping other servers or keys and keeps a timestamped backup (`<config>.bak-<UTC>`); restart the agent after installing. The manual `mcpServers` JSON snippet in [Agent Onboarding Playbook](docs/AGENT_ONBOARDING_PLAYBOOK.md) remains the fallback for unsupported clients.
 
 ### 4. All Make Targets
 

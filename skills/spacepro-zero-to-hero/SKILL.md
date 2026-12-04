@@ -125,7 +125,19 @@ Verify available MCP tools:
 ./bin/spacepro mcp tools --allow-write --json
 ```
 
-Add the `spacepro` stdio MCP server to the user's client config (replace `/path/to/pico-space-pro-kit/bin/spacepro` with the absolute built binary path; start with `--readonly` and switch to `--allow-write` only when the user wants autonomous mutations):
+Add the `spacepro` stdio MCP server to the user's client config. The supported one-click path is `spacepro mcp install`, which merges the entry into the right file for Claude Code (`~/.claude.json`), a project (`.mcp.json`), Cursor (`~/.cursor/mcp.json`), Claude Desktop, Codex (`~/.codex/config.toml`), Antigravity, or Gemini; it preserves existing servers/keys and keeps timestamped backups. Always preview first and gate writes with `--confirm` (non-TTY exits 4 otherwise):
+
+```bash
+make build   # produces a stable bin/spacepro path
+./bin/spacepro mcp install --target claude-code --binary "$(pwd)/bin/spacepro" --dry-run --json
+./bin/spacepro mcp install --target claude-code --binary "$(pwd)/bin/spacepro" --confirm
+# Or all mainstream clients, or an arbitrary config file:
+./bin/spacepro mcp install --target all --binary "$(pwd)/bin/spacepro" --confirm
+./bin/spacepro mcp install --config ~/.gemini/antigravity/mcp_config.json --confirm
+# Start with --readonly; register --mode allow-write only when the user wants autonomous mutations.
+```
+
+Restart the agent after install. Manual fallback (replace `/path/to/pico-space-pro-kit/bin/spacepro` with the absolute built binary path; start with `--readonly` and switch to `--allow-write` only when the user wants autonomous mutations):
 
 ```json
 {
