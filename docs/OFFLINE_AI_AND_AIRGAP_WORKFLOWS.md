@@ -209,6 +209,25 @@ spacepro offline tunnel --ports 8443 --mode adb
 
 ---
 
+## 核对已安装的 APK 和启动入口
+
+安装后，从构建输出目录执行这条只读命令。替换包名和 APK，也可用全局 `--device` 指定已授权的头显。
+
+```bash
+spacepro system verify-apk org.example.viewer ./viewer.apk --json
+```
+
+回执记录本次固定的 Android 用户编号、安装版本、两端的 SHA-256，以及该用户的 `MAIN/LAUNCHER` 实际解析到的组件。整个过程可以在其他应用保持前台时完成。指定另一个本地用户可加 `--user 10`。
+
+| 观察结果 | 怎样解释 |
+| --- | --- |
+| `base_match`、零个附加 split、`launcher.status=resolved` | 头显的独立 APK 与所给文件逐字节相同，Android 为该用户返回了启动组件。实际打开后的画面和登录状态另测。 |
+| `base_match` 且 `unchecked_splits` 大于零 | 匹配的范围是 base APK。附加语言、架构或动态功能 split 仍需与各自的构建制品比对。 |
+| 退出码 5 | 不同的字节、核验时应用被更新、缺少所要求的启动入口，或需要 Android 系统选择器。JSON 中的错误码区分具体原因。 |
+| 退出码 2 或 4 | 先查看原因。选定用户没有安装该包会得到 `PACKAGE_NOT_INSTALLED`，Android 拒绝访问则返回权限错误。 |
+
+后台服务类 APK 可继续使用 `spacepro system verify-apk --package org.example.service --apk ./service.apk` 只比对文件。两组参数可按顺序重复核对多包，追加 `--launcher` 后每包都要求可解析的入口。文件 SHA-256 相同也覆盖其中的签名字节，回执的 `signature_verification` 为 `not_checked`。如需确认数字签名或发行者，应另行验证 APK 签名并比对受信证书指纹。[Android APK 签名工具](https://developer.android.com/tools/apksigner)
+
 ## 延伸阅读
 
 - 真机 `SM8850P` 离线基准参数与 `scripts/offline-llm-pack.sh` 一键拉取推送指南：[`docs/SM8850P_OFFLINE_BENCHMARKS.md`](SM8850P_OFFLINE_BENCHMARKS.md)
