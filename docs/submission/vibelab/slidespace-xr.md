@@ -206,3 +206,18 @@ SlideSpace 空间课件 1.0 首个 Vibe Lab 版本（2026-12-05 基线）。
 - `tools/make_store_assets.py`、`tools/make_app_icons.py`、`tools/check_assets.py`、`tools/vibelab_check.py`（rules `vibelab_rules.json`）：素材管线、台账与清单校验（本次复跑 PASS 25 / WARN 1 / FAIL 0）。
 - `/tmp/claude-takeover/vibelab/CONSOLE_MAP.md`：Vibe Lab 表单字段/限制/选项与 Space Program 流程实测地图（2026-12-05）。
 - `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/PUBLISHED_REPOS.md`、`docs/BOARD.md`（W85/W86）：仓库发布台账、Commit 与 AI 模型口径。
+
+---
+
+## 8. 工作流二次独立复核记录（2026-12-05 03:16 CST）
+
+本稿落盘后，本次提交包工作流的执行代理按任务清单对全部关键事实重新取证，结论：**字段文案与素材均无需改动，可直接按 §4 顺序粘贴/上传**。
+
+- **Git / 仓库**：`git -C /Users/ln/Developer/Personal/slidespace-xr rev-parse HEAD` = `44d16e2e2021d3f06d8cb3d0fc725fbdf9283811`，与 `origin/main` 完全一致，`git log origin/main..HEAD` 为空（无未推送提交）；`gh repo view Boulea7/slidespace-xr` 返回 `visibility=PUBLIC, isPrivate=false`，`pushedAt=2026-12-04T16:53:51Z`（北京时间 12-05 00:53，与 HEAD 提交时刻一致）。
+- **工程字段**：`app/build.gradle.kts` 中 namespace 与 applicationId 均为 `io.github.boulea7.slidespace`（非模板默认），`versionName="1.0"`、versionCode=1、compileSdk/targetSdk=35、minSdk=32、`abiFilters=["arm64-v8a"]`、Java/Kotlin 目标 17；`app/src/main/res/values/strings.xml` 与 `values-zh-rCN/strings.xml` 的 `app_name` 均为 `空间课件 SlideSpace`；全仓（除 `.git`）`*.mp4` 数量为 0，与「不传视频」一致。
+- **字数实测**（`/tmp/lamp-assets-venv/bin/python -I` 提取 §2 四个 `text` 代码块按 Unicode code point 计数，本稿全部 BMP 字符，与表单 JS `string.length` 一致）：§2.1 一句话简介 **73/80**；§2.2 版本说明 **614/1000**（含 4 个换行）；§2.3 作品简介 **748/1000**（含 4 个换行），首行精确等于 `【PICO Space Program 参赛作品】`（前缀 25 字符）；§2.4 审核备注 **818/1000**（含 3 个换行）；作品名称 15/50；三个内容标签各 4/10；AI IDE `Claude Code` 11 字符；兜底自定义模型 `Claude Haiku 4.5` 16/20。
+- **素材实测**：§3 表中 7 个暂存文件用指定 venv 的 Pillow 逐一打开，尺寸/格式/体积与表内数字一致；7 个暂存文件与 `slidespace-xr/store/` 对应源文件 **SHA-256 全部逐一字节相同**（未重编码、未缩放、未补边）。`alternates-raw-frames/` 4 张备用帧实测 598,786 / 492,412 / 437,866 / 712,387 B，与 §3.2 的 KiB 数一致。
+- **逐张目视**：已用 Read 打开全部 7 张选定上传图（图标、海报、详情 1–5）确认——无任何第三方 IP 名称或文字；无近黑大面积底色（深色仅品牌深青 `#0E4F4A`/`#12B5AC` 系与琥珀 `#B97E1F` 的小面积序号块、按钮、胶囊）；营销标题/说明卡/页脚无半截裁切；画面全部为应用自身 Compose 界面的 JVM 渲染与原创合成，无真实房间、真人或他人隐私；详情图 1/2/4 底部胶囊分别诚实标注「真实 Compose JVM 渲染 · 非设备截图」「PointerMath 归一化映射 · 像素级测试」「Roborazzi 像素门 · 全帧无纯黑通道」。
+- **仓库门禁复跑**：在 `/Users/ln/Developer/Personal/slidespace-xr` 执行 `/tmp/lamp-assets-venv/bin/python -I tools/vibelab_check.py .`，汇总 **PASS 25 · WARN 1 · FAIL 0**，退出码 0；唯一 WARN 是根目录存在 gitignored 的本机 `local.properties`（未被 git 跟踪，云构建环境自行提供 ANDROID_HOME，不影响）。检查器同时确认：`app/build/outputs/apk/release/app-release-unsigned.apk` 存在且为 25,744,762 B（24.55 MiB < 100 MiB）、APK 时间不早于最新构建输入、`zipalign -c -P 16` 通过、APK 内唯一 `.so` 为 arm64-v8a 且 PT_LOAD p_align ≥ 0x4000。
+- **AI 模型口径核对**：`docs/BOARD.md` W85/W86 两行记录 SlideSpace 建造与评委迭代的主力模型列均为 `haiku`，与 §1 第 11 行「下拉搜索 `Claude` 选 Haiku 系列条目；无合适项则自定义 `Claude Haiku 4.5`」一致；若提交人按实际终审混合模型口径改填 Sonnet/Opus 条目，字符上限与取舍见 R5。
+- **边界确认**：本次复核只读取 `slidespace-xr` 仓库与 `/tmp/claude-takeover/vibelab/CONSOLE_MAP.md`，只在本 kit 仓库写入本文件、在 `_assets/vibelab/slidespace-xr/` 保留既有合规副本；未修改应用仓库任何文件、未做 git 提交、未打开或操作 Vibe Lab 表单、未上传任何文件。

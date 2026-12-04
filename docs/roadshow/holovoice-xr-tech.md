@@ -5,7 +5,7 @@
 > **事实基线**：HoloVoice XR 集成分支 `claude/hv-xr-iterate`（本机 worktree `/Users/ln/Developer/Personal/_wt/holovoice/integrate`，2026-12-04 合流 A–E 五分区）与公开仓库 <https://github.com/Boulea7/holovoice-xr>（MIT，Release `v0.2.0`）。所有功能、数字、路径均来自该仓 README、`docs/CONTEST_SUBMISSION_KIT.md`、`docs/OFFLINE_MODELS_AND_LATENCY.md`、`docs/PROTOCOL_AND_PROVIDERS.md`、`store/` 与 `docs/iterate/`。
 > **配套图片**：本文件引用的幻灯片配图已归集到 `docs/roadshow/assets/holovoice/`（与源文件逐字节一致，已校验尺寸），文中路径为相对于本文件的路径。
 > **诚实边界**：截至 2026-12-05，T06 真机 30 分钟浸泡与 6 张 `2560×1440` 真机详情图仍标记「真机待验」；`docs/iterate/shots/` 四张图是仓库自带 Playwright 脚本对 **WebSpatial 生产构建**的无头渲染（空态/就绪态，无麦克风、无会话数据），不是真机字幕画面；`backup-v020-real-capture-poster-1920x1080.png` 与 p1/p8 横幅来自 Release v0.2.0 **真实头显实录**（旧深色 UI 时代，QR/IP/码已脱敏）。路演现场的真机实时演示就是核心证据，本套件的准备清单把 T06 的关键项压缩为赛前彩排闭环。
-> **IP 合规**：全文不使用任何第三方作品专有名称（赛事 IP 词表中的赛博朋克/看门狗/三体等体系专有名词一律不出现）；生态项目只使用团队自有原创名称与功能描述。交付前用仓库 IP 词表对本文件与幻灯片文案复扫一次。
+> **IP 合规**：全文不使用任何第三方作品专有名称（赛事 IP 词表所列的影视/游戏/科幻体系专名一律不出现）；生态项目只使用团队自有原创名称与功能描述。交付前用仓库 `docs/IP_RENAME_MAP.md` 的词表对本文件与幻灯片文案复扫一次。
 
 ---
 

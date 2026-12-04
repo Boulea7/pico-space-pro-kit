@@ -370,7 +370,7 @@
   - **Tier 4 云端实时**：OpenAI Realtime（gpt-4o-transcribe）/ 豆包 SAUC v3 / Deepgram Nova-3；密钥仅环境变量；多口音全球房间。
   - 容错：自动回退开启时，1 秒 PCM 重放环可覆盖短暂断连；翻译器与 ASR 解耦、8 种翻译后端热切换。
 - **配图来源**：
-  - 架构图：源仓 `/Users/ln/Developer/Personal/_wt/holovoice/integrate/README.md` 第 56–98 行 Mermaid（`flowchart LR` 四级架构），渲染为 PNG 后存 `docs/roadshow/assets/holovoice/p7-architecture-4tier.png`（制稿时用 `mmdc -i README.md` 片段或贴入 mermaid.live 导出；**不要把 mermaid 源码直接贴幻灯片**）。
+  - 架构图：源仓 `/Users/ln/Developer/Personal/_wt/holovoice/integrate/README.md` 第 56–98 行 Mermaid（`flowchart LR` 四级架构）。制稿时把该代码块单独存为 `p7-architecture-4tier.mmd`，用 `mmdc -i p7-architecture-4tier.mmd -o p7-architecture-4tier.png -b white`（或贴入 mermaid.live 导出 PNG）后存入 `docs/roadshow/assets/holovoice/`；不要把 mermaid 源码直接贴幻灯片。
   - 手机伴侣图：`.../assets/holovoice/p7-phone-companion-390x844.png`。
   - 配对流程真机图（待拍）：`/Users/ln/Developer/Personal/_wt/holovoice/integrate/android/assets/store/detail-01-pairing-2560x1440.png`（pending）。
 
@@ -463,7 +463,8 @@
 - `0:30` 幻灯片 P2 → 头显投屏（若 A 已戴机并在起点页）。
 - `1:54` 头显投屏 → 幻灯片 P7。
 - `2:14` P7 → P8。
-- `2:53` P8 保持或切 P1。
+- `2:40`（可选）P8 → P1 封面，首尾呼应 C9 价值句。
+- `2:53` 停在 P8/P1 结尾 CTA。
 
 **结束后 5 分钟**：A 摘头显；D 停止录制、保存现场录像；把主力/备用头显带到评委区供体验；记录现场任何异常（锚定漂移、识别错误、投屏问题）到私有 QA 笔记，回流 T06 验收。
 
