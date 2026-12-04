@@ -17,6 +17,7 @@
 | [Boulea7/tracing-table-xr](https://github.com/Boulea7/tracing-table-xr) | 描图台 Tracing Table（独立成仓，取自套件示例目录；12-04 14:35 发布） | `6ea99bb28a51880a77f5bd21aff8faca2c2f8892` |
 | [Boulea7/photospace-xr](https://github.com/Boulea7/photospace-xr) | 空间相册 PhotoSpace（新建，白色液态玻璃；12-04 17:00 发布，Apache-2.0） | `7cccef720512d7416dbca46a5f8ba596fd2a61ee` |
 | [Boulea7/fitcounter-xr](https://github.com/Boulea7/fitcounter-xr) | 健身计数 FitCounter（新建，仅用头部与双手柄 6DoF 计数；12-04 19:00 发布，MIT） | `44353c1a2fb6eb1ebf462040b7d750e5c0e25680` |
+| [Boulea7/spatialpuzzle-xr](https://github.com/Boulea7/spatialpuzzle-xr) | 空间拼图 SpatialPuzzle（新建，14 张原创场景 + 自有照片，面板模式，离线零权限；12-04 20:00 发布，MIT） | `456b2f8748cb9a46782041911817547577ba385a` |
 
 ## 说明
 
@@ -39,3 +40,4 @@
 | cloudbreath-xr | 12-04 19:45 | `a132f5a639aa` | 第四轮：配置面板折叠与选中态修复、全量中英文案与非医疗声明、首启三步引导、云团体积光影重做、打卡日历按日下钻、截图扩到 18 张，163 个测试；商店简介里未填的占位已改成 GitHub 作者与 Issues |
 | photospace-xr | 12-04 17:00 | `7cccef720512` | 首次发布：原生 SBS/JPS/MPO、端侧 2D 转 3D（快速深度，MiDaS 权重不入库）、360° 全景、相册墙与双窗口，229 个测试 |
 | fitcounter-xr | 12-04 19:00 | `44353c1a2fb6` | 首次发布：16 个动作模板（A 级 8 个自动计数）、组数与休息、手动修正、MET 估算、W1/W2/训练 Stage 三窗口，236 个测试；BLE 心率与真机标定未做 |
+| spatialpuzzle-xr | 12-04 20:00 | `456b2f8748cb` | 首次发布：3×3/4×4/5×5 拼图、14 张原创场景 + 导入照片、图库与战绩、三步引导、中英双语，268 个测试；MR 房间模式未做 |
