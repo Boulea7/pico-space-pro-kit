@@ -24,3 +24,11 @@
 #   * 空行与以 # 开头的注释行被忽略。
 #
 # 当前没有任何白名单条目 / No allowlist entries yet.
+# 2026-12-04 主线程逐行核对：以下文件里的地址都是通用示例（192.168.1.x、10.0.0.x），用于 README 示例与单元测试夹具，不是任何真实设备或网络。
+laser-party-xr:README.md
+laser-party-xr:relay/qr_test.go
+laser-party-xr:relay/ws_test.go
+laser-party-xr:test/phone.protocol.test.js
+spatialfiles-xr:app/src/test/kotlin/io/github/boulea7/spatialfiles/core/path/PathUtilsTest.kt
+spatialfiles-xr:app/src/test/kotlin/io/github/boulea7/spatialfiles/core/persistence/ServerStoreTest.kt
+spatialfiles-xr:app/src/test/kotlin/io/github/boulea7/spatialfiles/core/smb/SmbFormValidatorTest.kt
