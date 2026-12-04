@@ -121,7 +121,9 @@ type WirelessStatusResult struct {
 	TailcatPID     string          `json:"tailcat_pid,omitempty"`
 	TailcatAddr    string          `json:"tailcat_addr,omitempty"`
 	MDNSServices   []string        `json:"mdns_services"`
+	MDNSEntries    []MDNSService   `json:"mdns_entries,omitempty"`
 	ListeningPorts []string        `json:"listening_ports"`
+	PortDetails    []ListeningPort `json:"listening_port_details,omitempty"`
 	BandWarning    string          `json:"band_warning,omitempty"`
 }
 
@@ -167,7 +169,11 @@ func newStatusCmd(app *cli.App) *cobra.Command {
 			adbWifi, _ := client.Shell(ctx, "settings get global adb_wifi_enabled 2>/dev/null || true")
 			procOut, _ := client.Shell(ctx, `ps -A -o pid,name 2>/dev/null | grep -E 'spacepro-sshd|tailcat' || true`)
 			tcAddr, _ := client.Shell(ctx, fmt.Sprintf("cat '%s/tailcat.addr' 2>/dev/null || true", remoteSSHDir))
-			portsOut, _ := client.Shell(ctx, `awk 'NR>1 && $4=="0A" { split($2,a,":"); p=strtonum("0x" a[2]); if(p>0) printf ":%d\n", p }' /proc/net/tcp /proc/net/tcp6 2>/dev/null | sort -u || true`)
+			// Cat the proc tables and decode hex ports in Go: the previous
+			// device-side awk used gawk-only strtonum which toybox awk lacks,
+			// so listening_ports silently came back empty on the headset.
+			netOut, _ := client.Shell(ctx, `cat /proc/net/tcp /proc/net/tcp6 2>/dev/null || true`)
+			listeners := ParseProcNetTCPListeners(netOut)
 			mdnsOut, _ := client.MDNSServices(ctx)
 
 			res := WirelessStatusResult{
@@ -177,7 +183,9 @@ func newStatusCmd(app *cli.App) *cobra.Command {
 				ADBTLSPort:     props["service.adb.tls.port"],
 				TailcatAddr:    strings.TrimSpace(tcAddr),
 				MDNSServices:   splitNonEmptyLines(mdnsOut),
-				ListeningPorts: splitNonEmptyLines(portsOut),
+				MDNSEntries:    ParseMDNSServices(mdnsOut),
+				ListeningPorts: UniqueListeningPorts(listeners),
+				PortDetails:    listeners,
 			}
 			for _, line := range splitNonEmptyLines(procOut) {
 				fields := strings.Fields(line)
@@ -217,6 +225,9 @@ func newStatusCmd(app *cli.App) *cobra.Command {
 				cli.PrintKV(w, "tailcat", fmt.Sprintf("running=%t pid=%s addr=%s", res.TailcatRunning, emptyFallback(res.TailcatPID, "-"), app.Redact(emptyFallback(res.TailcatAddr, "-"))))
 				if len(res.MDNSServices) > 0 {
 					cli.PrintKV(w, "mDNS services", fmt.Sprintf("%d discovered", len(res.MDNSServices)))
+					for _, e := range res.MDNSEntries {
+						fmt.Fprintf(w, "    %s -> %s\n", app.Redact(e.Name), app.Redact(e.Target))
+					}
 				}
 				if len(res.ListeningPorts) > 0 {
 					cli.PrintKV(w, "Listening TCP Ports", strings.Join(res.ListeningPorts, ", "))
