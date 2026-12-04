@@ -15,6 +15,7 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
 - Preview writes with `--dry-run`; approve high-risk writes with `--confirm` / `--yes` (non-TTY never hangs — exits `4`).
 - Exit codes: `0` ok, `1` runtime, `2` validation, `3` offline, `4` auth/confirm, `5` conflict, `6` locked retail.
 - Introspect flags via `spacepro schema [subcmd] --json`; inspect MCP catalog via `spacepro mcp tools [--allow-write]`; start stdio MCP via `spacepro mcp serve --readonly` (or `--allow-write`). MCP tool names follow `spacepro_<group>_<subcmd>` (hyphens -> underscores).
+- Wire the server into an agent's config with `spacepro mcp install [--target claude-code|project|cursor|claude-desktop|codex|antigravity|gemini|all] [--config <file>] [--mode readonly|allow-write] [--binary <path>]` `[W!]`: JSON/TOML merge with timestamped backups, `--dry-run` plan, `--confirm` gate; host-only and annotated `mcp_exposed=false`, so it does not change the 39/68 MCP tool counts.
 
 ## Hard Safety Guardrails
 
@@ -41,6 +42,7 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
   - `netdeck <status|discover>` [R] | `netdeck <run|tunnel>` [W] (`Boulea7/netsight-mr` `:9477`)
   - `captions <status|speakers|stream>` [R] | `captions <run|enroll>` [W] (`Boulea7/holovoice-xr` `:9488`, defaults `--provider local`, requires real PCM for `enroll`)
   - `gazedrop <status|peers>` [R] | `gazedrop <run|send|tunnel>` [W] (`Boulea7/gazedrop-xr` `:9499`)
+- **Agent Wiring**: `mcp install [--target ...] [--config <file>] [--mode readonly|allow-write]` [W!] — merge the `spacepro mcp serve` entry into Claude Code (`~/.claude.json`), project `.mcp.json`, Cursor, Claude Desktop, Codex TOML, Antigravity, or Gemini configs; preserves existing entries with `.bak-<UTC>` backups; `--dry-run` previews and `--confirm` is required (exit 4 on non-TTY). Host-only and not exposed as an MCP tool; `mcp serve`/`mcp tools` remain the MCP interface.
 - **Spatial Lint (`tools/spatial-lint`)**: `node tools/spatial-lint/cli.mjs --strict <dir>` — checks `CE-001`–`CE-016`, `SP-*` ergonomics, 16 KB ELF `0x4000`, `PXRC-Package-R1001`, plus `SP-ANDROID-003` (commented perception permissions), `SP-WEBSPATIAL-001` (disallowed `<Ornament>` top anchors), and `SP-ANDROID-004` (release cleartext traffic).
 
 ## Quick Examples
@@ -53,6 +55,7 @@ spacepro offline probe --json
 spacepro offline tunnel --profile all --mode adb --json
 spacepro xr capture-shot --spatial --out shot.png --json
 spacepro mcp tools --allow-write --json
+spacepro mcp install --target claude-code --dry-run --json
 ```
 
 For full beginner-friendly zero-to-hero onboarding and 6-app auto-provisioning, read `skills/spacepro-zero-to-hero/SKILL.md` and `docs/PITFALLS_AND_HARDWARE_BUGS.md`.

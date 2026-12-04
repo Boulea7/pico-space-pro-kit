@@ -124,6 +124,32 @@ ssh -T spacepro 'getprop ro.product.model'
 
 将下面配置加入你的 **Claude Code**、**Codex**、**Antigravity** 或 **Cursor** MCP 设置（把 `<path-to-pico-space-pro-kit>` 替换为你的本地绝对路径；默认 `--readonly` 只读最安全，需要 Agent 自动执行写操作时再改为 `--allow-write`）：
 
+**一键安装（推荐）/ One-click install (recommended)** — 先 `make build` 生成稳定路径的 `bin/spacepro`，再用内置命令合并配置；它只写主机配置、不碰头显，自动保留其它 server 与键，并为改动文件生成 `.bak-<UTC>` 备份：
+
+```bash
+# 预览计划（只读现有配置，不落盘）/ Preview the merge (reads config, writes nothing)
+./bin/spacepro mcp install --target claude-code --binary "$(pwd)/bin/spacepro" --dry-run --json
+# 确认写入 / Apply with the confirmation gate (non-TTY needs --confirm)
+./bin/spacepro mcp install --target claude-code --binary "$(pwd)/bin/spacepro" --confirm
+# 其它目标 / Other targets:
+#   project          -> ./.mcp.json (team-shared)
+#   codex            -> ~/.codex/config.toml ([mcp_servers.spacepro])
+#   cursor           -> ~/.cursor/mcp.json
+#   claude-desktop   -> ~/Library/Application Support/Claude/claude_desktop_config.json
+#   antigravity      -> ~/.gemini/antigravity/mcp_config.json
+#   gemini           -> ~/.gemini/config/mcp_config.json
+#   all              -> claude-code + cursor + claude-desktop + codex
+./bin/spacepro mcp install --target all --binary "$(pwd)/bin/spacepro" --confirm
+# 任意 JSON/TOML 客户端配置 / Any other client config:
+./bin/spacepro mcp install --config /path/to/mcp_config.json --confirm
+# 需要 Agent 自动执行写操作时注册 allow-write 模式 / Register the write-enabled server:
+./bin/spacepro mcp install --target claude-code --mode allow-write --confirm
+```
+
+安装后重启对应 Agent（或开新会话）即可加载；`spacepro mcp install` 本身是主机配置写入命令，按 `[W!]` high_risk 注解且不派生为 MCP 工具，因此 `mcp tools` 的 39（只读）/ 68（含写）计数不变。
+
+**手工配置（fallback）/ Manual config (fallback)** — 不使用一键命令或客户端路径特殊时，把下面片段加入对应 MCP 设置：
+
 ```json
 {
   "mcpServers": {
