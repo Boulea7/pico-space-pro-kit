@@ -26,7 +26,7 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 	root := buildRoot(app)
 
 	expectedTop := []string{
-		"doctor", "wireless", "xr", "system", "device",
+		"doctor", "wireless", "xr", "system", "device", "app",
 		"cast", "gaming", "mac", "captions",
 		"netdeck", "gazedrop", "offline",
 		"repo", "redact",
@@ -99,6 +99,15 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"system preflight",
 		"device snapshot",
 		"device diff",
+		"app list",
+		"app info",
+		"app install",
+		"app launch",
+		"app stop",
+		"app uninstall",
+		"app clear",
+		"app grant",
+		"app accept",
 		"cast flv-start",
 		"cast camera",
 		"cast spatial-shot",
@@ -180,6 +189,15 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"spacepro_device_diff",
 		"spacepro_system_apk_audit",
 		"spacepro_system_apk_compare",
+		"spacepro_app_list",
+		"spacepro_app_info",
+		"spacepro_app_install",
+		"spacepro_app_launch",
+		"spacepro_app_stop",
+		"spacepro_app_uninstall",
+		"spacepro_app_clear",
+		"spacepro_app_grant",
+		"spacepro_app_accept",
 		"spacepro_mac_audio_guard_status",
 		"spacepro_mac_audio_guard_audit",
 		"spacepro_mac_audio_guard_install",
@@ -248,7 +266,7 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 			mcpReadOnly++
 		}
 	}
-	if mcpReadOnly != 45 || mcpAll != 74 {
-		t.Fatalf("MCP tool counts changed: readonly=%d allow-write=%d (want 45/74)", mcpReadOnly, mcpAll)
+	if mcpReadOnly != 47 || mcpAll != 83 {
+		t.Fatalf("MCP tool counts changed: readonly=%d allow-write=%d (want 47/83)", mcpReadOnly, mcpAll)
 	}
 }

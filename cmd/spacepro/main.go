@@ -11,6 +11,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	appcmd "github.com/Boulea7/pico-space-pro-kit/internal/app"
 	"github.com/Boulea7/pico-space-pro-kit/internal/captions"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cast"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
@@ -40,6 +41,7 @@ func buildRoot(app *cli.App) *cobra.Command {
 	xr.RegisterXRCommands(root, app)
 	system.RegisterSystemCommands(root, app)
 	device.RegisterDeviceCommands(root, app)
+	appcmd.RegisterAppCommands(root, app)
 
 	// Domain & companion workflow modules (cli-modules)
 	cast.RegisterCastCommands(root, app)
