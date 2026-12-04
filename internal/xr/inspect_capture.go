@@ -348,7 +348,10 @@ func newCaptureShotCmd(app *cli.App) *cobra.Command {
 	cmd.Flags().BoolVar(&launch, "launch", false, "Launch --package before capturing")
 	cmd.Flags().BoolVar(&replace, "replace", true, "Replace existing screenshot file")
 	cmd.Flags().BoolVar(&fallbackADB, "fallback-adb", true, "Fall back to `adb exec-out screencap -p` if pico-cli fails")
-	cli.AnnotateReadOnly(cmd)
+	// T38: capture-shot can launch a package (--launch) and writes host files;
+	// classify the whole leaf as mutating so MCP --readonly blocks it. The
+	// read-only first-class capture path is `spacepro xr screenshot`.
+	cli.AnnotateMutating(cmd, false)
 	return cmd
 }
 
@@ -892,7 +895,11 @@ func newInteractCmd(app *cli.App) *cobra.Command {
 	cmd.Flags().StringVar(&node, "node", "", "Explicit semantic node ID (for --mode perform)")
 	cmd.Flags().IntVar(&actionID, "action-id", 0, "Android accessibility action ID (for --mode perform)")
 	cmd.Flags().StringVar(&format, "format", "json", "Output format (json | plain)")
-	cli.AnnotateReadOnly(cmd)
+	// T38: the same leaf serves read-only `query` and write `act`/`perform`;
+	// fail closed as mutating so MCP --readonly blocks the write actions.
+	// Read-only semantic inspection remains available via `xr app-function
+	// list` and the dedicated read probes.
+	cli.AnnotateMutating(cmd, false)
 	return cmd
 }
 
@@ -923,7 +930,9 @@ func newSpatialMLCmd(app *cli.App) *cobra.Command {
 	cmd.Flags().StringVar(&subcmd, "action", "doctor", "SpatialML action: doctor | model | pipeline | onboard | setup")
 	cmd.Flags().StringVar(&modelPath, "model", "", "Path to .tflite model file (for --action model)")
 	cmd.Flags().StringSliceVar(&extraArgs, "arg", nil, "Additional arguments forwarded to pico-cli spatialml")
-	cli.AnnotateReadOnly(cmd)
+	// T38: doctor/model/pipeline are inspection-oriented but onboard/setup
+	// mutate the device; classify the mixed leaf as mutating for the MCP gate.
+	cli.AnnotateMutating(cmd, false)
 	return cmd
 }
 
@@ -987,6 +996,8 @@ func newEmulatorCmd(app *cli.App) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&subcmd, "action", "status", "Emulator action: status | list | doctor | setup | start | stop")
 	cmd.Flags().StringVar(&avd, "avd", "", "Optional emulator AVD target name (for start/stop)")
-	cli.AnnotateReadOnly(cmd)
+	// T38: status/list/doctor are read-only but setup/start/stop change the
+	// emulator state; classify the mixed leaf as mutating for the MCP gate.
+	cli.AnnotateMutating(cmd, false)
 	return cmd
 }
