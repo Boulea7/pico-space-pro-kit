@@ -123,3 +123,68 @@
 4. **功能边界（v1.0 明确不做，无半成品入口）**：曲面墙 / 柱面 warp 与透视畸变校正（仅支持平面）；AprilTag / 二维码自动检测重定位；OpenCV 边缘检测、线稿矢量化、图片 / 笔迹导出（App 不采集用户笔迹，作品是真实纸上的笔迹）；课程库、视频教程、TTS 语音引导；云图库、账号、云同步、订阅、付费 DLC、内购、排行榜、社交、多人协作 / 共享标定；任何网络请求、遥测、崩溃上报（不申请 INTERNET）；Full Space 独占沉浸（本作为 Shared Space 空间应用 + Mixed 透视 Stage）。
 5. **版本与申报信息**：版本名 `0.1.0` 为开发里程碑版本；暂无演示视频。报名所需组长真实姓名、团队人数（含组长 ≤4）、开发者 / 团队名称、手机号、微信、邮箱不在本稿中，须由报名人本人填写；官网作品确认弹窗的手机号须与报名记录匹配。
 6. **仓库文档小滞后（不影响代码与评审版本）**：`README.md` 进度清单中「仓库推送到 GitHub 并冻结 40 位 commit SHA」一项的说明文字仍写「全部仅在本地、无 remote，推送需用户授权」，与当前实际状态（仓库已由授权脚本公开、`origin/main` 与本地同为 `c9bacca`）不一致；提交前可更新该复选框文字，无需改动产品代码。
+
+## 二、第十一届金陀螺奖申报包
+
+### 12. 建议参评类目（官方 14 类中选 1）
+
+**首选类目：第 6 类「年度最佳 XR 技术创新」**（类目最终名称以报名表单实时显示为准；14 个类目依据 `CONTEST_SUBMISSION_FLOW.md` §3.3 对官方启动长图的逐个数出与核对）。
+
+选择理由：
+
+1. 本作品的核心壁垒是**可验证的 XR 空间对齐技术**，而非硬件、内容量或 AI 生成：它把 MR 临摹 / 墙绘起型品类普遍存在的标定漂移、重启锚点重置、纸被碰动后错位问题，落成带冻结数学常量（边限 2 cm–3 m、头姿新鲜 300 ms、漂移裁决 1 mm、直角容差 0.42、射线上限 8 m）、五类精确拒绝原因状态机与索引三角形覆盖求交的纯 Kotlin 标定内核，并有 25 个测试类 185 个 JVM 用例锁定关键路径与边界。
+2. 技术形态完整覆盖评审三维度中的「技术创新」：原生 Android Spatial SDK 6.3.4（Spatial Compose）双 Planar 窗口 + Mixed Stage、PICO PlaneTracking 与 50 ms 头姿循环、米制 AttachmentPanel 投影、锚点持久化与跨会话恢复；同时真实桌面临摹与墙面起型场景支撑「产品体验」与「应用价值」。
+3. 项目以 Apache-2.0 开源、MIT 内核来源与全部素材许可台账齐备、物料与自检脚本工程化，具备行业复用与二次开发价值，契合技术创新类评选对自研深度与可验证性的偏好。
+4. 排除其他类目：本作为软件应用，不选硬件 / 光学 / 微显示 / AI 眼镜 / AI+AR 眼镜 / 机器人遥操作数采；运行时不含 AI 生成模型（线稿增强为 Rec.601 经典图像处理），AI 仅为创作工具并在 Vibe Lab 如实披露，故不选第 8 类「年度最佳 AI 3D 应用」；非游戏 / 影视 / LBE 内容，不选第 9–11 类；非企业主体奖项，不选第 13–14 类。
+5. **备选第 12 类「VR/AR 创新之星」**（偏创新产品 / 团队口径）：若报名表单允许一件作品报多个类目、或第 6 类措辞 / 归属与表单不一致，可兼报或改投该类；是否可多选以表单为准（`CONTEST_SUBMISSION_FLOW.md` §3.3、§5.3 已记录长图与倒计时文在第 9 类措辞上存在差异）。
+
+时间提醒：金陀螺报名截止 **2026-12-06**（硬窗口，早于 Space Program 的 12-19 09:00），须由申报人本人用微信打开官方启动文 <https://www.vrtuoluo.cn/546329.html> 或倒计时文 <https://www.vrtuoluo.cn/546549.html> 中的报名二维码 /「阅读原文」表单完成；本稿不代提交。
+
+### 13. 作品介绍（约 200 字；粘贴块实测 212 字符，含标点与英文，其中中文汉字 123 个）
+
+> 临摹台 TraceSpace 是 PICO Space Pro 离线 MR 临摹投影台：选 16 张原创线稿或本地图，三点标定把线稿按真实尺寸投到纸/墙描红。核心是严格失效的标定内核：300ms 姿态新鲜、1mm 漂移裁决、三角形覆盖求交、锚点跨会话恢复；纸动/丢锚即隐藏叠加，绝不显示错位图像。原生双窗加 Mixed 舞台，手势/手柄/眼动/键盘四通道等价；全离线、无账号、Apache-2.0 开源，185 项测试护航。
+
+- 事实依据同第一节第 3、6、11 节；字数口径为写作目标，表单若有严格字数限制以实时表单为准并可压缩为 Vibe Lab 98 字版本。
+
+### 14. 技术亮点 5 条
+
+1. **严格可测的三点标定内核**：`PaperFrame.fromMarks` 冻结几何公式（中心 / right / up / normal / 宽高）与 `CalibrationMachine` 不可变状态机（有效命中 → 姿态新鲜 → 同平面 → 边限 → 偏斜 → 高度，五类拒绝带精确原因）；覆盖判定遍历索引网格全部三角形（Möller–Trumbore 最近命中 + 1 mm 容差）。纯 Kotlin 核心零 Android 依赖，25 个测试类 185 用例 0 失败，含几何边界值、坏 JSON 恢复、双语键齐全与校准页 100 mm = 1181 px 常量测试。依据：`docs/SPEC.md` §7.3、`app/src/main/kotlin/io/github/boulea7/tracespace/core/Geometry.kt`、`CalibrationMachine.kt`、`README.md` 领域核心与测试段。
+2. **「几何未验证即隐藏」的失效语义与锚点恢复**：300 ms 头姿新鲜度、1 mm 基准漂移裁决、10 s 中断宽限（RECOVERING 不丢 frame）；锚点 REMOVED / basis 位移 >1 mm / 三点不被覆盖三类失效 ≤1 s 关闭叠加并给双语引导；`CalibrationProfile` + `AnchorCodec` 完成锚点局部坐标 ↔ 世界往返与恢复前置校验；`JsonFileStore` 写 `*.tmp`→fsync→rename、`.bak` 轮转、主备皆坏隔离 `*.corrupt-<ts>`，force-stop 后数据不丢。依据：`docs/SPEC.md` §5.6、§7.2；`spatial/stage/StagePlaneRoom.kt`、`StageProfileBridge.kt`、`CalibrationBridge.kt`；`core/Profile.kt`、`Codec.kt`、`Store.kt`。
+3. **原生 Spatial Compose 三表面空间架构与多窗口**：W1 图库台（1120×820 dp 主 Planar）+ W2 调整控制台（620×720 dp、固定 id `tracespace_console`、幂等开关）+ `TracePaperStage`（Mixed、`Immersion(0,0,100)`）；应用单例 `TraceSessionController`（StateFlow + `TraceSessionReducer`）统一三表面状态与 clamp 不变量；白色液态玻璃令牌（Glass v1 颜色 / 圆角 / 字阶 + Jade `#1B6458` 纸色板）、可点区域 ≥60 dp、中英双语经自研 `TraceCopy` 即时切换不重建 Activity、大字号 / 实底面板 / 减少动效无障碍。依据：`ui/TraceApp.kt`、`ui/desk/TraceDeskRoot.kt`、`ui/console/ConsoleWindow.kt`、`ui/stage/PaperStageScreen.kt`、`ui/theme/tokens/TraceTokens.kt`、`docs/SPEC.md` §4、§6、§8。
+4. **米制 MR 渲染与跟踪运行时接线**：生产代码中唯一引用 `com.pico.spatial.*` 跟踪 API 的边界是 `PicoStageTrackingSources`（PlaneTracking 订阅 / HMD 头姿）；`StageTrackingRunner` 以 50 ms（20 Hz）循环驱动、进程级 Mutex 串行化平面访问、处理 3.5 s `loadAllAnchors` 快照竞争并在 finally 释放；`StageScene` 用 `SpatialView` 三 AttachmentPanel 按 `PaperFrame` 米制放置参考图（法线抬 1 mm、scale = frame/0.5 m、旋转保比例），`ColorMatrix` 五色着色与增强位图 LRU 缓存；头部 8 m 有界射线驱动四段双色开口准星（中心留空让纸角透出）。依据：`docs/RUNTIME_WIRING.md`、`spatial/stage/` 目录 14 个文件、`docs/SPEC.md` §5.4、§9。
+5. **离线隐私、四通道输入等价与开源工程化**：Manifest 仅声明 `com.picovr.permission.SPATIAL_DATA`，无 INTERNET / 相机 / 麦克风 / 存储全量权限；选图三通道（SAF 含 U 盘、VIEW/SEND 系统分享、GazeDrop `Download/GazeDrop` 目录）且导入即复制私有副本；裸手捏合、手柄射线 / 扳机 / `A`、眼动 hover、物理键盘（Space/Enter 取点、H/L/R/Esc、方向键 ±1°、Shift ±5°、Tab + Enter/Space）等价，纯键盘可完成选图→标定→调整→退出全流程；Apache-2.0 开源 + MIT 内核快照 + CC0 合成音效 + OFL 字体台账；图标 / 海报 / 7 张详情图由 Pillow 脚本与 Roborazzi JVM 真实帧管线确定性生成，官方 `vibelab_check.py` PASS 27 · WARN 1 · FAIL 0，release APK 24.44 MiB、arm64-v8a、zipalign 与 16 KB PT_LOAD 对齐通过。依据：`README.md` 隐私 / 许可 / 构建段、`PRIVACY.md`、`ASSET_CREDITS.md`、`THIRD_PARTY_NOTICES.md`、`store/README.md`、`tools/vibelab_check.py`。
+
+### 15. 海报与演示素材路径（金陀螺材料复用）
+
+- 宽幅主视觉海报（16:9，2560×1440 JPG，306,214 B）：`/Users/ln/Developer/Personal/tracespace-xr/store/poster-2560x1440.jpg`
+- 方形主视觉（1:1，1024×1024 JPG，55,414 B）：`/Users/ln/Developer/Personal/tracespace-xr/store/square-poster-1024.jpg`
+- 应用图标（1024×1024 JPG，52,906 B；透明源 `store/source/icon-source-1024.png`）：`/Users/ln/Developer/Personal/tracespace-xr/store/icon-1024.jpg`
+- 详情 / 截图组 7 张（均精确 2560×1440 JPG、≤0.32 MiB）：`/Users/ln/Developer/Personal/tracespace-xr/store/detail-1.jpg` 至 `/Users/ln/Developer/Personal/tracespace-xr/store/detail-7.jpg`
+- 真实界面母版帧 6 张（Roborazzi JVM 渲染）：`/Users/ln/Developer/Personal/tracespace-xr/store/screens/real-library-zh.png`、`real-library-en.png`、`real-calibration-step-zh.png`、`real-console-adjusted-zh.png`、`real-console-ink-zh.png`、`real-console-locked-zh.png`
+- 演示视频：**仓库当前无视频文件**（`vibelab.yaml` `videos: []`，已 find 核实）。建议提交金陀螺前补 1–3 分钟 PICO Space Pro 真机真实运行实录（含头显视角与核心交互：A4 三角标定 → 银杏线稿米制叠加 → 落笔 → W2 调整 → 失效隐藏），MP4 1080p/1440p；若 12-06 前无法完成，先提交上述图片与 GitHub 链接，并在表单备注视频可后补 / 提供公开视频链接（表单字段与附件规格以实际表单为准）。
+- 公开资料链接：仓库 <https://github.com/Boulea7/tracespace-xr>（含 `README.md`、`docs/SPEC.md`、`docs/RUNTIME_WIRING.md`、中英双语 `PRIVACY.md`、`ASSET_CREDITS.md`）。
+
+## 三、路演三句话（2026-12-26 北京决赛路演备用）
+
+1. 临摹台 TraceSpace 把一张打印的 100 毫米校准格变成 MR 标尺：选图、三点标定，任何线稿都能按真实尺寸精确投到纸面和墙面。
+2. 针对品类最痛的漂移与错位，我们用 185 个自动化测试守护标定状态机：纸动 1 毫米或锚点丢失，投影立刻隐藏——永远不显示错误的图像。
+3. 它完全离线、无账号、Apache-2.0 开源，双窗口支持手势、手柄、眼动与键盘，让每个人在真实纸面上临摹、在真实墙面上起型。
+
+> 路演演示建议（依据 `docs/SPEC.md` §12-I 与 `store/README.md` 设备里程碑）：现场前 15 秒闭环为「展示 A4 100 mm 校准格 → W1 选银杏线稿 → 三点标定 → 线稿精确叠加 → 沿投影落笔」，再切 W2 演示透明度 / 旋转 / 五色 / 锁定与移纸失效隐藏；若真机验收未完成，路演不得用 `detail-1` 合成示意图冒充真机画面。
+
+## 附：提交前核对清单（团队内部使用，不粘贴进申报表）
+
+- [ ] **金陀螺（最先，12-06 截止）**：申报人本人用微信打开官方文章二维码或「阅读原文」进入表单，先核对 14 类目实际名称与是否可多选；类目填「年度最佳 XR 技术创新」（备选「VR/AR 创新之星」）；粘贴第二节第 13 条 200 字介绍与第 14 条技术亮点，上传第 15 条素材；保存回执 / 截图。
+- [ ] **Space Program 官网报名弹窗（免登录）**：本人填写组长真实姓名、团队人数（≤4）、开发者 / 团队名称、11 位手机号、微信、邮箱；「创意简介」粘贴第 2 节 98 字版本；意向赛道选 `android`（Spatial 空间应用创作）；勾选《参赛条款》《隐私政策》。
+- [ ] **真机调试预约（如需）**：飞书多维表 12 字段由团队每人分别填写、团队名与报名一致；选 12/11–13 或 12/18 的 10:00–12:00 / 13:00–15:00 / 15:00–17:00 时段与北京 / 上海 / 广州工区；完成精度、soak、裸手验收并补真机截图与演示视频。
+- [ ] **材料冻结（建议 12-17）**：若仓库有新提交，在 tracespace-xr 根目录执行 `git rev-parse main` 取最新 40 位 SHA，更新本稿第 9 节与 Vibe Lab 表单；用最新 main 跑 `./gradlew --offline assembleRelease testDebugUnitTest` 与 `python3 -I tools/vibelab_check.py`，确认 APK 与 Commit 对应。
+- [ ] **Vibe Lab 发布（PICO SSO 本人登录）**：作品名「临摹台 TraceSpace」；一句话用 34 字 slogan；应用简介用 `vibelab.yaml` `app.description`；版本名 `0.1.0`（重新提审须换版本名）；技术栈 Android Spatial；分类应用；标签教育学习；特性标签仅在真机验证后增勾；素材按第 10 节路径上传；GitHub 填公开仓库与 40 位 Commit。
+- [ ] **官网「提交作品」确认弹窗**：手机号与报名记录匹配；作品名与 Vibe Lab 一致；GitHub 链接 `https://github.com/Boulea7/tracespace-xr`；「是否均已提交 Vibe Lab」选是；保存提交码 / 回执。
+- [ ] **发布前合规自检**：所有粘贴文本不含个人信息、联系方式、密钥、本机绝对路径与内部流程信息；图片不含未授权第三方素材；`detail-1` 保留「示意」徽标；不提及任何第三方竞品品牌或受版权保护的角色名称。
+
+## 来源与口径说明
+
+- 产品事实来源（均在 `tracespace-xr` 仓库内，只读核对，未修改仓库）：`README.md`、`vibelab.yaml`、`store/README.md`、`store/` 全部图片与 `store/screens/`、`docs/SPEC.md`、`docs/VIBELAB_RULES.md`、`docs/RUNTIME_WIRING.md`、`PRIVACY.md`、`LICENSE`、`THIRD_PARTY_NOTICES.md`、`ASSET_CREDITS.md`、`app/build.gradle.kts`、`gradle/libs.versions.toml`、`gradle/wrapper/gradle-wrapper.properties`、`app/src/main/kotlin/io/github/boulea7/tracespace/` 下 `core/`、`i18n/`、`ui/`、`spatial/stage/` 源码。
+- 赛事字段、素材规格、14 类目与时间线来源：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/handoff/CONTEST_SUBMISSION_FLOW.md`（2026-12-04 匿名只读核对稿）；Commit 台账：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/PUBLISHED_REPOS.md`。
+- 任务提及的仓库内 `docs/ROADSHOW.md` 不存在（`tracespace-xr/docs/` 仅有 `PRIVACY.md`、`RUNTIME_WIRING.md`、`SPEC.md`、`VIBELAB_RULES.md`；全仓与 kit docs 检索无 tracespace 专属 ROADSHOW 文件）；第三节路演三句话为本稿依据仓库已核实事实新拟。
+- 本文件是团队内部申报工作稿，写入位置在 `pico-space-pro-kit-claude/docs/submission/`；其中各引用块（`>` 开头）为可直接粘贴的公开文案，其余为依据、自检与内部核对项，粘贴时不要把内部路径与清单带入申报表。

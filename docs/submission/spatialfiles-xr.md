@@ -17,7 +17,7 @@
 
 ### 2. 一句话简介
 
-**（A）官网报名弹窗「创意简介」——表单 maxlength=100 字符，以下 99 字符，可直接粘贴：**
+**（A）官网报名弹窗「创意简介」——表单 maxlength=100 字符，以下 98 字符（按字符计），可直接粘贴：**
 
 > PICO 空间文件柜：W1/W2 双窗同屏管理本地与 U 盘，SAF 授权持久访问，GazeDrop 投件直达预览，图片/PDF/ZIP 与五态传输；注视捏合、手柄、键盘等价，中英双语、离线开源。
 
@@ -29,7 +29,7 @@
 
 > 空间文件柜是原生 PICO 空间文件应用：W1 主窗与 W2 预览窗同屏，经 SAF 授权访问下载文件夹与 U 盘，一键承接 GazeDrop 投件，支持图片/PDF/ZIP 预览与五态传输；注视捏合、手柄、键盘三通道等价，中英双语、离线可用、Apache-2.0 开源。
 
-### 3. 作品介绍（300–500 字，正文约 340 个汉字 / 含技术词约 500 字符，可直接粘贴）
+### 3. 作品介绍（要求 300–500 字；本正文 347 个汉字、含技术词与标点共 513 字符，可直接粘贴）
 
 空间文件柜是面向 PICO 空间计算设备的原生文件管理应用，以 Kotlin 与 PICO Spatial SDK 6.3.4 Spatial Compose 构建，白色液态玻璃界面，默认简体中文、可一键切换英文。
 
@@ -81,6 +81,7 @@
 - **W1 文件柜主窗**：Manifest `windowcontainer.id = MainPlanarWindow`，Form.Planar，尺寸 1120×680 dp，Launcher 启动即建，是进程级导航根。
 - **W2 预览/传输独立窗**：固定 id `spatialfiles_preview`（`Main.kt` 的 `PREVIEW_WINDOW_ID`），920×780 dp，Planar + Dynamic；图片/PDF/ZIP/文本预览与五态传输列表共用此窗。
 - **同屏协作**：W1 与 W2 在 PICO Shared Space 同屏；W1 是唯一导航根（来源切换、目录下钻、设置均为 W1 内路由，不开第三窗），W2 关闭只释放预览资源与焦点、不销毁应用级 `FileCabinetController`；窗口尺寸/位置记忆到 `settings.json`。评审可在 W1 浏览目录的同时在 W2 查看图片/PDF 或观察传输进度（`docs/SPEC.md` §6 窗口拓扑表与拓扑段；`vibelab.yaml` `spatial.containers`）。
+
 ### 8. 开源许可
 
 - **产品代码与原创素材：Apache License 2.0**（仓库根 `LICENSE` 为全文；`README.md`「许可与素材」、`docs/SPEC.md` 抬头均声明）。
@@ -120,6 +121,7 @@
 3. **眼动/裸手能力依赖系统通道与设备**：应用未申请眼动/手部/空间数据权限，不直接读取眼动或手部数据；注视高亮与捏合由 PICO Spatial SDK InteractionKit 提供，双手缩放等裸手手势的实际跟手表现以真机与 PICO OS 版本为准；`vibelab.yaml` 特性标签只正式声明 `controller_support`。
 4. **功能边界**：不内置视频/音频解码播放（转交外部播放器）；不支持 RAR/7z、加密 ZIP 写入、PDF 批注/表单、内置文本编辑器、云盘直连、WebDAV/FTP/SFTP、NAS 自动发现（`docs/SPEC.md` §11）；v1.0 不做前台服务与通知，传输在进程存活期由应用级协程完成。
 5. **提交事务待本人完成**：组长真实姓名、团队人数（≤4）、团队名称、手机号、微信、邮箱等不在本稿与公开仓库中（`vibelab.yaml` 刻意不填联系邮箱，反馈走 GitHub Issues）；金陀螺报名截止 2026-12-06，早于本稿核对日，表单实际类目名与字段须以微信二维码/「阅读原文」落地页实时显示为准（流程稿 §3.3、§5.3）。
+
 ---
 
 ## 二、第十一届金陀螺奖申报
@@ -144,7 +146,7 @@
 2. **真实接通的本地文件链**：`LaunchActivity` 注册系统 `OpenDocumentTree` 并立即 `takePersistableUriPermission(READ|WRITE)`；`platform/saf/SafFileSource`（DocumentFile）实现零 Android 依赖的 `core/browse/FileSource` 端口（列目录/重命名/新建文件夹/删除/流式复制）；`core/persistence/SourceStore` 以 `sources.json` 原子写 + `.bak` + 损坏隔离持久化 tree URI，`SpatialApplication` 启动时在 IO 协程恢复重建；U 盘经 ExternalStorageProvider 卷授权并监听插拔；授权失效有「重新授权」状态机（`README.md`「v1.0 范围与数据链路」；`docs/SPEC.md` §4.1 第 3/6 项）。
 3. **GazeDrop 投件闭环与最小权限暴露**：固定约定目录 `Download/GazeDrop` 派生自授权 Download 树；Manifest 注册 `ACTION_VIEW`/`ACTION_SEND`（`image/*`、`application/pdf`、`application/zip`、`*/*`），`singleTask` Activity 冷/热启动均解析 content URI、查询显示名与大小后直达 W2；FileProvider（authority `io.github.boulea7.spatialfiles.fileprovider`）只暴露 `cache/shared/` 与 `files/spatialfiles/transfers/` 两个子目录，外部打开带临时读授权（`README.md`；`docs/SPEC.md` §5 F5、§10 权限表）。
 4. **四通道等价交互与无障碍红线**：系统 InteractionKit 注视映射为 hover 高亮，全部自定义可点元素链式 `spatialHoverEffect()` 且 hover 零触觉零音效；裸手捏合确认、长按约 350ms 拖拽/菜单、双手捏合间距缩放（0.5–4×）、单手拖拽平移；手柄射线+扳机与 Android 13+ `OnBackInvokedCallback` 返回优先级链（对话框→菜单→W2→子路由→返回栈→退出）；物理键盘在图片窗实现 `+/-/0/←/→`（`ui/PreviewWindow.kt` 第 227–235 行），另有 Tab/IME/Esc 等兜底；可点区域 ≥60dp、三档字号、降低透明度经 CompositionLocal 贯穿全部玻璃表面、减弱动效；200+ 中英文案键有反射完整性测试（`docs/SPEC.md` §8–9；`README.md` 交互红线）。
-5. **隐私优先与可复现工程质量**：v1.0 合并清单不声明 `INTERNET` 等任何网络权限，无账号、无云同步、无统计、无崩溃上报、无广告、`allowBackup=false`，中英双语隐私政策见 `docs/PRIVACY.md`；产品代码与原创素材 Apache-2.0；160 个 Gradle JVM/Robolectric 测试全部通过，24 张商店图由 Robolectric NATIVE 图形 + Roborazzi 1.49 渲染真实生产 Compose 并断言 PNG 尺寸/IHDR，海报与图标由参数化 Python 管线合成并通过 WCAG 对比度、CJK 断行、品牌回归与 `tools/vibelab_check.py` 规则自检（`README.md`「构建与验证」；`store/README.md`；`ASSET_CREDITS.md`）。
+5. **隐私优先与可复现工程质量**：v1.0 合并清单不声明 `INTERNET` 等任何网络权限，无账号、无云同步、无统计、无崩溃上报、无广告、`allowBackup=false`，中英双语隐私政策见 `docs/PRIVACY.md`；产品代码与原创素材 Apache-2.0；160 个 Gradle JVM/Robolectric 测试全部通过；`store/screens/` 24 张真实界面 PNG 由 Robolectric NATIVE 图形 + Roborazzi 1.49 渲染生产 Compose，截图测试断言 PNG 存在、>30KB 与精确 IHDR 尺寸；海报与图标由参数化 Python 管线合成并通过 WCAG 对比度、CJK 断行、品牌回归与 `tools/vibelab_check.py` 规则自检（`README.md`「构建与验证」；`store/README.md`；`ASSET_CREDITS.md`）。
 
 ### 15. 海报与演示素材路径（金陀螺材料可直接复用）
 
@@ -169,7 +171,7 @@
 ## 附：提交前检查清单（供申报人本人执行）
 
 - [ ] 金陀螺（截止 2026-12-06，最紧急）：微信打开官方启动文/倒计时文二维码或「阅读原文」，核对表单实时类目名（首选 VR/AR 创新之星）、字段与附件规格，粘贴第二节材料并保存回执。
-- [ ] Space Program 报名弹窗：本人填写组长真实姓名、团队人数（≤4）、团队名称、手机号、微信、邮箱；创意简介用第 2(A) 节 99 字符版；意向赛道选 `android`（Spatial 空间应用创作）；勾选条款。
+- [ ] Space Program 报名弹窗：本人填写组长真实姓名、团队人数（≤4）、团队名称、手机号、微信、邮箱；创意简介用第 2(A) 节 98 字符版；意向赛道选 `android`（Spatial 空间应用创作）；勾选条款。
 - [ ] Vibe Lab：本人 PICO 账号登录；作品名「空间文件柜」、一句话用第 2(B) 节、应用简介用第 3 节介绍并可附第 4 节操作说明；技术栈 Android Spatial、分类应用、标签实用工具、特性按第 5 节口径、AI 字段按第 5 节；上传第 10 节素材；Commit ID 用提交当天 `git rev-parse main` 最新值。
 - [ ] 补录真机演示视频；若完成真机矩阵/soak，更新第 11 节限制口径后再提交。
 - [ ] 官网「提交作品」弹窗：用与报名一致的手机号、作品名、仓库链接完成确认并保存提交码/截图；如需真机调试，按流程稿 §2.5 预约 12 月周五/六/日工区时段。

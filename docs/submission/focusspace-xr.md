@@ -1,7 +1,7 @@
 # 专注舱 FocusSpace — 比赛申报稿（可直接粘贴）
 
 > 用途：PICO Space Program 2026（官网报名弹窗 + Vibe Lab 作品字段 + 官网作品确认）与第十一届金陀螺奖申报。
-> 事实口径：全部功能、规格、数字均来自公开仓库 `https://github.com/Boulea7/focusspace-xr`（本机路径 `/Users/ln/Developer/Personal/focusspace-xr`），引用为仓库内相对路径；核对日期 2026-12-04。
+> 事实口径：全部功能、规格、数字均来自公开仓库 `https://github.com/Boulea7/focusspace-xr`（本机路径 `~/Developer/Personal/focusspace-xr`），引用为仓库内相对路径；核对日期 2026-12-04。
 > 本稿不含姓名、手机号、微信、邮箱等个人信息；报名所需组长实名与联系方式由申报人本人在表单中填写，所有提交动作由本人完成。
 
 ---
@@ -92,14 +92,14 @@
 
 ### 10. GitHub Commit ID（提交当天填最新）
 
-- 2026-12-04 核对基线：本机仓库 `git rev-parse HEAD` = `270bed7cef373ff2501144130e510b38bf44cfb3`（HEAD 提交 `270bed7`，2026-12-04 12:59 +0800，「chore: remove machine-specific paths before publishing」），与 `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/PUBLISHED_REPOS.md` 表中 `Boulea7/focusspace-xr` 首次发布 main 提交 ID 一致。
+- 2026-12-04 核对基线：本机仓库 `git rev-parse HEAD` = `270bed7cef373ff2501144130e510b38bf44cfb3`（HEAD 提交 `270bed7`，2026-12-04 12:59 +0800，「chore: remove machine-specific paths before publishing」），与 `~/Developer/Personal/pico-space-pro-kit-claude/docs/PUBLISHED_REPOS.md` 表中 `Boulea7/focusspace-xr` 首次发布 main 提交 ID 一致。
 - 该台账明确：表中 ID 是首次发布时的 main 头，后续迭代会产生新提交，**比赛提交时以提交当天的最新提交 ID 为准**（`git rev-parse main`，并确认已 push 到 GitHub）。
 - 提交操作：把提交当天的完整 40 位十六进制 SHA 填入 Vibe Lab「GitHub Commit ID」（网页表单手填；CLI 路线省略 `commit_sha` 时使用本地 HEAD）与官网作品确认；Vibe Lab 云端按该 Commit 打包，须保证候选 APK 由同一提交构建，并先跑 `python3 -I tools/vibelab_check.py . --apk app/build/outputs/apk/release/app-release-unsigned.apk` 无 FAIL。
 - 本申报稿粘贴时此处替换为：**Commit ID：〈提交当天 `git rev-parse main` 的 40 位 SHA〉**。
 
 ### 11. 素材清单（真实路径 + 规格自检，2026-12-04 逐项实测）
 
-所有路径位于仓库 `/Users/ln/Developer/Personal/focusspace-xr/`；尺寸用 `sips -g pixelWidth -g pixelHeight`、体积用 `ls -l`、EXIF 用字节扫描复核；规格依据 `docs/handoff/CONTEST_SUBMISSION_FLOW.md` §2.3 与 `store/README.md`「Specs」。
+所有表格中的路径均为 `focusspace-xr` 仓库内相对路径（仓库本机根目录 `~/Developer/Personal/focusspace-xr/`）；尺寸用 `sips -g pixelWidth -g pixelHeight`、体积用 `ls -l`、EXIF 用字节扫描复核；规格依据 `~/Developer/Personal/pico-space-pro-kit-claude/docs/handoff/CONTEST_SUBMISSION_FLOW.md` §2.3 与 `store/README.md`「Specs」。
 
 | 素材 | 真实路径 | 实测规格 | 官方要求 | 自检 |
 | --- | --- | --- | --- | --- |
@@ -142,7 +142,7 @@
 
 - 作品是原生 Android Spatial 生产力应用，不属于第 1–5、7 类（AI 眼镜、AI+AR 眼镜、VR/MR 硬件、AR 光学、机器人遥操作数采、微显示），也不是第 9 类游戏、第 10 类虚拟现实电影或第 11 类 LBE 大空间内容；
 - 应用本身不含端侧 AI 模型或 AI 生成 3D 内容（AI 仅用于开发过程，且已在 Vibe Lab 字段如实披露工具与模型），与第 8 类「年度最佳 AI 3D 应用」不匹配；
-- 其核心竞争力正对评审三维度中的「技术创新」：为空间计算重设的四表面多窗架构与单一 StateFlow、眼动/手柄/键盘三通道等价输入、程序合成音频与原创 Canvas/脚本美术管线、零权限离线与原子持久化、15 类 117 用例自动化质量门；「产品体验」（3 分钟可走完的专注—敲击—混音—统计闭环）与「应用价值」（完全离线、隐私友好、MIT 开源、无障碍）作为支撑。
+- 其核心竞争力正对评审三维度中的「技术创新」：为空间计算重设的四表面多窗架构与单一 StateFlow、眼动/手柄/键盘三通道等价输入、程序合成音频与原创 Canvas/脚本美术管线、零权限离线与原子持久化、15 个测试类共 117 用例的自动化质量门；「产品体验」（3 分钟可走完的专注—敲击—混音—统计闭环）与「应用价值」（完全离线、隐私友好、MIT 开源、无障碍）作为支撑。
 - 备选：若报名表单允许一件作品兼报，或申报人选择综合创新项目口径，第 12 类「VR/AR 创新之星」是最接近的兜底类目；是否可多选、表单实际类目措辞，以报名二维码/「阅读原文」落地表单实时显示为准（该表单截至 2026-12-04 匿名调研未打开，见流程稿 §5.3）。
 
 ### 2. 200 字作品介绍
@@ -156,3 +156,33 @@
 3. **程序化音频与原创美术管线**：三种木鱼音色与白噪/棕噪由固定种子 Python 脚本离线合成 WAV，并由 `AudioGeneratorReproTest` 重新生成做字节级比对（`tools/gen_woodfish.py`、`tools/gen_audio.py`）；木鱼造型为 Compose Canvas 原创暖木绘制，图标/海报/详情图由 `tools/make_woodfish_source.py`、`make_icon.py`、`make_poster.py` 从原创源与真实 Compose 渲染帧生成；雨/林鸟/风为 CC0-1.0 音频并在 `ASSET_CREDITS.md` 逐条登记，无任何第三方 IP 形象或品牌素材。
 4. **可靠计时与防丢持久化**：番茄引擎为注入时钟的纯 Kotlin 时间状态机（时间戳+截止时间、暂停冻结剩余、恢复重建截止、后台大 tick 级联补算、2/4/6 轮长休、≥60 秒统计口径防注水），由 `PomodoroEngineTest`、`FocusStatsTest`、`FishStatsTest` 等锁定；统计 JSON 经 tmp→`fd.sync`→rename 原子写 + `.bak` + 损坏文件隔离 + 300 ms 合并写 + `onStop` 强制刷盘，高版本 schema 触发只读降级横幅而不崩溃（`core/PomodoroEngine.kt`、`core/FocusLogStore.kt`、`core/FocusLogRepository.kt`、`docs/SPEC.md` §7）。
 5. **零权限离线与可验证质量门**：`AndroidManifest.xml` 不声明任何 `<uses-permission>`，并有 `ManifestGateTest` 锁定；源码无网络库与分析 SDK，应用在技术上无法联网（`PRIVACY.md`、`docs/SPEC.md` §7）。15 个测试类、117 个用例 XML 全绿，含中英文案 parity、Manifest 权限门禁、音频字节复现与 Roborazzi/Robolectric 真实 Compose 渲染帧；`tools/vibelab_check.py` 校验清单/物料/APK 16 KB 对齐，`.github/workflows/ci.yml` 以 JDK 17 跑云端同口径 release 构建与检查。
+
+### 4. 海报与演示素材路径
+
+以下为本机文件路径（`~` 表示当前用户主目录），供定位与上传；粘贴进报名表时请使用第一部分第 11 节的仓库相对路径与规格表。素材规格已在第 11 节逐项自检；金陀螺表单若要求图片，可直接复用 Vibe Lab 最严规格物料（2560×1440 向下兼容）。
+
+- 宽幅主海报（16:9，建议主视觉）：`~/Developer/Personal/focusspace-xr/store/poster-2560x1440.jpg`（2560×1440 JPG，314,313 B）
+- 方形海报（1:1）：`~/Developer/Personal/focusspace-xr/store/square-poster-1024.jpg`（1024×1024 JPG，57,341 B）
+- 作品图标：`~/Developer/Personal/focusspace-xr/store/icon-1024.jpg`（1024×1024 JPG，55,356 B）
+- 详情图 7 张（均 2560×1440 JPG）：`~/Developer/Personal/focusspace-xr/store/detail-1.jpg` … `detail-7.jpg`（叙事顺序：木鱼特写 → 首屏双栏 → 运行连击 → W2 KPI/7 日图 → 月历 → 呼吸引导 → 五轨声景）
+- 原始真实 Compose 渲染帧 12 张（截图备选/替换源）：`~/Developer/Personal/focusspace-xr/store/screens/real-*.png`（帧尺寸与状态台账见 `store/README.md`）
+- 路演文字包：`~/Developer/Personal/focusspace-xr/docs/ROADSHOW.md`（3 分钟故事板、头显 Runbook、官方评分映射、8 个评委问答）；规格基线 `~/Developer/Personal/focusspace-xr/docs/SPEC.md`
+- 演示视频：**仓库当前无成品视频**（`vibelab.yaml` `videos: []`）。录制按 `docs/ROADSHOW.md` §1 分镜与 §2 Runbook 执行，标准按 `docs/SPEC.md` §11.4：<3 分钟 Space Pro 真实运行实录（非概念片），前 15 秒固定为「注视木鱼捏合 → 光效触觉计数 → 番茄开始 → 多轨声景 → W2 联动」；MP4 1080p 或 1440p、≤500 MB，每组视频配 2560×1440 封面；金陀螺表单若支持链接，录制后可附公开视频链接。
+
+---
+
+## 三、路演三句话
+
+1. 专注舱 FocusSpace 是 PICO Space Pro 上的一扇空间专注舱：番茄钟、五轨可混音白噪音和一只原创暖木电子木鱼同屏共处，注视木鱼捏合就能敲出合成音色、回弹光效与短触觉，计数和连击实时进入独立统计窗。
+2. 它不是手机应用的拉伸：W1 主台、W2 统计窗、设置子窗和状态胶囊四个真实空间表面共享同一状态流，眼动捏合、手柄扳机、物理键盘三通道等价，60dp 热区与无障碍档位为长时间佩戴而设计。
+3. 它完全离线、不申请任何权限、无账号无数据收集，代码以 MIT 公开，15 个测试类、117 个用例和可复现的素材管线都在 GitHub 仓库里——这是一个做得完、验得清、敲得爽的空间专注作品。
+
+---
+
+## 附：提交前动作核对（本附录不粘贴进表单）
+
+- 时间窗：金陀螺报名 **2026-12-06** 截止（表单入口与类目名以微信二维码/「阅读原文」落地页实时显示为准）；PICO Space Program 报名与作品确认 **2026-12-19 09:00（北京时间）** 截止。
+- 由申报人本人填写并提交：报名弹窗组长真实姓名/团队人数（≤4）/团队名/手机号/微信/邮箱；Vibe Lab 登录后填字段、传素材或用 PICO CLI；官网「提交作品」用与报名一致的手机号；金陀螺表单主体与联系人信息。
+- 提交当天：`git rev-parse main` 取最新 40 位 Commit 填入本稿第 10 节与各表单；用该 Commit 构建并跑 `python3 -I tools/vibelab_check.py . --apk <release apk>`；确认 `vibelab.yaml` 首行【PICO Space Program 参赛作品】前缀保留、App ID 回填。
+- 材料补强（建议在截止前完成）：Space Pro 真机 30 分钟 soak 报告与 <3 分钟实录；用真机 2560×1440 帧替换/补充 `store/detail-*.jpg` 与海报；跑一次干净测试并把 README 用例数 116 同步为 XML 实际值。
+- 合规自检：本稿与仓库公开材料无第三方 IP 名称、无个人/联系信息、无内部地址或凭据；音频许可台账（`ASSET_CREDITS.md`）与代码许可（`LICENSE` MIT）齐备。
