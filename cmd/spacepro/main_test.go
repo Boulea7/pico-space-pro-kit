@@ -91,6 +91,9 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"system sensors",
 		"system phantom-fix",
 		"system audio-doctor",
+		"system verify-apk",
+		"system apk-audit",
+		"system apk-compare",
 		"system support-bundle",
 		"system preflight",
 		"device snapshot",
@@ -171,6 +174,8 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 	for _, wantMCP := range []string{
 		"spacepro_device_snapshot",
 		"spacepro_device_diff",
+		"spacepro_system_apk_audit",
+		"spacepro_system_apk_compare",
 		"spacepro_mac_audio_guard_status",
 		"spacepro_mac_audio_guard_audit",
 		"spacepro_mac_audio_guard_install",
@@ -219,7 +224,9 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		}
 	}
 
-	// README/MCP contract: 41 read-only tools by default, 70 with --allow-write.
+	// README/MCP contract: read-only tools by default, all tools with --allow-write.
+	// T01 serial-merge ledger renumbers this block as PRs stack; T05 replaces
+	// the constants with the single-source dynamic count gate.
 	var mcpReadOnly, mcpAll int
 	for _, c := range env.Data.Commands {
 		if !c.MCPExposed {
@@ -230,7 +237,7 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 			mcpReadOnly++
 		}
 	}
-	if mcpReadOnly != 41 || mcpAll != 70 {
-		t.Fatalf("MCP tool counts changed: readonly=%d allow-write=%d (want 41/70)", mcpReadOnly, mcpAll)
+	if mcpReadOnly != 43 || mcpAll != 72 {
+		t.Fatalf("MCP tool counts changed: readonly=%d allow-write=%d (want 43/72)", mcpReadOnly, mcpAll)
 	}
 }
