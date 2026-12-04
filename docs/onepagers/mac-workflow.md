@@ -97,7 +97,7 @@ sudo sed -i '' 's/^#auth/auth/' /etc/pam.d/sudo_local
 sudo -k && sudo -v
 ```
 
-改 PAM 前先在另一个独立终端执行 `sudo -s` 保留一个 root 回滚窗口，新标签验证无误后再关闭。`tmux`/`screen` 内 sudo 脱离 GUI 会话，不弹 Touch ID/Watch，会回退密码；SSH 远程登录同样安全回退密码。无 Touch ID 的 Mac mini/Mac Studio 可审查源码后自行编译开源 `pam-watchid` 模块。完整 SSH config、Git 签名、pam-watchid 与排障见 [Watch/1Password 指南](../MAC_WATCH_1PASSWORD_UNLOCK.md)。
+改 PAM 前先在另一个独立终端执行 `sudo -s` 保留一个 root 回滚窗口，新标签验证无误后再关闭。`tmux`/`screen` 内 sudo 脱离 GUI 会话，不弹 Touch ID/Watch，会回退密码；SSH 远程登录同样安全回退密码。无 Touch ID 的 Mac mini/Mac Studio 可审查源码后自行编译开源 `pam-watchid` 模块。完整 SSH config、Git 签名、pam-watchid 与排障见 [Watch/1Password 指南](../MAC_WATCH_1PASSWORD_UNLOCK.md)。配完可用仓库 CLI 做一次只读体检：`spacepro mac watch-check` 逐项核对 Watch 自动解锁状态、1Password Watch/CLI/SSH Agent、`sudo_local` 与 iPhone 镜像安全边界，全程不改设置（命令清单见 [能力地图](../CAPABILITY_MAP.md)）。
 
 ### 7. 护麦：虚拟设备与外接麦互不抢占
 1. 在 Mac「系统设置 → 声音」查看输入/输出列表，应包含 `PICO 虚拟扬声器` 和 `PICO 虚拟麦克风`（两个 HAL 驱动，48 kHz/2ch，随 Streaming Service 安装）。列表里完全没有时，按第 9 步重装 Connect 并重启 Mac。
@@ -106,7 +106,7 @@ sudo -k && sudo -v
 4. 蓝牙耳机（AirPods 等）在任意 App 打开蓝牙麦克风时会退化为 16 kHz 单声道：把系统输入锁定为独立 USB 麦或 Mac 本机麦，蓝牙只作 A2DP 输出。若用过不带 `--no-audio` 的 scrcpy 导致头显外放无声，运行 `spacepro system audio-doctor` 修复路由。依据见[排障手册 §5.5](../MAC_CONNECTION_TROUBLESHOOTING.md)与[缺陷库 §1.1/§1.2](../PITFALLS_AND_HARDWARE_BUGS.md)。
 
 ### 8. 防锁屏：把保活绑在佩戴状态上
-不要直接把息屏锁屏设为「永不」。正确做法是用 adb 只读头显电源状态：仅当 `mWakefulness=Awake`（头显唤醒）且 `mProximityPositive=true`（距离传感器确认佩戴）同时成立时，每 20 秒续一次短 TTL 断言 `caffeinate -diu -t 35`（`-d` 防显示器休眠、`-i` 防系统空闲休眠、`-u` 声明用户活跃）；摘下头显、头显休眠或断开后不再续期，断言约 35 秒内自动清空，Mac 按原有安全策略锁屏并锁定 1Password。守护用当前用户级 LaunchAgent 托管（`~/Library/LaunchAgents/` 下的 plist），无需提权，注销即停止。核验命令 `pmset -g assertions | grep -i caffeinate`：佩戴约 20 秒后应看到 caffeinate 持有电源断言，摘下约 35 秒后应无输出。完整零硬编码探测脚本、LaunchAgent plist 和加载命令见 [Watch/1Password 指南第五节](../MAC_WATCH_1PASSWORD_UNLOCK.md)。
+不要直接把息屏锁屏设为「永不」。正确做法是用 adb 只读头显电源状态：仅当 `mWakefulness=Awake`（头显唤醒）且 `mProximityPositive=true`（距离传感器确认佩戴）同时成立时，每 20 秒续一次短 TTL 断言 `caffeinate -diu -t 35`（`-d` 防显示器休眠、`-i` 防系统空闲休眠、`-u` 声明用户活跃）；摘下头显、头显休眠或断开后不再续期，断言约 35 秒内自动清空，Mac 按原有安全策略锁屏并锁定 1Password。守护用当前用户级 LaunchAgent 托管（`~/Library/LaunchAgents/` 下的 plist），无需提权，注销即停止。核验命令 `pmset -g assertions | grep -i caffeinate`：佩戴约 20 秒后应看到 caffeinate 持有电源断言，摘下约 35 秒后应无输出。完整零硬编码探测脚本、LaunchAgent plist 和加载命令见 [Watch/1Password 指南第五节](../MAC_WATCH_1PASSWORD_UNLOCK.md)。不想手写脚本时，仓库 CLI 已封装同一守护：`spacepro mac keepawake install --confirm` 安装同名用户级 LaunchAgent `local.spacepro.wear-guard`（默认 20 秒轮询、断言 TTL 45 秒，可用 `--interval-sec`、`--hold-sec` 调整），`spacepro mac keepawake status` 查状态、`spacepro mac keepawake uninstall` 移除；CLI 默认 TTL 比手写脚本的 35 秒略长，摘下后最多约 45 秒释放（命令清单见 [能力地图](../CAPABILITY_MAP.md)）。
 
 ### 9. 标准拔插恢复序列与重装边界
 所有识别故障先按同一序列处理：`Cmd+Q` 退出 PICO Connect（只关窗口不算退出，可用 `pgrep -fl "PICO Connect.app|/ps_server"` 确认）→ 拔 Mac 端数据线 → 等 5–10 秒让总线复位 → 检查线缆和后置端口（有单面导通史就把 C 头转 180°）→ 重插并戴上头显，弹窗时勾选「一律允许使用这台计算机进行调试」→ 打开 Connect，首次枚举后等 30–60 秒让虚拟屏重建（刚切坞档延长到 3 分钟）→ 验收三件套：
