@@ -779,6 +779,8 @@ func doctorADBChecks(ctx context.Context, runner cli.CommandRunner, serial strin
 
 func newDoctorCmd(app *cli.App, hooks Hooks) *cobra.Command {
 	var (
+		adbPaths      bool
+		serialFile    string
 		label         string
 		sshConfigPath string
 		addrFile      string
@@ -793,6 +795,9 @@ func newDoctorCmd(app *cli.App, hooks Hooks) *cobra.Command {
 		Use:   "doctor",
 		Short: "Diagnose the complete wireless parity stack (tailcat LaunchAgent, 1Password IdentityAgent bypass, UsbFfs reverse hazard, phantom limit, SSH)",
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if adbPaths || serialFile != "" {
+				return runDoctorADBPaths(cmd, app, hooks, serialFile)
+			}
 			ctx, cancel := context.WithTimeout(cmd.Context(), doctorTimeLimit)
 			defer cancel()
 			home := hooks.homeDir()
@@ -897,6 +902,9 @@ func newDoctorCmd(app *cli.App, hooks Hooks) *cobra.Command {
 			// 6. Check the headset independently of the Mac relay's listening ports.
 			wirelessSerial := fmt.Sprintf("127.0.0.1:%d", adbLocalPort)
 			for _, check := range doctorADBChecks(ctx, app.Runner, wirelessSerial, &res) {
+				if check.Name == "wireless_adb" && check.Status != "ok" {
+					check.Remediation = "Check registered USB, LAN and loopback paths with `spacepro wireless doctor --adb-paths`."
+				}
 				mark(check.Status)
 				res.Checks = append(res.Checks, check)
 			}
@@ -938,6 +946,8 @@ func newDoctorCmd(app *cli.App, hooks Hooks) *cobra.Command {
 		},
 	}
 
+	cmd.Flags().BoolVar(&adbPaths, "adb-paths", false, "Check registered USB, private-network and loopback ADB transports for a responsive Space Pro")
+	cmd.Flags().StringVar(&serialFile, "serial-file", "", "Match the headset hardware serial in a local reference file (implies --adb-paths)")
 	cmd.Flags().StringVar(&label, "label", defaultWirelessLabel, "macOS LaunchAgent label")
 	cmd.Flags().StringVar(&sshConfigPath, "ssh-config", "", "SSH config file path (default: ~/.ssh/config.d/spacepro.conf)")
 	cmd.Flags().StringVar(&addrFile, "addr-file", "", "Headset tailcat.addr file path (default: ~/.config/spacepro/tailcat.addr)")
