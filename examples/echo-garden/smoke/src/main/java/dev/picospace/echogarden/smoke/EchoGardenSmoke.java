@@ -55,9 +55,9 @@ public final class EchoGardenSmoke extends Instrumentation {
             });
             final String phase = "document.body?.dataset.phase";
             waitUntil(phase + "==='welcome'&&Boolean(document.body.dataset.renderer)", 18000);
-            eval("localStorage.removeItem('garden.stage.v1');localStorage.removeItem('garden.motif.v1')");
+            eval("localStorage.removeItem('garden.stage.v1');localStorage.removeItem('garden.motif.v1');window.leavingTestPage=true");
             runOnMainSync(player::reload);
-            waitUntil(phase + "==='welcome'&&document.querySelector('#main-action').textContent==='开始合奏'", 14000);
+            waitUntil("!window.leavingTestPage&&" + phase + "==='welcome'&&document.querySelector('#main-action').textContent==='开始合奏'", 14000);
             require("window.isSecureContext===true");
             require("document.querySelector('#mute').getAttribute('aria-pressed')==='true'");
             require("document.querySelectorAll('#keys button').length===6");
@@ -123,7 +123,7 @@ public final class EchoGardenSmoke extends Instrumentation {
             SystemClock.sleep(150);
         } while (SystemClock.elapsedRealtime() < deadline);
         throw new IllegalStateException("Timed out: " + expression + " renderer=" + eval("document.body?.dataset.renderer")
-                + " phase=" + eval("document.body?.dataset.phase"));
+                + " phase=" + eval("document.body?.dataset.phase") + " visibility=" + eval("document.visibilityState"));
     }
 
     private String eval(String script) throws Exception {
