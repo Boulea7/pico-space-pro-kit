@@ -1,7 +1,22 @@
 # Binaries & build artifacts
 bin/
 dist/
+# T61: stray root-level `go build -o ...` outputs. Canonical release assets are
+# built into bin/ and dist/ (ignored above); these anchored rules keep a root
+# `spacepro`, a locally compiled `spacepro-sshd`, or a Windows .exe out of
+# `git add .`. `make git-hygiene` pins and checks these rules.
+/spacepro
+/spacepro-*
+# Go test binaries (`go test -c`) and coverage profiles from local verification.
+*.test
+coverage.out
+coverage.txt
+coverage.html
+# Build output directories at any depth (root Go build/ and nested Gradle
+# app/build/ outputs). The Go source package internal/build is tracked and
+# is re-included by the negation below.
 build/
+!internal/build/
 .gradle/
 node_modules/
 __pycache__/
@@ -16,6 +31,15 @@ __pycache__/
 *.mp4
 *.onnx
 *.gguf
+# E-T28: the curated store asset library (store/) intentionally tracks
+# named icons, posters, detail shots and a video clip with a SHA-256 ledger.
+# Re-include those media types under store/ so ledger updates do not need
+# `git add -f`; the global media rules still cover every other directory.
+!store/
+!store/**/*.jpg
+!store/**/*.jpeg
+!store/**/*.png
+!store/**/*.mp4
 
 # Keys, local overrides & OS metadata
 authorized_keys

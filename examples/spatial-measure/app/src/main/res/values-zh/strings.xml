@@ -2,7 +2,7 @@
 <resources>
   <string name="app_name">点尺</string>
   <string name="home_title">量两点间的距离</string>
-  <string name="home_hint">转头对准地面、墙面或桌面，在头显识别出的表面依次标记起点和终点。</string>
+  <string name="home_hint">转头对准地面、墙面或桌面，在头显识别出的表面标记两端。量完可重新取点复核。</string>
   <string name="home_scope">进入透视测量空间时需要空间数据权限。退出后清除本次测量。</string>
   <string name="start">开始测量</string>
   <string name="starting">正在打开…</string>
@@ -24,11 +24,20 @@
   <string name="last_missed">取点时未对准有效平面。请重新瞄准。</string>
   <string name="timer">三秒后取点</string>
   <string name="cancel">取消定时</string>
-  <string name="reset">重新测量</string>
   <string name="exit">退出</string>
   <string name="done_hint">两点之间的直线距离。</string>
   <string name="m_to_cm">换算厘米</string>
   <string name="cm_to_m">换算米</string>
   <string name="meters">%1$s 米</string>
   <string name="centimeters">%1$s 厘米</string>
+  <string name="head_to_plane">头显到扫描平面　%1$s</string>
+  <string name="start_to_cursor">起点到准星　%1$s</string>
+  <string name="reference_distance">首测　%1$s</string>
+  <string name="repeat_difference">首测 %1$s　·　相差 %2$s</string>
+  <string name="sub_centimeter">少于 1 厘米</string>
+  <string name="repeat_hint">重新瞄准同一物体的两端，按 A、X 或使用三秒定时取点。</string>
+  <string name="repeat_done">两次独立落点的差值可用于核对读数。</string>
+  <string name="repeat_measure">复测两点</string>
+  <string name="undo_start">撤销起点</string>
+  <string name="new_measurement">新测量</string>
 </resources>

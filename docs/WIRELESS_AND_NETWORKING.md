@@ -20,7 +20,9 @@
 
 ## 二、4 层锁机无线持久化架构（从局域网到跨网穿透）
 
-针对“重启复位、Wi-Fi 切换、AP 隔离与 Android 单 VPN 冲突”四类真实断联故障，推荐按**四层纵深备份**部署，确保拔掉 USB 线后全天候可控：
+拔掉 USB 后，可通过下列四种通道控制已配对的头显。重启、Wi-Fi 切换、接入点隔离和 Android 切换 VPN 都可能影响可达性。2026-12-04 实测，在一次无线断联期间，Mac 本地转发仍接受 TCP 连接，`adb devices` 也曾显示 `device`，但头显没有回答只读命令。连接恢复后，同一台 B3110 完成了两次应用更新。判断当前通道是否可用时，应核实头显实际回答了 `getprop ro.product.model` 等轻量命令。
+
+`spacepro wireless doctor --json` 的 `data.wireless_adb_state` 记录本机 ADB 枚举状态，`data.headset_shell_status` 记录头显实际应答。自动化可在 `data.wireless_adb_online` 为 `true` 后开始设备操作。`data.usbffs_reverse_checked` 表示本次是否成功读取了端口转发列表。
 
 ```mermaid
 flowchart LR
@@ -78,7 +80,7 @@ adb connect "${HEADSET_IP}:5555"
 pico-cli device connect "${HEADSET_IP}:5555"
 ```
 
-- **锁机限制说明**：在 `ro.debuggable=0` 的零售固件上，`adb shell setprop persist.adb.tcp.port 5555` 会被 SELinux 拒绝，因此 `5555` 端口在**拔线与休眠唤醒期间保持有效**，但**整机重启后归零**——此时直接切入 Layer 2 免线恢复即可。
+- **锁机限制说明**：在 `ro.debuggable=0` 的零售固件上，`adb shell setprop persist.adb.tcp.port 5555` 会被 SELinux 拒绝，因此 `5555` 端口在**拔线与休眠唤醒期间保持有效**，但**整机重启后归零**——此时直接切入 Layer 2 免线恢复即可。重启后 `/data/local/tmp` 中 `spacepro-sshd`/`tailcat` 进程不自启的完整现象、只读检测命令与恢复顺序，见缺陷库主表 [`PITFALLS_AND_HARDWARE_BUGS.md` §2.6](PITFALLS_AND_HARDWARE_BUGS.md#pit-reboot-tmp-services)。
 
 ---
 
@@ -218,6 +220,13 @@ adb -s USB_SERIAL shell am start -a com.follow.clash.action.START -p com.follow.
 spacepro --device USB_SERIAL wireless flclash probe --port 7890 --json
 ```
 
+同一台设备后来再次掉线，Android 为 FlClash 记下 `LOW_MEMORY`。当时前台在运行沉浸应用。再次抽查时，FlClash 已成为活动 VPN，回环代理返回 CONNECT 200，TLS 校验通过，远端也返回 200。仅凭前台应用的名称无法判断是谁关闭了 VPN。可以先运行下面两条只读命令，按时间对齐进程退出原因和当前 VPN 所有者，再用上面的探针检查实际请求。[Android 进程退出原因](https://developer.android.com/reference/android/app/ApplicationExitInfo#REASON_LOW_MEMORY)
+
+```bash
+adb -s USB_SERIAL shell dumpsys activity exit-info com.follow.clash
+adb -s USB_SERIAL shell dumpsys vpn_management
+```
+
 旧 `spacepro wireless bootstrap --flclash-profile` 和引导脚本仍会设置无线 ADB 等服务，并把**脱敏样例**放入共享 `Download/FlClash-Sync/`。兼容 JSON 字段 `flclash_synced_to` 保留原值，`flclash_state=staged_in_shared_downloads` 表示文件已复制。个人规则与私有订阅使用上面的独立命令。
 
 #### 4. 出站 `ssh -R` 反向隧道（突破严格企业/酒店 AP 隔离与 UDP 封锁）
@@ -299,6 +308,8 @@ spacepro wireless status --wifi-only --json
 | Wi-Fi 7 现在是否跑在 6 GHz？ | 核实两端硬件、固件、实际工作频段和所在地规则。中国大陆家庭实测使用 5 GHz 信道 44。地区条件、分链读数和三屏复测方法见 [Mac 三屏桌面现场记录](MAC_THREE_DISPLAY_FIELD_REPORT.md)。 |
 
 旧脚本如果读取 `data.wifi.raw` 或 `data.wifi.ssid`，需要改用上面的结构化无线指标。这两个含网络标识的字段已移除。多条活动链路的频率或速率存在歧义时，旧的单值字段会省略，按 `affiliated_mlo_links` 逐条读取即可。
+
+2026-12-04，在一台息屏的 B3110 上，Android 对普通后台应用返回 `activeNetwork == null`。同一应用 UID 通过 `WifiManager` 和监听已连接 Wi-Fi 的网络回调，都在 6 毫秒内取得两条 5 GHz 分链。信道 149 的接收/发送协商为 1,200/1,296 Mbps，信道 44 为 1,921/1,441 Mbps；当时 Android 顶层接收值为 1,200 Mbps。两种读取均未发送网络请求。诊断界面可以在系统不给该应用默认网络时继续显示无线关联，将 DNS、商店应答与下载标为未测。无线分链速率、实际视频码率和内容下载速度应分别测量。[Android 默认网络](https://developer.android.com/reference/android/net/ConnectivityManager#getActiveNetwork()) · [Android Wi-Fi 多链路字段](https://developer.android.com/reference/android/net/wifi/WifiInfo#getAssociatedMloLinks())
 
 如果同一网络上的电脑和头显互相找不到，先核实接入点是否启用了客户端隔离（AP Isolation / Client Isolation），再测试两端能否互相访问。通过 mDNS 发现设备还需要网段允许 UDP `5353`。
 

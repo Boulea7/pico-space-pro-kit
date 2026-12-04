@@ -1,0 +1,48 @@
+{
+  "title": "Kit Integration QA Gallery · 集成分支测试夹具渲染",
+  "subtitle": "Rendered by `spacepro qa gallery build` from a fixture manifest using only repository-committed synthetic store/example media; no real account or device data.",
+  "date": "2026-12-04",
+  "apps": [
+    {
+      "id": "gazedrop",
+      "name": "GazeDrop XR · 引力投递",
+      "category": "render",
+      "description": "Original offline peer-capsule spatial app; store assets are named, SHA-256-ledgered fixture renders validated by store/validate-store-assets.mjs.",
+      "media": [
+        {"file": "store/gazedrop/icon/gazedrop-icon-flat-1024x1024.png", "title": "Flat app icon (1024)", "caption": "Layered R1001-style icon assembled from tracked layer sources."},
+        {"file": "store/gazedrop/poster/gazedrop-poster-wide-2560x1440.jpg", "title": "Wide store poster (2560x1440)", "caption": "Store listing hero poster, sanitized synthetic artwork."},
+        {"file": "store/gazedrop/detail/gazedrop-detail-01-send-preview-2560x1440.jpg", "title": "Send preview detail", "caption": "Detail frame showing the send-preview flow with fixture data."}
+      ]
+    },
+    {
+      "id": "tracing-table",
+      "name": "Tracing Table · 描图台",
+      "category": "render",
+      "description": "Spatial tracing/calibration app; its store library and naming ledger landed via zone E T28.",
+      "media": [
+        {"file": "store/tracing-table/icon/tracing-table-icon-flat-1024x1024.png", "title": "Flat app icon (1024)", "caption": "Paper-and-pencil mark with explicit layer sources."},
+        {"file": "store/tracing-table/poster/tracing-table-poster-square-1024x1024.jpg", "title": "Square store poster (1024)", "caption": "Square channel poster for store listings."},
+        {"file": "store/tracing-table/detail/tracing-table-detail-02-triangle-calibration-2560x1440.jpg", "title": "Triangle calibration detail", "caption": "Calibration overlay frame rendered from fixture geometry."}
+      ]
+    },
+    {
+      "id": "echo-garden",
+      "name": "Echo Garden · 回声花园",
+      "category": "render",
+      "description": "Original license-clean WebSpatial music garden shipped under examples/; hero frame rendered by the same Web code that runs in the headset.",
+      "media": [
+        {"file": "docs/media/echo-garden-play.webp", "title": "Echo Garden play hero", "caption": "Six named animated plants on a still lake; development render."}
+      ]
+    },
+    {
+      "id": "perspective-postcards",
+      "name": "Perspective Postcards · 借景邮票",
+      "category": "render",
+      "description": "Viewpoint puzzle example; scattered shapes align into a postcard from the right viewpoint.",
+      "media": [
+        {"file": "docs/media/perspective-postcards-play.webp", "title": "Perspective Postcards play hero", "caption": "Hero render of the alignment puzzle."},
+        {"file": "examples/perspective-postcards/media/saffron-quay.jpg", "title": "Saffron Quay postcard source", "caption": "Committed synthetic postcard artwork used by the example."}
+      ]
+    }
+  ]
+}

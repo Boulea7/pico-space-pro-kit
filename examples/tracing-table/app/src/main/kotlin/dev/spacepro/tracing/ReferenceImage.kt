@@ -11,6 +11,8 @@ import android.provider.OpenableColumns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +57,8 @@ internal fun decodeReference(context: Context, uri: Uri): TraceReference {
 }
 
 internal class ReferenceLibrary(private val context: Context) {
+    private enum class Source { Picker, Share, Remembered }
+
     private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
     private val preferences = context.getSharedPreferences("reference", Context.MODE_PRIVATE)
     private var loading: Job? = null
@@ -65,9 +69,11 @@ internal class ReferenceLibrary(private val context: Context) {
         private set
     var detail by mutableStateOf<String?>(null)
         private set
+    var awaitingDocument by mutableStateOf(false)
+        private set
 
     init {
-        preferences.getString("document", null)?.let { open(Uri.parse(it), save = true) }
+        retryDocument()
     }
 
     fun showStageError() {
@@ -75,6 +81,26 @@ internal class ReferenceLibrary(private val context: Context) {
     }
 
     fun open(uri: Uri, save: Boolean) {
+        read(uri, if (save) Source.Picker else Source.Share)
+    }
+
+    fun retryDocument() {
+        val document = preferences.getString("document", null) ?: return
+        awaitingDocument = true
+        read(document.toUri(), Source.Remembered)
+    }
+
+    fun useBundledReference() {
+        if (!awaitingDocument || busy) return
+        val document = preferences.getString("document", null)
+        preferences.edit { remove("document") }
+        document?.let { releaseDocument(it.toUri()) }
+        reference = bundledReference(context)
+        detail = null
+        awaitingDocument = false
+    }
+
+    private fun read(uri: Uri, source: Source) {
         if (uri.scheme != "content") {
             detail = "请从系统文件中选择图片。"
             return
@@ -86,15 +112,17 @@ internal class ReferenceLibrary(private val context: Context) {
             detail = null
             try {
                 val next = withContext(Dispatchers.IO) { decodeReference(context, uri) }
+                if (generation != request) return@launch
                 reference = next
-                if (save) rememberDocument(uri)
+                if (source == Source.Picker) rememberDocument(uri)
+                awaitingDocument = false
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                if (preferences.getString("document", null) == uri.toString()) {
-                    preferences.edit().remove("document").apply()
-                }
-                detail = "这张图片无法读取。请重新选择本机图片或已连接的 U 盘文件。"
+                if (generation != request) return@launch
+                detail = if (source == Source.Remembered)
+                    "上次的参考图暂时无法读取。请检查文件位置或接回 U 盘。"
+                else "这张图片无法读取。请重新选择本机图片或已连接的 U 盘文件。"
             } finally { if (generation == request) busy = false }
         }
     }
@@ -105,10 +133,15 @@ internal class ReferenceLibrary(private val context: Context) {
         // Some document providers allow a single read only. Keep its decoded bitmap for this session.
         val retained = runCatching { resolver.takePersistableUriPermission(uri, read) }.isSuccess
         val previous = preferences.getString("document", null)
-        if (retained) preferences.edit().putString("document", uri.toString()).apply()
-        else preferences.edit().remove("document").apply()
-        if (previous != null && (previous != uri.toString() || !retained)) {
-            runCatching { resolver.releasePersistableUriPermission(Uri.parse(previous), read) }
+        preferences.edit {
+            if (retained) putString("document", uri.toString()) else remove("document")
         }
+        if (previous != null && (previous != uri.toString() || !retained)) {
+            releaseDocument(previous.toUri())
+        }
+    }
+
+    private fun releaseDocument(uri: Uri) {
+        runCatching { context.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     }
 }

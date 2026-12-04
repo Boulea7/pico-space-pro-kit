@@ -99,7 +99,9 @@ class MainActivity : Activity() {
     }
 }
 
-/** Only this flight's controls cross the app boundary. All player history stays in its own app. */
+private val challengeFormat = Regex("""OC1\.([1-3])\.-?(?:0|[1-9]\d{0,2})\.[1-9]\d{1,2}\.[1-9]\d{0,3}\.[0-9A-Z]{2}""")
+
+/** The current controls and an active invitation travel together. Each player keeps their own logbook. */
 internal fun spatialLaunchUri(base: Uri, setup: String?): Uri {
     val uri = base.buildUpon().appendQueryParameter("xr", "1")
     val state = try {
@@ -113,6 +115,12 @@ internal fun spatialLaunchUri(base: Uri, setup: String?): Uri {
     val speed = (state.opt("speed") as? Int)?.takeIf { it in 55..240 }
     if (angle != null && speed != null) {
         uri.appendQueryParameter("angle", angle.toString()).appendQueryParameter("speed", speed.toString())
+    }
+    val challenge = state.opt("challengeCode") as? String
+    if (challenge != null && challenge.length <= 64 &&
+        challengeFormat.matchEntire(challenge)?.groupValues?.get(1) == (route + 1).toString()) {
+        // The Web game verifies the check digits and reconstructs the flight before accepting this fragment.
+        uri.encodedFragment("challenge=$challenge")
     }
     return uri.build()
 }

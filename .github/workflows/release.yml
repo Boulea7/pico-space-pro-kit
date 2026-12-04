@@ -1,0 +1,124 @@
+name: Release
+
+# T62: reproducible multi-platform release pipeline. Builds the same five
+# assets as `make release-checksums` (darwin-arm64, linux-amd64, linux-arm64,
+# spacepro-sshd-arm64, windows-amd64 zip), writes bin/SHA256SUMS.txt in the
+# install.sh-verified format, embeds the T05 registry-derived MCP count table
+# in the release notes, and uploads everything to a DRAFT GitHub Release.
+# Creating/publishing the Release and uploading assets are user-authorized
+# external actions (KIT_BACKLOG U2): this workflow never publishes a release
+# itself (draft: true); the user reviews the draft and clicks publish.
+#
+# Trigger: push a `v*` tag (after the user authorizes the tag push) or run
+# this workflow manually with a version. The A partition does not push tags or
+# run this workflow from agent sessions.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without the leading v (e.g. 0.3.0)"
+        required: true
+        default: "0.3.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build matrix, checksums and draft Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+
+      - name: Ensure zip is available for the Windows asset
+        run: |
+          if ! command -v zip >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends zip
+          fi
+
+      - name: Resolve version and tag
+        id: meta
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "tag" ] || [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+          else
+            VERSION="${{ inputs.version }}"
+            TAG="v${VERSION}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Release ${TAG} (version ${VERSION})"
+
+      - name: Build release matrix and verify SHA256SUMS (T62)
+        run: make release-checksums VERSION="${{ steps.meta.outputs.version }}"
+
+      - name: Derive same-source MCP count table for release notes (T05/T62)
+        run: |
+          set -euo pipefail
+          make build-spacepro VERSION="${{ steps.meta.outputs.version }}"
+          ./bin/spacepro mcp counts > bin/RELEASE_NOTES_COUNTS.txt
+          {
+            echo "## spacepro ${{ steps.meta.outputs.tag }}"
+            echo
+            echo "Single-binary PICO Space Pro CLI, thin stdio MCP server and agent tooling."
+            echo
+            echo "### MCP tool catalog (single source: command registry, T05)"
+            echo
+            echo '```'
+            cat bin/RELEASE_NOTES_COUNTS.txt
+            echo '```'
+            echo
+            echo "### Assets"
+            echo
+            echo "- \`spacepro-darwin-arm64\` — macOS Apple Silicon"
+            echo "- \`spacepro-linux-amd64\` / \`spacepro-linux-arm64\` — Linux x86-64 / ARM64"
+            echo "- \`spacepro-sshd-arm64\` — static device-side guard daemon (linux/arm64)"
+            echo "- \`spacepro-windows-amd64.zip\` — Windows x64 (exe at archive root)"
+            echo "- \`install.sh\` — one-line installer (downloads and verifies the platform asset)"
+            echo "- \`SHA256SUMS.txt\` — SHA-256 manifest for all binary assets"
+            echo
+            echo "Verify after download:"
+            echo
+            echo '```sh'
+            echo 'shasum -a 256 -c SHA256SUMS.txt   # macOS'
+            echo 'sha256sum -c SHA256SUMS.txt       # Linux'
+            echo '```'
+            echo
+            echo "The one-line installer verifies the manifest automatically:"
+            echo
+            echo '```sh'
+            echo 'curl -fsSL https://github.com/Boulea7/pico-space-pro-kit/releases/latest/download/install.sh | bash'
+            echo '```'
+          } > bin/RELEASE_NOTES.md
+          cat bin/RELEASE_NOTES.md
+
+      - name: Create draft GitHub Release with assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: spacepro ${{ steps.meta.outputs.tag }}
+          body_path: bin/RELEASE_NOTES.md
+          # Always a draft: the user reviews assets/notes and clicks publish
+          # (KIT_BACKLOG U2). The agent workflow never publishes a Release.
+          draft: true
+          generate_release_notes: false
+          files: |
+            install.sh
+            bin/spacepro-darwin-arm64
+            bin/spacepro-linux-amd64
+            bin/spacepro-linux-arm64
+            bin/spacepro-sshd-arm64
+            bin/spacepro-windows-amd64.zip
+            bin/SHA256SUMS.txt

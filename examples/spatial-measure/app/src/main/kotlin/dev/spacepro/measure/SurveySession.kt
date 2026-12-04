@@ -43,9 +43,15 @@ internal class SurveySession {
 
     fun clear() { reading = Reading() }
 
+    fun beginRepeat() { reading = reading.beginRepeat() }
+
+    fun undoStart() { reading = reading.undoStart() }
+
+    fun freshAim(): SurfaceHit? =
+        aim?.takeIf { status == SurveyStatus.AIMING && SystemClock.elapsedRealtime() - aimObservedAt in 0L..300L }
+
     fun place(): Boolean {
-        if (status != SurveyStatus.AIMING || SystemClock.elapsedRealtime() - aimObservedAt > 300L) return false
-        val next = reading.place(aim)
+        val next = reading.place(freshAim())
         if (next == reading) return false
         reading = next
         return true

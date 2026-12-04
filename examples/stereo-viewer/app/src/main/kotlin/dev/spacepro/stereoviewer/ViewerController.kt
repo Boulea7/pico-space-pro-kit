@@ -19,11 +19,19 @@ enum class DepthMode { QUICK, MODEL, MAP }
 
 internal typealias MovieAudioFactory = (Context, (Long) -> Unit, (Long) -> Unit) -> MovieAudio
 
+private val defaultMovieAudio: MovieAudioFactory = { app, interrupted, ended ->
+    createMovieAudio(app, onInterrupted = interrupted, onEnded = ended)
+}
+
 /** Owns one decoder and one inference session on a serial worker. The UI accepts at most one frame at a time. */
-class ViewerController internal constructor(private val context: Context, private val audioFactory: MovieAudioFactory) {
-    constructor(context: Context) : this(context, { app, interrupted, ended ->
-        createMovieAudio(app, onInterrupted = interrupted, onEnded = ended)
-    })
+class ViewerController internal constructor(
+    private val context: Context,
+    private val resumeStore: ResumeStore,
+    private val audioFactory: MovieAudioFactory,
+) {
+    constructor(context: Context) : this(context, ResumeStore(context), defaultMovieAudio)
+    internal constructor(context: Context, audioFactory: MovieAudioFactory) : this(context, ResumeStore(context), audioFactory)
+    internal constructor(context: Context, resumeStore: ResumeStore) : this(context, resumeStore, defaultMovieAudio)
 
     var frame by mutableStateOf<Bitmap?>(null); private set
     var title by mutableStateOf(""); private set
@@ -48,10 +56,19 @@ class ViewerController internal constructor(private val context: Context, privat
     private var visible = false
     private var ready = false
     private var waitingForFirstFrame = false
-    private var selectedUri: Uri? = null
+    private var selectedUri by mutableStateOf<Uri?>(null)
+    private var pendingUri: Uri? = null
+    internal var recent by mutableStateOf(resumeStore.read()); private set
+    internal val showResumeAction: Boolean get() = recent?.uri?.let { it != selectedUri?.toString() } == true
+    private var remembersCurrent = false
+    private var retainedMap: Uri? = null
+    private var waitingForSavedMap = false
+    private var lastCheckpoint = 0L
+    private var historyGeneration = 0
     private val playbackSize = PlaybackSize()
     private var anchorMs = 0L
     private var anchorTime = 0L
+    private var lastPresentedMs = 0L
     private var lastDelivery = 0L
     // Main-loop ownership matches MediaPlayer's focus, completion and seek callbacks.
     private var audio: MovieAudio? = null
@@ -62,9 +79,11 @@ class ViewerController internal constructor(private val context: Context, privat
     private var endedAudio = false
     private var interruptedAudio = false
     private val main = Handler(Looper.getMainLooper())
+    private val saveSettledControls = Runnable { checkpoint() }
     private val worker = Handler(HandlerThread("stereo-frames").apply { start() }.looper)
     @Volatile private var sourceVersion = 0
     @Volatile private var frameVersion = 0
+    @Volatile private var mapVersion = 0
     private val nextFrame = Runnable { render() }
     // Only the worker touches the decoder, grayscale map or inference runtime.
     private var media: MediaInput? = null
@@ -72,10 +91,20 @@ class ViewerController internal constructor(private val context: Context, privat
     private var useRandomAccess = false
     private var externalMap: Bitmap? = null
     private var frameDepth: FrameDepth? = null
+    private var firstFrame: InitialFrame? = null
+
+    private data class InitialFrame(val time: Long, val edge: Int, val bitmap: Bitmap)
+    private data class Opened(val media: MediaInput, val first: InitialFrame, val map: Bitmap?, val title: String) {
+        fun discard() {
+            first.bitmap.recycle()
+            map?.recycle()
+            media.close()
+        }
+    }
 
     fun attach(activity: ViewerActivity) { host = activity }
 
-    internal fun hasSelection() = selectedUri != null
+    internal fun hasSelection() = selectedUri != null || pendingUri != null
 
     fun resume(activity: ViewerActivity) {
         if (host !== activity) return
@@ -86,6 +115,7 @@ class ViewerController internal constructor(private val context: Context, privat
         visible = true
         anchorTime = SystemClock.elapsedRealtime()
         if (hasAudio && playing) waitingForFirstFrame = true
+        if (pendingUri != null) return
         if (ready) prepareCurrentModel()
         openCurrentAudio()
         if (selectedUri == null) useSample(false) else render()
@@ -98,6 +128,7 @@ class ViewerController internal constructor(private val context: Context, privat
 
     internal fun leavePlayback() {
         anchorMs = mediaTime()
+        checkpoint(anchorMs)
         visible = false
         closeAudio()
         preparingModel = false
@@ -116,18 +147,27 @@ class ViewerController internal constructor(private val context: Context, privat
     }
 
     internal fun releasePlayback() {
+        checkpoint()
         sourceVersion++
+        mapVersion++
         closeAudio()
         invalidateFrames()
         ready = false
         visible = false
         waitingForFirstFrame = false
         selectedUri = null
+        pendingUri = null
+        remembersCurrent = false
+        retainedMap = null
+        waitingForSavedMap = false
+        loading = false
         preparingModel = false
         playing = false
         frame = null
         worker.post {
             closeStreaming()
+            firstFrame?.bitmap?.recycle()
+            firstFrame = null
             media?.close()
             media = null
             externalMap?.recycle()
@@ -162,69 +202,191 @@ class ViewerController internal constructor(private val context: Context, privat
     fun useSoundSample() = open(Uri.parse("android.resource://${context.packageName}/raw/sample_sync"),
         true, text("声画同步", "Sound & motion"))
 
-    fun open(uri: Uri, videoHint: Boolean? = null, displayName: String? = null) {
+    fun open(uri: Uri, videoHint: Boolean? = null, displayName: String? = null) =
+        requestOpen(uri, videoHint, displayName, persistable = false, saved = null)
+
+    internal fun openExternal(uri: Uri, persistableOffered: Boolean) {
+        if (uri.scheme != "content" || uri.authority.isNullOrBlank()) return
+        val saved = recent?.takeIf { it.uri == uri.toString() && (persistableOffered || resumeStore.hasReadGrant(uri)) }
+        requestOpen(uri, null, null, persistableOffered, saved)
+    }
+
+    internal fun resumeRecent() {
+        val saved = recent ?: return
+        val uri = Uri.parse(saved.uri)
+        if (!resumeStore.hasReadGrant(uri)) {
+            error = text("上次文件的访问权限已失效。请用「打开文件」重新选择。", "Access to the last file expired. Select it again with Open file.")
+            return
+        }
+        requestOpen(uri, null, null, persistable = false, saved = saved)
+    }
+
+    internal fun forgetRecent() {
+        if (!resumeStore.clear()) {
+            error = text("清除续看记录尚未完成。请重试。", "Resume history could not be fully cleared. Try again.")
+            return
+        }
+        main.removeCallbacks(saveSettledControls)
+        historyGeneration++
+        if (pendingUri != null && pendingUri.toString() == recent?.uri) {
+            sourceVersion++
+            pendingUri = null
+            loading = false
+            anchorTime = SystemClock.elapsedRealtime()
+            openCurrentAudio()
+            render()
+        }
+        remembersCurrent = false
+        retainedMap = null
+        waitingForSavedMap = false
+        recent = null
+    }
+
+    private fun requestOpen(uri: Uri, hint: Boolean?, name: String?, persistable: Boolean, saved: ResumeEntry?) {
         val version = ++sourceVersion
+        val history = historyGeneration
+        anchorMs = mediaTime()
+        checkpoint(anchorMs)
         closeAudio()
         invalidateFrames()
-        selectedUri = uri
-        ready = false
+        pendingUri = uri
         loading = true
-        waitingForFirstFrame = true
         preparingModel = false
-        playbackSize.reset()
         error = null
+        worker.post {
+            if (version != sourceVersion) return@post
+            try {
+                val opened = decodeCandidate(uri, hint, name, saved)
+                main.post {
+                    if (version != sourceVersion) worker.post { opened.discard() }
+                    else acceptCandidate(uri, opened, persistable, saved, history == historyGeneration)
+                }
+            } catch (_: Exception) {
+                main.post { if (version == sourceVersion) openFailed(saved != null) }
+            }
+        }
+    }
+
+    private fun decodeCandidate(uri: Uri, hint: Boolean?, name: String?, saved: ResumeEntry?): Opened {
+        val source = openMedia(context, uri, hint)
+        var first: Bitmap? = null
+        var map: Bitmap? = null
+        try {
+            val at = (saved?.positionMs ?: 0L).coerceIn(0L, source.durationMs)
+            val edge = if (!source.video) PHOTO_EDGE else if (saved != null) VIDEO_EDGE else PlaybackSize().edge
+            // Metadata can be readable even when the video track is corrupt. Keep the previous decoder until one real frame works.
+            first = source.frame(at, edge)
+            val mapUri = saved?.mapUri?.let(Uri::parse)
+            if (mapUri != null && !source.video && resumeStore.hasReadGrant(mapUri)) {
+                map = try { readMap(mapUri, source) } catch (_: Exception) { null }
+            }
+            val title = name ?: fileName(uri)?.takeIf { it.isNotBlank() } ?: saved?.title ?: text("所选文件", "Selected file")
+            return Opened(source, InitialFrame(at, edge, first), map, title)
+        } catch (failure: Throwable) {
+            first?.recycle()
+            map?.recycle()
+            source.close()
+            throw failure
+        }
+    }
+
+    private fun acceptCandidate(uri: Uri, opened: Opened, persistable: Boolean, saved: ResumeEntry?, mayRemember: Boolean) {
+        // Insert the decoder change before any render for this selection. Stale requests never close the working source.
+        worker.post {
+            closeStreaming()
+            useRandomAccess = false
+            firstFrame?.bitmap?.recycle()
+            firstFrame = opened.first
+            media?.close()
+            media = opened.media
+            externalMap?.recycle()
+            externalMap = opened.map
+            frameDepth?.reset()
+        }
+        selectedUri = uri
+        pendingUri = null
+        ready = true
+        loading = false
         frame = null
-        playing = false
-        isVideo = false
-        hasAudio = false
+        playbackSize.reset()
+        isVideo = opened.media.video
+        durationMs = opened.media.durationMs
+        hasAudio = opened.media.hasAudio
         failedAudio = false
         endedAudio = false
         interruptedAudio = false
         audioNotice = null
-        positionMs = 0L
-        durationMs = 0L
-        hasMap = false
-        depthMode = if (depthMode == DepthMode.MAP) DepthMode.QUICK else depthMode
-        title = displayName.orEmpty()
-        worker.post {
-            closeStreaming()
-            useRandomAccess = false
-            media?.close()
-            media = null
-            externalMap?.recycle()
-            externalMap = null
-            frameDepth?.reset()
-            if (version != sourceVersion) return@post
-            try {
-                val source = openMedia(context, uri, videoHint)
-                media = source
-                val fileTitle = displayName ?: fileName(uri) ?: text("所选文件", "Selected file")
-                main.post {
-                    if (version == sourceVersion) {
-                        ready = true
-                        loading = false
-                        title = fileTitle
-                        isVideo = source.video
-                        hasAudio = source.hasAudio
-                        durationMs = source.durationMs
-                        playing = isVideo
-                        positionMs = 0L
-                        anchorMs = 0L
-                        anchorTime = SystemClock.elapsedRealtime()
-                        prepareCurrentModel()
-                        openCurrentAudio()
-                        render()
-                    }
-                }
-            } catch (_: Exception) {
-                main.post {
-                    if (version == sourceVersion) {
-                        loading = false
-                        error = text("无法打开此文件。请选择可读取的照片或系统支持的视频。", "Choose a readable image or a video supported by the device.")
-                    }
+        title = opened.title
+        anchorMs = opened.first.time
+        lastPresentedMs = anchorMs
+        positionMs = anchorMs
+        anchorTime = SystemClock.elapsedRealtime()
+        hasMap = opened.map != null
+        retainedMap = saved?.mapUri?.let(Uri::parse)
+        waitingForSavedMap = saved?.depthMode == DepthMode.MAP && !hasMap && retainedMap != null
+        if (saved != null) {
+            strength = saved.strength
+            swapped = saved.swapped
+            previewPair = saved.previewPair
+            muted = saved.muted
+        }
+        depthMode = when (val preferred = saved?.depthMode ?: depthMode) {
+            DepthMode.MAP -> if (hasMap) preferred else DepthMode.QUICK
+            DepthMode.MODEL -> if (modelAvailable) preferred else DepthMode.QUICK
+            DepthMode.QUICK -> preferred
+        }
+        remembersCurrent = mayRemember && uri.scheme == "content" && resumeStore.retainRead(uri, persistable)
+        playing = isVideo && saved == null
+        waitingForFirstFrame = true
+        if (retainedMap != null && !hasMap) {
+            error = text("上次的深度图暂时无法读取。可以重新选择。", "The last depth map is unavailable. You can choose it again.")
+        }
+        checkpoint(anchorMs)
+        prepareCurrentModel()
+        openCurrentAudio()
+        render()
+    }
+
+    private fun openFailed(reopening: Boolean) {
+        pendingUri = null
+        loading = false
+        waitingForFirstFrame = playing
+        anchorTime = SystemClock.elapsedRealtime()
+        error = if (reopening) text("上次文件暂时无法读取。请接回存储设备后重试，或重新选择文件。",
+            "The last file is unavailable. Reconnect its storage and try again, or choose the file again.")
+        else text("无法打开此文件。请选择可读取的照片或系统支持的视频。", "Choose a readable image or a video supported by the device.")
+        openCurrentAudio()
+        render(exact = true)
+    }
+
+    private fun checkpoint(at: Long = mediaTime(), force: Boolean = true) {
+        if (force) main.removeCallbacks(saveSettledControls)
+        val uri = selectedUri ?: return
+        if (!ready || !remembersCurrent || pendingUri != null) return
+        val now = SystemClock.elapsedRealtime()
+        if (!force && now - lastCheckpoint < 5_000L) return
+        val mode = when {
+            waitingForSavedMap -> DepthMode.MAP
+            depthMode == DepthMode.MAP && retainedMap == null -> DepthMode.QUICK
+            else -> depthMode
+        }
+        val entry = ResumeEntry(uri.toString(), title, isVideo, durationMs, at.coerceIn(0L, durationMs),
+            strength, swapped, previewPair, muted, mode, retainedMap?.toString())
+        if (recent != entry) {
+            val committed = resumeStore.write(entry)
+            if (committed == null) {
+                resumeStore.releaseIfUnused(uri)
+                retainedMap?.let(resumeStore::releaseIfUnused)
+                remembersCurrent = resumeStore.hasReadGrant(uri)
+            } else {
+                recent = committed
+                if (committed.mapUri == null) {
+                    retainedMap = null
+                    waitingForSavedMap = false
                 }
             }
         }
+        lastCheckpoint = now
     }
 
     private fun fileName(uri: Uri): String? = try {
@@ -233,44 +395,59 @@ class ViewerController internal constructor(private val context: Context, privat
         }
     } catch (_: Exception) { null }
 
-    fun openMap(uri: Uri) {
-        if (!ready || isVideo) return
+    private fun readMap(uri: Uri, current: MediaInput): Bitmap = openMedia(context, uri, false).use { source ->
+        val aspectRatio = (source.width.toDouble() / source.height) / (current.width.toDouble() / current.height)
+        require(abs(1.0 - aspectRatio) <= .02)
+        source.frame(0L, PHOTO_EDGE)
+    }
+
+    fun openMap(uri: Uri, persistableOffered: Boolean = false) {
+        if (!ready || pendingUri != null || isVideo) return
         val version = sourceVersion
+        val mapRequest = ++mapVersion
         worker.post {
-            if (version != sourceVersion) return@post
+            if (version != sourceVersion || mapRequest != mapVersion) return@post
+            val current = media ?: return@post
             try {
-                val current = media ?: return@post
-                openMedia(context, uri, false).use { source ->
-                    val relativeAspect = (source.width.toDouble() / source.height) / (current.width.toDouble() / current.height)
-                    require(abs(1.0 - relativeAspect) <= .02)
-                    val map = source.frame(0L, PHOTO_EDGE)
-                    externalMap?.recycle()
-                    externalMap = map
-                }
+                val next = readMap(uri, current)
                 main.post {
-                    if (version == sourceVersion) {
-                        error = null
+                    if (version != sourceVersion || mapRequest != mapVersion) next.recycle()
+                    else {
+                        worker.post { externalMap?.recycle(); externalMap = next }
                         hasMap = true
+                        waitingForSavedMap = false
+                        val canKeepMap = remembersCurrent && selectedUri?.let(resumeStore::hasReadGrant) == true
+                        retainedMap = uri.takeIf { canKeepMap && resumeStore.retainRead(it, persistableOffered) }
+                        error = null
                         selectDepthMode(DepthMode.MAP)
+                        checkpoint()
                     }
                 }
             } catch (_: Exception) {
                 main.post {
-                    if (version == sourceVersion) error = text("请选与照片宽高比相同的灰度图，近处为白色。", "Choose a matching-aspect grayscale depth image, with near objects in white.")
+                    if (version == sourceVersion && mapRequest == mapVersion) {
+                        error = text("请选与照片宽高比相同的灰度图，近处为白色。", "Choose a matching-aspect grayscale depth image, with near objects in white.")
+                    }
                 }
             }
         }
     }
 
     fun clearMap() {
+        mapVersion++
         hasMap = false
+        retainedMap = null
+        waitingForSavedMap = false
         worker.post { externalMap?.recycle(); externalMap = null }
         if (depthMode == DepthMode.MAP) selectDepthMode(DepthMode.QUICK)
+        checkpoint()
     }
 
     fun selectDepthMode(value: DepthMode) {
         if ((value == DepthMode.MODEL && !modelAvailable) || (value == DepthMode.MAP && !hasMap)) return
+        waitingForSavedMap = false
         if (value == depthMode) {
+            checkpoint()
             updateFrame()
             return
         }
@@ -280,10 +457,12 @@ class ViewerController internal constructor(private val context: Context, privat
         depthMode = value
         anchorMs = time
         anchorTime = SystemClock.elapsedRealtime()
+        checkpoint(time)
         prepareCurrentModel()
         updateFrame()
     }
     fun setDepthStrength(value: Float) {
+        if (!value.isFinite()) return
         val previous = strength
         val time = mediaTime()
         strength = value.coerceIn(0f, 1f)
@@ -292,10 +471,12 @@ class ViewerController internal constructor(private val context: Context, privat
             anchorTime = SystemClock.elapsedRealtime()
             prepareCurrentModel()
         }
+        main.removeCallbacks(saveSettledControls)
+        if (remembersCurrent) main.postDelayed(saveSettledControls, 200L)
         updateFrame()
     }
-    fun swapEyes() { swapped = !swapped; updateFrame() }
-    fun togglePreviewPair() { previewPair = !previewPair }
+    fun swapEyes() { swapped = !swapped; checkpoint(); updateFrame() }
+    fun togglePreviewPair() { previewPair = !previewPair; checkpoint() }
 
     fun togglePlay() {
         if (!ready || !isVideo) return
@@ -305,6 +486,7 @@ class ViewerController internal constructor(private val context: Context, privat
         if (anchorMs == 0L) endedAudio = false
         anchorTime = SystemClock.elapsedRealtime()
         playing = !playing
+        checkpoint(anchorMs)
         interruptedAudio = false
         if (!failedAudio) audioNotice = null
         waitingForFirstFrame = playing
@@ -317,6 +499,8 @@ class ViewerController internal constructor(private val context: Context, privat
         pauseAudio()
         endedAudio = false
         anchorMs = positionMs.coerceIn(0L, durationMs)
+        this.positionMs = anchorMs
+        checkpoint(anchorMs)
         audio?.seekTo(anchorMs)
         anchorTime = SystemClock.elapsedRealtime()
         waitingForFirstFrame = true
@@ -330,7 +514,7 @@ class ViewerController internal constructor(private val context: Context, privat
 
     private fun mediaTime(): Long {
         if (!isVideo) return 0
-        if (!visible || !playing || preparingModel || waitingForFirstFrame) return anchorMs
+        if (pendingUri != null || !visible || !playing || preparingModel || waitingForFirstFrame) return anchorMs
         if (hasAudio && !failedAudio && !endedAudio) return (audioPositionMs() ?: anchorMs).coerceIn(0L, durationMs)
         return (anchorMs + SystemClock.elapsedRealtime() - anchorTime).coerceIn(0, durationMs)
     }
@@ -348,11 +532,12 @@ class ViewerController internal constructor(private val context: Context, privat
         muted = !muted
         if (!failedAudio) audioNotice = null
         audio?.setMuted(muted)
+        checkpoint()
         if (continueSilent && visible) togglePlay()
     }
 
     private fun openCurrentAudio() {
-        if (!visible || !ready || !hasAudio || failedAudio || audio != null) return
+        if (!visible || !ready || pendingUri != null || !hasAudio || failedAudio || audio != null) return
         val uri = selectedUri ?: return
         val generation = ++audioGeneration
         val transport = audioFactory(context, { time ->
@@ -418,6 +603,7 @@ class ViewerController internal constructor(private val context: Context, privat
         anchorMs = time.coerceIn(0L, durationMs)
         playing = false
         interruptedAudio = true
+        checkpoint(anchorMs)
         waitingForFirstFrame = false
         preparingModel = false
         audioNotice = text("声音已被中断。可重新播放，或静音继续。", "Audio was interrupted. Play again or continue muted.")
@@ -443,7 +629,7 @@ class ViewerController internal constructor(private val context: Context, privat
     private fun updateFrame(exact: Boolean = false) { invalidateFrames(); render(exact) }
 
     private fun render(exact: Boolean = false) {
-        if (!ready || !visible) return
+        if (!ready || !visible || pendingUri != null) return
         val version = ++frameVersion
         val uri = selectedUri ?: return
         val continuous = isVideo && playing && !exact
@@ -483,6 +669,7 @@ class ViewerController internal constructor(private val context: Context, privat
                     else {
                         frame = result
                         positionMs = time
+                        lastPresentedMs = time
                         val now = SystemClock.elapsedRealtime()
                         val starting = preparingModel || waitingForFirstFrame
                         if (starting) {
@@ -504,6 +691,7 @@ class ViewerController internal constructor(private val context: Context, privat
                             fps = if (fps == 0f) rate else .75f * fps + .25f * rate
                         }
                         lastDelivery = now
+                        checkpoint(time, force = isVideo && time >= durationMs)
                         val delay = if (starting) 42L else (42 - (now - started)).coerceAtLeast(1)
                         if (playing && time < durationMs) {
                             if (preparingModel || startAudioIfReady()) main.postDelayed(nextFrame, delay)
@@ -524,6 +712,10 @@ class ViewerController internal constructor(private val context: Context, privat
                         pauseAudio()
                         preparingModel = false
                         waitingForFirstFrame = false
+                        anchorMs = lastPresentedMs.coerceIn(0L, durationMs)
+                        positionMs = anchorMs
+                        anchorTime = SystemClock.elapsedRealtime()
+                        checkpoint(anchorMs)
                         error = when (mode) {
                             DepthMode.MODEL -> text("设备未完成模型推理。可以切换至快速模式。", "Model inference failed on this device. Try Fast mode.")
                             else -> text("无法读取这一帧。请重新选择文件。", "This frame could not be decoded. Reopen the file.")
@@ -535,6 +727,12 @@ class ViewerController internal constructor(private val context: Context, privat
     }
 
     private fun readFrame(source: MediaInput, uri: Uri, time: Long, continuous: Boolean, videoEdge: Int): Bitmap {
+        val edge = if (source.video) videoEdge else PHOTO_EDGE
+        firstFrame?.let { first ->
+            firstFrame = null
+            if (first.time == time && first.edge == edge) return first.bitmap
+            first.bitmap.recycle()
+        }
         if (!source.video) return source.frame(time, PHOTO_EDGE)
         if (continuous && !useRandomAccess) {
             try {

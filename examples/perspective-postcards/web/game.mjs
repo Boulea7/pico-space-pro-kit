@@ -1,47 +1,12 @@
 import { levels, clamp, errorFor, solved, advice, localDate } from './model.mjs';
 import { renderScene, drawMotif, postcard } from './scenery.mjs';
+import { browserStorage, createCollection, isAlbumStorageKey } from './collection.mjs';
 const $ = (id) => document.getElementById(id),
   landscape = $('landscape'),
   frame = $('frame'),
   select = $('levels');
-const storage = 'perspective-postcards.album.v1';
-const progressKey = 'perspective-postcards.progress.v1';
-const progress = { current: 0, showingAlbum: false, drafts: {} };
-try {
-  const saved = JSON.parse(localStorage.getItem(progressKey));
-  if (Number.isInteger(saved?.current) && saved.current >= 0 && saved.current < levels.length) {
-    progress.current = saved.current;
-    progress.showingAlbum = saved.showingAlbum === true;
-    for (let i = 0; i < levels.length; i++) {
-      const position = saved.drafts?.[i];
-      if (
-        Array.isArray(position) &&
-        position.length === 2 &&
-        position.every(Number.isFinite) &&
-        Math.abs(position[0]) <= 1.55 &&
-        Math.abs(position[1]) <= 1.13
-      )
-        progress.drafts[i] = position;
-    }
-  }
-} catch {}
-let progressTimer = 0;
-let album = {};
-try {
-  const saved = JSON.parse(localStorage.getItem(storage) || '{}') || {};
-  for (let i = 0; i < levels.length; i++) {
-    const row = saved[i];
-    if (
-      Array.isArray(row?.eye) &&
-      (row.eye.length === 2 || row.eye.length === 3) &&
-      row.eye.every(Number.isFinite) &&
-      solved(levels[i], row.eye) &&
-      typeof row.date === 'string' &&
-      /^\d{4}-\d{2}-\d{2}$/.test(row.date)
-    )
-      album[i] = row;
-  }
-} catch {}
+const collection = createCollection(browserStorage('localStorage'), browserStorage('sessionStorage'), window.PostcardHost);
+let album = collection.album();
 let current = 0,
   eye = [0, 0],
   turn = 0,
@@ -64,15 +29,9 @@ levels.forEach((lv, i) => {
 function state(message) {
   $('state').textContent = message;
 }
-function persistProgress() {
-  clearTimeout(progressTimer);
-  progressTimer = 0;
-  progress.current = current;
-  progress.showingAlbum = captured;
-  if (!captured) progress.drafts[current] = [...eye];
-  try {
-    localStorage.setItem(progressKey, JSON.stringify(progress));
-  } catch {}
+function rememberDraft() {
+  collection.setDraft(current, eye.slice(0, 2));
+  collection.visit(current, false);
 }
 function updateReplay() {
   const [startX, startY] = stage().start;
@@ -118,6 +77,7 @@ function undo() {
   if (captured || !undoStack.length) return;
   const previous = undoStack.pop();
   move(previous[0], previous[1]);
+  rememberDraft();
   $('undo').hidden = !undoStack.length;
   state('已撤销。' + advice(stage(), eye));
   frame.focus({ preventScroll: true });
@@ -129,8 +89,7 @@ function move(x, y, record = false) {
   if (record) remember(eye);
   eye = next;
   updateReplay();
-  if (record) persistProgress();
-  else if (!progressTimer) progressTimer = setTimeout(persistProgress, 160);
+  if (record) rememberDraft();
   const err = errorFor(stage(), eye);
   if (solved(stage(), eye)) state('轮廓合拢了，可以拍摄。');
   else if (err < 0.17) state('接近了，把边缘再靠拢一点。');
@@ -138,14 +97,15 @@ function move(x, y, record = false) {
   draw();
 }
 function load(i, restart = false, openSaved = false) {
-  if (progressTimer) persistProgress();
+  if (drag) cancelDrag();
   cancelAnimationFrame(tween);
   undoStack.length = 0;
   current = clamp(i, 0, levels.length - 1);
   select.value = String(current);
   const lv = stage();
-  if (restart) delete progress.drafts[current];
-  const draft = !openSaved && progress.drafts[current];
+  album = collection.album();
+  if (restart) collection.setDraft(current, lv.start);
+  const draft = !openSaved && collection.draft(current);
   captured = Boolean(getRecord()) && !restart && !draft;
   eye = [...(captured ? getRecord().eye : draft || lv.start)];
   turn = 0;
@@ -156,7 +116,12 @@ function load(i, restart = false, openSaved = false) {
   drawMotif($('target'), lv);
   const resumed = draft && (eye[0] !== lv.start[0] || eye[1] !== lv.start[1]);
   state(captured ? '这张明信片已收入相册。' : resumed ? '继续上次的构图。' : '寻找' + lv.motif + '的轮廓。');
-  persistProgress();
+  collection.visit(current, captured);
+  if (new URLSearchParams(location.search).has('level')) {
+    const url = new URL(location.href);
+    url.searchParams.set('level', String(current));
+    try { history.replaceState(history.state, '', url); } catch {}
+  }
   updateButtons();
   draw();
 }
@@ -168,13 +133,12 @@ function snap(position = eye) {
   }
   eye = [...position];
   captured = true;
-  album[current] = { eye: [...eye], date: localDate() };
-  delete progress.drafts[current];
-  persistProgress();
-  try {
-    localStorage.setItem(storage, JSON.stringify(album));
-  } catch {}
-  state(stage().name + '已收入相册。');
+  const record = { eye: [...eye], date: localDate() };
+  const saved = collection.capture(current, record);
+  album = collection.album();
+  collection.setDraft(current, null);
+  collection.visit(current, true);
+  state(saved ? stage().name + '已收入相册。' : '本次拍摄未能存入相册，离开前可保存明信片。');
   updateButtons();
   draw();
   return true;
@@ -198,6 +162,7 @@ function reveal() {
   updateButtons();
 }
 function exportCard() {
+  refreshAlbum();
   if (!getRecord()) return;
   const place = stage();
   const q = postcard(place, getRecord());
@@ -229,22 +194,28 @@ frame.addEventListener('pointerdown', (e) => {
 });
 frame.addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.id) return;
-  if (!drag.moved && (e.clientX !== drag.x || e.clientY !== drag.y)) {
-    remember(drag.eye);
-    drag.moved = true;
-  }
+  if (e.clientX !== drag.x || e.clientY !== drag.y) drag.moved = true;
   const size = Math.min(frame.clientWidth, frame.clientHeight);
   move(drag.eye[0] + ((e.clientX - drag.x) / size) * 2.5, drag.eye[1] - ((e.clientY - drag.y) / size) * 2.5);
 });
-const release = (e) => {
-  if (drag && e.pointerId === drag.id) {
-    drag = null;
-    if (!captured) persistProgress();
+function cancelDrag() {
+  if (!drag) return;
+  const previous = drag.eye;
+  drag = null;
+  if (!captured) move(previous[0], previous[1]);
+}
+frame.addEventListener('pointerup', (e) => {
+  if (drag?.id !== e.pointerId) return;
+  const gesture = drag;
+  drag = null;
+  if (!captured && gesture.moved) {
+    remember(gesture.eye);
+    rememberDraft();
   }
-};
-frame.addEventListener('pointerup', release);
-frame.addEventListener('pointercancel', release);
-frame.addEventListener('lostpointercapture', release);
+});
+for (const eventName of ['pointercancel', 'lostpointercapture']) {
+  frame.addEventListener(eventName, (e) => { if (drag?.id === e.pointerId) cancelDrag(); });
+}
 document.addEventListener('keydown', (e) => {
   if (inXR || albumDialog.open || e.altKey || e.target.closest('select,input')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && undoStack.length && !captured) {
@@ -264,13 +235,15 @@ document.addEventListener('keydown', (e) => {
     else snap();
   }
 });
-function openAlbum() {
+function renderAlbum() {
   const grid = $('album-grid');
+  const focused = document.activeElement?.closest('#album-grid button')?.dataset.scene;
   grid.replaceChildren();
   $('album-empty').hidden = Object.keys(album).length > 0;
   for (const [index, record] of Object.entries(album)) {
     const level = levels[Number(index)];
     const card = document.createElement('button');
+    card.dataset.scene = index;
     const thumbnail = document.createElement('canvas');
     thumbnail.width = 300;
     thumbnail.height = 168;
@@ -289,6 +262,32 @@ function openAlbum() {
     };
     grid.append(card);
   }
+  if (focused !== undefined) grid.querySelector('[data-scene="' + focused + '"]')?.focus({preventScroll: true});
+}
+function refreshAlbum() {
+  const latest = collection.album();
+  if (JSON.stringify(latest) === JSON.stringify(album)) return;
+  const prior = getRecord();
+  album = latest;
+  if (captured && JSON.stringify(getRecord()) !== JSON.stringify(prior)) {
+    const record = getRecord();
+    if (record) {
+      eye = [...record.eye];
+    } else {
+      captured = false;
+      showSide = false;
+      turn = 0;
+      eye = [...stage().start];
+      state('寻找' + stage().motif + '的轮廓。');
+    }
+    draw();
+  }
+  updateButtons();
+  if (albumDialog.open) renderAlbum();
+}
+function openAlbum() {
+  refreshAlbum();
+  renderAlbum();
   albumDialog.showModal();
 }
 $('undo').onclick = undo;
@@ -310,11 +309,18 @@ select.onchange = () => load(Number(select.value));
 new ResizeObserver(draw).observe(frame);
 const rawLevel = new URLSearchParams(location.search).get('level');
 const requested = rawLevel !== null ? Number(rawLevel) : -1;
-if (Number.isInteger(requested) && requested >= 0 && requested < levels.length) load(requested);
-else load(progress.current, false, progress.showingAlbum);
-window.addEventListener('pagehide', persistProgress);
+const resume = collection.resume();
+if (Number.isInteger(requested) && requested >= 0 && requested < levels.length) {
+  load(requested, false, resume.current === requested && resume.showingAlbum);
+} else {
+  load(resume.current, false, resume.showingAlbum);
+}
+window.addEventListener('storage', (event) => { if (isAlbumStorageKey(event.key)) refreshAlbum(); });
+for (const eventName of ['focus', 'pageshow', 'postcard:album-changed']) window.addEventListener(eventName, refreshAlbum);
+window.addEventListener('pagehide', cancelDrag);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) persistProgress();
+  if (document.hidden) cancelDrag();
+  else refreshAlbum();
 });
 const xrButton = $('enter-xr');
 async function setupXR() {
@@ -358,7 +364,7 @@ async function setupXR() {
           end: (lastHeadPosition) => {
             if (!captured && lastHeadPosition) {
               eye = lastHeadPosition.slice(0, 2);
-              persistProgress();
+              rememberDraft();
               updateReplay();
             }
             inXR = false;

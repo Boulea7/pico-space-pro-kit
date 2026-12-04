@@ -3,6 +3,7 @@ package dev.picospace.postcards
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -15,6 +16,8 @@ import android.widget.Toast
 class MainActivity : Activity() {
     private lateinit var player: WebView
     private val origin get() = (application as PostcardApp).localServer.baseUrl
+    private val album get() = (application as PostcardApp).album
+    private val albumChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refreshAlbum() }
     private var pendingImage: ByteArray? = null
     private val imageRequest = 41
 
@@ -35,9 +38,22 @@ class MainActivity : Activity() {
             loadUrl("$origin/")
         }
         setContentView(player)
+        album.register(albumChanged)
+    }
+
+    private fun refreshAlbum() {
+        if (::player.isInitialized && !isDestroyed) {
+            player.evaluateJavascript("window.dispatchEvent(new Event('postcard:album-changed'))", null)
+        }
     }
 
     inner class PostcardBridge {
+        @JavascriptInterface fun readAlbumCard(level: Int): String? = album.read(level)
+
+        @JavascriptInterface
+        fun putAlbumCard(level: Int, encoded: String, onlyIfMissing: Boolean, observed: String): String? =
+            album.put(level, encoded, onlyIfMissing, observed)
+
         @JavascriptInterface fun openInBrowser(level: Int) {
             runOnUiThread {
                 val view = Intent(Intent.ACTION_VIEW, Uri.parse("$origin/?level=${level.coerceIn(0, 2)}"))
@@ -85,6 +101,16 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() { super.onPause(); player.onPause() }
-    override fun onResume() { super.onResume(); player.onResume() }
-    override fun onDestroy() { pendingImage = null; player.removeJavascriptInterface("PostcardHost"); player.destroy(); super.onDestroy() }
+    override fun onResume() {
+        super.onResume()
+        player.onResume()
+        refreshAlbum()
+    }
+    override fun onDestroy() {
+        album.unregister(albumChanged)
+        pendingImage = null
+        player.removeJavascriptInterface("PostcardHost")
+        player.destroy()
+        super.onDestroy()
+    }
 }

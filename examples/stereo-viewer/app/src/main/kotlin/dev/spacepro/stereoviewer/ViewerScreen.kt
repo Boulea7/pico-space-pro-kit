@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,7 +29,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +63,13 @@ fun ViewerScreen(state: ViewerController) {
     var comparisonStrength by remember { mutableStateOf(.45f) }
     val viewScroll = rememberScrollState()
     val controlsScroll = rememberScrollState()
+    val offered = if (!settings && state.showResumeAction) state.recent else null
+    LaunchedEffect(state.error) {
+        if (state.error != null) {
+            viewScroll.scrollTo(0)
+            controlsScroll.scrollTo(0)
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(WindowLight).padding(22.dp)) {
         val split = maxWidth >= 900.dp && settings
         val shortSettings = settings && !split && maxHeight < 470.dp
@@ -83,7 +93,7 @@ fun ViewerScreen(state: ViewerController) {
                 }
                 val actions: @Composable () -> Unit = {
                     WrapActions {
-                        Action(zh.label("打开文件", "Open file"), state::chooseMedia, primary = true)
+                        Action(zh.label("打开文件", "Open file"), state::chooseMedia, primary = offered == null)
                         Action(if (settings) zh.label("完成", "Done") else zh.label("调整", "Adjust"),
                             { settings = !settings })
                     }
@@ -100,26 +110,51 @@ fun ViewerScreen(state: ViewerController) {
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                 if (!settings || split) {
                     BoxWithConstraints(Modifier.weight(1f)) {
-                        val short = maxHeight < (if (state.isVideo) 400.dp else 230.dp)
+                        val mediaSpace = if (state.isVideo) 400.dp else 230.dp
+                        val recentSpace = if (offered != null) 260.dp else 0.dp
+                        val errorSpace = if (state.error != null) 180.dp else 0.dp
+                        val short = maxHeight < mediaSpace + recentSpace + errorSpace
+                        val compactMovie = state.isVideo && short && maxWidth < 480.dp &&
+                            LocalConfiguration.current.fontScale > 1.1f && offered == null && state.error == null
+                        var startedFromCompactControls by remember(compactMovie, state.title, state.durationMs) {
+                            mutableStateOf(false)
+                        }
+                        // A second press at the same place should pause the movie that just started.
+                        val transportFirst = compactMovie && (!state.playing || startedFromCompactControls)
+                        LaunchedEffect(transportFirst, state.title) {
+                            if (transportFirst) viewScroll.scrollTo(0)
+                        }
+                        val scrollingPreviewHeight = if (transportFirst) (maxHeight * .42f).coerceIn(88.dp, 144.dp)
+                            else (maxHeight * .5f).coerceAtLeast(170.dp)
                         val body = if (short) Modifier.fillMaxWidth().verticalScroll(viewScroll) else Modifier.fillMaxSize()
                         Column(body, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            val preview = if (short) Modifier.height(170.dp) else Modifier.weight(1f)
+                            MediaFailure(state, zh, showReopen = offered == null)
+                            offered?.let { ResumeItem(it, zh, state::resumeRecent, state::forgetRecent) }
+                            val preview = if (short) Modifier.height(scrollingPreviewHeight) else Modifier.weight(1f)
                             Projection(state, zh, preview)
-                            ViewerCaption(state, zh)
-                            if (state.isVideo) Playback(state, zh)
+                            if (!transportFirst) ViewerCaption(state, zh)
+                            if (state.isVideo) {
+                                Playback(state, zh, captionAfterTransport = transportFirst) {
+                                    if (transportFirst && !state.playing) startedFromCompactControls = true
+                                    state.togglePlay()
+                                }
+                            }
                         }
                     }
                 }
                 if (settings) {
                     val panel = if (split) Modifier.width(316.dp) else Modifier.fillMaxWidth()
                     Column(panel.verticalScroll(controlsScroll), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                        if (!split) state.error?.let { Failure(it) }
+                        if (!split) MediaFailure(state, zh, showReopen = true)
                         Adjustments(state, zh) {
                             if (state.strength == 0f) state.setDepthStrength(comparisonStrength)
                             else {
                                 comparisonStrength = state.strength
                                 state.setDepthStrength(0f)
                             }
+                        }
+                        if (!state.showResumeAction && state.recent != null) {
+                            ClearResumeAction(zh, state::forgetRecent)
                         }
                     }
                 }
@@ -129,12 +164,58 @@ fun ViewerScreen(state: ViewerController) {
 }
 
 @Composable
+private fun ResumeItem(entry: ResumeEntry, zh: Boolean, onResume: () -> Unit, onForget: () -> Unit) {
+    val details: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(entry.title.ifBlank { zh.label("上次打开的文件", "Last opened file") },
+                color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (entry.video) {
+                val elapsed = if (entry.durationMs > 0L) {
+                    clock(entry.positionMs.coerceAtMost(entry.durationMs)) + " / " + clock(entry.durationMs)
+                } else clock(entry.positionMs)
+                Text(zh.label("上次看到 $elapsed", "Saved position $elapsed"),
+                    color = Secondary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+    }
+    val actions: @Composable () -> Unit = {
+        WrapActions {
+            Action(if (entry.video) zh.label("继续观看", "Continue watching") else zh.label("打开上次照片", "Open last photo"),
+                onResume, primary = true)
+            ClearResumeAction(zh, onForget)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth >= 660.dp * LocalConfiguration.current.fontScale.coerceAtLeast(1f)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                details(Modifier.weight(1f))
+                actions()
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                details(Modifier.fillMaxWidth())
+                actions()
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClearResumeAction(zh: Boolean, onForget: () -> Unit) {
+    Action(zh.label("清除续看记录", "Clear resume history"), onForget, quiet = true)
+}
+
+@Composable
 private fun Projection(state: ViewerController, zh: Boolean, modifier: Modifier) {
+    val frame = state.frame
+    if (frame == null && state.error != null && !state.loading && !state.preparingModel) return
     Box(Modifier.fillMaxWidth().then(modifier).clip(RoundedCornerShape(23.dp)).background(Matte),
         contentAlignment = Alignment.Center) {
-        if (state.frame != null) {
+        if (frame != null) {
             val label = if (state.previewPair) zh.label("左右眼对照", "Left and right views") else zh.label("立体画面", "Stereo image")
-            StereoSurface(state.frame, Modifier.fillMaxSize().semantics { contentDescription = label }, previewPair = state.previewPair)
+            StereoSurface(frame, Modifier.fillMaxSize().semantics { contentDescription = label }, previewPair = state.previewPair)
         } else {
             val prompt = when {
                 state.preparingModel -> zh.label("正在准备立体画面…", "Preparing the stereo image…")
@@ -149,10 +230,12 @@ private fun Projection(state: ViewerController, zh: Boolean, modifier: Modifier)
 
 @Composable
 private fun ViewerCaption(state: ViewerController, zh: Boolean) {
+    if (state.error != null && state.frame == null) return
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(state.title.ifBlank { zh.label("预览", "Preview") }, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
         val method = when {
+            state.loading -> zh.label("正在打开文件…", "Opening file…")
             state.preparingModel -> zh.label("正在准备模型…", "Preparing the depth model…")
             state.strength == 0f -> zh.label("原图", "Original")
             else -> modeLabel(state.depthMode, zh)
@@ -166,28 +249,40 @@ private fun ViewerCaption(state: ViewerController, zh: Boolean) {
         if (state.previewPair) info += zh.label("双眼对照", "Side by side")
         Text(info.joinToString("  ·  "), color = Secondary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
     }
-    state.error?.let { Failure(it) }
+}
+
+@Composable
+private fun MediaFailure(state: ViewerController, zh: Boolean, showReopen: Boolean) {
+    val message = state.error ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Failure(message)
+        if (showReopen && state.recent != null) {
+            Action(zh.label("重新打开上次文件", "Reopen last file"), state::resumeRecent)
+        }
+    }
 }
 
 @Composable
 private fun Failure(message: String) {
-    Text(message, color = Color(0xFF863F39), fontSize = 17.sp, fontWeight = FontWeight.Medium)
+    Text(message, color = Color(0xFF863F39), fontSize = 17.sp, fontWeight = FontWeight.Medium,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
 }
 
 private fun clock(ms: Long): String {
     val seconds = ms.coerceAtLeast(0L) / 1000
+    if (seconds >= 3600) return String.format(Locale.ROOT, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
     return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)
 }
 
 @Composable
-private fun Playback(state: ViewerController, zh: Boolean) {
+private fun Playback(state: ViewerController, zh: Boolean, captionAfterTransport: Boolean, onTogglePlay: () -> Unit) {
     val length = state.durationMs
     var drag by remember(state.title, length) { mutableStateOf<Float?>(null) }
     val current = if (length > 0) (state.positionMs.toDouble() / length).toFloat().coerceIn(0f, 1f) else 0f
     val position = drag?.let { (it.toDouble() * length).toLong() } ?: state.positionMs
     val transport: @Composable () -> Unit = {
         WrapActions {
-            Action(if (state.playing) zh.label("暂停", "Pause") else zh.label("播放", "Play"), state::togglePlay)
+            Action(if (state.playing) zh.label("暂停", "Pause") else zh.label("播放", "Play"), onTogglePlay)
             if (state.hasAudio) {
                 Action(if (state.muted) zh.label("取消静音", "Unmute") else zh.label("静音", "Mute"), state::toggleMute)
             }
@@ -205,6 +300,7 @@ private fun Playback(state: ViewerController, zh: Boolean) {
             } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) { transport(); timeLabel() }
         }
+        if (captionAfterTransport) ViewerCaption(state, zh)
         if (length > 0) {
             val label = zh.label("播放位置", "Playback position")
             Slider(value = drag ?: current, onValueChange = { drag = it },
@@ -300,11 +396,17 @@ private fun WrapActions(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Action(label: String, onClick: () -> Unit, primary: Boolean = false, chosen: Boolean? = null, enabled: Boolean = true) {
+private fun Action(label: String, onClick: () -> Unit, primary: Boolean = false, chosen: Boolean? = null,
+    enabled: Boolean = true, quiet: Boolean = false) {
     val accented = primary || chosen == true
+    val background = when {
+        accented -> Selected
+        quiet -> Color.Transparent
+        else -> Control
+    }
     val stateSemantics = if (chosen == null) Modifier else Modifier.semantics { selected = chosen }
     Button(onClick = onClick, enabled = enabled, modifier = Modifier.sizeIn(minWidth = 62.dp, minHeight = 62.dp).then(stateSemantics),
-        colors = ButtonDefaults.buttonColors(containerColor = if (accented) Selected else Control,
+        colors = ButtonDefaults.buttonColors(containerColor = background,
             contentColor = if (accented) Color.White else Ink)) {
         Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }

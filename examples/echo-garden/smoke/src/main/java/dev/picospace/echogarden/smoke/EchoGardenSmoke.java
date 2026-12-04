@@ -8,6 +8,7 @@ import android.view.View;
 import android.webkit.ConsoleMessage;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -24,6 +25,8 @@ public final class EchoGardenSmoke extends Instrumentation {
         Bundle result = new Bundle();
         int code = Activity.RESULT_CANCELED;
         try {
+            // Instrumentation starts its worker before Application.onCreate has finished binding the server.
+            waitForIdleSync();
             // Read the serving origin from the installed product's own Application instance.
             Object app = getTargetContext().getApplicationContext();
             Object server = app.getClass().getMethod("getLocalServer").invoke(app);
@@ -38,6 +41,7 @@ public final class EchoGardenSmoke extends Instrumentation {
                 player.getSettings().setAllowFileAccess(false);
                 player.getSettings().setAllowContentAccess(false);
                 player.getSettings().setMediaPlaybackRequiresUserGesture(true);
+                player.setWebViewClient(new WebViewClient());
                 player.setWebChromeClient(new WebChromeClient() {
                     @Override public boolean onConsoleMessage(ConsoleMessage message) {
                         if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) lastError = message.message();
@@ -51,8 +55,9 @@ public final class EchoGardenSmoke extends Instrumentation {
             });
             final String phase = "document.body?.dataset.phase";
             waitUntil(phase + "==='welcome'&&Boolean(document.body.dataset.renderer)", 18000);
-            eval("localStorage.removeItem('garden.stage.v1');localStorage.removeItem('garden.motif.v1');location.reload()");
-            waitUntil(phase + "==='welcome'&&document.querySelector('#main-action').textContent==='开始合奏'", 14000);
+            eval("localStorage.removeItem('garden.stage.v1');localStorage.removeItem('garden.motif.v1');window.leavingTestPage=true");
+            runOnMainSync(player::reload);
+            waitUntil("!window.leavingTestPage&&" + phase + "==='welcome'&&document.querySelector('#main-action').textContent==='开始合奏'", 14000);
             require("window.isSecureContext===true");
             require("document.querySelector('#mute').getAttribute('aria-pressed')==='true'");
             require("document.querySelectorAll('#keys button').length===6");
@@ -65,21 +70,38 @@ public final class EchoGardenSmoke extends Instrumentation {
             require(phase + "==='bloom' && document.querySelector('#progress').textContent==='2 · 1 · 3'");
             eval("document.querySelector('#main-action').click();document.querySelector('#pause').click()");
             require(phase + "==='paused'");
-            eval("location.reload()");
+            runOnMainSync(player::reload);
             waitUntil(phase + "==='welcome'&&document.querySelector('#main-action').textContent==='继续第 2 句'", 14000);
             eval("document.querySelector('#secondary').click();document.querySelector('#book-summary').click();document.querySelector('#code-input').value='EG1-213-79';document.querySelector('#import-code').click()");
             require("document.querySelector('#current-code').textContent==='EG1-213-79'");
-            eval("location.reload()");
+            runOnMainSync(player::reload);
             waitUntil(phase + "==='welcome'", 14000);
             eval("document.querySelector('#secondary').click()");
             require("document.querySelector('#current-code').textContent==='EG1-213-79'");
+            // Follow the URL used by the native window when it hands a score to the spatial browser.
+            runOnMainSync(() -> player.loadUrl(origin + "/?spatial=1&play=free&muted=1&quiet=1&motif=EG1-213-99#songbook"));
+            String freeScore = "!window.leavingTestPage && " + phase + "==='free' && document.querySelector('#current-code')?.textContent";
+            waitUntil(freeScore + "==='EG1-213-99'", 14000);
+            require("new URL(location.href).searchParams.get('quiet')==='1' && location.hash==='#songbook'");
+            press(4);
+            require(freeScore + "==='EG1-2135-999'");
+            eval("window.leavingTestPage=true");
+            runOnMainSync(player::reload);
+            waitUntil(freeScore + "==='EG1-2135-999'", 14000);
+            eval("document.querySelector('#new-score').click();window.leavingTestPage=true");
+            runOnMainSync(player::reload);
+            waitUntil(freeScore + "===''", 14000);
+            require("localStorage.getItem('garden.motif.v1')===''");
             String provider = WebView.getCurrentWebViewPackage() == null ? "unknown" : WebView.getCurrentWebViewPackage().versionName;
             result.putString("stream", "ECHO_GARDEN_WEBVIEW_OK secure=true renderer=" + renderer
                   + " webview=" + provider + " initialKeys=6 mutedBeforeInput=true normalButton=listen"
-                  + " wrongPrefix=1/3 firstPhrase=2.1.3 paused=true resumeRound=2 importedMotif=213 motifRestored=true activityStarted=false");
+                  + " wrongPrefix=1/3 firstPhrase=2.1.3 paused=true resumeRound=2 importedMotif=213 motifRestored=true"
+                  + " handoffEditedScoreRestored=true handoffClearedScoreRestored=true activityStarted=false");
             code = Activity.RESULT_OK;
         } catch (Throwable problem) {
-            result.putString("stream", "ECHO_GARDEN_WEBVIEW_FAIL " + problem + " lastConsoleError=" + lastError);
+            Throwable cause = problem instanceof java.lang.reflect.InvocationTargetException && problem.getCause() != null
+                    ? problem.getCause() : problem;
+            result.putString("stream", "ECHO_GARDEN_WEBVIEW_FAIL " + cause + " lastConsoleError=" + lastError);
         } finally {
             runOnMainSync(() -> { if (player != null) player.destroy(); });
         }
@@ -101,7 +123,7 @@ public final class EchoGardenSmoke extends Instrumentation {
             SystemClock.sleep(150);
         } while (SystemClock.elapsedRealtime() < deadline);
         throw new IllegalStateException("Timed out: " + expression + " renderer=" + eval("document.body?.dataset.renderer")
-                + " phase=" + eval("document.body?.dataset.phase"));
+                + " phase=" + eval("document.body?.dataset.phase") + " visibility=" + eval("document.visibilityState"));
     }
 
     private String eval(String script) throws Exception {

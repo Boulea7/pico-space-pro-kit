@@ -27,6 +27,7 @@ var (
 type apkVerification struct {
 	Scope                 string     `json:"scope"`
 	SignatureVerification string     `json:"signature_verification"`
+	AndroidUser           *int       `json:"android_user,omitempty"`
 	Packages              []apkCheck `json:"packages"`
 }
 
@@ -36,11 +37,16 @@ type apkCheck struct {
 	LocalSHA256         string           `json:"local_sha256"`
 	InstalledBaseSHA256 string           `json:"installed_base_sha256,omitempty"`
 	UncheckedSplits     int              `json:"unchecked_splits,omitempty"`
+	InstalledVersion    *apkVersion      `json:"installed_version,omitempty"`
+	Launcher            *apkLauncher     `json:"launcher,omitempty"`
 	Error               *cli.ErrorDetail `json:"error,omitempty"`
 }
 
 func (r apkVerification) RenderHuman(w io.Writer, color bool) {
 	cli.PrintHeader(w, "Installed base APK verification", color)
+	if r.AndroidUser != nil {
+		cli.PrintKV(w, "Android user", fmt.Sprint(*r.AndroidUser))
+	}
 	for _, p := range r.Packages {
 		fmt.Fprintf(w, "%s  %s\n", p.Package, p.Status)
 		cli.PrintKV(w, "Local SHA-256", p.LocalSHA256)
@@ -49,6 +55,15 @@ func (r apkVerification) RenderHuman(w io.Writer, color bool) {
 		}
 		if p.UncheckedSplits > 0 {
 			cli.PrintKV(w, "Unchecked split APKs", fmt.Sprint(p.UncheckedSplits))
+		}
+		if p.InstalledVersion != nil {
+			cli.PrintKV(w, "Installed version code", p.InstalledVersion.Code)
+			if p.InstalledVersion.Name != "" {
+				cli.PrintKV(w, "Installed version name", p.InstalledVersion.Name)
+			}
+		}
+		if p.Launcher != nil {
+			cli.PrintKV(w, "Launcher", strings.TrimSpace(p.Launcher.Status+" "+p.Launcher.Component))
 		}
 		if p.Error != nil {
 			cli.PrintKV(w, p.Error.Code, p.Error.Message)
@@ -59,17 +74,32 @@ func (r apkVerification) RenderHuman(w io.Writer, color bool) {
 
 func newVerifyAPKCmd(app *cli.App) *cobra.Command {
 	var packages, files []string
+	var user string
+	var launcher bool
 	cmd := &cobra.Command{
-		Use:   "verify-apk",
-		Short: "Compare a local APK's SHA-256 with the installed base APK on the selected device",
-		Long: "The host and the selected device each hash their own file. Package paths are read for the current Android user.\n" +
-			"Repeat --package and --apk in matching order to check several builds on one device.\n\n" +
-			"A matching digest confirms identical base APK bytes. Split APKs and signing certificates require separate verification.\n" +
-			"Different digests return exit code 5.",
-		Example: "  spacepro system verify-apk --package org.example.app --apk ./app.apk --json",
-		Args:    cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			checks, err := localAPKChecks(packages, files)
+		Use:   "verify-apk [PACKAGE APK]",
+		Short: "Verify an installed base APK and resolve its launcher without starting it",
+		Long: "With PACKAGE APK, pin the selected Android user, compare SHA-256, report the installed version, and resolve MAIN/LAUNCHER without launching an activity.\n" +
+			"The legacy --package/--apk form compares base bytes only unless --launcher is added. Repeat both flags in matching order for a batch.\n\n" +
+			"Split APKs are counted separately. Signing certificates are not independently verified. A digest mismatch or a missing required launcher returns exit code 5.",
+		Example: "  spacepro system verify-apk org.example.app ./app.apk --json\n  spacepro system verify-apk --package org.example.service --apk ./service.apk --user 10",
+		Args:    cobra.MaximumNArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			pkgs, apks := packages, files
+			withLauncher := launcher
+			if len(args) != 0 {
+				if len(args) != 2 || len(packages) != 0 || len(files) != 0 {
+					return cli.ValidationError("APK_INPUT_PAIRS", "Use PACKAGE APK or matching --package and --apk flags.")
+				}
+				pkgs, apks = []string{args[0]}, []string{args[1]}
+				withLauncher = true
+			}
+			if user != "current" {
+				if _, err := parseAPKUser(user); err != nil {
+					return err
+				}
+			}
+			checks, err := localAPKChecks(pkgs, apks)
 			if err != nil {
 				return err
 			}
@@ -80,11 +110,20 @@ func newVerifyAPKCmd(app *cli.App) *cobra.Command {
 			if err != nil {
 				return app.WriteFailedResult(cmd, device, report, err, nil)
 			}
+			selectedUser := "current"
+			if withLauncher || cmd.Flags().Changed("user") {
+				id, err := resolveAPKUser(ctx, client, user)
+				if err != nil {
+					return app.WriteFailedResult(cmd, device, report, err, nil)
+				}
+				selectedUser = fmt.Sprint(id)
+				report.AndroidUser = &id
+			}
 
 			var firstErr error
 			for i := range report.Packages {
 				check := &report.Packages[i]
-				if err := verifyInstalledBase(ctx, client, check); err != nil {
+				if err := verifyInstalledBase(ctx, client, check, selectedUser, withLauncher); err != nil {
 					ce := cli.AsCLIError(err)
 					check.Error = &ce.Detail
 					if firstErr == nil {
@@ -105,8 +144,8 @@ func newVerifyAPKCmd(app *cli.App) *cobra.Command {
 	}
 	cmd.Flags().StringArrayVar(&packages, "package", nil, "Installed Android package ID (repeat for each --apk)")
 	cmd.Flags().StringArrayVar(&files, "apk", nil, "Local standalone or base APK (repeat for each --package)")
-	_ = cmd.MarkFlagRequired("package")
-	_ = cmd.MarkFlagRequired("apk")
+	cmd.Flags().StringVar(&user, "user", "current", "Android user ID or current")
+	cmd.Flags().BoolVar(&launcher, "launcher", false, "Also check installed version and require a MAIN/LAUNCHER activity for this user")
 	cli.AnnotateReadOnly(cmd)
 	return cmd
 }
@@ -149,8 +188,8 @@ func localAPKSHA256(filename string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-func verifyInstalledBase(ctx context.Context, client *adb.Client, check *apkCheck) error {
-	paths, err := installedAPKPaths(ctx, client, check.Package)
+func verifyInstalledBase(ctx context.Context, client *adb.Client, check *apkCheck, user string, withLauncher bool) error {
+	paths, err := installedAPKPaths(ctx, client, check.Package, user)
 	if err != nil {
 		return err
 	}
@@ -166,32 +205,39 @@ func verifyInstalledBase(ctx context.Context, client *adb.Client, check *apkChec
 	if digest == nil {
 		return apkReadError(res, nil, "INVALID_DEVICE_DIGEST", "The device returned an invalid SHA-256 digest.")
 	}
+	var version *apkVersion
+	var launcher *apkLauncher
+	var launchErr error
+	if withLauncher {
+		version, launcher, launchErr = installedAPKEntry(ctx, client, check.Package, user)
+	}
 
 	// A concurrent package replacement can leave the old base readable for a while.
-	current, err := installedAPKPaths(ctx, client, check.Package)
+	current, err := installedAPKPaths(ctx, client, check.Package, user)
 	if err != nil && cli.AsCLIError(err).Detail.Code != "PACKAGE_NOT_INSTALLED" {
 		return err
 	}
 	if !slices.Equal(paths, current) {
 		return cli.ConflictError("APK_INSTALL_CHANGED", "The installed APK paths changed during hashing.", "Retry after the package update finishes.")
 	}
+	check.InstalledVersion, check.Launcher = version, launcher
 	check.InstalledBaseSHA256 = strings.ToLower(digest[1])
 	if check.LocalSHA256 != check.InstalledBaseSHA256 {
 		check.Status = "base_mismatch"
 		return cli.ConflictError("APK_HASH_MISMATCH", "The local APK and installed base APK have different SHA-256 digests.", "Check the package ID and the local build.")
 	}
 	check.Status = "base_match"
-	return nil
+	return launchErr
 }
 
-func installedAPKPaths(ctx context.Context, client *adb.Client, pkg string) ([]string, error) {
-	res, err := client.ShellResult(ctx, "pm path --user current "+pkg)
+func installedAPKPaths(ctx context.Context, client *adb.Client, pkg, user string) ([]string, error) {
+	res, err := client.ShellResult(ctx, "pm path --user "+user+" "+pkg)
 	if ctx.Err() != nil {
 		return nil, cli.RuntimeError("APK_VERIFICATION_INTERRUPTED", "The device query was interrupted.", ctx.Err())
 	}
 	// Android PackageManager returns 1 with no output when the user has no such package.
 	if res.ExitCode == 1 && res.Stdout == "" && res.Stderr == "" {
-		return nil, cli.ValidationError("PACKAGE_NOT_INSTALLED", pkg+" is not installed for the current Android user.")
+		return nil, cli.ValidationError("PACKAGE_NOT_INSTALLED", pkg+" is not installed for the selected Android user.")
 	}
 	if err != nil || res.Stderr != "" {
 		return nil, apkReadError(res, err, "APK_PATH_QUERY_FAILED", "The device could not query the installed APK paths.")

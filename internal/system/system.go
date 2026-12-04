@@ -16,10 +16,13 @@ func RegisterSystemCommands(root *cobra.Command, app *cli.App) {
 
 	sysCmd.AddCommand(
 		newRootCheckCmd(app),
+		newRootPlanCmd(app),
 		newSensorsCmd(app),
 		newPhantomFixCmd(app),
 		newAudioDoctorCmd(app),
 		newVerifyAPKCmd(app),
+		newApkAuditCmd(app),
+		newApkCompareCmd(app),
 		newSupportBundleCmd(app),
 		newPreflightCmd(app),
 	)

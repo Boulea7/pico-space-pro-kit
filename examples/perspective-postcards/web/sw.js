@@ -1,4 +1,4 @@
-const CACHE = 'perspective-postcards-v5';
+const CACHE = 'perspective-postcards-v6';
 const files = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const files = [
   './model.mjs',
   './scenery.mjs',
   './game.mjs',
+  './collection.mjs',
   './xr.mjs',
   './icon.svg',
   './icon-192.png',

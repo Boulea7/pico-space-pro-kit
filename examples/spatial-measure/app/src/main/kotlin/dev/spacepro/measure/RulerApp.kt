@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -183,7 +184,6 @@ private fun Survey() {
     var sceneFailed by remember { mutableStateOf(false) }
     var timer by remember { mutableStateOf<TimedMark?>(null) }
     var missed by remember { mutableStateOf(false) }
-    var centimeters by remember { mutableStateOf(false) }
     val permitted = context.checkSelfPermission(SPATIAL_DATA) == PackageManager.PERMISSION_GRANTED
     val reading = session.reading
     val result = reading.meters
@@ -229,43 +229,91 @@ private fun Survey() {
             scope.launch { navigator.closeStage() }
         },
         onSceneUnavailable = { sceneFailed = true }) { onClose ->
-        Column(
-            Modifier.width(600.dp).heightIn(max = 430.dp)
-                .background(Surface, RoundedCornerShape(30.dp)).verticalScroll(rememberScrollState()).padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            val heading = when {
-                result != null -> {
-                    val formatted = NumberFormat.getNumberInstance().apply {
-                        maximumFractionDigits = if (centimeters) 0 else 2
-                        minimumFractionDigits = if (centimeters) 0 else 2
-                    }.format(if (centimeters) result.toDouble() * 100 else result.toDouble())
-                    stringResource(if (centimeters) R.string.centimeters else R.string.meters, formatted)
-                }
-                countdown > 0 -> stringResource(R.string.countdown, countdown)
-                else -> stringResource(if (reading.first == null) R.string.point_start else R.string.point_end)
+        SurveyPanel(
+            session, permitted, sceneFailed, canPlace, countdown, missed,
+            onTimer = { timer = if (countdown == 0) TimedMark(session.reading.first?.id) else null; missed = false },
+            onEdit = { timer = null; missed = false },
+            onClose = onClose,
+        )
+    }
+}
+
+@Composable
+private fun formattedLength(meters: Float, centimeters: Boolean): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val formatter = remember(locale, centimeters) {
+        NumberFormat.getNumberInstance(locale).apply {
+            maximumFractionDigits = if (centimeters) 0 else 2
+            minimumFractionDigits = maximumFractionDigits
+        }
+    }
+    val value = if (centimeters) meters.toDouble() * 100.0 else meters.toDouble()
+    return stringResource(if (centimeters) R.string.centimeters else R.string.meters, formatter.format(value))
+}
+
+@Composable
+internal fun SurveyPanel(
+    session: SurveySession, permitted: Boolean, sceneFailed: Boolean, canPlace: Boolean,
+    countdown: Int, missed: Boolean, onTimer: () -> Unit, onEdit: () -> Unit, onClose: () -> Unit,
+) {
+    var centimeters by remember { mutableStateOf(false) }
+    val reading = session.reading
+    val result = reading.meters
+    val reference = reading.referenceMeters
+    val preview = if (canPlace) reading.previewMeters(session.freshAim()) else null
+    Column(
+        Modifier.width(600.dp).heightIn(max = 430.dp)
+            .background(Surface, RoundedCornerShape(30.dp)).verticalScroll(rememberScrollState()).padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val heading = when {
+            result != null -> formattedLength(result, centimeters)
+            countdown > 0 -> stringResource(R.string.countdown, countdown)
+            else -> stringResource(if (reading.first == null) R.string.point_start else R.string.point_end)
+        }
+        Text(heading, color = Ink, fontSize = 33.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (reference != null) {
+            val original = formattedLength(reference, centimeters)
+            val difference = reading.differenceMeters
+            val summary = if (difference == null) stringResource(R.string.reference_distance, original) else {
+                val delta = if (difference > 0f && difference < 0.01f) stringResource(R.string.sub_centimeter)
+                    else formattedLength(difference, centimeters)
+                stringResource(R.string.repeat_difference, original, delta)
             }
-            Text(heading, color = Ink, fontSize = 33.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            Body(when {
-                sceneFailed -> R.string.stage_scene_failed
-                !permitted -> R.string.permission_denied
-                result != null -> R.string.done_hint
-                missed && session.aim == null -> R.string.last_missed
-                session.status == SurveyStatus.AIMING -> R.string.stage_instruction
-                else -> session.status.message()
-            })
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (result == null && permitted && !sceneFailed) {
-                    Control(if (countdown == 0) R.string.timer else R.string.cancel, canPlace, true) {
-                        missed = false
-                        timer = if (countdown == 0) TimedMark(session.reading.first?.id) else null
-                    }
-                }
-                if (result != null) Control(if (centimeters) R.string.cm_to_m else R.string.m_to_cm) { centimeters = !centimeters }
-                if (reading.first != null) Control(R.string.reset) { timer = null; missed = false; session.clear() }
-                Control(R.string.exit, action = onClose)
+            Text(summary, color = Teal, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+        }
+        if (preview != null) {
+            val source = if (reading.first == null) R.string.head_to_plane else R.string.start_to_cursor
+            Text(stringResource(source, formattedLength(preview, centimeters)), color = Teal, fontSize = 20.sp)
+        }
+        Body(when {
+            sceneFailed -> R.string.stage_scene_failed
+            !permitted -> R.string.permission_denied
+            result != null && reference != null -> R.string.repeat_done
+            result != null -> R.string.done_hint
+            missed && session.aim == null -> R.string.last_missed
+            session.status == SurveyStatus.AIMING && reference != null -> R.string.repeat_hint
+            session.status == SurveyStatus.AIMING -> R.string.stage_instruction
+            else -> session.status.message()
+        })
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (result == null && permitted && !sceneFailed) {
+                Control(if (countdown == 0) R.string.timer else R.string.cancel, canPlace, true, onTimer)
             }
+            if (result != null && permitted && !sceneFailed) {
+                Control(R.string.repeat_measure, primary = true) { onEdit(); session.beginRepeat() }
+            }
+            if (reading.first != null && result == null) {
+                Control(R.string.undo_start) { onEdit(); session.undoStart() }
+            }
+            if (result != null) {
+                Control(if (centimeters) R.string.cm_to_m else R.string.m_to_cm) { centimeters = !centimeters }
+            }
+            if (result != null || reference != null) {
+                Control(R.string.new_measurement) { onEdit(); session.clear() }
+            }
+            Control(R.string.exit, action = onClose)
         }
     }
 }

@@ -13,6 +13,8 @@ const (
 	AnnotationMCP             = "spacepro.mcp"              // "true" | "false"
 	AnnotationSafetyTier      = "spacepro.safety_tier"      // "safe" | "modify" | "high_risk"
 	AnnotationGroup           = "spacepro.group"            // "true" for parent command groups
+	// AnnotationMCPTimeout overrides the MCP per-call timeout for one tool, in seconds (e.g. "300").
+	AnnotationMCPTimeout = "spacepro.mcp_timeout"
 )
 
 func ensureAnnotations(cmd *cobra.Command) {

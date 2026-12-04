@@ -41,12 +41,12 @@
 flowchart LR
     subgraph P1["高频生产力与 AI 协同"]
         I2["#2 空间 Vibe Coding 与多 Agent 作战室"]
-        I4["#4 三体人眼神互传与 Agent 意念接力"]
+        I4["#4 眼神互传与 Agent 上下文接力"]
         I15["#15 3D 星图知识库与论文研读台"]
     end
 
     subgraph P2["现实增强 HUD 与 AI 感知"]
-        I1["#1 Kiroshi 黑客视野与全屋 MR 中控"]
+        I1["#1 Cyber Optics 赛博光学视野与全屋 MR 中控"]
         I3["#3 离线 3D 说话人锚定双语字幕"]
         I11["#11 实景万物贴标语言沉浸引擎"]
     end
@@ -69,10 +69,10 @@ flowchart LR
 
 | 排名 | 创意名称 | 分类 | 核心 Space Pro 护城河 | 推荐技术栈 | 社区热度 | 生态已有落点 / 参考基线 | 冲奖赛道 & 变现方向 |
 | :-: | :--- | :--- | :--- | :--- | :-: | :--- | :--- |
-| **#1** | **Kiroshi 黑客视野与全屋多协议 MR 中控** | MR 物联网 HUD | `<10ms` VST + 眼动 + Android 开放网络/mDNS | Spatial Compose `6.3.4` + WebSpatial + Go Bridge | 🔥🔥🔥🔥🔥 | [`Boulea7/netsight-mr`](https://github.com/Boulea7/netsight-mr) · `HomePanel MR` | CN Spatial 赛道 · 买断 + Pro 协议包 |
+| **#1** | **Cyber Optics 赛博光学视野与全屋多协议 MR 中控** | MR 物联网 HUD | `<10ms` VST + 眼动 + Android 开放网络/mDNS | Spatial Compose `6.3.4` + WebSpatial + Go Bridge | 🔥🔥🔥🔥🔥 | [`Boulea7/netsight-mr`](https://github.com/Boulea7/netsight-mr) · `HomePanel MR` | CN Spatial 赛道 · 买断 + Pro 协议包 |
 | **#2** | **空间 Vibe Coding 与多 Agent 协同作战室** | 空间编程/AI | 264 g 久戴 + 40 PPD 锐字 + 多窗 + CLI/SSH | Spatial Compose + WebSpatial + E2EE/MCP | 🔥🔥🔥🔥🔥 | `Persona` / `Buffin` · `moshVR` · `JarVS` | Global *Best Agentic Workflow* · 订阅/开源核 |
 | **#3** | **100% 离线 3D 说话人锚定实时双语字幕** | 空间 AI 辅助 | `SecureMR` NPU + 阵麦 + 40 PPD 无眩晕 | Spatial Compose + `sherpa-onnx v2.0.3` + `HY-MT1.5` | 🔥🔥🔥🔥🔥 | [`Boulea7/holovoice-xr`](https://github.com/Boulea7/holovoice-xr) · `XRAI` | CN Spatial / Global Frontier Models · 买断 + 词库/云端 |
-| **#4** | **三体人「眼神互传」与 Agent 上下文意念接力** | 空间协作/社交 | 眼动对视 + 局域网 mDNS + 开放文件系统/MCP | Spatial Compose + Go `gazedropd` + X25519 | 🔥🔥🔥🔥🔥 | [`Boulea7/gazedrop-xr`](https://github.com/Boulea7/gazedrop-xr) | CN 最佳创意/Spatial · 开源生态 + 团队版 |
+| **#4** | **「眼神互传」与 Agent 上下文接力（Relay）** | 空间协作/社交 | 眼动对视 + 局域网 mDNS + 开放文件系统/MCP | Spatial Compose + Go `gazedropd` + X25519 | 🔥🔥🔥🔥🔥 | [`Boulea7/gazedrop-xr`](https://github.com/Boulea7/gazedrop-xr) | CN 最佳创意/Spatial · 开源生态 + 团队版 |
 | **#5** | **ETAF 微距 PCB 焊接显微镜与示波器 HUD** | 硬件极客工具 | **1 ms ETAF 微距变焦** + USB-C UVC + RelaxMR | Spatial Compose + RelaxMR OCR + WebSocket | 🔥🔥🔥🔥☆ | Hackaday Pepper's Ghost · InteractiveHtmlBom | CN/Global 创新爆点 · 硬件极客买断 + B2B 维修 |
 | **#6** | **MR 跨次元过山车与桌面魔导施法沙盒** | MR 动作游戏 | `<10ms` VST + 90 Hz Micro-OLED + 眼手/6DoF | WebXR M138 (`Three.js`) + Unity Spatial | 🔥🔥🔥🔥🔥 | [`Boulea7/neon-coaster-xr`](https://github.com/Boulea7/neon-coaster-xr) · `Waltz of the Wizard` | CN Unity/OpenXR 赛道 · Early Access 买断 + 赛道 DLC |
 | **#7** | **赛事多机位 / 量化交易 / Homelab 3D 遥测墙** | 多窗数据大屏 | 264 g 久戴 + 40 PPD 密表 + Shared Space 多窗 | WebSpatial `2.0.0` + Spatial Compose 3D Volume | 🔥🔥🔥🔥☆ | `Lapz`/`Vroom` · Grafana/TradingView | Global Mobile/Web Port · 订阅 / 专业插件 |
@@ -91,7 +91,7 @@ flowchart LR
 
 ---
 
-### #1 Kiroshi 黑客视野与全屋多协议 MR 中控（CyberDeck / NetSight MR × HomePanel MR）
+### #1 Cyber Optics 赛博光学视野与全屋多协议 MR 中控（CyberDeck / NetSight MR × HomePanel MR）
 
 #### 1. 社区为什么为之疯狂（真实社区信号）
 - **Bilibili / 中文开发者圈引爆点**：**极客湾（Geekerwan）** 2026-12-02 首发视频 [`BV1KJkvzvEfP`](https://www.bilibili.com/video/BV1KJkvzvEfP)（`07:20–07:46`）现场用 AI Coding Agent（Antigravity + CLI）在 PICO OS 6 上跑出「赛博朋克 2077 / 看门狗」视角——注视房间里的物理设备弹出圆形半透虹膜瞄准环（Iris Reticle）与切角青色 HUD 卡，凝视 2 秒直接把现实摄像头（`CAMERA 04`）第三人称实时画面和设备控制台浮现在空中，弹幕与知乎/V2EX/掘金瞬间刷屏“这才是空间计算真正的样子”。
@@ -99,7 +99,7 @@ flowchart LR
 
 #### 2. 为什么 Apple Vision Pro / Quest 做不到同样体验
 - **Apple Vision Pro**：1）iOS/visionOS 沙箱严控本地裸 UDP 广播、ARP 表探测与非标准米家 `miIO`/ONVIF 底层协议；2）600 g+ 重心让你不可能戴着它在家走动巡检；3）原生 HomeKit 生态封闭，国内海量米家/Matter/RTSP 监控设备接入极其痛苦。
-- **Meta Quest 3 / 3S**：1）无原生眼动追踪，无法实现“看一眼即弹出 Kiroshi 虹膜锁定环、移开视线自动淡出”的无摩擦凝视交互；2）25 PPD 透视噪点下，HUD 小字与多路监控同屏清晰度远逊 Space Pro。
+- **Meta Quest 3 / 3S**：1）无原生眼动追踪，无法实现“看一眼即弹出 Cyber Optics 虹膜锁定环、移开视线自动淡出”的无摩擦凝视交互；2）25 PPD 透视噪点下，HUD 小字与多路监控同屏清晰度远逊 Space Pro。
 - **PICO Space Pro 独占优势**：`<10 ms` VST + 眼动焦点锁定 + 40 PPD 锐利 HUD + 开放 Android 16 局域网多协议栈（或搭配宿主机轻量 Go 桥接器），真正跑通**零配置扫描 → 凝视展开 → 实流操控**。
 
 #### 3. 可落地技术蓝图
@@ -175,22 +175,22 @@ flowchart LR
 
 ---
 
-### #4 三体人「眼神互传」与 AI Agent 上下文意念接力（Trisolaran Gaze-Drop & Agent Telepathy）
+### #4 「眼神互传」与 AI Agent 上下文接力（Relay Gaze-Drop & Agent Context Capsule）
 
 #### 1. 社区为什么为之疯狂（真实社区信号）
 - **中文科技圈首发痛点实锤**：**影视飓风（Tim）** 在 [`BV1Sv1CzTEX6`](https://www.bilibili.com/video/BV1Sv1CzTEX6) 明确吐槽当前空间系统缺少直觉的跨应用/跨设备“拖拽传文件”体验；而在办公室、黑客松或双人协作现场，要把一个文件、截图，甚至**正在跑一半的 Claude Code / Codex 完整调试上下文**交给对面同事，竟然还要复制粘贴、建群、脱敏、发链接。
-- **V2EX / 知乎 / X 极客浪漫梗**：「**不戴头显的是面壁者，戴上 Space Pro 对视一眼直接传文件与思维上下文的是三体人**」。`r/VisionPro` 曾多次幻想“像 AirDrop 一样看一眼同事把悬浮窗口直接丢给他”，却因苹果生态与多人空间锚点限制一直未能普及。
+- **V2EX / 知乎 / X 极客浪漫梗**：中文社区长期流传「**戴上 Space Pro，对视一眼就能像 AirDrop 一样把文件与思维上下文直接递给同事**」的科幻想象；`r/VisionPro` 也曾多次幻想“像 AirDrop 一样看一眼同事把悬浮窗口直接丢给他”，却因苹果生态与多人空间锚点限制一直未能普及。
 
 #### 2. 为什么 Apple Vision Pro / Quest 做不到同样体验
 - **Apple Vision Pro**：1）无开放局域网 mDNS/自定义协议底层后台服务与 CLI/MCP 生态，无法把对面同事头显里的一瞥直接路由到他 Mac 上正在运行的 Claude Code / Codex；2）多人持有成本高达 $7,000+，难以在开发团队普及。
-- **Meta Quest 3 / 3S**：缺失眼动追踪，无法做到“眼神对视 1 秒即触发 Kiroshi 锁定环”的科幻仪式感，只能退化为笨拙的手柄激光点选。
+- **Meta Quest 3 / 3S**：缺失眼动追踪，无法做到“眼神对视 1 秒即触发 OptiScan 光鉴锁定环”的科幻仪式感，只能退化为笨拙的手柄激光点选。
 - **PICO Space Pro 独占优势**：**精准眼动追踪 + 开放 Android 16 后台守护进程 + 原生开发者 CLI / MCP 生态 + 局域网高速 Wi-Fi 6E/7**，让「视觉对视 → 加密验证 → 文件与 Agent 上下文胶囊直投」真正无缝跑通。
 
 #### 3. 可落地技术蓝图
 - **SDK 选型**：**Kotlin Spatial Compose `6.3.4`**（Shared Space 雷达主舱 + `+40dp` Z 轴悬浮全息审批卡 `Subwindow`）+ **Go 跨平台守护进程 `gazedropd :9499`**（Space Pro / macOS / Linux 同构运行）+ **`gazedrop mcp`**。
 - **核心密码学与协议栈**：
   - **局域网零配置雷达**：mDNS `_gazedrop._tcp` 仅广播安全元数据（昵称、设备类型、活跃 Agent 徽章与仓库名/分支，**严禁广播源码、内网私密路径或 Token**）；
-  - **X25519 ECDH + 4 符号赛博印记（Cyber-Sigil）**：凝视目标 1.0 秒触发 Kiroshi 锁定环，双方交换临时 X25519 公钥并派生共享密钥哈希，在双方眼前同步亮出完全一致的 **4 符号验证印记**（如 `◈ ⬡ △ ⌘`），肉眼防局域网中间人攻击；
+  - **X25519 ECDH + 4 符号赛博印记（Cyber-Sigil）**：凝视目标 1.0 秒触发 OptiScan 光鉴锁定环，双方交换临时 X25519 公钥并派生共享密钥哈希，在双方眼前同步亮出完全一致的 **4 符号验证印记**（如 `◈ ⬡ △ ⌘`），肉眼防局域网中间人攻击；
   - **`.agctx.json` 脱敏上下文胶囊**：运行 `gazedrop pack` 自动抓取当前仓库脱敏后的 `git_diff_stat`、选中关键文件与 `prompt_intent`（内建密钥正则阻断过滤），经 TLS/ChaCha20-Poly1305 流式高速传输 + SHA-256 校验；
   - **强制全息同意门禁（Consent Gate）**：接收方眼前 Z 轴 `+40dp` 弹出醒目审批卡，必须显式点击 **`[保存文件]` / `[派发给我的 Agent]` / `[拒绝]`** 才会落盘或注入本地 Agent，零静默越权。
 - **已有开源参考基线**：[`Boulea7/gazedrop-xr`](https://github.com/Boulea7/gazedrop-xr)（已接入 `spacepro gazedrop` 与内置 MCP）。
@@ -251,7 +251,7 @@ flowchart LR
   - **三重防眩晕体系**：Full VR 全沉浸 ↔ **动态外周渐暗防晕罩（Dynamic Comfort Vignette Shader，高 G 俯冲自动微缩周边视野）** ↔ **MR 透视座舱（隐藏天空盒，发光车厢与轨道直接悬浮在真实房间中）**；
   - **零外部素材依赖的程序化空间音频（WebAudio / Ambisonics）**：实时随车速合成风噪、链条爬升机械咔哒声、赛博 Synthwave 低音脉冲与魔导钢片琴琶音；
   - **多模态主动交互**：兼容 **6DoF 手柄射线 + HyperSense 震动**、**裸手魔导手势画符** 与 **眼动锁定捏合发射**（击毁巡逻无人机、引爆加速门、释放星光咒驱散暗影灵）。
-- **已有开源参考基线**：[`Boulea7/neon-coaster-xr`](https://github.com/Boulea7/neon-coaster-xr)（《霓虹夜城 2077 × 魔导城堡星夜快线》双世界 90 FPS 开源 VR/MR 过山车）。
+- **已有开源参考基线**：[`Boulea7/neon-coaster-xr`](https://github.com/Boulea7/neon-coaster-xr)（《雨线城 × 魔导城堡星夜快线》双世界 90 FPS 开源 VR/MR 过山车）。
 
 #### 4. 「100/100 惊艳时刻」+ 变现与冲奖策略
 - **Signature Wow Factor**：切到 **MR 透视座舱模式**，你明明稳稳坐在自家书房椅子上看着真实书桌，脚下却延伸出一条发出青紫霓虹的磁悬浮轨道穿过天花板冲向夜空，一键切入全沉浸从 140 米摩天楼顶垂直俯冲，抬手一记脉冲轰碎迎面无人机、穿过加速门触发子弹时间与手柄高频震动——**完全不晕、且爽到头皮发麻**。

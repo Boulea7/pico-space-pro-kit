@@ -69,8 +69,32 @@
     if(!match||codeCheck(match[1])!==match[6])return null;
     const index=Number(match[2])-1,aim={angle:Number(match[3]),speed:Number(match[4])},tick=Number(match[5]);
     if(!validAim(aim)||!integer(tick,1,maxTick))return null;
-    const end=F.predict(F.routes[index],aim).end;
-    return end.state==='docked'&&end.tick===tick?{code:text,index,aim,tick}:null;
+    const flight=F.predict(F.routes[index],aim);
+    if(flight.end.state!=='docked'||flight.end.tick!==tick)return null;
+    // Codes contain a launch, never another player's local records. The same fixed steps reconstruct the trail.
+    const points=flight.points.map((p,i)=>({...p,tick:Math.min(i*5,tick)}));
+    return {code:text,index,aim,tick,points};
+  }
+  function challengeFromHash(hash){
+    if(!hash.startsWith('#')||hash.length>128)return null;
+    const codes=new URLSearchParams(hash.slice(1)).getAll('challenge');
+    return codes.length===1?parseChallenge(codes[0]):null;
+  }
+  function sharedChallenge(text){
+    if(typeof text!=='string'||text.length>2048)return null;
+    const code=parseChallenge(text);
+    if(code)return code;
+    try{
+      const link=new URL(text.trim());
+      return ['https:','http:'].includes(link.protocol)?challengeFromHash(link.hash):null;
+    }catch{return null;}
+  }
+  function shareLink(address,code){
+    const link=new URL(address),host=link.hostname;
+    // Local files, app loopback addresses and private hosts cannot be opened on a friend's device.
+    if(link.protocol!=='https:'||link.username||link.password||!host.includes('.')||/^\d[\d.]*$/.test(host)||host.includes(':')||/\.(?:local|localhost|lan|internal|home|test)$/.test(host))return '';
+    link.search='';link.hash=new URLSearchParams({challenge:code}).toString();
+    return link.href;
   }
   function read(storage) {
     const state=blank();let old=null,raw=null;
@@ -156,7 +180,7 @@
     const index=get('route',0,2),angle=get('angle',-180,180),speed=get('speed',55,240);
     return {explicit:p.has('route')||p.has('angle')||p.has('speed'),index,aim:index!==null&&angle!==null&&speed!==null?{angle,speed}:null};
   }
-  const api={open,decode,launchParams,challengeCode,parseChallenge,maxBytes,key};
+  const api={open,decode,launchParams,challengeCode,parseChallenge,challengeFromHash,sharedChallenge,shareLink,maxBytes,key};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.OrbitLogbook=api;
 })(globalThis);

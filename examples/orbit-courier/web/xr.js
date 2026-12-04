@@ -25,14 +25,6 @@
     const u = dot(local,table.right)/tableWidth+.5, v = .5-dot(local,table.up)/tableHeight;
     return u>=0&&u<=1&&v>=0&&v<=1 ? {x:u*F.width,y:v*F.height} : null;
   }
-  function control(point) {
-    if (!point || point.y<522) return null;
-    if (point.x>=35&&point.x<=172) return 'reset';
-    if (point.x>=190&&point.x<=340&&game.state().previousTick>0&&game.state().phase!=='flight') return 'replay';
-    if (point.x>=425&&point.x<=625) return 'primary';
-    if (point.x>=844&&point.x<=1000) return 'exit';
-    return null;
-  }
   function makeRenderer(gl) {
     const program=gl.createProgram();
     const shaders = [
@@ -129,7 +121,7 @@
     active.addEventListener('selectstart',e=>{
       if(held || active.visibilityState!=='visible')return;
       const p=pointAt(e.frame,e.inputSource); if(!p)return;
-      const target=control(p);
+      const target=game.spatialControl(p);
       if(target || game.dragStart(p))held={source:e.inputSource,target};
     });
     // A cancelled press emits selectend alone. Commit only the successful select event.
@@ -138,7 +130,7 @@
       const p=active.visibilityState==='visible'?pointAt(e.frame,e.inputSource):null, target=held.target;
       held=null;
       if(!p){cancel();return;}
-      if(target){if(target===control(p))game.xrAction(p);}
+      if(target){if(target===game.spatialControl(p))game.xrAction(p);}
       else game.dragEnd(p);
     });
     active.addEventListener('selectend',e=>{if(held?.source===e.inputSource)cancel();});

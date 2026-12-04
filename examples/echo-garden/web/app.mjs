@@ -22,7 +22,8 @@ function markRound(complete) {
 let quiet=params.has('quiet')?params.get('quiet')==='1':pref('garden.quiet',String(matchMedia('(prefers-reduced-motion: reduce)').matches))==='true';
 sound.mute(params.has('muted')?params.get('muted')==='1':pref('garden.muted','false')==='true');
 const keys=[],labels=[],pulses=[];
-const book=songbook({bridge,play,changed:render,initialCode:params.get('motif')});
+const book=songbook({bridge,play,changed:render});
+if(params.get('play')==='free')game.free();
 const visibility=watchGardenVisibility(document,window,background);
 function stopTimers(){scheduled.forEach(clearTimeout);scheduled=[];}
 function later(fn,wait){scheduled.push(setTimeout(fn,wait));}
