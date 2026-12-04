@@ -27,7 +27,11 @@ adb -t "$WLAN_ID" reverse --list
 
 `forward --list` 列出主机端的所有转发，按首列识别目标。`reverse --list` 从设备端查看监听，留意标出的传输和两端端口。最后在目标应用发起一次只读请求，并在预期的宿主确认收到它。USB 与无线各验一次，才知道哪条路实际承载应用流量。[ADB 设备选择与端口转发](https://developer.android.com/tools/adb)
 
+USB 短暂恢复时，可用 `spacepro wireless doctor --adb-paths --serial-file "$PICO_SERIAL_FILE" --json` 确认头显实际回答了 shell，身份也与本机留存的参照相符。12 月 5 日复核了同一台头显上的 Persona、Buffin、点尺和过山车。四款均为单 APK，先逐一核对各自新旧包的签名，再用同一通道执行 `pm path --user 0 "$PACKAGE"` 找到已安装的 `base.apk`，在头显用 `sha256sum` 读取完整文件。四份摘要均与各自的候选包一致，每款的应用 UID 和首次安装时间均与升级前一致。Mac 在 04:29:56 和 04:45:57 两次记录连接终止，ADB 守护进程始终相同。第二次断开前，头显先报告 `Awake`，随后报告 `Asleep`。Mac 在两个窗口内均无睡眠或唤醒记录。后来在佩戴期间，Mac 的 IOUSB 设备树也记录到同一硬件多次消失后重新枚举。重新选择时可按原硬件标识核验新的 transport ID；这些记录仍不足以判定线缆、接口或固件是原因。
+
 ## 同一份网页能打开，空间副窗或附件却没反应
+
+12 月 5 日实测 Buffin 时，第一次向正式页面派发触摸后，草稿仍在，Mac 上的用户消息和模型运行数均为零。重新进入同一个已配对会话，激活正式发送按钮后，Mac 上的 Claude Code 只收到一条请求，9.443 秒完成。头显同一会话显示了逐字相同的回复。检查这类流程时，记录页面是否提交、宿主是否接单、模型是否完成以及头显是否显示同一回复。佩戴者的眼手操作需要另行实测。
 
 先确认打开网页的入口。原生 APK 里的 Android WebView 由应用的 Activity 承载。本次真机上的工作区在该 WebView 中收到了宿主回复，也能从菜单打开原生副窗。独立的 WebSpatial 示例用 `pico-cli url launch --device "$ADB_SERIAL" --manifest-url "$MANIFEST_URL"` 启动 Web App。把参数改为 `--url` 会在 PICO Browser 打开普通页面。[WebSpatial 示例](../examples/webspatial-react/README.md) · [原生空间窗示例](../examples/spatial-compose-kotlin/README.md)
 
