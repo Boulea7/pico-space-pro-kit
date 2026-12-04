@@ -1,4 +1,4 @@
-.PHONY: all build build-spacepro build-sshd build-all build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit clean mcp-counts mcp-counts-json mcp-counts-check mcp-counts-update
+.PHONY: all build build-spacepro build-sshd build-all build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit clean mcp-counts mcp-counts-json mcp-counts-check mcp-counts-update install install-dry-run
 
 BIN_DIR := bin
 VERSION ?= 0.3.0
@@ -96,6 +96,14 @@ test:
 
 audit:
 	@./scripts/zero-leak-audit.sh
+
+# T16: non-technical one-click installer (downloads a Release, verifies
+# SHA256SUMS, installs to ~/.local/bin and prints PATH guidance).
+install:
+	@./install.sh
+
+install-dry-run:
+	@./install.sh --dry-run
 
 clean:
 	rm -f $(BIN_DIR)/spacepro $(BIN_DIR)/spacepro-* $(BIN_DIR)/tailcat-linux-arm64 $(BIN_DIR)/spatial-cast
