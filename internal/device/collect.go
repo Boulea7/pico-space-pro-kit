@@ -43,6 +43,10 @@ type Hooks struct {
 	// UID supplies the current user id for `launchctl print gui/<uid>/...`;
 	// defaults to os.Getuid.
 	UID func() int
+	// GOOS names the host operating system for the host-bridge checks;
+	// defaults to runtime.GOOS. Tests pin it so results do not depend on the
+	// machine running them.
+	GOOS string
 }
 
 // Collector runs the read-only snapshot recipe against one resolved device.
@@ -76,6 +80,9 @@ func NewCollector(client *adb.Client, runner cli.CommandRunner, opts Options, ho
 	if hooks.UID == nil {
 		hooks.UID = os.Getuid
 	}
+	if hooks.GOOS == "" {
+		hooks.GOOS = runtime.GOOS
+	}
 	return &Collector{Client: client, Runner: runner, Opts: opts, Hooks: hooks}
 }
 
@@ -107,7 +114,7 @@ func (c *Collector) Collect(ctx context.Context, devices []adb.Device, active ad
 	snap := &Snapshot{
 		SchemaVersion: SnapshotSchemaVersion,
 		CollectedAt:   now.UTC(),
-		Host:          HostInfo{OS: runtime.GOOS, Arch: runtime.GOARCH},
+		Host:          HostInfo{OS: c.Hooks.GOOS, Arch: runtime.GOARCH},
 		Transport:     buildTransport(devices, active, selection),
 		Packages: PackagesReport{
 			Watch: append([]string(nil), c.Opts.WatchPackages...),
@@ -337,14 +344,14 @@ func dedupeANREvents(events []ANREvent) []ANREvent {
 }
 
 func (c *Collector) collectHost(ctx context.Context, snap *Snapshot) {
-	h := HostHealth{Platform: runtime.GOOS, Ports: []PortProbe{}}
+	h := HostHealth{Platform: c.Hooks.GOOS, Ports: []PortProbe{}}
 	if c.Opts.SkipHost {
 		h.Checked = false
 		h.SkippedReason = "--no-host"
 		snap.HostHealth = h
 		return
 	}
-	if runtime.GOOS != "darwin" {
+	if c.Hooks.GOOS != "darwin" {
 		h.Checked = false
 		h.SkippedReason = "host bridge checks apply to macOS (darwin)"
 		snap.HostHealth = h
