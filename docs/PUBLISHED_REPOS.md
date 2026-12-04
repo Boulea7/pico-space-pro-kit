@@ -14,6 +14,7 @@
 | [Boulea7/meme-museum-xr](https://github.com/Boulea7/meme-museum-xr) | 抽象名画馆 Meme Museum | `37cbcabb4f8d4e5637861478a6624b16828b5449` |
 | [Boulea7/tracespace-xr](https://github.com/Boulea7/tracespace-xr) | 临摹台 TraceSpace（含 MR 运行时） | `c9bacca2611ae67a0655a6b2fc714edba097968d` |
 | [Boulea7/laser-party-xr](https://github.com/Boulea7/laser-party-xr) | 激光派对 Laser Party（WebXR） | `58d079c112f3eab03699e26df774e23ff266d805` |
+| [Boulea7/tracing-table-xr](https://github.com/Boulea7/tracing-table-xr) | 描图台 Tracing Table（独立成仓，取自套件示例目录；12-04 14:35 发布） | `6ea99bb28a51880a77f5bd21aff8faca2c2f8892` |
 
 ## 说明
 
