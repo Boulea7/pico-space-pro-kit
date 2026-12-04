@@ -1,7 +1,11 @@
 # Binaries & build artifacts
 bin/
 dist/
+# Build output directories at any depth (root Go build/ and nested Gradle
+# app/build/ outputs). The Go source package internal/build is tracked and
+# is re-included by the negation below.
 build/
+!internal/build/
 .gradle/
 node_modules/
 __pycache__/

@@ -10,8 +10,10 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/Boulea7/pico-space-pro-kit/internal/build"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 	"github.com/Boulea7/pico-space-pro-kit/internal/system"
+	"github.com/Boulea7/pico-space-pro-kit/internal/toolchain"
 	"github.com/Boulea7/pico-space-pro-kit/internal/wireless"
 )
 
@@ -20,6 +22,8 @@ func buildMCPTestRoot(app *cli.App) *cobra.Command {
 	system.RegisterDoctorCommand(root, app)
 	system.RegisterSystemCommands(root, app)
 	wireless.RegisterWirelessCommands(root, app)
+	toolchain.RegisterToolchainCommands(root, app)
+	build.RegisterAppCommands(root, app)
 	return root
 }
 

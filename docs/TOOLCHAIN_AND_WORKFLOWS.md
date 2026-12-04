@@ -152,3 +152,67 @@ make root-check
 通过 [`scripts/spacepro-root-helper.sh`](../scripts/spacepro-root-helper.sh) 只读读取设备只读属性与分区布局：
 - 量产消费者版本实测状态：`ro.boot.flash.locked=1`、`ro.boot.verifiedbootstate=green`、`ro.boot.vbmeta.device_state=locked`、SELinux `Enforcing`、A/B 槽位 `init_boot_a/b`、`boot_a/b`、`vbmeta_a/b`。
 - 明确结论：只要厂商未开放工程解锁 / Token，`bootloader` 处于硬件锁定状态，**切勿盲目尝试 `fastboot flashing unlock` 或刷写未签名 `init_boot` 分区**。所有本仓库功能均在官方 `locked` 状态下免 root 安全运行。
+
+---
+
+## 6. 可复现构建：`spacepro toolchain resolve` 与 `spacepro app build`
+
+多 Agent / 多 worker 并行构建时，最常见的重复劳动是每个 brief 各自抄写 `JAVA_HOME=.../mise/installs/java/temurin-21`、`ANDROID_HOME=~/Library/Android/sdk`、自造 `/private/tmp` flock 与 `nice` 参数，以及构建后手工找 APK、算哈希、翻测试报告。v0.4 起由两个命令统一收口（对应 `docs/handoff/CLI_PROPOSALS.md` Top 5）。
+
+### 6.1 `spacepro toolchain resolve`（只读，MCP 只读工具 `spacepro_toolchain_resolve`）
+
+按固定顺序发现主机工具链并探测版本（每个 `--version` 探测带 4 秒超时，缺失工具以 `found:false` 报告而不是报错）：
+
+1. 环境变量（`JAVA_HOME`、`ANDROID_HOME`、`ANDROID_SDK_ROOT`）；
+2. `PATH`（经 Runner `LookPath`，非交互 shell 也可测试）；
+3. mise shims（`~/.local/share/mise/shims`）与 mise installs（`~/.local/share/mise/installs/java/*`，含 `temurin-17/21/25` 别名与版本目录）；
+4. Homebrew（`/opt/homebrew/bin`、`/usr/local/bin`、`openjdk@17/21`）；
+5. 标准目录（`~/Library/Android/sdk`、`/Library/Java/JavaVirtualMachines`、Android Studio JBR）；
+6. 各 QA 日期目录的 `tooling/node_modules/.bin`（最后兜底，`source:"qa-tooling"` 标注）。
+
+输出 `data` 覆盖 `adb{path,version}`、`android_sdk{root,roots,platforms,build_tools,adb_path}`、`jdk{home,version,major,source}` 与全部 `jdks[]`、`gradle{path,version,wrapper_version}`（wrapper 版本读当前工作目录的 `gradle/wrapper/gradle-wrapper.properties`）、`scrcpy/ffmpeg/ffprobe/cwebp/magick/inkscape/tailcat/pico_cli/ego_qa/node/python`，以及可 `eval` 的 `exports[]`。
+
+```bash
+spacepro toolchain resolve --json                 # Agent 决策用完整 Envelope
+eval "$(spacepro toolchain resolve --export)"     # 注入 JAVA_HOME / ANDROID_HOME / ANDROID_SDK_ROOT / PATH
+spacepro toolchain resolve --export               # 只打印 export 行（人工/脚本）
+```
+
+实测本机（2026-12-04）：默认 `JAVA_HOME` 落在 mise `temurin-25.0.5.1`（Gradle/AGP 构建不使用它），同时发现 `temurin-17.0.21.1` 与 `temurin-21.0.13.1`；Android SDK 含 platforms `android-35/36/37.0` 与 build-tools `35.0.0/36.0.0/37.0.0`；`adb` 为 Homebrew `37.0.3`。
+
+### 6.2 `spacepro app build`（modify 分级，MCP 写集 `spacepro_app_build`，不进默认只读 MCP）
+
+```bash
+# 先预览：只打印解析出的环境与完整 argv，不拿锁、不跑构建
+spacepro app build --project ~/Developer/Personal/vibelab-starter --jdk 17 --dry-run --json
+
+# 真实 Android debug 构建（默认 tasks=test,assemble；同步执行，NDJSON 可看阶段行）
+spacepro app build --project ~/Developer/Personal/vibelab-starter \
+  --target android --variant debug --tasks test,assemble --jdk 17 --json
+
+# release + 仅 assemble + 离线依赖 + 流式阶段事件
+spacepro app build --project ./app --variant release --tasks assemble --offline --ndjson
+
+# Go 工程：固化 CGO_ENABLED=0 -trimpath -ldflags="-s -w"，产物 <project>/build/<module>
+spacepro app build --project ./my-go-cli --target go --tasks test,assemble --json
+```
+
+行为契约：
+
+- **目标识别**：`--target` 省略时按 `gradlew`/`build.gradle*`/`settings.gradle*` 与 `go.mod` 自动检测；两者并存要求显式 `--target`；参数非法返回退出码 `2`（`INVALID_TARGET/INVALID_VARIANT/INVALID_JDK/EMPTY_TASKS/PROJECT_DIR_NOT_FOUND`）。`--jdk` 只接受 `17|21`；Android 自动选择偏好 17 再 21，找不到返回退出码 `3` `TOOLCHAIN_MISSING` 并附安装建议与 `spacepro toolchain resolve --json` 下一步。
+- **环境注入**：Android 阶段注入 `JAVA_HOME=<选中的 JDK>`、`ANDROID_HOME/ANDROID_SDK_ROOT=<SDK root>`，并把 `<jdk>/bin` 与 `<sdk>/platform-tools` 前置到 `PATH`；Gradle 命令为 `<project>/gradlew -p <project> <映射任务> --console=plain [--offline]`。逻辑任务映射：`test → test<Variant>UnitTest`、`assemble → assemble<Variant>`、`lint → lint<Variant>`，其余 token 原样作为 Gradle 任务名。
+- **工程锁**：真实构建前获取 `~/.cache/spacepro/locks/build-<sha256(projectAbs)[:16]>.lock` 上的阻塞式 `flock(2)`；同一工程的多个 Agent 串行，不同工程并行。`--dry-run` 只计算锁路径，不创建锁文件。缓存根可用 `SPACEPRO_CACHE_DIR` 覆盖（测试隔离用）。
+- **日志**：完整 stdout/stderr 与命令/环境（经 `cli.RedactValue` 脱敏）流式写入 `~/.cache/spacepro/logs/build-<project>-<target>[-<variant>]-<时间戳>-<projectHash16>-<rand6>.log`（`<projectHash16>` 为 `sha256(projectAbs)[:8]` 的 16 位十六进制，与锁文件名一致；`--log-dir` 可改；Go 目标省略 variant 段；每次运行随机后缀避免同秒/同名工程互相截断）；人类模式下每个阶段在 stderr 打印 `[RUN]/[OK]/[FAIL]` 进度行，子进程输出同时实时 tee 到日志文件，可 `tail -f`；成功/失败信封都回传 `log_path`，失败时附 `log_tail`。
+- **报告与产物**：仅当本次 `--tasks` 含逻辑 `test`（或映射出的 Gradle 任务名含 `UnitTest`，如 `testDebugUnitTest`/自定义 `testMyVariantUnitTest`）时才采集 JUnit；扫描根收敛到本次变体/任务专属目录 `app/build/test-results/test<Variant>UnitTest` 与根工程 `build/test-results/test<Variant>UnitTest`（不递归整个 `test-results`，跨变体报告不计入）；阶段执行前快照 `TEST-*.xml` 的路径+modtime，只汇总本次新建或变更的报告，历史遗留/未刷新 XML 不触发失败判定。汇总 `tests:{total,passed,failed,skipped,errors}`；扫描 `app/build/outputs/apk/<variant>/**/*.apk`，对每个 APK 给出 `{kind,variant,path,bytes,sha256,package}`，包名通过解析到的最新 build-tools `aapt2 dump badging` 获取（失败不阻断）。Go 目标报告 `<project>/build/<module-base>` 二进制的同样哈希清单，且结果不回显仅 Android 适用的 `variant/jdk`。
+- **退出码**：`0` 成功；`1` 运行时失败——`BUILD_FAILED`（编译/进程非零）与 `TESTS_FAILED`（本次 JUnit `failures+errors>0` 或 Go `go test` 非零）共用 exit 1，Agent 按信封 `error.code` 分支，信封带 `log_path` 与失败摘要；`2` 参数错误（纯 flag 校验先于目录/目标检测，非法 `--variant/--jdk/--tasks/--target` 稳定返回 `INVALID_*`）；`3` `TOOLCHAIN_MISSING`；`5` 仅保留互斥/资源冲突语义（如 `system verify-apk` 的 `APK_HASH_MISMATCH`、PDC/PICO Connect 锁冲突），测试失败不再复用 5。
+- **流式**：`--ndjson` 时每个阶段（resolve/lock/stage/reports）输出一行 `{"type":"phase",...}`，末行为标准 Envelope；人类模式在 stderr 输出等价的阶段进度行，日志文件实时落盘。
+
+2026-12-04 对本机真实工程 `~/Developer/Personal/vibelab-starter`（AGP 8.13.2 / Gradle 8.13 / compileSdk 35）冒烟：`--dry-run` 正确解析 `temurin-17` 与 SDK；真实 `app build --variant debug --jdk 17` 约 8 秒增量构建成功，产出 `app/build/outputs/apk/debug/app-debug.apk`（31,257,667 字节，SHA-256 `fb1e2ee0…377db4a` 与 `shasum -a 256` 一致），aapt2 解析包名 `io.github.boulea7.vibelabstarter`；该工程无单元测试源（`testDebugUnitTest NO-SOURCE`），故 `tests.total=0`。
+
+### 6.3 本轮明确未做（后续计划）
+
+- `spacepro self install`（`go build` → 时间戳备份 → 原子替换 → 校正 `~/.local/bin/spacepro` 符号链接 → PATH/冒烟 → 失败回滚，Makefile 补 `install` 目标）尚未实现。
+- `app build` 尚未集成 `tools/spatial-lint --strict` 前置阶段与 `--audit`（构建后联动 Top 4 `apk audit`）；当前 `--tasks lint` 仅映射到 Gradle 自带 `lint<Variant>`。
+- `doctor` 的工具链检查段暂未改为调用 `toolchain resolve`（后续在 JSON 中补 `fixCommand`）。
+
+English summary: `spacepro toolchain resolve` is a read-only, MCP-exposed discovery command for the host build toolchain with eval-able exports; `spacepro app build` is the modify-tier, MCP-write-only orchestrator that injects the resolved JDK/Android SDK environment, serializes per-project Gradle/Go builds with an `flock` under `~/.cache/spacepro/locks`, streams NDJSON phases (and human progress on stderr), writes redacted unique logs with live teeing, aggregates only this run's variant-scoped and freshness-filtered JUnit totals, and manifests APK/binary `path/bytes/sha256`. `--dry-run` prints the resolved environment and argv without side effects; exit codes follow the shared 0..6 contract (`TOOLCHAIN_MISSING`=3, `TESTS_FAILED`=1 with `error.code` as the branch key, `BUILD_FAILED`=1; exit 5 stays for conflicts such as `APK_HASH_MISMATCH`).

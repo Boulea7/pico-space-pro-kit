@@ -84,6 +84,21 @@ HTML `<head>` 中声明 `<link rel="manifest" href="/app.webmanifest" />`（MIME
    - 轮廓 SDF 由 PICO 工具链/插件生成，禁止手工硬画固定静态高光/投影；
    - 可通过 `pico-cli project icon` 或 PICO Spatial Plugin 工具生成并写入模块资源。
 
+### 3. 用 `spacepro app build` 产出带哈希清单的 APK
+
+本地构建与交付物料生成统一走 `spacepro app build`（详见 [`TOOLCHAIN_AND_WORKFLOWS.md` 第 6 节](TOOLCHAIN_AND_WORKFLOWS.md#6-可复现构建spacepro-toolchain-resolve-与-spacepro-app-build)）：它先经 `spacepro toolchain resolve` 注入正确的 JDK 17/21 与 `ANDROID_HOME`（避免默认 `java` 落到 Temurin 25 或 macOS stub），按工程加 `~/.cache/spacepro/locks/build-<hash>.lock` 互斥锁，同步执行 Gradle 并落脱敏日志，解析 JUnit 统计，最后对每个 APK 输出 `{variant,path,bytes,sha256,package}`（包名由 `aapt2 dump badging` 读取）。
+
+```bash
+# 预览解析出的环境与命令（无副作用）
+spacepro app build --project ./your-app --jdk 17 --dry-run --json
+# debug 构建 + 单测 + APK 产物清单
+spacepro app build --project ./your-app --variant debug --jdk 17 --json
+# release（未配置签名时 AGP 产出 app-release-unsigned.apk；云端/Vibe Lab 负责签名）
+spacepro app build --project ./your-app --variant release --tasks assemble --offline --json
+```
+
+拿到信封里的 `artifacts[].sha256` 后，可直接与 `shasum -a 256 <apk>` 核对，并把同一摘要交给 `spacepro system verify-apk --package <pkg> --apk <apk> --json` 与头显已安装基包比对；构建失败时信封带 `log_path`/`log_tail`，测试失败返回退出码 `1`（`error.code=TESTS_FAILED`，与 `BUILD_FAILED` 同码、按 code 分支），工具链缺失返回 `3`（`TOOLCHAIN_MISSING`）；`system verify-apk` 的 `APK_HASH_MISMATCH` 仍返回 `5`。`--tasks assemble`/`lint` 不采集 JUnit，历史或其他变体的旧报告不会影响本次构建判定。
+
 ---
 
 ## 四、本地侧载安装方式
