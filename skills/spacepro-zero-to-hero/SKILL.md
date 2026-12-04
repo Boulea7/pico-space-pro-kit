@@ -110,10 +110,49 @@ Even when PICO mic is OFF (`audio.mic=false`), `PICO Connect TMP/settings.json` 
 ./bin/spacepro mac audio-guard status --json
 ```
 
-Optional macOS comfort upgrades (always read-only check first):
-- `./bin/spacepro mac watch-check --json` (verifies Apple Watch Auto Unlock + 1Password Watch + `/etc/pam.d/sudo_local` without any bypasses).
-- `./bin/spacepro mac keepawake --follow-wear` (prevents Mac sleep only while headset `mProximityPositive=true`).
+### B7 — Wear-Linked Mac KeepAwake + Apple Watch / 1Password Delivery (standard on macOS)
+
+When the user wears the PICO Space Pro for long virtual-screen sessions, deliver the zero-bypass chain documented in [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](../../docs/MAC_WATCH_1PASSWORD_UNLOCK.md) section 5: Apple Watch Auto Unlock + 1Password Watch/CLI/SSH Agent + `/etc/pam.d/sudo_local`, with Mac `caffeinate` held ONLY while `mProximityPositive=true` and released immediately on doff/offline/exit. The CLI install path fixes the historical silent failures (launchd minimal PATH hiding adb; USB + multiple network transports without a pinned serial; a pinned USB serial vanishing after the documented USB unplug — the poll loop re-lists `adb devices -l` and fails over to a surviving loopback/Wi-Fi transport, and the dry-run plan emits `data.warnings` for USB-pinned targets).
+
+```bash
+# Step 1 — read-only baseline (sharingd Watch list/last-seen, 1Password op/SSH agent, sudo_local)
+./bin/spacepro mac watch-check --json
+#   apple_watch_auto_unlock: enabled | pairing_present_needs_toggle_confirm |
+#     bluetooth_off | check_system_settings | unavailable
+#   pairing_present_needs_toggle_confirm = Watch is paired in sharingd but the master toggle
+#   is not readable via defaults: ask the user to visually confirm System Settings ->
+#   Touch ID & Password -> Apple Watch and complete one real Watch unlock.
+#   bluetooth_off = ControllerPowerState=0 with no pairing evidence: follow the
+#   apple_watch_auto_unlock check item's remediation (enable Bluetooth first).
+
+# Step 2 — preview the LaunchAgent plan (writes nothing; no confirmation needed)
+./bin/spacepro mac keepawake install --dry-run --json
+#   Check data.serial_source (device_flag|adb_serial_env|adb_devices), data.environment
+#   (PATH pinned to /opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin +
+#   ADB_SERIAL), data.program_arguments ending in --device <serial>, and data.warnings.
+#   A USB-pinned serial is the least durable transport: after unplugging USB the pinned
+#   entry disappears; the running loop re-resolves and fails over to a surviving
+#   127.0.0.1:15555 loopback / <headset-ip>:5555 Wi-Fi transport within one interval,
+#   and releases caffeinate (safe lock) if no transport remains. For a fully untethered
+#   install pin the durable target explicitly:
+#     ./bin/spacepro mac keepawake install --device 127.0.0.1:15555 --dry-run --json
+#   Multiple distinct devices -> exit 2 MULTIPLE_DEVICES: re-run with --device <serial>.
+#   Minimal-PATH adb resolution falls back to /opt/homebrew/bin/adb and /usr/local/bin/adb.
+
+# Step 3 — install only after showing the plan and getting explicit user approval
+./bin/spacepro mac keepawake install --confirm --json
+launchctl list | grep spacepro.wear
+./bin/spacepro mac keepawake status --json
+tail -f ~/Library/Logs/spacepro-wear-guard.log
+```
+
+The install is a `high_risk` write (annotation `AnnotateMutating(cmd, true)`; MCP tool `spacepro_mac_keepawake_install` requires `--allow-write` and `confirm:true`). The live acceptance loop — put the headset on, confirm `pmset -g assertions` shows the bounded `caffeinate -diu -t 45` assertion within 45s and it clears after doffing, the user confirms the Watch unlock toggle and does one real unlock, and approves one non-sensitive `op` read with Watch double-click — **requires the user present (R3)**. Use the acceptance record table in the doc's section 5.5 and archive sanitized evidence under `docs/media/mac-watch-unlock/`; never run the install or LaunchAgent changes as an unattended agent step.
+
+Agent secret handling for this chain is mandatory: fetch credentials only via `op read op://...` or `op run -- <cmd>` (env injection), never print/log/screenshot/commit secret values; unattended automation uses a least-privilege read-only 1Password Service Account; SSH keys stay behind the 1Password agent socket. Details: doc section 5.6.
+
+Other optional macOS comfort upgrades (always read-only check first):
 - `./bin/spacepro cast obs-doctor --strict --json` (if user records/shares 4K HTTP-FLV in OBS).
+- The shell prototype `scripts/spacepro-stay-awake.sh` remains as a no-CLI fallback with the same serial/PATH handling; the CLI install path is the supported mainline.
 
 ---
 
@@ -234,5 +273,5 @@ Then provision each installed app so the user lands directly into live, real dat
 | Local `llama.cpp` / `LiteRT-LM` / `HY-MT1.5-1.8B` RAM limits (`4.25 GB` Shared Space), `sherpa-onnx v2.0.3` stack, zero-router links, Travel Mode, `./scripts/offline-llm-pack.sh` | [`docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`](../../docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md) · [`docs/SM8850P_OFFLINE_BENCHMARKS.md`](../../docs/SM8850P_OFFLINE_BENCHMARKS.md) |
 | Sticky Beyond-Vision-Pro workflows, Geekerwan breakdown, `Apollo`/`Artemis`/`moonlight-android-xr`, `XRoboToolkit`/`GR00T`/`LeRobot`, OSS index, Top 15 blueprints | [`docs/COMMUNITY_PLAYBOOK_AND_ECOSYSTEM.md`](../../docs/COMMUNITY_PLAYBOOK_AND_ECOSYSTEM.md) · [`docs/TOP_COMMUNITY_IDEAS_AND_BLUEPRINTS.md`](../../docs/TOP_COMMUNITY_IDEAS_AND_BLUEPRINTS.md) |
 | 4-layer wireless persistence (`adb tcpip`, TLS intents, `spacepro-sshd`, `tailcat` + FlClash) | [`docs/WIRELESS_AND_NETWORKING.md`](../../docs/WIRELESS_AND_NETWORKING.md) |
-| Apple Watch Auto Unlock + 1Password CLI/SSH Agent + `/etc/pam.d/sudo_local` | [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](../../docs/MAC_WATCH_1PASSWORD_UNLOCK.md) |
+| Apple Watch Auto Unlock + 1Password CLI/SSH Agent + `/etc/pam.d/sudo_local` + wear-pinned `keepawake install` 3-step CLI path, R3 acceptance table, Agent `op` secret rules | [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](../../docs/MAC_WATCH_1PASSWORD_UNLOCK.md) · defect 2.6 in [`docs/PITFALLS_AND_HARDWARE_BUGS.md`](../../docs/PITFALLS_AND_HARDWARE_BUGS.md) |
 | Store 16 KB ELF, `PXRC-Package-R1001`, Vibe Lab, `CE-001`–`CE-016` & spatial UI rules | [`docs/DISTRIBUTION_AND_STORE.md`](../../docs/DISTRIBUTION_AND_STORE.md) · [`docs/VISIONOS_MIGRATION_AND_PITFALLS.md`](../../docs/VISIONOS_MIGRATION_AND_PITFALLS.md) |

@@ -3,14 +3,19 @@ set -euo pipefail
 
 # PICO Space Pro Turnkey One-Click Bootstrapper (Interactive & --yes Modes)
 #
-# Guides a zero-technical-background user or an AI coding agent end-to-end:
-#   1. Host prerequisites check & build of bin/spacepro + bin/spacepro-sshd-arm64
-#   2. ADB connectivity check (with plain-language Developer Mode guide if missing)
-#   3. Android 16 Phantom Process Killer fix (max_phantom_processes=2147483647)
-#   4. Wireless parity: adb tcpip 5555 + spacepro-sshd (:2222) + tailcat loopback bridge
-#   5. macOS CoreAudio Mic Guard (spacepro mac audio-guard — fixes S60/USB mic mute/hijack)
-#   6. UsbFfs-safe wireless reverse tunnels (3333,8081,18660,18662,19514,9477,9488,9499)
-#   7. Auto-detection of all 7 sibling ecosystem apps (repos, local ports, headset APKs)
+# Guides a zero-technical-background user or an AI coding agent end-to-end.
+# The numbered overview below matches the runtime banners and the final summary
+# labels: build is "Stage 0"; the seven runtime stages are "Step 1/7".."Step 7/7",
+# and the opt-in Wear Guard runs at Step 5/7 (between Audio Guard and Tunnels).
+#   Stage 0. Host prerequisites check & build of bin/spacepro + bin/spacepro-sshd-arm64
+#   Step 1/7. ADB connectivity check (with plain-language Developer Mode guide if missing)
+#   Step 2/7. Android 16 Phantom Process Killer fix (max_phantom_processes=2147483647)
+#   Step 3/7. Wireless parity: adb tcpip 5555 + spacepro-sshd (:2222) + tailcat loopback bridge
+#   Step 4/7. macOS CoreAudio Mic Guard (spacepro mac audio-guard — fixes S60/USB mic mute/hijack)
+#   Step 5/7. OPT-IN (--with-wear-guard): macOS wear-linked KeepAwake + Apple Watch/1Password
+#      baseline (`mac watch-check`) and transport-durable pinned-serial `mac keepawake install`
+#   Step 6/7. UsbFfs-safe wireless reverse tunnels (3333,8081,18660,18662,19514,9477,9488,9499)
+#   Step 7/7. Auto-detection of all 7 sibling ecosystem apps (repos, local ports, headset APKs)
 #
 # Usage:
 #   ./scripts/one-click-setup.sh [options]
@@ -26,6 +31,9 @@ set -euo pipefail
 #       --skip-build             Skip rebuilding bin/spacepro and bin/spacepro-sshd-arm64
 #       --skip-wireless          Skip adb tcpip / spacepro-sshd / tailcat wireless bridge setup
 #       --skip-audio-guard       Skip macOS CoreAudio mic guard setup
+#       --with-wear-guard        Also run read-only `mac watch-check` and install the wear-guard
+#                                LaunchAgent (default: skip; the install is confirm-gated and the
+#                                live wear/Watch acceptance needs the user present)
 #       --skip-tunnels           Skip setting up the 8 companion reverse tunnels
 #       --no-color               Disable ANSI colors (also honors NO_COLOR)
 #   -h, --help                   Show this help message
@@ -46,6 +54,7 @@ REPOS_ROOT=""
 SKIP_BUILD=0
 SKIP_WIRELESS=0
 SKIP_AUDIO_GUARD=0
+WITH_WEAR_GUARD=0
 SKIP_TUNNELS=0
 NO_COLOR_FLAG=0
 
@@ -95,6 +104,10 @@ while [[ $# -gt 0 ]]; do
       SKIP_AUDIO_GUARD=1
       shift
       ;;
+    --with-wear-guard)
+      WITH_WEAR_GUARD=1
+      shift
+      ;;
     --skip-tunnels)
       SKIP_TUNNELS=1
       shift
@@ -104,7 +117,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      sed -n '3,33p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '/^# PICO Space Pro Turnkey/,/^#   -h, --help/p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -329,7 +342,7 @@ fi
 # ==============================================================================
 # Stage 1: ADB Connectivity Check & Transport Selection
 # ==============================================================================
-banner "Step 1/6 — ADB Device Detection (USB & Wireless)"
+banner "Step 1/7 — ADB Device Detection (USB & Wireless)"
 
 USB_SERIAL=""
 WIRELESS_SERIAL=""
@@ -419,7 +432,7 @@ fi
 # ==============================================================================
 # Stage 2: Android 16 Phantom Process Killer Fix
 # ==============================================================================
-banner "Step 2/6 — Android 16 Phantom Process Killer Fix"
+banner "Step 2/7 — Android 16 Phantom Process Killer Fix"
 
 if [[ "$HEADSET_CONNECTED" -eq 0 ]]; then
   warn "Skipped (no headset connected). Re-run once Space Pro is attached."
@@ -458,7 +471,7 @@ fi
 # ==============================================================================
 # Stage 3: Wireless Parity (adb tcpip 5555 + spacepro-sshd + tailcat Bridge)
 # ==============================================================================
-banner "Step 3/6 — Permanent Wireless Bridge (adb tcpip 5555 + spacepro-sshd + tailcat)"
+banner "Step 3/7 — Permanent Wireless Bridge (adb tcpip 5555 + spacepro-sshd + tailcat)"
 
 if [[ "$SKIP_WIRELESS" -eq 1 ]]; then
   info "Skipping wireless bridge setup (--skip-wireless)."
@@ -534,7 +547,7 @@ fi
 # ==============================================================================
 # Stage 4: macOS CoreAudio Mic Guard (S60 / External USB Mic Fix)
 # ==============================================================================
-banner "Step 4/6 — macOS CoreAudio Mic Guard (PICO Connect S60/USB Mic Fix)"
+banner "Step 4/7 — macOS CoreAudio Mic Guard (PICO Connect S60/USB Mic Fix)"
 
 if [[ "$SKIP_AUDIO_GUARD" -eq 1 ]]; then
   info "Skipping macOS CoreAudio mic guard (--skip-audio-guard)."
@@ -580,16 +593,73 @@ else
 fi
 
 # ==============================================================================
-# Stage 5: Wireless Reverse Tunnels (8 Companion App Ports — UsbFfs-Safe!)
+# Stage 5 (opt-in): macOS Wear-Linked KeepAwake + Apple Watch / 1Password Chain
 # ==============================================================================
-banner "Step 5/6 — Wireless Companion Reverse Tunnels ($REVERSE_PORTS)"
+banner "Step 5/7 — macOS Wear-Linked KeepAwake (watch-check + pinned wear-guard LaunchAgent)"
+
+if [[ "$WITH_WEAR_GUARD" -eq 0 ]]; then
+  info "Skipping wear-guard setup (default off; re-run with --with-wear-guard to enable)."
+  record_step "5. Wear Guard" "SKIP" "--with-wear-guard not set"
+elif [[ "$HOST_OS" != "Darwin" ]]; then
+  info "Non-macOS host ($HOST_OS): wear-guard LaunchAgent is macOS-only — skipping cleanly."
+  record_step "5. Wear Guard" "SKIP" "macOS-only"
+elif ! spacepro_supports_bridge; then
+  warn "bin/spacepro is not built yet; build via 'make build', then run 'bin/spacepro mac watch-check --json' and 'bin/spacepro mac keepawake install --confirm'."
+  record_step "5. Wear Guard" "WARN" "Requires built bin/spacepro"
+else
+  info "Running read-only Apple Watch / 1Password / PAM baseline audit (no vault access)..."
+  "$SPACEPRO_BIN" mac watch-check || true
+
+  WEAR_ARGS=(mac keepawake install --spacepro-bin "$SPACEPRO_BIN")
+  if [[ -n "$DEVICE_SERIAL" ]]; then
+    # Explicit -s/--device or ADB_SERIAL always wins.
+    WEAR_ARGS+=(--device "$DEVICE_SERIAL")
+  else
+    # The wear-guard agent is long-lived: re-detect transports after Stage 3 may
+    # have brought the loopback bridge up, and pin the durable wireless target
+    # (127.0.0.1:15555 loopback first, then LAN Wi-Fi) instead of the USB serial
+    # that vanishes when the USB-C cable is unplugged. detect_adb_devices() already
+    # applies that preference and leaves ACTIVE_SERIAL empty when no headset is online.
+    detect_adb_devices || true
+    if [[ -n "$ACTIVE_SERIAL" ]]; then
+      WEAR_ARGS+=(--device "$ACTIVE_SERIAL")
+      info "Wear-guard will pin transport $(mask_serial "$ACTIVE_SERIAL") (loopback/Wi-Fi preferred over USB for unplug resilience)."
+    fi
+  fi
+
+  if confirm_action "Review watch-check baseline and install the wear-guard LaunchAgent (pins PATH + ADB_SERIAL; live wear/Watch acceptance needs the user present)"; then
+    if [[ "$DRY_RUN" -eq 1 ]]; then
+      "$SPACEPRO_BIN" "${WEAR_ARGS[@]}" --dry-run || true
+      record_step "5. Wear Guard" "PLANNED" "keepawake install --dry-run (serial/PATH pinned)"
+    else
+      # Always render the read-only plan first so the serial pinning is visible.
+      "$SPACEPRO_BIN" "${WEAR_ARGS[@]}" --dry-run || true
+      if "$SPACEPRO_BIN" "${WEAR_ARGS[@]}" --confirm; then
+        "$SPACEPRO_BIN" mac keepawake status || true
+        ok "Wear-guard LaunchAgent installed. Complete the user-present acceptance table in docs/MAC_WATCH_1PASSWORD_UNLOCK.md section 5.5 (wear HOLD/release, Watch unlock, op approval)."
+        record_step "5. Wear Guard" "OK" "LaunchAgent installed (R3 wearable acceptance pending)"
+      else
+        warn "wear-guard install did not complete (see output above)."
+        record_step "5. Wear Guard" "WARN" "install failed or not confirmed"
+      fi
+    fi
+  else
+    warn "Skipped wear-guard install (declined, or non-interactive without --yes)."
+    record_step "5. Wear Guard" "SKIP" "Declined/non-interactive"
+  fi
+fi
+
+# ==============================================================================
+# Stage 6: Wireless Reverse Tunnels (8 Companion App Ports — UsbFfs-Safe!)
+# ==============================================================================
+banner "Step 6/7 — Wireless Companion Reverse Tunnels ($REVERSE_PORTS)"
 
 if [[ "$SKIP_TUNNELS" -eq 1 ]]; then
   info "Skipping companion reverse tunnels (--skip-tunnels)."
-  record_step "5. Reverse Tunnels" "SKIP" "--skip-tunnels"
+  record_step "6. Reverse Tunnels" "SKIP" "--skip-tunnels"
 elif [[ "$HEADSET_CONNECTED" -eq 0 ]]; then
   warn "No headset connected; skipping reverse tunnel mapping."
-  record_step "5. Reverse Tunnels" "SKIP" "No headset connected"
+  record_step "6. Reverse Tunnels" "SKIP" "No headset connected"
 else
   # Strictly prefer wireless TCP transport or ssh-r to prevent UsbFfs overwrite!
   TUNNEL_TARGET=""
@@ -607,7 +677,7 @@ else
       else
         info "[dry-run] Would bind tcp:{$REVERSE_PORTS} strictly on $(mask_serial "$TUNNEL_TARGET") (zero UsbFfs conflict when wireless)"
       fi
-      record_step "5. Reverse Tunnels" "PLANNED" "$TUNNEL_MODE -> $REVERSE_PORTS"
+      record_step "6. Reverse Tunnels" "PLANNED" "$TUNNEL_MODE -> $REVERSE_PORTS"
     else
       if [[ "$TUNNEL_MODE" == "ssh-r" ]]; then
         SSH_R_ARGS=(-f -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15)
@@ -618,7 +688,7 @@ else
         done
         if ssh "${SSH_R_ARGS[@]}" spacepro; then
           ok "Opened wireless ssh -R tunnels for ports: $REVERSE_PORTS (100% UsbFfs-immune)."
-          record_step "5. Reverse Tunnels" "OK" "ssh -R ($REVERSE_PORTS)"
+          record_step "6. Reverse Tunnels" "OK" "ssh -R ($REVERSE_PORTS)"
         else
           warn "ssh -R tunnel failed (verify 'ssh spacepro' works); falling back to wireless ADB reverse."
           TUNNEL_MODE="adb"
@@ -635,23 +705,23 @@ else
         REV_LIST="$(adb -s "$TUNNEL_TARGET" reverse --list 2>/dev/null || true)"
         if printf '%s\n' "$REV_LIST" | grep -q 'UsbFfs'; then
           warn "Detected UsbFfs binding in 'adb reverse --list'! Unplugging USB will drop those mappings. Unplug USB and re-run with wireless target $DEFAULT_WIRELESS_TARGET."
-          record_step "5. Reverse Tunnels" "WARN" "Mapped ($REVERSE_PORTS), UsbFfs detected"
+          record_step "6. Reverse Tunnels" "WARN" "Mapped ($REVERSE_PORTS), UsbFfs detected"
         else
           ok "All reverse tunnels verified clean on wireless TCP target $(mask_serial "$TUNNEL_TARGET") (0 UsbFfs entries)."
-          record_step "5. Reverse Tunnels" "OK" "Wireless ADB ($REVERSE_PORTS)"
+          record_step "6. Reverse Tunnels" "OK" "Wireless ADB ($REVERSE_PORTS)"
         fi
       fi
     fi
   else
     warn "Skipped reverse tunnel setup by user choice."
-    record_step "5. Reverse Tunnels" "SKIP" "Declined by user"
+    record_step "6. Reverse Tunnels" "SKIP" "Declined by user"
   fi
 fi
 
 # ==============================================================================
-# Stage 6: Auto-Detect All 7 Sibling Companion Apps (Repos, Ports, Headset APKs)
+# Stage 7: Auto-Detect All 7 Sibling Companion Apps (Repos, Ports, Headset APKs)
 # ==============================================================================
-banner "Step 6/6 — Auto-Detect Installed Sibling Ecosystem Apps (7 Apps)"
+banner "Step 7/7 — Auto-Detect Installed Sibling Ecosystem Apps (7 Apps)"
 
 HEADSET_PACKAGES=""
 if [[ "$HEADSET_CONNECTED" -eq 1 ]]; then
@@ -718,7 +788,7 @@ for spec in "${SIBLING_SPECS[@]}"; do
   printf '%-18s %-11s %-20s %-14s %s\n' "$display_name" "$repo_status" "$port_status" "$apk_status" "$next_hint"
 done
 
-record_step "6. Sibling Apps" "OK" "repos=${FOUND_REPOS}/7 live_ports=${LIVE_SERVICES}/6 apks=${INSTALLED_APKS}/7"
+record_step "7. Sibling Apps" "OK" "repos=${FOUND_REPOS}/7 live_ports=${LIVE_SERVICES}/6 apks=${INSTALLED_APKS}/7"
 
 # ==============================================================================
 # Final Summary & AI Agent / MCP Next Steps
@@ -743,4 +813,8 @@ Next Recommended Commands:
        Args:    ["mcp", "serve", "--readonly"]
   4. Full zero-tech guide & copy-paste AI Agent prompts:
        docs/AGENT_ONBOARDING_PLAYBOOK.md
+  5. macOS wear chain (only if --with-wear-guard was used): finish the user-present
+     acceptance table in docs/MAC_WATCH_1PASSWORD_UNLOCK.md section 5.5 and verify:
+       launchctl list | grep spacepro.wear
+       tail -f ~/Library/Logs/spacepro-wear-guard.log
 EOF
