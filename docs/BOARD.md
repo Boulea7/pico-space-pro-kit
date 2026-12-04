@@ -78,7 +78,7 @@
 | W71 | Persona 实现（6 分区）恢复运行；Buffin 待负载稳定后恢复 | haiku | 🔁 Persona 进行中 | `_wt/persona/*` 分支 |
 | W72 | 套件仓库 10 个草稿 PR（#2 到 #11）清理联名痕迹：只改写各分支自己带尾注的 1 到 4 个提交（共享基础提交不动，文件内容逐分支核对一致），带租约强推；PR 正文去掉「Generated with」一行；备份包在 `_backup-pre-rewrite-20261204/kit-pr-branches.bundle` | 主线程 | ✅ | 套件仓库 `claude/cli-*` 分支 |
 | W73 | 空间文件补做 45 分钟稳定性模拟（第三轮 B 批时被漏掉）：SoakSimulationTest 4 例、传输历史上限、复制并发闸、检查清单 | haiku | ✅ 185 个测试全绿，验证通过 | `spatialfiles-xr` 提交 62d6fd8 |
-| W74 | 第四轮：把 24 份评审的问题分诊并修复（WordSpace、专注舱、眼神退退退、临摹台、灯下回信、抽象名画馆先行；云息、空间文件随后） | haiku | 🔁 WordSpace、专注舱、眼神退退退、临摹台、抽象名画馆已核验并推送；灯下回信在修商店图的两处画面问题；空间文件进行中；云息待启动 | 各仓库提交 |
+| W74 | 第四轮：把 24 份评审的问题分诊并修复（WordSpace、专注舱、眼神退退退、临摹台、灯下回信、抽象名画馆先行；云息、空间文件随后） | haiku | 🔁 WordSpace、专注舱、眼神退退退、临摹台、抽象名画馆已核验并推送；灯下回信在修商店图的两处画面问题；空间文件已核验并推送（222 个测试）；云息进行中 | 各仓库提交 |
 | W75 | 描图台独立成仓（`tracing-table-xr`，取自套件仓库示例目录的当前提交，Codex 原目录只读不动）：独立构建、LICENSE/PRIVACY/vibelab.yaml/CI、商店素材、SPEC/ROADSHOW/SOAK_CHECKLIST、核验 | haiku | ✅ 13 个提交，27 个测试全绿，检查器 PASS 25 · WARN 1 · FAIL 0，已公开发布 `Boulea7/tracing-table-xr`（含第二窗口 W2 控制台） | `~/Developer/Personal/tracing-table-xr` |
 | W76 | OpenLark XR 实现（6 分区 + 集成）：P0/P1 全部完成（分区 A 11 项、B 8 项、C 7 项、D 2 项含空间 CLI/MCP/TS SDK 与总线 token、E 4 项、F 商店包与证据采集），集成分支 `claude/olk-xr-iterate` 共 64 个提交无联名尾注，Android 171 个测试、lint 0 error，全量 Node 套件失败项逐个归因（环境差异或基线既有）；PR 双语说明在集成分支 `docs/iterate/PR_DESCRIPTION.zh-en.md`。**未推送，PR 待你批准**；真机项（通知深链、首启配对、眼手跟踪、多窗撕离）归 T08 | haiku | ✅ 核验 PASS | `_wt/openlark/integrate` 提交 db8f1048f |
 | W77 | 新应用建造：写好 `build-new-app-from-spec` 工作流（规划→分块实现→商店素材与文档→核验，每仓单一写入者），先建 PhotoSpace（空间相册，Apache-2.0），随后按负载依次建 SpatialPuzzle、FitCounter、MusicSpace、SpatialTerm、OpenStereo v0.1 | haiku | 🔁 PhotoSpace 进行中 | 新仓 `photospace-xr` 等 |
