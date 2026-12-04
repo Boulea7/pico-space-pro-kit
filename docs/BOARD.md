@@ -72,8 +72,10 @@
 | W65 | 8 款应用中英隐私政策草稿与商店上架文案包 + 开发者账号与上架手册（每任务配核对代理，共 34 个代理） | haiku | ✅ 核对代理共改正几十处行号和事实 | `docs/store-kit/`、`docs/playbooks/DEV_ACCOUNT_AND_LISTING_PLAYBOOK.md` |
 | W66 | 发布日历（12-05 到 01-10）、官方案例投递包、8 款应用社媒与短视频内容包；麦克风与拓展坞英文反馈包、拓展坞验证矩阵、Windows 验收手册、无线优化报告 | haiku | 🔁 内容类 ✅，反馈与手册类收尾中 | `docs/marketing/`、`docs/feedback/`、`docs/playbooks/` |
 | W67 | 第二批复刻规格（PhotoSpace、OpenStereo v0.1 与 AI 版、FitCounter、SpatialPuzzle、SpatialTerm、MusicSpace） | haiku | ✅ 7 份，430 到 949 行 | `docs/clones/*-SPEC.md` |
-| W68 | 8 款应用的三视角 UI/UX 评审（视觉、空间交互、首次使用），共 24 份 | haiku | 🔁 进行中 | `docs/reviews/uiux_r3/` |
+| W68 | 8 款应用的三视角 UI/UX 评审（视觉、空间交互、首次使用），共 24 份，每份配核对代理 | haiku | ✅ 视觉 11 到 12/15，空间交互 10 到 12.5/15，首次使用 7 到 7.8/10，无阻断问题 | `docs/reviews/uiux_r3/INDEX.md` |
 | W69 | 群消息增量分析（08:55 到 13:12，342 条）：私有笔记新增第 12 节，公开抽象版 80 行 | haiku | ✅ | `docs/community/PULSE_DELTA_20261204_PM.md` |
+| W70 | 第四轮：把 24 份评审的 P1 和 S/M 级问题分诊成修复清单，每款单一写入者分块实现，改后重录截图和海报，再核验 | haiku | ⏳ 等第三轮收尾后启动（脚本已备） | 各仓库提交 |
+| W71 | Persona 实现（6 分区）恢复运行；Buffin 待负载稳定后恢复 | haiku | 🔁 Persona 进行中 | `_wt/persona/*` 分支 |
 
 ## 已落库
 
