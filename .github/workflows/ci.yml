@@ -115,6 +115,16 @@ jobs:
       - name: Python script syntax check
         run: python3 -B -m py_compile examples/spatialml-litert/inspect_litert_pipeline.py scripts/check_markdown_links.py
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Store asset ledger validation (E-T28)
+        run: node store/validate-store-assets.mjs
+
+      - name: Store validator unit tests (E-T28)
+        run: node --test store/
+
       - name: Zero-leak security audit
         run: ./scripts/zero-leak-audit.sh
 

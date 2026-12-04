@@ -31,6 +31,15 @@ __pycache__/
 *.mp4
 *.onnx
 *.gguf
+# E-T28: the curated store asset library (store/) intentionally tracks
+# named icons, posters, detail shots and a video clip with a SHA-256 ledger.
+# Re-include those media types under store/ so ledger updates do not need
+# `git add -f`; the global media rules still cover every other directory.
+!store/
+!store/**/*.jpg
+!store/**/*.jpeg
+!store/**/*.png
+!store/**/*.mp4
 
 # Keys, local overrides & OS metadata
 authorized_keys
