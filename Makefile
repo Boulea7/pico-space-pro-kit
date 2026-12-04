@@ -1,4 +1,4 @@
-.PHONY: all build build-spacepro build-sshd build-all build-windows dist-windows build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit git-hygiene clean mcp-counts mcp-counts-json mcp-counts-check mcp-counts-update install install-dry-run release-checksums release-counts
+.PHONY: all build build-spacepro build-sshd build-all build-windows dist-windows build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit git-hygiene clean mcp-counts mcp-counts-json mcp-counts-check mcp-counts-update install install-dry-run release-checksums release-counts examples-snapshot
 
 BIN_DIR := bin
 VERSION ?= 0.3.0
@@ -76,6 +76,34 @@ release-checksums: build-all build-windows dist-windows
 # numbers never drift from the T05 registry ledger.
 release-counts: build-spacepro
 	@$(BIN_DIR)/spacepro mcp counts
+
+# T64: build a clean, reproducible snapshot of examples/ as the seed for the
+# future standalone examples repository. `git archive` exports only tracked
+# files, so Gradle/Node/Python build outputs, caches and packaged APKs are
+# excluded by construction; the target then asserts all 14 example roots are
+# present and no build-output path/extension slipped in, and writes a SHA-256
+# sidecar. The artifact lands in dist/ (gitignored). Creating the new remote
+# repo and pushing a split history is a user-authorized external action (U2);
+# the split/CI handoff is documented in
+# docs/iterate/contracts/A-T64-examples-repo-split.md.
+EXAMPLES_SNAPSHOT := dist/spacepro-examples-snapshot-$(VERSION).tar.gz
+EXAMPLE_ROOTS := controller-tracker-harness display-cadence echo-garden openxr-native orbit-courier perspective-postcards spatial-compose-kotlin spatial-measure spatialml-litert stereo-viewer tracing-table unity-spatial webspatial-react webxr-webspatial
+
+examples-snapshot:
+	@mkdir -p dist
+	@git archive --format=tar.gz --prefix=spacepro-examples/ -o $(EXAMPLES_SNAPSHOT) HEAD examples
+	@set -euo pipefail; \
+	list=$$(tar tzf $(EXAMPLES_SNAPSHOT)); \
+	for ex in $(EXAMPLE_ROOTS); do \
+		printf '%s\n' "$$list" | grep -q "spacepro-examples/examples/$$ex/" || { echo "examples-snapshot FAIL: missing example root $$ex" >&2; exit 1; }; \
+	done; \
+	if printf '%s\n' "$$list" | grep -E '(^|/)(build|node_modules|__pycache__)/|\.(apk|aab|class|pyc)$$'; then \
+		echo "examples-snapshot FAIL: snapshot contains build outputs" >&2; exit 1; \
+	fi; \
+	files=$$(printf '%s\n' "$$list" | grep -c 'spacepro-examples/examples/'); \
+	(cd dist && (shasum -a 256 "spacepro-examples-snapshot-$(VERSION).tar.gz" 2>/dev/null || sha256sum "spacepro-examples-snapshot-$(VERSION).tar.gz") > "spacepro-examples-snapshot-$(VERSION).tar.gz.sha256"); \
+	hash=$$(awk '{print $$1}' "dist/spacepro-examples-snapshot-$(VERSION).tar.gz.sha256"); \
+	echo "examples-snapshot OK: $(EXAMPLES_SNAPSHOT) entries=$$files sha256=$$hash"
 
 build-tailcat:
 	@mkdir -p $(BIN_DIR)
