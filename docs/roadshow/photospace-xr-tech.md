@@ -10,7 +10,7 @@
 > 2. 工程已在本机通过 `testDebugUnitTest assembleRelease`：**41 个测试类、229 个测试 0 失败**；spatial-lint strict 135 文件 0 error/0 warning；Vibe Lab checker FAIL 0。
 > 3. **MR Full Space 真实平面锚定挂墙（Stage）本快照未实现**；窗内相册墙、墙框持久化与 `WallLayoutPolicy` 已实现并测试。台上不演示不存在的入口，被问到时按 Q3 诚实回答。
 > 4. 真机立体融合主观质量、MiDaS 真机时延/热、GLES 90Hz 生命周期、30 分钟 soak 是**赛前在 Space Pro 上的验收项**（协议见作品仓 `docs/SOAK_CHECKLIST.md`）；本套件的真机 SOP 与兜底即围绕闭环这些项设计。
-> 5. **合规红线**：讲稿、幻灯片、问答、演示素材中**不得出现任何第三方虚构 IP 名或对标产品名**（包括但不限于 Kiroshi、ctOS、三体/智子、Night City 等）；样片全部为 CC0（Poly Haven）或仓内脚本确定性原创，素材 SHA-256 台账见 `ASSET_CREDITS.md`。
+> 5. **合规红线**：讲稿、幻灯片、问答、演示素材中**不得出现任何第三方虚构 IP 名或对标产品名**（任务书列明的赛博风格网络术语、科幻作品角色/组织名、虚构城市名等一律不写、不念、不上屏；完整替换表见 kit 仓 `docs/IP_RENAME_MAP.md`）；样片全部为 CC0（Poly Haven）或仓内脚本确定性原创，素材 SHA-256 台账见 `ASSET_CREDITS.md`。
 
 ---
 
@@ -516,7 +516,7 @@ python3 -I tools/make_store_assets.py          # 合成 9 张商店图（需 Pil
 
 **口径红线（任何 lane/讲者/幻灯片不得违反）**
 
-1. 不出现任何第三方虚构 IP 名或对标产品名（Kiroshi、ctOS、三体/智子、Night City 及同类）；不使用竞品商标做对比页；「PICO Space Program」仅作赛事名称描述性使用。
+1. 不出现任何第三方虚构 IP 名或对标产品名（任务书与 `docs/IP_RENAME_MAP.md` 列明的禁用词全部规避，包括赛博风格术语、科幻角色/组织、虚构城市等）；不使用竞品商标做对比页；「PICO Space Program」仅作赛事名称描述性使用。
 2. 不把 JVM 渲染帧称为真机截图；不把未实现的 MR Stage 说成已完成；不编造真机帧率/时延/温度数字。
 3. 不演示 W2「挂到墙上」并期待 Stage；不现场跑构建/安装；不现场搜索输入（中文 IME 变量）；不现场切换 MiDaS。
 4. 所有对外数字与本文件 §6 一致；比赛提交当天以最新 `git rev-parse main` 与当天构建签名 APK 的 SHA 为准更新提交表单。

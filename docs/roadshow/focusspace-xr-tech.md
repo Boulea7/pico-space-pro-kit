@@ -153,7 +153,7 @@
   3. 计时品类在主流 VR 商店近乎空白或为僵尸计时器；多窗口与眼手交互没有被真正利用。
   4. 决赛要求现场真机、真闭环——演示本身就是对这些差评的回答。
 - 配图来源（本页以自制「平面列表 vs 空间窗口」对比图为主；如需真实界面配图，用最小窗口回退帧证明布局韧性）：
-  - `/Users/ln/Developer/Personal/focusspace-xr/store/screens/real-desk-narrow-zh.png`（2240? 实测 1760×1200，W1 下限 880×600 dp 单栏回退真实渲染帧；仓相对路径 `store/screens/real-desk-narrow-zh.png`）
+  - `/Users/ln/Developer/Personal/focusspace-xr/store/screens/real-desk-narrow-zh.png`（1760×1200 PNG，W1 下限 880×600 dp 单栏回退真实渲染帧；仓相对路径 `store/screens/real-desk-narrow-zh.png`）
   - 证据文档：`/Users/ln/Developer/Personal/focusspace-xr/docs/SPEC.md` §3「对标与差异化」
 - 联动脚本：C3a（0:12–0:18），讲 8 秒即切回真机。
 - 设计备注：对比图左栏画手机平面列表（灰、拥挤、通知红点），右栏画空间双栏玻璃窗（蓝环+木鱼），右栏直接引用 P3 的 overview 图缩略。

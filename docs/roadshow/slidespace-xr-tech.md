@@ -250,7 +250,7 @@
 - 标题：**MIT 开源：一个作品，也是一套空间工程底座**
 - 要点：
   - 仓库 `https://github.com/Boulea7/slidespace-xr`：MIT（Copyright (c) 2026 Boulea7），中英双语 README/隐私政策/应用内法律三件套；conventional commits、无尾注；Issues 欢迎反馈，贡献即按 MIT 授权。
-  - 开源工具链随仓发布：`tools/spatial-lint`（30 条空间 UI 规则，CE/SP/R1001/16KB）、`tools/vibelab_check.py`（Vibe Lab 清单检查，规则 JSON 化）、`tools/make_app_icons.py` + `tools/make_store_assets.py`（原创 Pillow 资产管线）、`scripts/check-ip-gate.sh` / `zero-leak-audit.sh` / `verify-licenses.sh` 三道门禁。
+  - 开源工具链随仓发布：`tools/spatial-lint`（零依赖 Node 静态分析器，编码官方 CE-001–CE-016 空间 UI 反例与空间 ergonomics/打包规则，strict 扫描 148 文件 0/0）、`tools/vibelab_check.py`（Vibe Lab 清单检查，规则 JSON 化）、`tools/make_app_icons.py` + `tools/make_store_assets.py`（原创 Pillow 资产管线）、`scripts/check-ip-gate.sh` / `zero-leak-audit.sh` / `verify-licenses.sh` 三道门禁。
   - 生态矩阵：同一作者的十余个原创 PICO 空间应用（如云息、专注舱、眼神退退退、灯下回信、空间文件、空间终端、轨迹、词空间等，规格见本仓 `docs/clones/`）复用同一套令牌、触觉桥、截图像素门、资产台账与 CI 门禁；复用的 MIT helper 在 `THIRD_PARTY_NOTICES.md` 保留声明；PICO Spatial SDK 为专有构建依赖、不随仓分发二进制；APK 内无 GPL/AGPL 代码、无第三方美术/字体。
   - 办公生态互操作：输入是老师已有的 PDF（PowerPoint / WPS / Keynote「导出为 PDF」），经 SAF 或系统分享进入；输出是空间里的双窗讲台；中英全量 parity 面向双语课堂。
   - 路线：P1 剩余三项（图片多选/文件夹导入 S02、三步引导 S15、字幕条 S17）整组隐藏、无死键（`C` 路由 `NONE`），排期与同一套测试/soak 门禁；PPTX 原生解析、云同步、在线分享明确不做或仅二期评估。
@@ -260,7 +260,7 @@
   - 方形海报（适合二维码旁）：`/Users/ln/Developer/Personal/slidespace-xr/store/square-poster-1024.jpg`（1024×1024）
   - 图标：`/Users/ln/Developer/Personal/slidespace-xr/store/icon-1024.png`
   - 二维码（赛前生成，编码 `https://github.com/Boulea7/slidespace-xr`）：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/roadshow/assets/repo-qr.png`
-  - 生态矩阵证据（文字/规格，非配图）：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/clones/`（14 份 `*-SPEC.md`）、`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/PUBLISHED_REPOS.md`
+  - 生态矩阵证据（文字/规格，非配图）：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/clones/`（11 份 `*-SPEC.md`，另有 `DEPTHRAY_COMPARISON.md`、`RANKING.md`）、`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/PUBLISHED_REPOS.md`
 
 ---
 
