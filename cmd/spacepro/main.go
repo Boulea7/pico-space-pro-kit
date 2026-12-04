@@ -17,6 +17,7 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/cast"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 	"github.com/Boulea7/pico-space-pro-kit/internal/device"
+	"github.com/Boulea7/pico-space-pro-kit/internal/docs"
 	"github.com/Boulea7/pico-space-pro-kit/internal/docssearch"
 	"github.com/Boulea7/pico-space-pro-kit/internal/gaming"
 	"github.com/Boulea7/pico-space-pro-kit/internal/gazedrop"
@@ -24,6 +25,7 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/mcp"
 	"github.com/Boulea7/pico-space-pro-kit/internal/netdeck"
 	"github.com/Boulea7/pico-space-pro-kit/internal/offline"
+	"github.com/Boulea7/pico-space-pro-kit/internal/qa"
 	"github.com/Boulea7/pico-space-pro-kit/internal/repo"
 	"github.com/Boulea7/pico-space-pro-kit/internal/recipe"
 	"github.com/Boulea7/pico-space-pro-kit/internal/schema"
@@ -69,6 +71,12 @@ func buildRoot(app *cli.App) *cobra.Command {
 	// declarative recipe library (recipe steps reuse the same Cobra tree).
 	docssearch.RegisterDocsCommands(root, app)
 	recipe.RegisterRecipeCommandsWithHooks(root, app, recipe.Hooks{BuildRoot: buildRoot})
+
+	// Documentation link/anchor gate and declarative QA evidence galleries.
+	// docs.RegisterDocsCommands attaches `docs check-links` to the shared `docs`
+	// group created by docssearch above (its docsGroup helper reuses it).
+	docs.RegisterDocsCommands(root, app)
+	qa.RegisterQACommands(root, app)
 
 	// Agent ergonomics: self-describing schema, SKILL.md export, and thin stdio MCP
 	schema.RegisterSchemaCommands(root, app)

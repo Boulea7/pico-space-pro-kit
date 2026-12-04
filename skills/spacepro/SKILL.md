@@ -54,6 +54,7 @@ Static Go value-add CLI & stdio MCP server layered over `@picoxr/pico-cli@1.0.0`
   - `captions <status|speakers|stream>` [R] | `captions <run|enroll>` [W] (`Boulea7/holovoice-xr` `:9488`, defaults `--provider local`, requires real PCM for `enroll`)
   - `gazedrop <status|peers>` [R] | `gazedrop <run|send|tunnel>` [W] (`Boulea7/gazedrop-xr` `:9499`)
 - **Agent Wiring**: `mcp install [--target ...] [--config <file>] [--mode readonly|allow-write]` [W!] — merge the `spacepro mcp serve` entry into Claude Code (`~/.claude.json`), project `.mcp.json`, Cursor, Claude Desktop, Codex TOML, Antigravity, or Gemini configs; preserves existing entries with `.bak-<UTC>` backups; `--dry-run` previews and `--confirm` is required (exit 4 on non-TTY). Host-only and not exposed as an MCP tool; `mcp serve`/`mcp tools` remain the MCP interface.
+- **Docs & QA Evidence**: `docs check-links [path...] [--check-anchors=false]` [R] — CI-compatible Markdown gate for relative links (angle brackets/spaces/percent-encoding), GitHub-style `#heading` anchors, `file:line` refs, and code-fence pairing; broken checks exit `2` with `data.broken/missing_anchors/fence_issues`. | `qa gallery build --manifest <gallery.yaml|json> --out <dir> [--check] [--thumb-width 320]` [W] — idempotent declarative static HTML gallery + `index.json` from apps/media/titles/source category (`real-device`/`desktop`/`render`/`composite` = 真机/桌面/渲染/合成); asserts counts, file existence, SHA-256 and category labels; copies media and uses `sips` thumbnails when present (skips otherwise); `--check` validates without writing, global `--dry-run` prints the plan. See [`docs/QA_GALLERY.md`](../../docs/QA_GALLERY.md).
 - **Spatial Lint (`tools/spatial-lint`)**: `node tools/spatial-lint/cli.mjs --strict <dir>` — checks `CE-001`–`CE-016`, `SP-*` ergonomics, 16 KB ELF `0x4000`, `PXRC-Package-R1001`, plus `SP-ANDROID-003` (commented perception permissions), `SP-WEBSPATIAL-001` (disallowed `<Ornament>` top anchors), and `SP-ANDROID-004` (release cleartext traffic).
 
 ## Quick Examples
@@ -90,6 +91,8 @@ spacepro repo ship --dry-run -m "feat(repo): security gate" --allowlist scripts/
 spacepro app list --third-party --filter spacepro --json
 spacepro app info dev.spacepro.tracing --json
 spacepro app accept ./build/app.apk --wait 8s --shot ./accept.png --dry-run --json
+spacepro docs check-links --json
+spacepro qa gallery build --manifest gallery.yaml --out ./gallery --check --json
 spacepro mcp tools --allow-write --json
 spacepro mcp install --target claude-code --dry-run --json
 ```
