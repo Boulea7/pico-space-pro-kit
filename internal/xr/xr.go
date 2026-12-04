@@ -27,6 +27,7 @@ func RegisterXRCommands(root *cobra.Command, app *cli.App) {
 		newPerfettoCmd(app),
 		newWorkspaceCmd(app),
 		newDockStatusCmd(app),
+		newDockCmd(app),
 		newSceneInspectCmd(app),
 		newA11yAuditCmd(app),
 		newCaptureShotCmd(app),
