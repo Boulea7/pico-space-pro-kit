@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto">
+      <path d="M1,1 L10,6 L1,11 Z" fill="#0e8a86"/>
+    </marker>
+    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#33414f" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="#f5f8fb"/>
+  <rect x="0" y="0" width="1600" height="10" fill="#0e8a86"/>
+
+  <text x="60" y="72" font-size="38" font-weight="700" fill="#1f2933">GazeDrop XR · 注视选设备四步链路</text>
+  <text x="60" y="116" font-size="22" fill="#52606d">PICO Space Pro 独有空间能力：眼动追踪 + 真实位置标记 + 6DoF 手柄 A 键；任一环节不可用，立即降级「按名称选择」，配对与同意流程不变</text>
+
+  <!-- Step cards -->
+  <!-- Card 1 -->
+  <g filter="url(#cardShadow)">
+    <rect x="60" y="160" width="340" height="400" rx="20" fill="#ffffff" stroke="#d9e2ec" stroke-width="2"/>
+  </g>
+  <circle cx="108" cy="208" r="26" fill="#2f6db3"/>
+  <text x="108" y="217" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+  <!-- icon: headset + space button -->
+  <rect x="150" y="186" width="160" height="96" rx="22" fill="#eef4fb" stroke="#2f6db3" stroke-width="3"/>
+  <rect x="176" y="214" width="108" height="40" rx="12" fill="#2f6db3"/>
+  <text x="230" y="241" font-size="20" font-weight="600" fill="#ffffff" text-anchor="middle">空间视图</text>
+  <text x="230" y="272" font-size="15" fill="#2f6db3" text-anchor="middle">→ 空间选设备</text>
+  <text x="88" y="330" font-size="26" font-weight="700" fill="#1f2933">进入空间选设备</text>
+  <text x="88" y="372" font-size="19" fill="#3e4c59">· 发送页右上角「空间视图」</text>
+  <text x="88" y="408" font-size="19" fill="#3e4c59">· 主窗为原生 Spatial Compose</text>
+  <text x="88" y="444" font-size="19" fill="#3e4c59">· 声明 eye_tracking /</text>
+  <text x="104" y="472" font-size="19" fill="#3e4c59">controller_support / MR</text>
+  <text x="88" y="520" font-size="17" fill="#7b8794">容器 GazeDropRadarDeck</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="408" y1="360" x2="448" y2="360" stroke="#0e8a86" stroke-width="5" marker-end="url(#arrow)"/>
+
+  <!-- Card 2 -->
+  <g filter="url(#cardShadow)">
+    <rect x="460" y="160" width="340" height="400" rx="20" fill="#ffffff" stroke="#d9e2ec" stroke-width="2"/>
+  </g>
+  <circle cx="508" cy="208" r="26" fill="#9a6b14"/>
+  <text x="508" y="217" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+  <!-- icon: laptop + marker ring + controller ray -->
+  <rect x="560" y="196" width="120" height="78" rx="8" fill="#eef2f6" stroke="#33414f" stroke-width="3"/>
+  <rect x="548" y="274" width="144" height="12" rx="6" fill="#33414f"/>
+  <circle cx="700" cy="232" r="30" fill="none" stroke="#0e8a86" stroke-width="5"/>
+  <circle cx="700" cy="232" r="10" fill="#0e8a86"/>
+  <line x1="668" y1="262" x2="730" y2="202" stroke="#7350c2" stroke-width="4" stroke-dasharray="8 6"/>
+  <text x="630" y="312" font-size="15" fill="#0e8a86" text-anchor="middle">空间落点光环</text>
+  <text x="488" y="330" font-size="26" font-weight="700" fill="#1f2933">手柄标记真实位置</text>
+  <text x="488" y="372" font-size="19" fill="#3e4c59">· 右手柄指向接收设备旁</text>
+  <text x="488" y="408" font-size="19" fill="#3e4c59">· 按 A 键落下空间标记</text>
+  <text x="488" y="444" font-size="19" fill="#3e4c59">· 光环 + 名称标签 + 落点</text>
+  <text x="488" y="480" font-size="19" fill="#3e4c59">· 标记的是设备在房间里</text>
+  <text x="504" y="508" font-size="19" fill="#3e4c59">的真实坐标，不是列表项</text>
+  <text x="488" y="540" font-size="17" fill="#7b8794">T32 空间标记契约</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="808" y1="360" x2="848" y2="360" stroke="#0e8a86" stroke-width="5" marker-end="url(#arrow)"/>
+
+  <!-- Card 3 -->
+  <g filter="url(#cardShadow)">
+    <rect x="860" y="160" width="340" height="400" rx="20" fill="#ffffff" stroke="#d9e2ec" stroke-width="2"/>
+  </g>
+  <circle cx="908" cy="208" r="26" fill="#7350c2"/>
+  <text x="908" y="217" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+  <!-- icon: eye + calibration dot -->
+  <path d="M950 236 Q1010 190 1070 236 Q1010 282 950 236 Z" fill="#f1ecfb" stroke="#7350c2" stroke-width="3"/>
+  <circle cx="1010" cy="236" r="16" fill="#7350c2"/>
+  <circle cx="1010" cy="236" r="6" fill="#ffffff"/>
+  <circle cx="1110" cy="210" r="12" fill="#d43f8d"/>
+  <text x="1110" y="246" font-size="15" fill="#d43f8d" text-anchor="middle">光点</text>
+  <text x="888" y="330" font-size="26" font-weight="700" fill="#1f2933">眼动校准与核对</text>
+  <text x="888" y="372" font-size="19" fill="#3e4c59">· 完成 PICO 系统眼动校准</text>
+  <text x="888" y="408" font-size="19" fill="#3e4c59">· 「核对注视位置」</text>
+  <text x="904" y="436" font-size="19" fill="#3e4c59">看向光点并按 A 确认</text>
+  <text x="888" y="472" font-size="19" fill="#3e4c59">· 仅申请声明的眼动权限</text>
+  <text x="888" y="508" font-size="19" fill="#3e4c59">· 拒绝授权不崩溃、不反复弹</text>
+  <text x="888" y="540" font-size="17" fill="#7b8794">com.picovr.permission.EYE_TRACKING</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="1208" y1="360" x2="1248" y2="360" stroke="#0e8a86" stroke-width="5" marker-end="url(#arrow)"/>
+
+  <!-- Card 4 -->
+  <g filter="url(#cardShadow)">
+    <rect x="1260" y="160" width="300" height="400" rx="20" fill="#ffffff" stroke="#d9e2ec" stroke-width="2"/>
+  </g>
+  <circle cx="1308" cy="208" r="26" fill="#0e8a86"/>
+  <text x="1308" y="217" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+  <!-- icon: dwell ring with progress arc + A -->
+  <circle cx="1410" cy="232" r="46" fill="none" stroke="#d9e2ec" stroke-width="10"/>
+  <circle cx="1410" cy="232" r="46" fill="none" stroke="#0e8a86" stroke-width="10" stroke-linecap="round" stroke-dasharray="216 289" transform="rotate(-90 1410 232)"/>
+  <text x="1410" y="241" font-size="24" font-weight="700" fill="#0e8a86" text-anchor="middle">A</text>
+  <text x="1410" y="300" font-size="15" fill="#52606d" text-anchor="middle">140ms 稳定 dwell</text>
+  <text x="1288" y="330" font-size="26" font-weight="700" fill="#1f2933">注视选中再发送</text>
+  <text x="1288" y="372" font-size="19" fill="#3e4c59">· 注视已标记落点</text>
+  <text x="1288" y="408" font-size="19" fill="#3e4c59">· 环形进度走完按 A</text>
+  <text x="1288" y="444" font-size="19" fill="#3e4c59">· 回到发送页</text>
+  <text x="1304" y="472" font-size="19" fill="#3e4c59">点带设备名的发送按钮</text>
+  <text x="1288" y="508" font-size="19" fill="#3e4c59">· 选中不等于发送，</text>
+  <text x="1304" y="536" font-size="19" fill="#3e4c59">最后一步仍是显式确认</text>
+
+  <!-- Bottom lanes -->
+  <rect x="60" y="600" width="720" height="230" rx="18" fill="#e7f4f3" stroke="#0e8a86" stroke-width="2"/>
+  <text x="92" y="648" font-size="24" font-weight="700" fill="#0b6b67">主路径（现场演示）</text>
+  <text x="92" y="690" font-size="20" fill="#1f2933">眼动注视落点 → dwell 环 → 手柄 A 选中 → 带名发送 → 四符号配对 → 接收方同意</text>
+  <rect x="92" y="716" width="150" height="40" rx="20" fill="#0e8a86"/>
+  <text x="167" y="743" font-size="18" fill="#ffffff" text-anchor="middle">eye_tracking</text>
+  <rect x="258" y="716" width="190" height="40" rx="20" fill="#0e8a86"/>
+  <text x="353" y="743" font-size="18" fill="#ffffff" text-anchor="middle">controller_support</text>
+  <rect x="464" y="716" width="150" height="40" rx="20" fill="#0e8a86"/>
+  <text x="539" y="743" font-size="18" fill="#ffffff" text-anchor="middle">mixed_reality</text>
+  <text x="92" y="792" font-size="18" fill="#0b6b67">反馈：配对成功 / 送达 / 同意请求有方位轻音效与轻震，可静音，不占麦克风</text>
+
+  <rect x="820" y="600" width="720" height="230" rx="18" fill="#eef1f5" stroke="#33414f" stroke-width="2"/>
+  <text x="852" y="648" font-size="24" font-weight="700" fill="#33414f">降级路径（设计内，不是事故）</text>
+  <text x="852" y="690" font-size="20" fill="#1f2933">位置不可用 / 眼动权限未授 / 标记过于接近 → 直接「按名称选择」</text>
+  <text x="852" y="728" font-size="20" fill="#1f2933">手柄射线 + 扳机，或凝视 + 捏合点按设备名；后续配对、SHA-256、</text>
+  <text x="852" y="760" font-size="20" fill="#1f2933">收件箱同意门与主路径完全相同</text>
+  <text x="852" y="800" font-size="18" fill="#52606d">无障碍与现场可靠性优先：任何传感器波动都不阻断文件交接闭环</text>
+
+  <text x="60" y="872" font-size="16" fill="#7b8794">配图来源：本套件原创示意图，依据 gazedrop-xr integrate 仓 README「在头显上使用」与 docs/iterate/gazedrop-device-acceptance.md AC-02/AC-12（T13 dwell、T32 空间标记）绘制；路演现场以 scrcpy 头显镜像实时画面为准。</text>
+</svg>

@@ -10,6 +10,11 @@
 > **PASS 26 · WARN 2 · FAIL 0**）。
 > 字数全部用 `/tmp/lamp-assets-venv/bin/python -I` 以 Python `len()` 计算（含标点与换行），
 > 自检脚本留底 `/tmp/openstereo-vibelab/count_fields.py`。
+> **2026-12-05 交叉评审（PICO 审核员 + 比赛评委视角）已独立复算**：从本 md 围栏块直接抽取
+> 字段重数（脚本 `/tmp/openstereo-review/verify.py`）、用 Pillow 复测全部素材尺寸/体积/SHA，
+> 并修订 §1.13 一句话简介、§1.14 简介输入通道句、§1.21 审核备注 3 分钟路径；详情图 6 的
+> 「三通道输入」卡重绘为眼动捏合/手柄射线/物理键盘三图示（暂存文件已更新，原版备份
+> `/tmp/openstereo-review/backup/openstereo-detail-6-original.jpg`）。修订清单见第 8 节。
 > 本任务只新建本文件与 `/Users/ln/Developer/Personal/_assets/vibelab/openstereo-xr/` 暂存副本，
 > **未改动 openstereo-xr 仓库任何文件，未在 Vibe Lab 点击任何提交/保存按钮**。
 > 诚实口径与仓库一致：真机 adb/头显验收（双眼融合、眼动捏合命中率、MiDaS 时延、30 分钟浸泡）
@@ -161,16 +166,25 @@ OpenStereo 开源2D转立体
 ### 1.13 一句话简介（必填，≤80 字符）
 
 ```text
-开源免费的 PICO 本地 2D 转立体播放器：端侧相对深度 + 双眼 DIBR，全程离线。
+本地 2D 照片/视频一键变 PICO 双眼立体：端侧相对深度 + 逐像素 DIBR，开源免费、全程离线。
 ```
 
-- 46/80 字符；即 `vibelab.yaml` `app.slogan` 原文。
+- **53/80 字符（2026-12-05 交叉评审修订版）**：把结果钩子「一键变双眼立体」前置，与海报主标题
+  「本地 2D 一键变立体」（§1.17）同口径，评委在作品列表里 1 秒能 get 到价值；技术差异化
+  （端侧相对深度、逐像素 DIBR）与信任点（开源免费、全程离线）全部保留，无夸大（默认 QUICK
+  即自动估深，DIBR 为逐像素重投影，MIT + 零权限属实）。
+- 仓库 `vibelab.yaml` `app.slogan` 母本原文为 46 字符：
+  `开源免费的 PICO 本地 2D 转立体播放器：端侧相对深度 + 双眼 DIBR，全程离线。`
+  若要求表单与仓库 manifest 逐字一致，可回退母本（同样 46/80 合规、准确，只是钩子较弱）；
+  本包推荐用上面的修订版。该字段不参与 Space Program 关联校验（关联靠作品名 + 简介首行前缀）。
 
 ### 1.14 作品简介（必填，富文本，≤1000 字符；首行必须是参赛前缀）
 
-粘贴下面围栏内全部文本（实测 **902/1000** 字符；首行已是
-`【PICO Space Program 参赛作品】`，与 Space Program 关联要求一致；
-本块为 `vibelab.yaml` `app.description` 原样，7 个自然段，直接粘贴为纯文本段落即可，
+粘贴下面围栏内全部文本（交叉评审修订版实测 **938/1000** 字符；首行已是
+`【PICO Space Program 参赛作品】`，与 Space Program 关联要求一致
+（CONSOLE_MAP §2.3 / 官方说明：首行前缀缺失会导致 Space Program 无法关联 Vibe Lab 作品）；
+本块以 `vibelab.yaml` `app.description` 为母本，7 个自然段中仅第 4 段补入三通道输入一句
+（评委评分「交互体验」明确看手柄/手势操作），其余原样；直接粘贴为纯文本段落即可，
 不需要使用富文本工具栏加格式）：
 
 ```text

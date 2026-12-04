@@ -328,11 +328,11 @@ adb push GazeDrop-* /sdcard/Download/GazeDrop/
 
 **Q2（证据/完成度）：你们商店截图角标写着「真实界面 · JVM 渲染」，这到底是不是真机画面？今天现场演示会不会也是预录的？**
 
-我如实区分三类证据：第一，`store/screens/real-*.png` 是 Roborazzi + Robolectric 在 JVM 上渲染**生产 Compose 界面树**得到的，用的是真实 `CabinetScreen`、`PreviewWindow` 和生产控制器加确定性夹具，断言了 PNG 尺寸和 IHDR，所以它是真实 UI 代码的渲染，不是手绘 mock，但它不是 Space Pro 真机截图，角标就是为此而设。第二，今天大屏上是我戴着 Space Pro 的实时真机操作，APK 是 12 月 4 日从当前仓库构建的 debug 包，33 MB、arm64。第三，真机 30 分钟浸泡按仓库 `docs/SOAK_CHECKLIST.md` 协议在 12 月 4–18 日测期执行，报告随提交留存；45 模拟分钟的种子浸泡是自动化层证据。赛前我们还会录一条完整真机实录作为兜底和参赛视频。
+我如实区分三类证据：第一，`store/screens/real-*.png` 是 Roborazzi + Robolectric 在 JVM 上渲染**生产 Compose 界面树**得到的，用的是真实 `CabinetScreen`、`PreviewWindow` 和生产控制器加确定性夹具，断言了 PNG 尺寸和 IHDR，所以它是真实 UI 代码的渲染，不是手绘 mock，但它不是 Space Pro 真机截图，角标就是为此而设。第二，今天大屏上是我戴着 Space Pro 的实时真机操作；演示包是赛前从仓库最新 HEAD 重新构建的 debug APK（本机 12 月 4 日的构建约 33 MB、arm64-v8a，赛前按清单重新构建装机）。第三，真机 30 分钟浸泡按仓库 `docs/SOAK_CHECKLIST.md` 协议在 12 月 4–18 日测期执行，报告随提交留存；45 模拟分钟、2524 个种子动作的浸泡仿真则是自动化层证据。赛前我们还会录一条完整真机实录作为兜底和参赛视频。
 
 **Q3（开源生态）：「开源」会不会只是把代码公开？别的开发者凭什么能二次开发？**
 
-我们的开源是可构建、可测试、可扩展的工程开源，不是源码 dump。许可证是 Apache-2.0，仓库有完整 README、JDK21/JDK17 双构建命令、CI 和 `vibelab_check` 清单门禁。架构上 `core/` 是纯 Kotlin 领域层，不依赖 Android；文件能力抽象成 `FileSource` 端口，只有五个方法——列目录、状态、建目录、重命名、删除、流式复制。v1.0 生产用 `SafFileSource`，测试用 `FixtureFileSource`，两者跑同一个 `FileCabinetController` 状态机和 222 个测试。想加 WebDAV、FTP 或 SMB，只要实现端口、接路由和凭据存储——而 SMB 的表单、全角校验、中文诊断、Keystore 加密存储和测试我们已经写好并保留在 v1.1 分支代码里。物料管线也是开源的：一条命令重渲染 30 张截图、重新合成海报和 R1001 图标。官方规则明确开源和可二次开发有额外加分，这正是我们把生态作为路演主线的原因。
+我们的开源是可构建、可测试、可扩展的工程开源，不是源码 dump。许可证是 Apache-2.0，仓库有完整 README、JDK21/JDK17 双构建命令、CI 和 `vibelab_check` 清单门禁。架构上 `core/` 是纯 Kotlin 领域层，不依赖 Android；文件能力抽象成很小的 `FileSource` 端口，只有七个方法——列目录、取状态、建目录、重命名、删除、流式复制、打开读取。v1.0 生产用 `SafFileSource`，测试用 `FixtureFileSource`，两者跑同一个 `FileCabinetController` 状态机和 222 个测试。想加 WebDAV、FTP 或 SMB，只要实现端口、接路由和凭据存储——而 SMB 的表单、全角校验、中文诊断、Keystore 加密存储和测试我们已经写好并保留在 v1.1 代码里。物料管线也是开源的：一条命令重渲染 30 张截图、重新合成海报和 R1001 图标。官方规则明确开源和可二次开发有额外加分，这正是我们把生态作为路演主线的原因。
 
 **Q4（功能边界）：你们简介里原本有 SMB/NAS，为什么 v1.0 没有网络功能？是不是核心功能没做完？**
 
@@ -352,7 +352,7 @@ adb push GazeDrop-* /sdcard/Download/GazeDrop/
 
 **Q8（稳定性）：222 个测试能证明 30 分钟不崩吗？你们的性能预算是多少？**
 
-测试分三层，各管一段。纯 Kotlin 层用确定性夹具锁状态机和规则：22 项控制器测试覆盖浏览代际取消、SAF 接线、SMB 取消生命周期、键盘兜底、拖拽命中；11 项传输队列覆盖五态和 100 条历史淘汰边界；存储层覆盖原子写、`.bak`、损坏隔离和迁移。集成层是 Robolectric + Roborazzi 的 30 个截图场景和 4 项浸泡仿真——固定种子跑 45 虚拟分钟、含 50 次随机缩放、30 次 W2 开关、语言切换、force-stop 恢复，断言事件环、缓存单槽和不变量。但我们明确知道 JVM 测试替代不了真机渲染时序和热功耗，所以 `docs/SOAK_CHECKLIST.md` 给了人工 30 分钟六轮协议和每 5 分钟 meminfo/gfxinfo/thermalservice/logcat/fd 采样命令，通过标准是 0 崩溃 0 ANR 0 卡死、PSS 末 10 分钟均值较稳态增长 <20%、滚动 ≥80fps。性能预算写在 SPEC：冷启动可交互 ≤3s、2000 文件滚动 ≥80fps、6000×4000 采样解码 ≤400ms、30 页 PDF 首页 ≤800ms、APK ≤90MB、PSS 红线 900MB。
+测试分三层，各管一段。纯 Kotlin 层用确定性夹具锁状态机和规则：22 项控制器测试覆盖浏览代际取消、SAF 接线、SMB 取消生命周期、键盘兜底、拖拽命中；11 项传输队列覆盖五态和 100 条历史淘汰边界；存储层覆盖原子写、`.bak`、损坏隔离和迁移。集成层是 Robolectric + Roborazzi 的 30 个截图场景；浸泡仿真 `SoakSimulationTest` 用固定种子 `20261204` 跑 45 模拟分钟、2700 个一秒节拍、2524 个种子动作——语言切换 94 次、CRUD 151 次、复制移动 42 次、VIEW 直达 197 次、SAF 授权 152 次、返回链 109 次，预览缩放/PDF 翻页/ZIP 展开数百次，期间 7 次会话轮换并每 250 拍从真实 JSON 存储重载断言一致，每拍校验传输状态机、并发 ≤2、路由栈与集合边界。但我们明确知道 JVM 测试替代不了真机渲染时序和热功耗，所以 `docs/SOAK_CHECKLIST.md` 给了人工 30 分钟六轮协议和每 5 分钟 meminfo/gfxinfo/thermalservice/logcat/fd 采样命令，通过标准是 0 崩溃 0 ANR 0 卡死、PSS 末 10 分钟均值较稳态增长 <20%、滚动 ≥80fps。性能预算写在 SPEC：冷启动可交互 ≤3s、2000 文件滚动 ≥80fps、6000×4000 采样解码 ≤400ms、30 页 PDF 首页 ≤800ms、APK ≤90MB、PSS 红线 900MB。
 
 **Q9（视觉/舒适）：白色液态玻璃会不会在 PICO 的 Cloud Crystal 规范下显得飘或刺眼？长时间佩戴舒适吗？**
 
@@ -378,7 +378,7 @@ adb push GazeDrop-* /sdcard/Download/GazeDrop/
 ### 5.1 本套件（kit 仓）
 
 - 本文件：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/roadshow/spatialfiles-xr-tech.md`
-- 幻灯片配图副本（19 张，已按序号命名）：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/roadshow/assets/spatialfiles/`
+- 幻灯片配图副本（`assets/spatialfiles/`：19 张编号素材 `01`–`19` + 仓库二维码 `21-repo-qr.png`；`20-test-green.png` 为赛前跑测试后自取的绿条截图位）：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/roadshow/assets/spatialfiles/`
   - `01-poster-2560x1440.jpg` 官方宽海报；`02-square-poster-1024.jpg` 方海报；`03-icon-1024.jpg` 图标
   - `04-detail-dualwindow-transfers-2560x1440.jpg`（detail-1 双窗+传输）、`05-detail-pdf-...`（detail-2）、`06-detail-zip-tree-...`（detail-3）、`07-detail-gazedrop-inbox-...`（detail-4）
   - `08`–`19` 为 12 张 `real-*.png` 真实 Compose 帧（中英主窗、首启、图片/PDF/ZIP 预览、GazeDrop、传输、显示设置、实底大字号、删除确认、信息对话框）
