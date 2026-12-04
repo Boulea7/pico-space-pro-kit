@@ -592,5 +592,9 @@ R1 云构建期 `prepareDepthModel` 调 python3 并从 HuggingFace 下载 33.5 M
   `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/submission/{cloudbreath,focusspace,lamp-letters,wordspace,spatialfiles,gaze-repel,meme-museum,tracespace,tracing-table}-xr.md`。
 - 本包产物：
   - 本文件：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/submission/vibelab/openstereo-xr.md`
-  - 上传素材暂存：`/Users/ln/Developer/Personal/_assets/vibelab/openstereo-xr/`（10 个文件）
+  - 上传素材暂存：`/Users/ln/Developer/Personal/_assets/vibelab/openstereo-xr/`（10 个文件；detail-6 为评审增强版）
   - 字数脚本与输出：`/tmp/openstereo-vibelab/count_fields.py`、`/tmp/openstereo-vibelab/counts.txt`
+  - 交叉评审留底：`/tmp/openstereo-review/verify.py`（独立抽块复算 + 素材复测）、
+    `draft_counts.py` / `draft_review2.py`（修订文案计数）、`enhance_detail6.py`（detail-6 增强卡生成）、
+    `backup/openstereo-detail-6-original.jpg`（增强前原版，SHA `2b71dafd6a69…`）、
+    `detail6-card-crop.png`（增强卡局部核验图）。
