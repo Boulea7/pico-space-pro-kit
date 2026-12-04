@@ -126,7 +126,14 @@
 - **建仓推送**：已授权并执行。10 个仓库以个人账号公开发布，只推 `main`，推送前对本地历史去掉全部 Co-Authored-By 尾注、清理本机绝对路径并做敏感信息扫描；提交 ID 见 `docs/PUBLISHED_REPOS.md`。看板分支同日也重写过历史。本机 Claude Code 的提交与 PR 署名已置空。
 - **参赛**：直接参赛，参赛越多越好。临摹类两款都报：临摹台（含 MR 运行时，已合入 main）和描图台（Codex 版，要拆出独立仓库）。金陀螺奖也报。站点流程调研见 `docs/handoff/CONTEST_SUBMISSION_FLOW.md`（遇到登录或实名步骤再叫你）。
 - **安全 P0（降级）**：头显上残留的代理配置文件，用户表示无所谓，不再等授权；Codex 或我下次处理设备时顺手删掉即可，凭据轮换为低优先级。
-- **分工**：不再等 Codex。Persona、Buffin、OpenLark 的 PICO 版、HoloVoice、GazeDrop、NetSight、Neon Coaster 以及之前派给 Antigravity 和 Codex 的待办，Claude 在自己的 worktree 分支里一起推进，待办清单见 `docs/iterate/`。涉及第三方组织仓库的 PR（Buffin 上游、`nwverse` 下的 Persona 和 OpenLark）由你最后点头。
+- **分工**：不再等 Codex。Persona、Buffin、OpenLark 的 PICO 版、HoloVoice、GazeDrop、NetSight、Neon Coaster 以及之前派给 Antigravity 和 Codex 的待办，Claude 在自己的 worktree 分支里一起推进，待办清单见 `docs/iterate/`。涉及第三方组织仓库的 PR（Buffin 上游、`nwverse` 下的 Persona 和 OpenLark）12-05 起由 Claude 直接提交。
+
+## 用户已决定（2026-12-05 凌晨）
+
+- **发行密钥备份**：release 密钥库文件和口令已备份到 1Password 个人保险库，条目名「PICO release keystore (boulea7-release)」，附别名、证书 SHA-256、本机路径和钥匙串服务名。已从 1Password 回读核对：文件哈希与口令都和本机一致。
+- **全自动**：推送、开 PR（含 `nwverse/persona`、`nwverse/open-lark`、`buffin-ai/buffin` 这三个第三方组织仓库）、真机安装与测试、录屏截图，都由 Claude 直接做，不再等用户点头。推送前照旧做敏感信息扫描、去掉联名尾注。
+- **账号与设备**：用户已在 Ego 里登录 PICO SSO，Vibe Lab 控制台可由 Claude 操作；头显已接 USB（12-05 实测 USB 随后掉线，无线 ADB `127.0.0.1:15555` 可用）。
+- **未佩戴限制**：头显没戴时距离传感器会关屏，`screencap` 只返回失败文本，`setprop` 改传感器属性被系统拒绝。要无人值守截图、录屏或跑 30 分钟 soak，需要戴上头显，或在两镜片之间的距离传感器上贴一小块不透光胶布。
 
 ## 待用户决定或授权（仍然开着的）
 
@@ -146,4 +153,4 @@
 - Codex 正在改：`examples/orbit-courier`、`examples/stereo-viewer`、`examples/tracing-table`、`examples/perspective-postcards`、`examples/echo-garden`、各应用仓库当前 PR 分支。Claude 不直接改这些工作树，评审意见以文档形式交付。
 - 给 Codex 的参赛与上架待办已汇总在 `docs/handoff/CODEX_SUBMISSION_TODO.md`（GazeDrop 商店名与包内名不一致、隐私草案漏报眼动权限与深链、审核员拿不到 macOS 伴侣；描图台审核备注是写给提交人的；Neon Coaster 有 16 个清单格式 FAIL 等）。国区商店材料评审见 `docs/reviews/CODEX_STORE_PREP_REVIEW.md`：两款的媒体硬规格全部通过，但都不建议原样提交。
 - Codex 增量复盘给出三条建议：安全与设备写操作做成硬门禁，汇报措辞与证据状态绑定；「完成」以真机一步一证据为准，终验产物冻结；用一份台账加事件驱动等待替代多会话盲轮询。见 `docs/handoff/TRACE_CRITIQUE_DELTA_20261204.md` 第 5 节。
-- 头显正被用户以三屏方式使用：Claude 的设备操作仅限只读查询；安装、启动应用、切换显示等需要与用户确认时间窗口。
+- 头显的安装、启动应用、测试、录屏截图 12-05 起由 Claude 直接做；用户戴着头显用三屏时避免抢前台。
