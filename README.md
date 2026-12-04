@@ -6,6 +6,16 @@
 
 > **Scope.** This toolkit adds local setup, diagnostics and spatial examples to the PICO CLI and Android Platform Tools. The field guide records workarounds tested on a retail PICO Space Pro and calls out checks that need a second participant or device. [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) · [PICO developer plugins](https://github.com/Pico-Developer/PICO-Intelligent-Plugins) · [Field guide](docs/PITFALLS_AND_HARDWARE_BUGS.md)
 
+<p align="center">
+  <a href="examples/echo-garden/README.md">
+    <img src="docs/media/echo-garden-play.webp" alt="Echo Garden — an original offline spatial music garden shipped with this kit: six named animated plants on a still lake, rendered by the same Web code that runs in the headset" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="examples/echo-garden/README.md"><strong>Echo Garden · 回声花园</strong></a> — one of the original, license-clean spatial examples in <a href="examples/">examples/</a>. The full Works &amp; Interfaces gallery of the kit's own apps and material lab is below.
+</p>
+
 ---
 
 ## Agent-First Zero-to-Hero Setup (给非技术用户的 AI Agent 一键配置)
@@ -43,9 +53,9 @@ flowchart TB
     end
 
     subgraph Companions["Companion Open-Source Spatial Apps (8 Loopback Tunnels)"]
-        NetSight["Boulea7/netsight-mr (:9477)\nKiroshi LAN Scanner & Multi-Protocol MR Control"]
+        NetSight["Boulea7/netsight-mr (:9477)\nCyber-Optics LAN Scanner & Multi-Protocol MR Control"]
         HoloVoice["Boulea7/holovoice-xr (:9488)\nOffline ARM64 3D Speaker-Anchored Bilingual Subtitles"]
-        GazeDrop["Boulea7/gazedrop-xr (:9499)\nTrisolaran Gaze-Lock AirDrop & Agent Context Capsules"]
+        GazeDrop["Boulea7/gazedrop-xr (:9499)\nGaze-Lock AirDrop & Agent Context Capsules"]
         NeonCoaster["Boulea7/neon-coaster-xr\nWebXR VR/MR Coaster"]
     end
 
@@ -61,37 +71,59 @@ flowchart TB
 
 ---
 
-## Real On-Headset VR/MR Demo Showcase
+## Works & Interfaces — Example Gallery (作品与界面画廊)
 
-> Release v0.3.0 contains an edited 49.8-second overview exported at 1080p30 from headset recordings and spatial screenshots. It shows the UI available in that release. The OpenLark segment reached the owner login page. A receiving meeting participant’s picture and audio, HoloVoice translation accuracy, a file delivered to a second GazeDrop peer, and Neon Coaster frame timing require separate measurements. [Release media](https://github.com/Boulea7/pico-space-pro-kit/releases/tag/v0.3.0)
+The repository ships original spatial examples for the PICO Space Pro. The frames below are real renders of the code in [`examples/`](examples/) — desktop and headless-browser captures of the same Web/Compose implementations that run in the headset. They are development captures rather than final signed-store screenshots; on-headset acceptance evidence follows [`docs/DEVICE_ACCEPTANCE_SPEC.md`](docs/DEVICE_ACCEPTANCE_SPEC.md).
+
+| Preview | Project | What the frame shows |
+| --- | --- | --- |
+| ![Echo Garden scene with six plants on a lake](docs/media/echo-garden-play.webp) | [Echo Garden · 回声花园](examples/echo-garden/README.md) | Original offline music garden: listen to a phrase, then replay it on six named plants. Local Web code plus an Android window host; scores persist locally and can be exchanged as short codes. |
+| ![Perspective Postcards Whale Bay scene](docs/media/perspective-postcards-play.webp) | [Perspective Postcards · 借景邮票](examples/perspective-postcards/README.md) | Move the viewpoint until scattered shapes align into a picture (the Whale Bay / 鲸落湾 card); save the composition to a three-card album. |
+| ![Tracing Table calibration entry with ginkgo sheet](docs/media/tracing-table-entry.webp) | [Tracing Table · 描图台](examples/tracing-table/README.md) | Welcome and three-corner paper-calibration entry with the built-in ginkgo calibration sheet and the primary "Calibrate paper" action. |
+| ![Tracing Table corner-reticle comparison](docs/media/tracing-table-reticle.webp) | [Tracing Table · 描图台](examples/tracing-table/README.md) | Corner-reticle layer check: sphere projection versus the actual reticle layer on light and dark paper for the 100 mm calibration sheet (14 mm detail width). |
+| ![Parallax Studio stereo adjustments panel](docs/media/parallax-studio-adjustments.webp) | [Parallax Studio · 视差放映室](examples/stereo-viewer/README.md) | Stereo adjustment panel: fast/model depth estimation, stereo strength, side-by-side versus swapped eyes, and built-in photo/video samples. |
+| ![Parallax Studio English sound and motion panel](docs/media/parallax-studio-sound.webp) | [Parallax Studio · 视差放映室](examples/stereo-viewer/README.md) | English UI for sound and motion playback of a stereo sample with Play/Mute and a timeline. |
+| ![Point Ruler entry card](docs/media/point-ruler-entry.webp) | [Point Ruler · 点尺](examples/spatial-measure/README.md) | Entry card for marking start and end points on tracked surfaces and reading the metric distance; the spatial-data permission flow is explained inline. |
+| ![WebSpatial material lab dune comparison](docs/media/webspatial-material-desktop.webp) | [WebSpatial React Material Lab](examples/webspatial-react/README.md) | Tokenized white-glass design system: frosted-glass versus opaque bottom navigation over a dune test plate (public-domain NPS photo). |
+| ![WebSpatial material lab narrow window](docs/media/webspatial-material-narrow.webp) | [WebSpatial React Material Lab](examples/webspatial-react/README.md) | Narrow (390 px-class) window: glass material cards and the floating tab bar reflow without clipping. |
+| ![WebSpatial studio rim-light plate](docs/media/webspatial-studio-rim.webp) | [WebSpatial React Material Lab](examples/webspatial-react/README.md) | Studio rim-light ribbon test plate comparing the same glass and opaque navigation materials. |
+| ![WebSpatial studio softbox plate](docs/media/webspatial-studio-softbox.webp) | [WebSpatial React Material Lab](examples/webspatial-react/README.md) | Studio soft-light plate (Blender studio setup) for checking glass highlights. |
+| ![WebSpatial counter tab](docs/media/webspatial-counter-desktop.webp) | [WebSpatial React Material Lab](examples/webspatial-react/README.md) | Counter tab with 60 px hit targets and the floating glass segmented tab bar. |
+| ![WebSpatial interaction spec narrow](docs/media/webspatial-spec-narrow.webp) | [WebSpatial React Material Lab](examples/webspatial-react/README.md) | Interaction spec sheet: 60 px touch area, 16 px button gap, 24 px reset gap, 17 px body text. |
+
+Capture your own real VR/MR screenshots and clips in one command:
+```bash
+./bin/spacepro xr capture-shot --spatial --size 1920x1080 --out ./spacepro-shot.png
+./bin/spacepro xr capture-video --duration 12 --out ./spacepro-demo.mp4 --preview-gif
+```
+
+### Community games, companion apps and the v0.3.0 showcase reel
+
+Release v0.3.0 contains an edited 49.8-second overview exported at 1080p30 from headset recordings and spatial screenshots. The reel tours the companion apps listed in [Companion Open-Source Spatial Ecosystem](#companion-open-source-spatial-ecosystem) and the community games; it is an edited overview, so UI state such as the OpenLark login page and the Neon Coaster cockpit is shown without separate claims about meeting audio, translation accuracy or frame timing. The preview frame below is the tracked thumbnail asset and shows the Neon Coaster companion in its pre-rename skin.
 
 <!-- SHOWCASE_SLOT_START -->
 <p align="center">
-  <a href="https://github.com/Boulea7/pico-space-pro-kit/releases/download/v0.3.0/pico-space-pro-ecosystem-showcase.mp4">
-    <img src="docs/media/pico-space-pro-ecosystem-showcase-preview.webp" alt="PICO Space Pro Spatial Ecosystem — 7 Real On-Headset Spatial Apps &amp; WebXR Games" width="100%" />
+  <a href="https://github.com/Boulea7/neon-coaster-xr">
+    <img src="docs/media/pico-space-pro-ecosystem-showcase-preview.webp" alt="Neon Coaster XR pre-rename frame: the legacy Night City 2077 themed cockpit; trademark-derived branding is being replaced by the original Rainline City skin" width="100%" />
   </a>
 </p>
 
+> **IP and original-skin status.** This frame is the **pre-rename** Neon Coaster build: the on-screen title and badge use third-party fictional branding ("Night City 2077" / "Arcane Castle"). The companion project is replacing trademark-derived names, identifiers and pixel-baked art with original names (`Rainline City / 雨线城`, `Rainline Ace / 雨线王牌`) and original artwork before store submission. The kit's own bundled examples in the gallery above use original skins and assets. The word classification, replacement mapping, per-repository cleanup checklist and owner decision points are tracked in [`docs/IP_RENAME_MAP.md`](docs/IP_RENAME_MAP.md); final naming and store-facing art sign-off is the project owner's decision. Generic genre vocabulary (for example "cyberpunk" as a visual style) is retained; third-party proper names are not used as product branding.
+
 <p align="center">
-  <strong><a href="https://github.com/Boulea7/pico-space-pro-kit/releases/download/v0.3.0/pico-space-pro-ecosystem-showcase.mp4">Watch Full 49.8s 1080p30 Master Ecosystem Highlight Reel (MP4, Release <code>v0.3.0</code>)</a></strong> ·
+  <strong><a href="https://github.com/Boulea7/pico-space-pro-kit/releases/download/v0.3.0/pico-space-pro-ecosystem-showcase.mp4">Watch the Full 49.8s 1080p30 Master Ecosystem Highlight Reel (MP4, Release <code>v0.3.0</code>)</a></strong> ·
   <a href="https://github.com/Boulea7/pico-space-pro-kit/releases/tag/v0.3.0">Browse All <code>v0.3.0</code> Release Binaries &amp; Showcase Media</a>
 </p>
 
 | Showcase | Release media |
 | --- | --- |
-| Seven-app overview, edited at 1080p30 | [Full video](https://github.com/Boulea7/pico-space-pro-kit/releases/download/v0.3.0/pico-space-pro-ecosystem-showcase.mp4) · [Preview](docs/media/pico-space-pro-ecosystem-showcase-preview.webp) |
+| Seven-app overview, edited at 1080p30 | [Full video](https://github.com/Boulea7/pico-space-pro-kit/releases/download/v0.3.0/pico-space-pro-ecosystem-showcase.mp4) · [Preview frame](docs/media/pico-space-pro-ecosystem-showcase-preview.webp) (pre-rename Neon skin; see the IP note above) |
 | NetSight MR device panel | [NetSight MR v0.2.0](https://github.com/Boulea7/netsight-mr/releases/tag/v0.2.0) |
 | HoloVoice XR subtitle controls and model selection | [HoloVoice XR v0.2.0](https://github.com/Boulea7/holovoice-xr/releases/tag/v0.2.0) |
 | GazeDrop XR pairing and file sharing UI | [GazeDrop XR v0.1.0](https://github.com/Boulea7/gazedrop-xr/releases/tag/v0.1.0) |
-| Neon Coaster XR cockpit | [Neon Coaster XR v0.1.0](https://github.com/Boulea7/neon-coaster-xr/releases/tag/v0.1.0) |
+| Neon Coaster XR cockpit (legacy skin in v0.1.0) | [Neon Coaster XR v0.1.0](https://github.com/Boulea7/neon-coaster-xr/releases/tag/v0.1.0) |
 | OpenLark, Persona and Buffin headset clients | [PICO kit v0.3.0](https://github.com/Boulea7/pico-space-pro-kit/releases/tag/v0.3.0) |
 <!-- SHOWCASE_SLOT_END -->
-
-Capture your own real VR/MR screenshots & clips in one command:
-```bash
-./bin/spacepro xr capture-shot --spatial --size 1920x1080 --out ./spacepro-shot.png
-./bin/spacepro xr capture-video --duration 12 --out ./spacepro-demo.mp4 --preview-gif
-```
 
 ---
 
@@ -194,10 +226,12 @@ node tools/spatial-lint/cli.mjs --strict examples/
 
 | Project | Purpose | Integration with `pico-space-pro-kit` |
 | :--- | :--- | :--- |
-| [**`Boulea7/netsight-mr`**](https://github.com/Boulea7/netsight-mr) | Real Multi-Protocol Kiroshi Mixed-Reality LAN Scanner, Smart-Home Control (HA / Matter / Mi Home / TV / ONVIF / SSH) & Live Video Stream Deck (`:9477`) | Managed via `spacepro netdeck {run,status,discover,tunnel}` and validated with `spatial-lint` + `spacepro system preflight` |
+| [**`Boulea7/netsight-mr`**](https://github.com/Boulea7/netsight-mr) | Real Multi-Protocol Mixed-Reality LAN Scanner with a cyber-optics HUD, Smart-Home Control (HA / Matter / Mi Home / TV / ONVIF / SSH) & Live Video Stream Deck (`:9477`) | Managed via `spacepro netdeck {run,status,discover,tunnel}` and validated with `spatial-lint` + `spacepro system preflight` |
 | [**`Boulea7/holovoice-xr`**](https://github.com/Boulea7/holovoice-xr) | 100% Offline Snapdragon 8 Elite (`sherpa-onnx v2.0.3` + `CAM++` + `HY-MT1.5-1.8B`) & 4-Tier Compute 3D Speaker-Anchored Bilingual MR Subtitles (`:9488`) | Managed via `spacepro captions {run,status,speakers,enroll,stream}` and offline model push (`push-offline-models.sh`) |
-| [**`Boulea7/gazedrop-xr`**](https://github.com/Boulea7/gazedrop-xr) | "面壁者 vs 三体人": Kiroshi Gaze-Lock LAN AirDrop (X25519 4-Symbol Cyber-Sigil), Kiroshi World Scanner & Consent-Gated `.agctx.json` AI Agent Context Telepathy (`:9499`, `gazedrop mcp`) | Managed via `spacepro gazedrop {run,status,peers,send,tunnel}` + wireless loopback tunnel `:9499` |
-| [**`Boulea7/neon-coaster-xr`**](https://github.com/Boulea7/neon-coaster-xr) | Dual-World WebXR VR/MR Interactive Roller Coaster (*Night-City 2077* & *Arcane Castle Express*) with Comfort Vignette, Passthrough Cockpit & Offline Android APK | Built with `spatial-lint` & 16 KB ELF compliance; sideloadable offline via `spacepro offline sideload` |
+| [**`Boulea7/gazedrop-xr`**](https://github.com/Boulea7/gazedrop-xr) | Gaze-Lock LAN AirDrop (X25519 4-Symbol Cyber-Sigil), an optical-scan world scanner and consent-gated `.agctx.json` AI Agent Context Capsules (`:9499`, `gazedrop mcp`); the legacy Three-Body-themed narrative branding is being renamed to the original Relay/Capsule skin | Managed via `spacepro gazedrop {run,status,peers,send,tunnel}` + wireless loopback tunnel `:9499` |
+| [**`Boulea7/neon-coaster-xr`**](https://github.com/Boulea7/neon-coaster-xr) | Dual-World WebXR VR/MR Interactive Roller Coaster (original *Rainline City / 雨线城* and *Arcane Castle Express* worlds; the v0.1.0 release still ships the legacy *Night-City 2077* skin while the rename and original art land) with Comfort Vignette, Passthrough Cockpit & Offline Android APK | Built with `spatial-lint` & 16 KB ELF compliance; sideloadable offline via `spacepro offline sideload` |
+
+> **Brand and IP cleanup.** Several companion projects originally used third-party fictional theme names in their branding and pixel-baked art. This README describes them by function and uses the original replacement names where the rename has landed; the full word classification, rename mapping and cleanup checklist — including technical identifiers (USB VID, kernel config names, compatibility strings) that must stay — is in [`docs/IP_RENAME_MAP.md`](docs/IP_RENAME_MAP.md). The kit's own bundled examples and the `store/` asset library use original skins.
 
 ---
 
@@ -212,7 +246,7 @@ node tools/spatial-lint/cli.mjs --strict examples/
 | [`docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`](docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md) | **100% Offline AI & Air-Gap Workflows**: Verified `B3110` baseline (`15.0 GB` / `~4.25 GB` Shared Space `MemAvailable`, `183 GB` UFS, `/dev/fastrpc-cdsp`, `libOpenCL.so`, `NCM`, `AX88179`, `exFAT`, `UVC`), `llama.cpp` FastRPC namespace fix & safe `1.8B–3.8B` RAM sizing (`HY-MT1.5-1.8B`, `Qwen2.5-3B`, `Phi-4-mini`), `LiteRT-LM`, full GMS-free `sherpa-onnx v2.0.3` speech stack, zero-router Mac <-> Headset transport matrix (+ `AirgapAP` Watch Unlock conflict warning), split-APK sideloading, Jellyfin/WebDAV/SMB vs Plex, offline `code-server`, and Flight/HSR Travel Mode + IR illuminator checklist |
 | [`docs/SM8850P_OFFLINE_BENCHMARKS.md`](docs/SM8850P_OFFLINE_BENCHMARKS.md) | **Verified `B3110` (`SM8850P`) Offline Benchmarks & Model Packs**: Retail RAM/UFS/FastRPC/OpenCL/kernel metrics, safe Shared Space XR memory budgets, FastRPC namespace isolation recipe, `sherpa-onnx v2.0.3` ORT `>=1.24.4` verification, and [`scripts/offline-llm-pack.sh`](scripts/offline-llm-pack.sh) SHA-256 downloader & ADB model pusher |
 | [`docs/COMMUNITY_PLAYBOOK_AND_ECOSYSTEM.md`](docs/COMMUNITY_PLAYBOOK_AND_ECOSYSTEM.md) | **Community Playbook & OSS Index**: Synthesizing Reddit (`r/VisionPro`, `r/PicoXR`, `r/homeassistant`, `r/selfhosted`), Hacker News, GitHub, and Chinese communities (Geekerwan `BV1KJkvzvEfP` 07:20–07:59 Cyberpunk/CCTV breakdown, MediaStorm `BV1Sv1CzTEX6`, InfoQ, Nweon, sspai, V2EX, Juejin) — sticky Beyond-Vision-Pro workflows (`moshVR+tmux`, YubiKey/USB-C cinema monitoring, `GameNative` ARM Steam, 264 g ergonomics, `Apollo+Artemis+BetterDisplay`, `moonlight-android-xr` real-time 3D stereo, `NetSight MR`, `HoloVoice XR`, `GazeDrop XR`, `XRoboToolkit`/`GR00T`/`LeRobot`, ETAF 1 ms PCB bench HUD, `SpatialMP4`/`SecureMR`) + curated verified OSS reference index (`pico-space-pro-vrcft`, `PICO-Desktop-HDR-Fix`, `PicoStreamingMicrophoneKeeper`, `reality-nas-player`) |
-| [`docs/TOP_COMMUNITY_IDEAS_AND_BLUEPRINTS.md`](docs/TOP_COMMUNITY_IDEAS_AND_BLUEPRINTS.md) | **Top 15 Community Spatial App & Game Blueprints**: Ranked global & CN community wishlist distilled into 15 build-ready Space Pro architectures (MR netrunning, Trisolaran gaze-drop, offline live subtitles, VR/MR coaster & arcane spellcraft, spatial vibe coding, ETAF PCB microscope HUD, 3D stereo gaming, robotics teleop, spatial synth/DJ labs, cinema director monitor, and language-immersion labeling) with SDK decision tree & contest/monetization playbooks |
+| [`docs/TOP_COMMUNITY_IDEAS_AND_BLUEPRINTS.md`](docs/TOP_COMMUNITY_IDEAS_AND_BLUEPRINTS.md) | **Top 15 Community Spatial App & Game Blueprints**: Ranked global & CN community wishlist distilled into 15 build-ready Space Pro architectures (MR cyber-optics scanning, gaze-lock capsule drop, offline live subtitles, VR/MR coaster & arcane spellcraft, spatial vibe coding, ETAF PCB microscope HUD, 3D stereo gaming, robotics teleop, spatial synth/DJ labs, cinema director monitor, and language-immersion labeling) with SDK decision tree & contest/monetization playbooks |
 
 ### Core Hardware, Wireless, UX, Store & Contest Guides
 
@@ -241,6 +275,7 @@ node tools/spatial-lint/cli.mjs --strict examples/
 | [`docs/TOOLCHAIN_AND_WORKFLOWS.md`](docs/TOOLCHAIN_AND_WORKFLOWS.md) | `PDC 1.5.1`, `@picoxr/pico-cli@1.0.0`, rootless `spacepro-sshd` / `tailcat`, OBS native 4K HTTP-FLV, Tailscale vs FlClash coexistence, and `scrcpy --no-audio` rules |
 | [`docs/DISTRIBUTION_AND_STORE.md`](docs/DISTRIBUTION_AND_STORE.md) | Packaging, sideloading, `WebRouterActivity`, `arm64-v8a` + 16 KB ELF alignment, `PXRC-Package-R1001` layered icons, Vibe Lab (`pico-release-cli-cn`), and `CE-001`–`CE-016` |
 | [`docs/ECOSYSTEM_AND_REVIEWS.md`](docs/ECOSYSTEM_AND_REVIEWS.md) | Verified Dec-2 launch specs (264g/390g, 100 Gbps 4.2 mm fiber, 9000 nit/45 PPD/1 ms ETAF, Luna 13-sensor <10 ms VST, Smartype, early-2027 Dock, Cloud Crystal, Seedance Space & PICO Story), creator reviews, and official GitHub directory |
+| [`docs/IP_RENAME_MAP.md`](docs/IP_RENAME_MAP.md) | **IP / trademark cleanup map (IP 与商标口径清理映射)**: four-class word policy (third-party proper names vs generic genre words vs nominative technical identifiers vs analytical citations), the original rename table (OptiScan/光鉴, Relay/接力, Cyber Optics, Metro Frost, Rainline City/雨线城), this repository's surface handling, companion-repo cleanup status, pixel-baked media re-shoot checklist, and owner decision points |
 | [`docs/PLAYSTATION_AND_BEYOND_VISION.md`](docs/PLAYSTATION_AND_BEYOND_VISION.md) | PlayStation Remote (`Artemis`/`Chiaki`/`PXPlay`), DualSense HID kernel map, MS2130 USB-C UVC capture, and Space Pro capabilities beyond Vision Pro |
 | [`docs/IDEAS.md`](docs/IDEAS.md) | Geek workflow ideas & platform boundary notes |
 
