@@ -98,8 +98,8 @@ spacepro offline tunnel --list                              # 核对活跃隧道
 ## 六、登机前验收清单（逐项打勾，不过不登机）
 
 - [ ] Mac 与头显同时开飞行模式，**完整重启头显**，确认重启后工具零网自愈。[工作流 §5.4](../OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md)
-- [ ] `adb devices` 在线；`spacepro offline tunnel --profile all --mode adb` 后 `--list` 无残余冲突。
-- [ ] HoloVoice 离线字幕全链路出字；Persona/Buffin/OpenLark/code-server/Jellyfin 回环秒开。
+- [ ] `adb devices` 在线；`spacepro offline tunnel --profile all --mode adb` 后 `--list` 无残余冲突。[工作流 §4.1](../OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md)
+- [ ] HoloVoice 离线字幕全链路出字；Persona/Buffin/OpenLark/code-server/Jellyfin 回环秒开。[工作流 §3/§5.4](../OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md)
 - [ ] 头显 `/sdcard/Models/SHA256SUMS.txt` 存在，文件字节数与脚本核验记录一致。[基准 §3](../SM8850P_OFFLINE_BENCHMARKS.md)
 - [ ] 内存余量：`adb shell 'grep -E "^(MemTotal|MemAvailable|SwapFree):" /proc/meminfo'`；跑模型时 `MemAvailable` 至少留出模型 RSS 加 1.2 GB 缓冲。[基准 §2/§6](../SM8850P_OFFLINE_BENCHMARKS.md)
 - [ ] 开发者 APK 仅含 `arm64-v8a`，`zipalign -c -P 16 4 app.apk` 通过；语音运行时 ≥ sherpa-onnx 2.0.3 / ONNX Runtime 1.24.4。[基准 §5](../SM8850P_OFFLINE_BENCHMARKS.md)
