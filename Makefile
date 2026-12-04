@@ -170,7 +170,7 @@ test:
 	go test -v -race ./...
 	npm --prefix tools/spatial-lint test
 	$(MAKE) lint-spatial
-	@set -e; for s in scripts/*.sh; do bash -n "$$s"; done
+	@set -e; for s in scripts/*.sh; do bash -n "$$s"; done; bash -n install.sh
 	@if [ "$$(uname -s)" = "Darwin" ] && command -v swiftc >/dev/null 2>&1; then swiftc -typecheck tools/spatial-cast/spatial_cast.swift; fi
 	python3 -B -m py_compile examples/spatialml-litert/inspect_litert_pipeline.py
 

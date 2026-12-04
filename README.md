@@ -352,7 +352,7 @@ Four paths lead to the same `spacepro` binary and the same local MCP server. Pic
 | Path | Best for | Prerequisites |
 | :--- | :--- | :--- |
 | **A. Download a Release** | Use the CLI now, no Go toolchain | macOS / Linux, `curl`, `shasum` (macOS) or `sha256sum` (Linux) |
-| **B. One-command `install.sh`** | Non-technical users who want a single command | `bash` + `curl`; installer tracked as iteration task T16 (not merged yet) |
+| **B. One-command `install.sh`** | Non-technical users who want a single command | `bash` + `curl` (or `wget`) + `shasum`/`sha256sum`; no Go toolchain |
 | **C. Build from source** | Developers and contributors | Go 1.24+, `make`, host tools listed in [`docs/TOOLCHAIN_AND_WORKFLOWS.md`](docs/TOOLCHAIN_AND_WORKFLOWS.md) |
 | **D. Ask your AI Agent** | Zero-tech onboarding with Claude Code / Codex / Antigravity / Cursor | An AI coding agent and this repository |
 
@@ -394,11 +394,9 @@ spacepro doctor --json
 
 If the verification line does not print `OK`, delete the downloaded file and re-download it; never run a binary whose SHA-256 does not match the manifest.
 
-### Path B — One-command installer (`install.sh`, in progress)
+### Path B — One-command installer (`install.sh`)
 
-Iteration task **T16** adds a root-level `install.sh` that automates Path A: detect OS/architecture, download the matching asset and `SHA256SUMS.txt` from the latest release, abort on any hash mismatch, install to `~/.local/bin` (or `/usr/local/bin` with sudo), print PATH guidance, and support `--dry-run` with no Go prerequisite. The interface this README documents is pinned in [`docs/iterate/contracts/E-T31-install-sh-interface.md`](docs/iterate/contracts/E-T31-install-sh-interface.md) for the T16 owner.
-
-Once T16 merges, the non-technical path is:
+The root-level [`install.sh`](install.sh) (iteration task T16, interface pinned in [`docs/iterate/contracts/E-T31-install-sh-interface.md`](docs/iterate/contracts/E-T31-install-sh-interface.md)) automates Path A: it detects OS/architecture (`darwin/linux` × `arm64/amd64`), downloads the matching asset together with the release `SHA256SUMS(.txt)` manifest, verifies the asset's SHA-256 by its manifest line and aborts on any mismatch before installing, installs to `~/.local/bin/spacepro` (no sudo), prints PATH guidance (or appends an idempotent export to `~/.zshrc`/`~/.bashrc` with `--add-path`), runs `spacepro --version` as a smoke test, and supports `--dry-run` with no downloads or writes. It only needs `bash`, `curl`/`wget`, and `shasum`/`sha256sum`.
 
 ```bash
 # Preview first — downloads nothing and changes nothing
@@ -406,9 +404,13 @@ curl -fsSL https://raw.githubusercontent.com/Boulea7/pico-space-pro-kit/main/ins
 
 # Run for real after reviewing the preview
 curl -fsSL https://raw.githubusercontent.com/Boulea7/pico-space-pro-kit/main/install.sh | bash
+
+# Or, from a checkout of this repository, preview and run the local script:
+./install.sh --dry-run
+./install.sh
 ```
 
-Until `install.sh` is merged, use Path A (manual release) or Path C (source build).
+The same script is published as a release asset by the T62 release workflow (`releases/latest/download/install.sh`) once the next draft release is published and approved. On Windows, use the Path A `spacepro-windows-amd64.zip` asset; `install.sh` prints the manual ZIP steps under Git-Bash/MSYS/Cygwin.
 
 ### Path C — Build from source
 

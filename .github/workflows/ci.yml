@@ -111,6 +111,8 @@ jobs:
           for s in scripts/*.sh; do
             bash -n "$s"
           done
+          # E-T31/T16: the root one-command installer is a shipped entry point.
+          bash -n install.sh
 
       - name: Python script syntax check
         run: python3 -B -m py_compile examples/spatialml-litert/inspect_litert_pipeline.py scripts/check_markdown_links.py
