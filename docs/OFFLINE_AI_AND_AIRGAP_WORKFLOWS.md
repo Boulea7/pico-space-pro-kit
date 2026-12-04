@@ -2,6 +2,8 @@
 
 > **实机核验基线**：零售量产锁机版 **PICO Space Pro**（`B3110` / `SM8850P` / 16 GB LPDDR5X / Android 16 SDK 36 / Linux `6.12.58` / PICO OS `6.3.0` / 国行无 GMS）。  
 > **目标场景**：长途航班、高铁、涉密/无网实验室、现场断网演示——在**零公网、零路由器、零 Google Play Services** 条件下，完整运行端侧大模型、实时双语离线字幕/声纹分离、本地 IDE、离线媒体库与 6 款空间应用。
+>
+> **系统能力逐项矩阵**：商店、助手/语音、云数据/账号、投屏、锚点/外设在 S1（断外网留 LAN）/ S2（飞行模式断 LAN）/ S3（飞行模式+重启冷测）三场景下的可用/降级/云端依赖/待冷测状态与冒烟 runbook，见 [`OFFLINE_OS6_MATRIX.md`](OFFLINE_OS6_MATRIX.md)（任务 T54）。本文聚焦端侧 AI 与传输/媒体工作流，两文互补。
 
 ---
 
@@ -230,6 +232,7 @@ spacepro system verify-apk org.example.viewer ./viewer.apk --json
 
 ## 延伸阅读
 
+- **PICO OS 6 断网系统能力矩阵（商店/助手/云数据/投屏/账号/锚点 × S1/S2/S3）与冷测 runbook**：[`OFFLINE_OS6_MATRIX.md`](OFFLINE_OS6_MATRIX.md)
 - 真机 `SM8850P` 离线基准参数与 `scripts/offline-llm-pack.sh` 一键拉取推送指南：[`docs/SM8850P_OFFLINE_BENCHMARKS.md`](SM8850P_OFFLINE_BENCHMARKS.md)
 - 零基础 3 行提示词与 AI Agent 一键配置手册：[`docs/AGENT_ONBOARDING_PLAYBOOK.md`](AGENT_ONBOARDING_PLAYBOOK.md)
 - 硬件/音频/无线/SDK 全量排坑库：[`docs/PITFALLS_AND_HARDWARE_BUGS.md`](PITFALLS_AND_HARDWARE_BUGS.md)
