@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	appcmd "github.com/Boulea7/pico-space-pro-kit/internal/app"
+	"github.com/Boulea7/pico-space-pro-kit/internal/build"
 	"github.com/Boulea7/pico-space-pro-kit/internal/captions"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cast"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
@@ -25,6 +26,7 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/repo"
 	"github.com/Boulea7/pico-space-pro-kit/internal/schema"
 	"github.com/Boulea7/pico-space-pro-kit/internal/system"
+	"github.com/Boulea7/pico-space-pro-kit/internal/toolchain"
 	"github.com/Boulea7/pico-space-pro-kit/internal/wireless"
 	"github.com/Boulea7/pico-space-pro-kit/internal/xr"
 )
@@ -54,6 +56,12 @@ func buildRoot(app *cli.App) *cobra.Command {
 
 	// Public-repository zero-leak gate: repo audit/ship planner and the redact filter
 	repo.RegisterRepoCommands(root, app)
+
+	// Reproducible builds and host toolchain discovery (P0 Top 5).
+	// build.RegisterAppCommands attaches `app build` to the shared `app` group
+	// created by internal/app above (its appGroup helper reuses an existing group).
+	toolchain.RegisterToolchainCommands(root, app)
+	build.RegisterAppCommands(root, app)
 
 	// Agent ergonomics: self-describing schema, SKILL.md export, and thin stdio MCP
 	schema.RegisterSchemaCommands(root, app)

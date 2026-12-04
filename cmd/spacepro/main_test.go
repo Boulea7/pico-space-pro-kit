@@ -29,7 +29,7 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"doctor", "wireless", "xr", "system", "device", "app",
 		"cast", "gaming", "mac", "captions",
 		"netdeck", "gazedrop", "offline",
-		"repo", "redact",
+		"repo", "redact", "toolchain",
 		"schema", "skill", "mcp",
 	}
 	foundTop := map[string]bool{}
@@ -145,6 +145,8 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"repo audit",
 		"repo ship",
 		"redact",
+		"toolchain resolve",
+		"app build",
 		"schema",
 		"skill export",
 		"mcp serve",
@@ -236,6 +238,8 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"spacepro_captions_run",
 		"spacepro_repo_audit",
 		"spacepro_redact",
+		"spacepro_toolchain_resolve",
+		"spacepro_app_build",
 	} {
 		if _, ok := mcpTools[wantMCP]; !ok {
 			t.Fatalf("expected MCP tool %q exposed in spacepro mcp", wantMCP)
@@ -266,7 +270,7 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 			mcpReadOnly++
 		}
 	}
-	if mcpReadOnly != 47 || mcpAll != 83 {
-		t.Fatalf("MCP tool counts changed: readonly=%d allow-write=%d (want 47/83)", mcpReadOnly, mcpAll)
+	if mcpReadOnly != 48 || mcpAll != 85 {
+		t.Fatalf("MCP tool counts changed: readonly=%d allow-write=%d (want 48/85)", mcpReadOnly, mcpAll)
 	}
 }
