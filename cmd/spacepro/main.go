@@ -25,6 +25,7 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/mcp"
 	"github.com/Boulea7/pico-space-pro-kit/internal/netdeck"
 	"github.com/Boulea7/pico-space-pro-kit/internal/offline"
+	"github.com/Boulea7/pico-space-pro-kit/internal/picocli"
 	"github.com/Boulea7/pico-space-pro-kit/internal/qa"
 	"github.com/Boulea7/pico-space-pro-kit/internal/repo"
 	"github.com/Boulea7/pico-space-pro-kit/internal/recipe"
@@ -45,6 +46,9 @@ func buildRoot(app *cli.App) *cobra.Command {
 	system.RegisterDoctorCommand(root, app)
 	wireless.RegisterWirelessCommands(root, app)
 	xr.RegisterXRCommands(root, app)
+	// B-T36: official @picoxr/pico-cli first-class adapter (status/surface/
+	// guide/run). Assembly line per docs/iterate/contracts/B-T36.md.
+	picocli.RegisterPicoCLICommands(root, app)
 	system.RegisterSystemCommands(root, app)
 	device.RegisterDeviceCommands(root, app)
 	appcmd.RegisterAppCommands(root, app)
