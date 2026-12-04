@@ -98,7 +98,7 @@ func newDisplayCheckCmd(app *cli.App, hooks Hooks) *cobra.Command {
 				if sample > 0 {
 					report.LogGrowth = samplePSLogGrowth(ctx, hooks, sample)
 				}
-				if streams && ctx.Err() == nil {
+				if streams && (report.LogGrowth == nil || report.LogGrowth.Status != "canceled") {
 					report.Streams = inspectDisplayStreams(ctx, hooks.homeDir(), hooks.now(), report.Displays)
 				}
 			}
@@ -106,7 +106,7 @@ func newDisplayCheckCmd(app *cli.App, hooks Hooks) *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(&streams, "stream-status", false, "Match recent PICO Connect stream requests, stops and encoder reports to the online displays")
-	cmd.Flags().DurationVar(&sample, "sample-log-writes", 0, "Sample ps_server log file growth for 1s to 30s using file metadata; combine with --stream-status for desktop encoder counts")
+	cmd.Flags().DurationVar(&sample, "sample-log-writes", 0, "Sample logical ps_server log file growth for 1s to 30s. Use --stream-status to include desktop encoder counts")
 	cli.AnnotateReadOnly(cmd)
 	return cmd
 }

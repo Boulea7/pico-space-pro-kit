@@ -244,3 +244,32 @@ func TestPSLogGrowthUsesMeasuredTimeAndResumesAfterAnUnreadableInterval(t *testi
 		t.Fatalf("human view lost sample scope: %s", &out)
 	}
 }
+
+func TestDisplayStreamStatusKeepsItsResultWhenAnInventoryEndsAtCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	runner := cli.NewFakeRunner()
+	runner.Handler = func(_ context.Context, _ []string, name string, _ ...string) (cli.CmdResult, error) {
+		if name == "/usr/sbin/system_profiler" {
+			return cli.CmdResult{Stdout: displayFixture(t, "profiler")}, nil
+		}
+		if name != "/usr/bin/osascript" {
+			t.Fatalf("unexpected command %s", name)
+		}
+		cancel()
+		return cli.CmdResult{Stdout: displayFixture(t, "graphics")}, nil
+	}
+	app, out, _ := newTestApp(runner)
+	root := cli.NewRootCommand(app)
+	home := t.TempDir()
+	RegisterMacCommandsWithHooks(root, app, Hooks{GOOS: "darwin", HomeDir: func() string { return home }})
+	root.SetContext(ctx)
+	root.SetArgs([]string{"mac", "display-check", "--stream-status", "--json"})
+	if code := cli.Execute(root, app); code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	var env struct{ Data displayReport }
+	if err := json.Unmarshal(out.Bytes(), &env); err != nil || env.Data.Streams == nil || env.Data.LogGrowth != nil {
+		t.Fatal("existing stream status lost its partial result")
+	}
+}
