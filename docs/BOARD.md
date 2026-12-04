@@ -76,6 +76,8 @@
 | W69 | 群消息增量分析（08:55 到 13:12，342 条）：私有笔记新增第 12 节，公开抽象版 80 行 | haiku | ✅ | `docs/community/PULSE_DELTA_20261204_PM.md` |
 | W70 | 第四轮：把 24 份评审的 P1 和 S/M 级问题分诊成修复清单，每款单一写入者分块实现，改后重录截图和海报，再核验 | haiku | ⏳ 等第三轮收尾后启动（脚本已备） | 各仓库提交 |
 | W71 | Persona 实现（6 分区）恢复运行；Buffin 待负载稳定后恢复 | haiku | 🔁 Persona 进行中 | `_wt/persona/*` 分支 |
+| W72 | 套件仓库 10 个草稿 PR（#2 到 #11）清理联名痕迹：只改写各分支自己带尾注的 1 到 4 个提交（共享基础提交不动，文件内容逐分支核对一致），带租约强推；PR 正文去掉「Generated with」一行；备份包在 `_backup-pre-rewrite-20261204/kit-pr-branches.bundle` | 主线程 | ✅ | 套件仓库 `claude/cli-*` 分支 |
+| W73 | 空间文件补做 45 分钟稳定性模拟（第三轮 B 批时被漏掉）：SoakSimulationTest 4 例、传输历史上限、复制并发闸、检查清单 | haiku | ✅ 185 个测试全绿，验证通过 | `spatialfiles-xr` 提交 62d6fd8 |
 
 ## 已落库
 
