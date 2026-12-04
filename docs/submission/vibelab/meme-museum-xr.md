@@ -123,13 +123,14 @@
 游戏按坐姿舒适设计：固定视点、传送淡入选站、无强制镜头运动，可点区域均不小于 60px，支持文字缩放。代码 MIT 开源，黄团为原创角色，名画为公有领域扫描件，音频为 CC0；自动化测试与 Vibe Lab 规则自检全绿。
 ```
 
-### 2.4 审核备注（659/1000 字符，写给审核员；粘贴到「审核备注」）
+### 2.4 审核备注（复审改写后 797/1000 字符，写给审核员；粘贴到「审核备注」）
 
 ```text
 致审核员：本作是单机离线空间解谜游戏，云端构建签名后在 PICO 头显安装即可体验；不需要电脑伴侣、不需要网络（APK 未申请 INTERNET 权限），无账号、无测试账号。
-建议体验路径（约 10 分钟可玩完前三类谜题）：打开作品点「开始修复」→ 在圆形画廊点底部 1–6 站点或墙上画框进入修复台 → ①蒙娜丽莎「找黄团」：找出 5 个黄团，停留 0.6 秒或直接点选；②星月夜「光序序列」：按编号 1→5 点亮标记；③呐喊「碎片拼图」：拖碎片到影子槽位自动吸附 → 观看修复演出与证书；右上角可开地图、证书、设置、暂停。
-输入方式：PICO Space Pro 默认眼动加捏合即可全程操作面板（注视目标、捏合确认、捏合拖拽）；配 6DoF 手柄时用射线加 Trigger，关键操作有震动反馈；Menu 键开暂停，Back 键返回。设置内可切 English、调文字大小、重看引导、导出导入存档；终章分享卡可保存到 Download/MemeMuseum。
-构建与合规：仓库根 ./gradlew assembleRelease 按云口径（JDK17、Gradle 8.13、AGP 8.13.2、compile/target SDK 35、minSdk 32、仅 arm64-v8a、16KB 页对齐）；tools/vibelab_check.py 27 PASS 0 FAIL，Web 157 例与 Python 81 例测试通过。全部图片为原创素材或真实玩法截图，名画属公有领域，无第三方 IP 与隐私画面。
+3 分钟速验路径（进入作品后计时；所有目标都能直接点选，不依赖眼动停留）：0:00 点「开始修复」进入圆形画廊；0:20 点底部 1「蒙娜丽莎」进修复台，直接点掉 5 个黄团（点一下即抓住，也可注视停留 0.6 秒等圆环填满），看修复演出与证书；1:20 回画廊进 2「星月夜」，按 1→5 依次点编号太阳点亮光序；2:00 进 3「呐喊」，把托盘一块碎片拖到淡淡影子槽，感受靠近自动吸附；2:40 点右上「证书」查看修复证书与星级。点选、序列、拖拽三类核心交互与奖励闭环 3 分钟内均可摸到。
+完整路径约 10 分钟可玩完前三幅并颁发证书；六幅集齐解锁终章 18/18 分享卡，可保存到 Download/MemeMuseum。
+输入：PICO Space Pro 默认眼动加捏合可全程操作面板（注视目标、捏合确认与拖拽）；配 6DoF 手柄用射线加 Trigger，关键操作有震动反馈；Menu 开暂停、Back 返回；无手柄时触屏、鼠标、全键盘（Tab 加 Enter、方向键移动碎片）均可通关。设置内可切 English、调文字大小、重看引导、导入导出存档。
+构建合规：仓库根 ./gradlew assembleRelease 按云口径（JDK17、Gradle 8.13、AGP 8.13.2、compile/target SDK 35、minSdk 32、仅 arm64-v8a、16KB 对齐）；tools/vibelab_check.py 27 PASS 0 FAIL，Web 157 例与 Python 81 例测试通过；图片均为原创素材或真实玩法截图，名画属公有领域，无第三方 IP 与隐私画面。
 ```
 
 ---
@@ -157,6 +158,8 @@
 
 `...` 均代表 `/Users/ln/Developer/Personal/_assets/vibelab/meme-museum-xr/`；同目录 `SHA256SUMS.txt` 为 10 个文件的 SHA-256 清单。
 
+**交叉评审的截图证据评估（2026-12-05，PICO 审核员 / 比赛评委视角）**：7 张详情图对核心交互的证据链完整——detail-3 中央最大黄团（`p1-big`）外的青色圆环是真实 hover/注视驱动的 dwell 进度环：复审用同一 CDP 管线把真实鼠标停在该目标上，轮询到进度变量 `--p≈0.42` 时截获验证（状态机按 600ms 填充，驱动脚本 `/tmp/mm_review_capture.cjs`、候选帧 `/tmp/mm-review-detail3-candidate.jpg`），配合顶部提示「把视线或光标停在小黄团上 0.6 秒，圆环填满就抓住它；也可以直接点击」与黄团引导气泡，明确传达「视线/光标停留抓取 + 直接点选」双通道；detail-4 的 1–5 编号太阳与路线是光序点选目标（管线捕获时经真实 CDP 点击点亮 3/5）；detail-5 的 6 个淡影槽、托盘 5 块碎片与「按住碎片，拖到画里淡淡的影子上；靠近正确位置会自动吸住」提示对应拖拽吸附（捕获时真实拖拽锁定 `碎片 1/6`）；detail-1 页脚列出手柄射线指向、停留抓取、拖拽环视、Menu 暂停、1–6 选站与震动反馈。需要诚实界定的边界：这 7 张是面板 Web 内容的 headless 捕获（1280×720 CSS 像素 @ deviceScaleFactor 2 = 2560×1440），按表单截图槽位规格产出，**画面中没有头显系统级的眼动射线、裸手模型、手柄射线或 PICO OS 多窗口 / Shared Space 环境**；本作是 Shared Space 中单个 16:9 Planar 面板（Manifest `pico.spatial.windowcontainer.style=1`），图内 HUD、修复台卡片、引导气泡、底部 1–6 站点条、证书与终章弹窗是同一面板内的分层 UI；海报右侧的玻璃面板框是 `make_poster.py` 的营销合成，不是系统多窗口截图。系统级眼手交互与多窗口形态只能由真机捕获补齐，补帧清单见 §4 R7；在拿到真机帧前，本稿不把现有截图描述为「真机眼动 / 多窗口实拍」。复审候选帧与已上传的 detail-3 构图等价且未通过布局审计链路，故**不替换**已审计的 7 张素材，暂存目录与 SHA256SUMS 保持不变。
+
 素材真实性与可复现性（`store/README.md`、`vibelab.yaml` 头注释）：七张详情图是 headless Chromium 以 1280×720 CSS 像素、`deviceScaleFactor: 2` 驱动**真实游戏**（终章镜头由真实通关逻辑驱动至 18/18）后 `Page.captureScreenshot` 得到 2560×1440，再以 Pillow 质量 90、4:2:0、optimize、无 EXIF 转 JPEG；海报由 `tools/make_poster.py` 用真实截图 contain fit（不裁 UI 边缘）加排版生成；图标由 `tools/make_icon.py` 从原创黄团矢量标 `store/source/icon-source-1024.png` 生成并通过 `--check`（四边留白 ≥12%）。完整版权台账：`web/art/CREDITS.json`（46 条）与 `ASSET_CREDITS.md`（六画 PD/PD-Art 逐文件核验在 `tools/paintings_metadata.json`，three.js 与字体 MIT/OFL，环境/音频 CC0）。
 
 未采用素材：`docs/media/` 下 8 张 PNG 为 1600×1000 / 2560×2000 / 1080×1350 等非 2560×1440 规格（分享卡 `share-card-full.png` 为 1080×1350），不符合详情截图槽位规格，仅作演示/路演备用；仓库无视频文件。
@@ -175,7 +178,7 @@
 4. **包名首次提交后不可改**：`io.github.boulea7.mememuseum` 已是正式非模板包名，与 `app/build.gradle.kts`、Manifest、R1001 图标资源一致；首次提交前请用户最终确认，之后改名即被视为另一个应用。
 5. **AI 字段真实性由创作者确认**：AI IDE 固定选预设「Claude Code」（与 `vibelab.yaml` 一致）。主要 AI 模型清单接口需登录，本轮无法核对下拉中是否有 `Claude Opus 5.5` 条目；可直接用自定义输入 `Claude Opus 5.5`（15 字符 ≤20），或搜索 `Claude` 选择与锁定 commit 实际生产工具链相符的条目。按仓库发布技能 §8，AI 字段面向用户展示，Agent 不得照抄模板或虚构模型，需创作者本人确认。
 6. **协议与赛事报名只能本人完成**：Vibe Lab 两个协议复选框必须用户本人勾选并点提交；Space Program 报名（组长真实姓名、团队人数 ≤4、团队名称、手机号、微信、邮箱、意向赛道选「Spatial 空间应用创作 - Android Kotlin Compose」）与条款同意也只能本人完成。当前 PICO SSO 登录态在用户默认 Ego 实例（TaskSpace id=2），但 Space Program 站点无登录态，**是否已报名无法从本机确认**，需用户用报名手机号在 <https://spaceprogram-cn.picoxr.com/> 自查。
-7. **无演示视频、真机验收待回填**：必填素材（图标/海报/7 截图）已齐备且全部合规；截图是真实游戏的 headless 捕获而非真机照片（管线可复现，`store/README.md` 有完整说明）。仓库有 30 分钟真机浸泡协议 `docs/SOAK_CHECKLIST.md` 与 45 模拟分钟浸泡测试，但真机安装、手柄马达、帧率与眼动/捏合验收尚未执行。若时间允许（截止 2026-12-19 09:00 北京时间），建议按既有协议在 Space Pro 录 1–3 分钟真实玩法视频（mp4 ≤500 MB + 2560×1440 封面）补传，不补不影响必填完整性。
+7. **无演示视频、真机验收待回填**：必填素材（图标/海报/7 截图）已齐备且全部合规；截图是真实游戏的 headless 捕获而非真机照片（管线可复现，`store/README.md` 有完整说明）。仓库有 30 分钟真机浸泡协议 `docs/SOAK_CHECKLIST.md` 与 45 模拟分钟浸泡测试，但真机安装、手柄马达、帧率与眼动/捏合验收尚未执行。若时间允许（截止 2026-12-19 09:00 北京时间），建议按既有协议在 Space Pro 录 1–3 分钟真实玩法视频（mp4 ≤500 MB + 2560×1440 封面）补传，不补不影响必填完整性。交叉评审另建议真机冒烟时补 2–3 张证据帧（或从视频截 2560×1440 帧）：①眼动注视黄团、dwell 圆环填充到抓住的瞬间（直接体现视线交互）；②捏合按住碎片拖拽吸附、或手柄射线指向目标 + Trigger 的画面（体现眼手 / 手柄输入）；③Shared Space 中本 16:9 面板悬浮于房间、与系统窗口或其他应用同屏的空间布局（体现多窗口 / 空间面板形态）。若要用真机帧替换详情截图 7 张额度内的某张，优先替换信息重复度最高的一张并同步更新 §3 表格与 `SHA256SUMS.txt`；视频走独立的「详情页视频」槽位（最多 3 组），不占 1–7 张截图额度。
 8. **内容标签数量与字典坑**：2026-12-05 实测页面文案为最多 5 个、单个 ≤10 字符；官方发布指南写最多 10 个，以页面为准。本稿 3 个中文字典标签两边都合规。下拉中混入 4 个未翻译 i18n key（`vibelab_server_vibe_app_tag_productivity` 等），不要选；若自定义标签入口不可用，退路为只选字典项「休闲益智」（至少 1 个即可提交）。
 9. **云构建前置条件已满足，以平台结果为准**：仓库为单一 Application module（`:app`）、根即 Gradle 根；Gradle 8.13 / AGP 8.13.2 / JDK17 云口径 / compileSdk 35 / minSdk 32 / 仅 arm64-v8a；依赖仅公开 Maven 与 `artifact.bytedance.com/repository/Volcengine`；无 `mavenLocal`、无私有源、无 keystore/签名密码、release 默认不挂签名配置（产出 unsigned APK 由平台统一签名）、构建不调用 Node（web 产物由 Gradle 从 `web/` 同步）、不提交 `local.properties`。检查器 27 PASS 含今日 APK 的体积/对齐三项。本轮未重跑 `./gradlew assembleRelease`（机器上有并行 Gradle 守护进程与 Codex 会话，避免锁竞争）；今日 02:25 的 release 产物与检查器 PASS、GitHub Actions CI（JDK17 release 构建 + 测试）共同覆盖。Android Spatial 类型会先走云端打包校验，失败可在作品列表/详情看拒绝日志，回仓修复后产生新 commit、更新 Commit ID 再「重新提交」。
 10. **时间窗**：Space Program 报名与作品提交均于 **2026-12-19 09:00（北京时间）** 截止（`GET /api/submit` 2026-12-05 实测 `open:true`）；Vibe Lab 提交后还有云端打包 + 人工审核周期，建议 **12-15 前完成首次提交**，预留拒绝后重新提交时间；12-24 公布入围，12-26 北京决赛路演。
@@ -223,10 +226,38 @@
   - 既有完整申报稿：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/submission/meme-museum-xr.md`（2026-12-04，含 Space Program 报名 96 字创意简介与金陀螺建议）。
   - 设备输入事实：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/CONTROLLERS_AND_TRACKERS.md`（Space Pro B3110 眼动+捏合默认范式、Shared Space 平面窗 InteractionKit 映射，第 17、117 行等）。
 - Git/远端核对（2026-12-05）：`git -C /Users/ln/Developer/Personal/meme-museum-xr rev-parse HEAD` → `b3c71c7bac1fc387ceeab980db2210a07da4c45c`；`git remote get-url origin` → `https://github.com/Boulea7/meme-museum-xr.git`；`git rev-parse origin/main` 与 `git ls-remote origin main` 同 SHA；`git status --short` 空；`gh repo view Boulea7/meme-museum-xr --json visibility,defaultBranchRef,pushedAt` → PUBLIC / main / 2026-12-04T07:08:17Z。
-- 素材规格复核：`/tmp/lamp-assets-venv/bin/python -I`（Pillow 13.0.0）逐文件读取尺寸/模式/字节；暂存目录 `/Users/ln/Developer/Personal/_assets/vibelab/meme-museum-xr/`（10 张 JPG + `SHA256SUMS.txt`），与仓库源文件逐对 `shasum -a 256` 比对全部 MATCH；9 张上传图已逐张 Read 目视核验，联系表 `/tmp/meme-contact-sheet.jpg`。
-- 文案字数：`python3 -I /tmp/meme_copy_count.py` → 作品名 13/50、一句话 46/80（备选 58）、版本名 5/50、版本说明 777/1000、作品简介 772/1000（首行前缀精确匹配）、审核备注 659/1000、3 个内容标签各 4/10。
+- 素材规格复核：`/tmp/lamp-assets-venv/bin/python -I`（Pillow 13.0.0）逐文件读取尺寸/模式/字节；暂存目录 `/Users/ln/Developer/Personal/_assets/vibelab/meme-museum-xr/`（10 张 JPG + `SHA256SUMS.txt`），与仓库源文件逐对 `shasum -a 256` 比对全部 MATCH；9 张上传图已逐张 Read 目视核验，联系表 `/tmp/meme-contact-sheet.jpg`。2026-12-05 交叉评审用独立脚本 `/tmp/review_asset_check.py` 复测：10 张 JPG 的尺寸、RGB 模式、字节数与 §3 声明逐一相等，全部满足表单上限，与仓库 `store/` 源文件 SHA-256 全 MATCH，`SHA256SUMS.txt` 10/10 校验通过；复审联系表 `/tmp/meme_review_contact.jpg`。
+- 文案字数（初稿）：`python3 -I /tmp/meme_copy_count.py` → 作品名 13/50、一句话 46/80（备选 58）、版本名 5/50、版本说明 777/1000、作品简介 772/1000（首行前缀精确匹配）、审核备注 659/1000、3 个内容标签各 4/10。交叉评审改写后，`python3 -I /tmp/mm_extract_md_blocks.py` 直接从本 md 代码块提取复测：一句话主推 59/80（备选 A 46、备选 B 58）、版本说明 777/1000、作品简介 772/1000（首行前缀精确匹配）、审核备注 797/1000、作品名 13/50、版本名 5/50、3 个内容标签各 4/10，全部留有余量。
 - 仓库自检与测试（2026-12-05 复跑）：
   - `cd /Users/ln/Developer/Personal/meme-museum-xr && python3 -I tools/vibelab_check.py .` → `汇总: PASS 27 · WARN 0 · FAIL 0`，结论 PASS；含 APK 42.76 MiB、zipalign -P 16、ELF 16KB 对齐、物料尺寸、前缀、占位符、AI 字段检查。
   - `npm test`（Node 内置 test runner，零依赖）→ `tests 157 / pass 156 / fail 0 / skipped 1`（与 README 当前计数一致；i18n zh/en 各 244 键 parity 由测试覆盖）。
   - `/tmp/lamp-assets-venv/bin/python -I -m unittest discover -s tools -p 'test_*.py'` → `Ran 81 tests … OK`（test_vibelab_check / test_make_icon / test_make_poster / test_store_jpeg）。
   - Kotlin：`app/src/test` 下 5 个测试类、26 个 `@Test` 方法（桥策略、触觉策略、下载策略、Manifest 权限断言等）；本轮因机器上有并行 Gradle 守护进程未重跑 `testDebugUnitTest`，CI（`.github/workflows/ci.yml`，JDK17）与今日 02:25 release 构建产物经检查器验证覆盖。
+- 交叉评审复跑（2026-12-05 第二轮）：`npm test` → tests 157 / pass 156 / fail 0 / skipped 1；`/tmp/lamp-assets-venv/bin/python -I -m unittest discover -s tools -p 'test_*.py'` → Ran 81 tests OK；`python3 -I tools/vibelab_check.py .` → `汇总: PASS 27 · WARN 0 · FAIL 0`；应用仓库 `git status --short` 为空、HEAD 仍为 `b3c71c7bac1fc387ceeab980db2210a07da4c45c`（评审只读取仓库与在 /tmp 写脚本/候选帧，未改动应用仓库与暂存素材）。
+
+---
+
+## 8. 交叉评审复核记录（2026-12-05，PICO 审核员 + 比赛评委视角）
+
+本轮评审直接修订本 md；未修改应用仓库任何文件，暂存素材目录 10 张 JPG 与 `SHA256SUMS.txt` 未改动（独立复测全部 MATCH）。
+
+| 检查项 | 方法 | 结论 |
+| --- | --- | --- |
+| 字数 / 上限 | `/tmp/mm_extract_md_blocks.py` 从改后 md 代码块提取计数 | 作品名 13/50；一句话主推 59/80（备选 A 46、备选 B 58）；版本名 5/50；版本说明 777/1000；作品简介 772/1000；审核备注 797/1000；内容标签 3 个各 4/10、总数 3 ≤ 5 |
+| 强制前缀 | 提取 §2.3 首行并 `startswith` | 精确为 `【PICO Space Program 参赛作品】`，满足 Space Program 关联硬要求（CONSOLE_MAP §2.3/§4） |
+| 标签合规 | 对照 `/tmp/claude-takeover/vibelab/CONSOLE_MAP.md` §1.3 当日页面实测字典 | 内容标签「休闲益智 / 策略解谜 / 教育学习」均在默认字典（单个 ≤10 字符、页面上限 5 个）；特性标签「手柄」是 9 个选项之一，且与 `vibelab.yaml` `build.features`、Manifest 仅声明 `VIBRATE`、Kotlin 手柄触觉链路一致；眼动/手势标签的加勾决策保留在 §4 R3，需用户真机冒烟拍板 |
+| 素材尺寸 / 体积 / 真实性 | `/tmp/review_asset_check.py`（Pillow 13.0.0）+ SHA-256 比对 | 10 张 JPG 尺寸（图标与方海报 1024×1024；横版海报与 7 张详情 2560×1440）、RGB 模式、字节数与 §3 声明逐一相等；体积均远低于上限（最大 detail-4 502,778 B / 5 MiB）；与仓库 `store/` 源文件 SHA-256 全 MATCH；`SHA256SUMS.txt` 10/10 |
+| 截图能否体现眼手交互 | 全分辨率逐张 Read + CDP 真实 hover 复跑 | detail-3 的 dwell 进度环 + 视线/点击双通提示、detail-4 编号点选、detail-5 拖拽吸附、detail-1 输入页脚构成完整交互证据；复跑实测 dwell 环随真实停留填充（`--p≈0.42` 截获）。现有帧为真实游戏管线捕获且通过布局审计，不替换 |
+| 截图能否体现多窗口 | 核对捕获方式与 Manifest/窗口配置 | 7 张为单面板 Web 内容捕获，不含系统级多窗口/Shared Space 同屏；本作是单个 16:9 Planar 面板，图内为面板内分层 UI。该证据缺口只能由真机帧补齐，已写入 §3 评估段与 §4 R7 补帧清单；本稿不做不实描述 |
+| 审核备注 3 分钟体验 | 按新时间线对照 QA seam、捕获脚本与玩法代码走查 | 0:00–2:40 覆盖「开始 → 蒙娜丽莎找 5 黄团（可纯点选）→ 星月夜 1→5 光序 → 呐喊拖碎片吸附 → 证书/星级」，三类核心交互与奖励闭环均可在 3 分钟内摸到；无眼动/手柄时鼠标、触屏、全键盘兜底；下载路径 `Download/MemeMuseum` 与 `HostDownloadListener.kt` 第 69–70 行一致 |
+| 产品事实 | 复跑测试与检查器 | npm 157 例（156 通过 / 1 跳过 / 0 失败）、Python 81 例 OK、`vibelab_check.py` 27 PASS 0 WARN 0 FAIL；APK 42.76 MiB、zipalign 与 16KB ELF 对齐 PASS |
+
+本轮对本稿的修改：
+
+1. **§2.1 一句话简介**：主推稿由 46 字功能清单式改为 59 字钩子稿「黄团把六幅世界名画涂成抽象画！注视捏合或手柄射线，在 PICO 空间面板把它们修回原样：三类谜题、中英双语、全程离线。」——更抓人且把 PICO 空间交互前置；原 46 字（与 `vibelab.yaml` `app.slogan` 逐字一致）降为备选 A，原 58 字输入前置稿降为备选 B，并补口径提醒（只描述平台映射输入，不虚标眼动/手势 SDK）。
+2. **§2.4 审核备注**：重写体验路径段，新增带时间点的「3 分钟速验路径」并明确所有目标可直接点选、不依赖眼动停留；保留 10 分钟完整路径、输入兜底、离线/无账号与构建合规事实；字符数 659 → 797（≤1000）。
+3. **§3 素材清单**：新增「交叉评审的截图证据评估」段，逐张映射眼手/交互证据，诚实界定 headless 面板捕获与真机系统级眼动/多窗口的边界，记录 dwell 环 CDP 复跑验证与「不替换已审计素材」的决定。
+4. **§4 R7**：增补真机补帧清单（视线 dwell 瞬间、捏合/手柄拖拽、Shared Space 多窗口同屏）及截图额度替换 / 视频槽位建议。
+5. **同步一致性**：文首修订指引、§1.3 两处字数字段、§2 引语、§7 字数与素材证据、新增本 §8 复核记录，全部计数以改后 md 代码块重新提取为准。
+
+未改动、仍需用户本人决策或执行的事项不变：特性标签是否加勾「视线追踪 / 手势追踪」（§4 R3，建议先做约 10 分钟 Space Pro 真机冒烟并顺手补 §4 R7 证据帧）；联系邮箱填写；两个协议复选框与「提交审核」；Commit ID 提交当天按 §4 R1 刷新；Vibe Lab 提交后的 Space Program 官网作品确认（§5）与报名自查（§4 R6）。

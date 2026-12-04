@@ -139,12 +139,13 @@
 
 - **图标**：品牌蓝玻璃圆角卡片 + 居中发光柔白云团（与应用内 `CloudbreathIcons.CloudBrand` 同一条贝塞尔路径），浅蓝渐变底；无文字、无 IP、无黑底。
 - **海报**：浅暖奶白/云蓝渐变底，左侧「PICO SPATIAL COMPOSE · CLOUDBREATH」徽章、作品名「云息 Cloudbreath」、功能要点与四枚标签、底部 `github.com/Boulea7/cloudbreath-xr · Offline spatial breathing · PICO Space Program`；右侧为真实 Compose 主界面合成框，所有文字完整无裁切；无第三方 IP 名。
-- **detail-1 舞台**：标题「空间呼吸舞台 · 三种节律与 CC0 音景混音」完整；界面显示五序列卡、4-7-8 选中、吸气倒计时 2、剩余 04:58、第 1 个周期、暂停/结束按钮，文字均完整。
+- **detail-1 舞台（评审增强标注版）**：标题「空间呼吸舞台 · 三种节律与 CC0 音景混音」完整；界面显示五序列卡、4-7-8 选中、吸气倒计时 2、剩余 04:58、第 1 个周期、暂停/结束按钮，文字均完整。评审在云团核心叠加蓝色注视环（光环+准星刻度+中心注视点）与两枚编号胶囊标注：「1 视线注视云团 · 悬停高亮」（位于舞台右上空白区，与「打卡日历/EN/设置」按钮留有余量、不重叠）、「2 捏合手指 / 手柄扳机即开始 · 暂停」（位于云团下方与「吸气 2」之间的空白带），各带引导线连到注视环；标注层不遮挡任何界面文字，底图与原 `store/detail-1.jpg` 同一像素合成。
 - **detail-2 音景**：设置子窗口雨 45% / 森林鸟鸣 60% / 风 35% 三通道开关与滑块完整，左侧四条说明完整。
 - **detail-3 日历**：四指标 12/137/22/4、近 7 天趋势、2026 年 12 月六周日历（1–4 日打卡对勾）完整；「最近记录」标题完整。日历内数字为截图测试夹具的种子演示数据，不是真实用户数据。
 - **detail-4 完成闭环**：模态「本次练习完成 / 4-7-8 呼吸 · 5 分钟 / 3 连续天数 / 13 累计分钟 / 3 本月打卡 / 再来一次 / 查看打卡日历 / 返回」与底部医疗提示完整；背景遮罩为浅暖灰而非近黑。
 - **detail-5 无障碍**：语言（简体中文/English）、减少透明度、字号（标准/大/特大，选中「大」）、减少动效、触觉反馈、重新查看首次引导、相位提示音与音量 35% 完整；左侧四条说明完整。
 - **detail-6 伴侣条**：日历窗顶部伴侣条「云点 吸气 2 秒 + 相位进度 + 蓝色暂停按钮」、日历与「最近记录」首条 `12月4日 / 4-7-8 呼吸 · 5 分钟 / 自然完成` 完整；底部第二条记录按设计做柔和渐隐（`store/README.md:204` 明确「next row under the soft bottom fade」），无可见半截文字。
+- **detail-7 眼手+双窗口总览（评审新增）**：标题「眼手交互 · 双窗口空间协同 / Gaze + pinch · two spatial windows sharing one controller」完整。左侧主窗口用 READY 真实帧：默认选中「共振呼吸」（与 F4「默认共振」、`BreathPatterns.kt` `DEFAULT = RESONANT` 一致）、5 分钟档、应用内自带提示「注视云团捏合开始，也可以点『开始』」与蓝色「▶ 开始」按钮，云团上叠加同款注视环；右侧为日历第二窗口真实帧，顶部伴侣条（吸气 2 秒+进度+暂停钮）、四指标 12/137/22/4、近 7 天趋势、2026 年 12 月六周日历、最近记录首条均完整。两窗之间是「同一 Controller / 相位同步 · 跨窗暂停」同步桥（循环箭头图标+连线），窗下蓝色标签分别标注 `主窗口 · 呼吸舞台（1120×680）` 与 `第二窗口 · 打卡日历 + 伴侣条（760×980）`；底部三步图例「1 视线注视云团，悬停高亮 / 2 捏合 / 手柄扳机 / Space 开始暂停 / 3 日历第二窗口：趋势月历、伴侣条跨窗控制」。经像素复测标签居中于各窗、右标签右缘 2440 < 2560，无重叠、无裁切。
 - 全部素材为原创矢量/Pillow 绘制 + Roborazzi/Robolectric 在 JVM 上渲染的**真实 Compose 界面**（与真机同一套 Compose 树、颜色令牌、圆角与文案），不含任何实拍房间、人物或隐私画面；海报字体为随仓 OFL Noto Sans SC。
 
 ### 4.3 补充素材（本表单不上传，留作 Space Program / 复核 / 后续替换）
@@ -156,6 +157,16 @@
 ### 4.4 仓库自检结果（2026-12-05 02:32 运行）
 
 `cd /Users/ln/Developer/Personal/cloudbreath-xr && /tmp/lamp-assets-venv/bin/python -I tools/vibelab_check.py` → **汇总: PASS 25 · WARN 0 · FAIL 0，退出码 0**。覆盖：ABI 仅 arm64-v8a、`useLegacyPackaging` 对齐、applicationId 非模板默认、vibelab.yaml Schema/枚举/长度、8 张物料尺寸体积、方海报、参赛前缀、占位符残留、AI 字段、已有 APK 25.52 MiB < 100 MiB、`zipalign -c -P 16` 通过、原生库 16KB ELF `p_align ≥ 0x4000`。
+
+### 4.5 交叉评审素材增强（2026-12-05 03:12，审核员/评委视角）
+
+交叉评审发现原 6 张详情图叙事完整，但**没有任何一张让审核员/评委一眼看到本应用的招牌眼手路径**（注视云团→悬停高亮→捏合），也没有单帧呈现两个空间窗口同屏（多窗口能力此前只靠 detail-2/3/6 的分窗截图与标题文字表达）。据此在**仓库外暂存目录**做了两项增强，未改动 cloudbreath-xr 仓库任何文件：
+
+- 生成脚本（可复跑、复用仓库 `tools/make_poster.py` 的调色板/字体/玻璃框函数与随仓 OFL Noto Sans SC）：`/Users/ln/Developer/Personal/_assets/vibelab/cloudbreath-xr/_build_review_assets.py`；运行：`/tmp/lamp-assets-venv/bin/python -I /Users/ln/Developer/Personal/_assets/vibelab/cloudbreath-xr/_build_review_assets.py`。
+- 重导出 `03-detail-1-2560x1440.jpg`（319,106 B）：与原 `store/detail-1.jpg` 完全相同的 `make_detail_wide` 合成底图（同一 `real-stage-inhale-zh.png`、同一标题），仅叠加注视环与①②标注。
+- 新增 `03-detail-7-eyehand-multiwindow-2560x1440.jpg`（358,241 B）：由 `real-stage-ready-zh.png`（READY 帧自带应用内「注视云团捏合开始」提示与默认共振选中态）与 `real-journal-companion-zh.png` 两张真实 Compose 渲染帧合成双窗口总览。
+- 真实性边界：叠加层是与既有标题/要点卡同性质的**营销标注**（注视环/编号胶囊/同步桥/图例），底层 100% 是真实 Compose 树的 JVM 渲染，不是头显实拍、未伪造手势/眼动硬件画面；F4 审核备注已向审核员明示「首图与第 7 张的注视环和步骤标注是后期叠加的说明层，不是真机实拍」。
+- 影响面：网页表单详情截图由 6 张增至 **7 张（达上限 1–7 的上限）**；仓库 `vibelab.yaml` 的 CLI 路线 `detail_images` 仍为原 6 张 canonical 图，`tools/vibelab_check.py` 与仓库自检结论不受影响；若后续真机补拍，可按 §5 第 7 项替换。
 
 ---
 

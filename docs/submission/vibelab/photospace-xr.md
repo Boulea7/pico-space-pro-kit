@@ -27,7 +27,7 @@
 | 联系邮箱 | **【用户本人填写，本包留空】** | 无星号但平台审核/通知经此送达；`PRIVACY.md` 联系渠道为 GitHub Issues，不含个人邮箱 |
 | 目标发布地区 | 中国大陆地区（固定不可选） | CONSOLE_MAP §1.3 |
 | 截止时间 | Vibe Lab 审核无硬截止；Space Program 报名+作品提交 **2026-12-19 09:00（北京时间）** | CONSOLE_MAP §2.1；建议 12-18 前完成 Vibe Lab 提交，留云端打包+人工审核时间 |
-| 素材暂存目录 | `/Users/ln/Developer/Personal/_assets/vibelab/photospace-xr/` | 图标 1 套（JPG+PNG）、海报 1、详情图 6（含 1 张修正版）、方海报备用 1 |
+| 素材暂存目录 | `/Users/ln/Developer/Personal/_assets/vibelab/photospace-xr/` | 图标 1 套（JPG+PNG）、海报 1、详情图 7（含 detail-6 计数修正版与 detail-7 眼动/捏合·双窗口交互标注图）、方海报备用 1 |
 | 本稿路径 | `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/submission/vibelab/photospace-xr.md` | 本文件 |
 
 ---
@@ -54,15 +54,15 @@
 | 主要 AI 模型 | 选「自定义」并输入 `Claude 系列` | 9 ≤ 20 ✓（自定义上限 20 字符）；也可在搜索框搜具体 Claude 模型条目，但本项目实际为 haiku/sonnet/opus 混合，伞称最如实 | `vibelab.yaml:72` |
 | 队友 | 不填 | 选填；最多 3 人、每人 ≤20 字符、不可重名 | `vibelab.yaml:76` |
 | 作品名称 | `PhotoSpace 空间相册` | 15 ≤ 50 ✓ | `vibelab.yaml:19` |
-| 一句话简介 | `照片的空间相册：SBS/JPS/MPO 原生分眼、360° 全景与端侧 2D 转 3D，双窗口全离线开源。` | **53 ≤ 80** ✓ | `vibelab.yaml:20` `slogan` |
+| 一句话简介 | `视线聚焦、捏合即开：照片的空间相册，SBS/JPS/MPO 原生分眼、360° 全景、端侧 2D 转 3D，双窗口同屏、全离线开源。` | **66 ≤ 80** ✓（交叉评审改写：前置眼手钩子；原 53 字技术直陈版仍在 `vibelab.yaml:20`，同步见 §十） | 表单以本格 66 字版粘贴；PICO CLI 读 yaml 的旧 slogan 需下次仓库提交时同步 |
 | 作品简介 | 粘贴 §2.3 全文（首行必须是参赛前缀） | **833 ≤ 1000** ✓；首行精确等于 `【PICO Space Program 参赛作品】` | 据 `vibelab.yaml:23-32` 重写 |
 | 内容标签 | 选「影音娱乐」「实用工具」 | 各 4 字 ≤ 10；共 2 个 ≤ 5 ✓ | 页面默认字典；CONSOLE_MAP §1.3 |
 | 作品图标 | 上传 `/Users/ln/Developer/Personal/_assets/vibelab/photospace-xr/icon/photospace-icon-1024x1024.jpg` | 1024×1024 JPEG，96,183 B（≈94 KiB）≤ 4 MB ✓；备选同名 `.png`（267,678 B） | 仓库 `store/icon-1024.jpg` |
 | 宣传海报（横版） | 上传 `/Users/ln/Developer/Personal/_assets/vibelab/photospace-xr/poster/photospace-poster-2560x1440.jpg` | 2560×1440 JPEG，297,735 B（≈291 KiB）≤ 5 MB ✓ | 仓库 `store/poster-2560x1440.jpg` |
-| 详情页截图 | 按 §三顺序上传 6 张（detail-1~5 正本 + detail-6 **FIXED 修正版**） | 均 2560×1440 JPEG，最大 377,992 B（≈369 KiB）≤ 5 MB；数量 6 在 1–7 区间 ✓ | 仓库 `store/detail-1..6.jpg` |
+| 详情页截图 | 按 §三顺序上传 7 张（detail-1~5 正本 + detail-6 **FIXED 修正版** + detail-7 **交叉评审新增眼动/捏合·双窗口图**） | 均 2560×1440 JPEG，上传集最大 detail-7 408,377 B（≈399 KiB）≤ 5 MB；数量 7 在 1–7 区间（达上限）✓ | 仓库 `store/detail-1..6.jpg` + 暂存目录新增 detail-7（复用仓库管线助手合成，见 §3.1） |
 | 详情页视频 | 不上传 | 选填；当前无 Space Pro 真机实录视频（`vibelab.yaml:47` `videos: []`） | `README.md`「已验证 vs 待头显验证」 |
 | 联系邮箱 | **用户本人填写有效邮箱** | ≤ 50 字符、邮箱格式 | 用户私有信息，本包不代填 |
-| 审核备注 | 粘贴 §2.4 全文 | **717 ≤ 1000** ✓ | 据 `vibelab.yaml:61-65` 改写 |
+| 审核备注 | 粘贴 §2.4 全文 | **937 ≤ 1000** ✓（交叉评审改为带时间预算的 3 分钟路径） | 据 `vibelab.yaml:61-65` 改写并经交叉评审强化 |
 | 提交须知 | 勾选同意《创作者平台用户协议》《创作者平台隐私政策》 | 必勾；须用户本人确认 | CONSOLE_MAP §1.3 |
 
 ### 2.2 版本说明（粘贴全文，911 字符 / 上限 1000）
@@ -92,7 +92,7 @@ PhotoSpace 空间相册是为 PICO Space Pro 打造的离线空间照片相册�
 
 > 富文本编辑器提示：粘贴后可把 5 个 `- ` 行用工具栏「无序列表」转为列表；首行 `【PICO Space Program 参赛作品】` 单独成段、不要加标题样式以外的任何字符。该前缀是 Space Program 官网把 Vibe Lab 作品与参赛手机号/仓库关联的唯一标识（CONSOLE_MAP §2.3）。
 
-### 2.4 审核备注（粘贴全文，717 字符 / 上限 1000）
+### 2.4 审核备注（粘贴全文，937 字符 / 上限 1000；交叉评审版：带时间预算的 3 分钟路径）
 
 ```text
 致审核员（体验路径与环境说明）：

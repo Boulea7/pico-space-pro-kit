@@ -45,7 +45,7 @@
 - 开发者资源（SDK、模拟器、Spatial Editor、PICO Developer Center 下载）：<https://developer-cn.picoxr.com/resources/>
 - PICO Space Pro 产品与规格：<https://www.picoxr.com/cn/products/pico-space-pro> ｜ PICO 互联下载：<https://www.picoxr.com/cn/software/pico-connect>
 
-仓库总览与 CLI/MCP 说明见 [../README.md](../README.md)；本目录之外的完整文档清单见 `docs/` 目录，赛事与信息源台账见 [../BOARD.md](../BOARD.md)。
+仓库总览与 CLI/MCP 说明见 [../../README.md](../../README.md)；本目录之外的完整文档清单见 `docs/` 目录，赛事与信息源台账见 [../BOARD.md](../BOARD.md)。
 
 ---
 
