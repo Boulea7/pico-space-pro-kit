@@ -14,12 +14,14 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/captions"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cast"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
+	"github.com/Boulea7/pico-space-pro-kit/internal/docs"
 	"github.com/Boulea7/pico-space-pro-kit/internal/gaming"
 	"github.com/Boulea7/pico-space-pro-kit/internal/gazedrop"
 	"github.com/Boulea7/pico-space-pro-kit/internal/mac"
 	"github.com/Boulea7/pico-space-pro-kit/internal/mcp"
 	"github.com/Boulea7/pico-space-pro-kit/internal/netdeck"
 	"github.com/Boulea7/pico-space-pro-kit/internal/offline"
+	"github.com/Boulea7/pico-space-pro-kit/internal/qa"
 	"github.com/Boulea7/pico-space-pro-kit/internal/schema"
 	"github.com/Boulea7/pico-space-pro-kit/internal/system"
 	"github.com/Boulea7/pico-space-pro-kit/internal/wireless"
@@ -46,6 +48,10 @@ func buildRoot(app *cli.App) *cobra.Command {
 	netdeck.RegisterNetDeckCommands(root, app)
 	gazedrop.RegisterGazeDropCommands(root, app)
 	offline.RegisterOfflineCommands(root, app)
+
+	// Documentation gates and declarative QA evidence galleries
+	docs.RegisterDocsCommands(root, app)
+	qa.RegisterQACommands(root, app)
 
 	// Agent ergonomics: self-describing schema, SKILL.md export, and thin stdio MCP
 	schema.RegisterSchemaCommands(root, app)

@@ -78,67 +78,27 @@ jobs:
           done
 
       - name: Python script syntax check
-        run: python3 -B -m py_compile examples/spatialml-litert/inspect_litert_pipeline.py
+        run: python3 -B -m py_compile examples/spatialml-litert/inspect_litert_pipeline.py scripts/check_markdown_links.py
 
       - name: Zero-leak security audit
         run: ./scripts/zero-leak-audit.sh
 
-      - name: Verify local Markdown links in README, docs/, and skills/
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+
+      - name: Build spacepro CLI for the docs link gate
         run: |
-          python3 - << 'EOF'
-          import os
-          import re
-          import sys
-          from pathlib import Path
-          from urllib.parse import unquote
+          mkdir -p bin
+          go build -trimpath -o bin/spacepro ./cmd/spacepro
 
-          root = Path(".").resolve()
-          md_files = [root / "README.md"]
-          md_files += sorted((root / "docs").glob("*.md"))
-          md_files += sorted((root / "skills").rglob("*.md"))
-
-          link_re = re.compile(r'\[[^\]]*\]\(([^)]+)\)')
-          code_fence_re = re.compile(r'^\s*(`{3,}|~{3,})')
-
-          errors = []
-          checked = 0
-
-          for md in md_files:
-              if not md.exists():
-                  continue
-              in_fence = False
-              fence_marker = ""
-              for lineno, line in enumerate(md.read_text(encoding="utf-8").splitlines(), 1):
-                  m = code_fence_re.match(line)
-                  if m:
-                      marker = m.group(1)[0]
-                      if not in_fence:
-                          in_fence = True
-                          fence_marker = marker
-                      elif marker == fence_marker:
-                          in_fence = False
-                      continue
-                  if in_fence:
-                      continue
-                  # Strip inline code spans so code examples aren't misparsed as links.
-                  cleaned = re.sub(r'`[^`]*`', '', line)
-                  for match in link_re.finditer(cleaned):
-                      raw = match.group(1).strip().split()[0]
-                      if not raw or raw.startswith(("http://", "https://", "mailto:", "#")):
-                          continue
-                      path_part = unquote(raw.split("#", 1)[0].split("?", 1)[0])
-                      if not path_part:
-                          continue
-                      checked += 1
-                      target = (md.parent / path_part).resolve()
-                      if not target.exists():
-                          rel = md.relative_to(root)
-                          errors.append(f"{rel}:{lineno} -> broken link: {raw}")
-
-          print(f"Checked {checked} local Markdown links across {len(md_files)} files.")
-          if errors:
-              for e in errors:
-                  print(f"[LINK ERROR] {e}", file=sys.stderr)
-              sys.exit(1)
-          print("All local Markdown links resolved cleanly.")
-          EOF
+      - name: Verify local Markdown links, anchors and fences (spacepro docs check-links; Python fallback)
+        run: |
+          set -euo pipefail
+          if [ -x bin/spacepro ]; then
+            bin/spacepro docs check-links
+          else
+            # Dependency-free fallback with the original CI link rules.
+            python3 -B scripts/check_markdown_links.py
+          fi
