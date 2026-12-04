@@ -231,6 +231,8 @@ node tools/spatial-lint/cli.mjs --strict examples/
 | [开发现场排查笔记](docs/DEVELOPER_FIELD_NOTES.md) | 按症状检查 ADB 映射、空间 Web 入口、APK 升级和投屏有效帧。 |
 | [`docs/BUG_REPORTS.md`](docs/BUG_REPORTS.md) | **硬件/系统/官方客户端缺陷台账**：18 条 `BUG-2026-NNN` 登记、状态与外发回执、官方反馈渠道、与坑库的分工 |
 | [`docs/BUG_REPORT_TEMPLATE.md`](docs/BUG_REPORT_TEMPLATE.md) | **中英双语缺陷报告模板**：复现步骤、设备信息占位、量化证据与提交前脱敏自检清单 |
+| [`docs/DOD_QUALITY_GATE.md`](docs/DOD_QUALITY_GATE.md) | **完成定义质量门**：PR/Release 两档闸门、L1–L9 量化阈值（soak/帧率/内存/UX/玻璃/无障碍/安全/证据/i18n）、九镜头评审与 PR 勾选清单 |
+| [`docs/DEVICE_ACCEPTANCE_SPEC.md`](docs/DEVICE_ACCEPTANCE_SPEC.md) | **设备验收规范**：八步验收流水线、runbook 蓝本、`report.json`/`DEVICE_QUEUE` 契约、证据目录、脱敏标准与时间窗 SOP（可执行脚本由 `scripts/acceptance/` 落地） |
 | [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](docs/MAC_WATCH_1PASSWORD_UNLOCK.md) | **Zero-bypass Mac × Apple Watch × 1Password** workflow while wearing Space Pro: Watch Auto Unlock, `op` CLI & SSH Agent Secure Enclave, `/etc/pam.d/sudo_local`, wear-synced `caffeinate`, and iPhone Mirroring boundaries |
 | [`docs/SPATIAL_DEV_ROUTES.md`](docs/SPATIAL_DEV_ROUTES.md) | Unity C# (`6.3.2` + Spatial Adapter `6.3.0`), Spatial Compose Kotlin (`6.3.4`), WebSpatial React (`@webspatial/react-sdk@2.0.0`), Chromium M138 WebXR, and Native OpenXR comparison & quickstarts |
 | [`docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md`](docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md) | Real-device display/HDR modes, 12+1 camera & dToF topology, 170 OpenXR runtime extensions, built-in ADB diagnostic binaries, and Android 16 `Gunyah` AVF boundaries |
