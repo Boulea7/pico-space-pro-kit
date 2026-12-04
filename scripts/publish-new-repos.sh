@@ -36,8 +36,9 @@
 #      （已有 origin 时报告并跳过创建；仅当 URL 匹配 github.com/<owner>/<repo>
 #       才允许走推送步骤）。
 #   2. main 上每个提交恰好一行标准尾注
-#      `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` 且无其他
-#      Co-Authored-By 行。
+#      `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` 或
+#      `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`（12-04 中午起
+#      主模型换成 Sonnet 5.5，新提交用后者）且无其他 Co-Authored-By 行。
 #   3. HEAD 跟踪文件 + main 全历史泄漏模式扫描；白名单见
 #      scripts/publish-leak-allowlist.txt（每行 `repo:path`）。
 #   4. 根目录有 vibelab.yaml 的 Android 仓库运行 vibelab_check.py，
@@ -81,7 +82,7 @@ SIZE_WARN_BYTES=$((50 * 1024 * 1024))   # 50 MiB 警告线
 DESC_MAX_CHARS=300
 
 # 尾注审计正则（grep -E）。
-TRAILER_EXACT='^Co-Authored-By: Claude Opus 5\.5 <noreply@anthropic\.com>$'
+TRAILER_EXACT='^Co-Authored-By: Claude (Opus|Sonnet) 5\.5 <noreply@anthropic\.com>$'
 TRAILER_ANY='^Co-Authored-By:'
 
 # 泄漏模式（ERE，与任务清单一致）。HEAD 扫描直接交给 `git grep -E`；
