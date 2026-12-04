@@ -20,7 +20,9 @@
 
 ## 二、4 层锁机无线持久化架构（从局域网到跨网穿透）
 
-针对“重启复位、Wi-Fi 切换、AP 隔离与 Android 单 VPN 冲突”四类真实断联故障，推荐按**四层纵深备份**部署，确保拔掉 USB 线后全天候可控：
+拔掉 USB 后，可通过下列四种通道控制已配对的头显。重启、Wi-Fi 切换、接入点隔离和 Android 切换 VPN 都可能影响可达性。2026-12-04 实测，在一次无线断联期间，Mac 本地转发仍接受 TCP 连接，`adb devices` 也曾显示 `device`，但头显没有回答只读命令。连接恢复后，同一台 B3110 完成了两次应用更新。判断当前通道是否可用时，应核实头显实际回答了 `getprop ro.product.model` 等轻量命令。
+
+`spacepro wireless doctor --json` 的 `data.wireless_adb_state` 记录本机 ADB 枚举状态，`data.headset_shell_status` 记录头显实际应答。自动化可在 `data.wireless_adb_online` 为 `true` 后开始设备操作。`data.usbffs_reverse_checked` 表示本次是否成功读取了端口转发列表。
 
 ```mermaid
 flowchart LR

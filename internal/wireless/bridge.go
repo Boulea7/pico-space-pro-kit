@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -679,16 +680,101 @@ type DoctorCheck struct {
 
 // WirelessDoctorResult is returned by `spacepro wireless doctor`.
 type WirelessDoctorResult struct {
-	Status              string        `json:"status"` // ok | warn | fail
-	LaunchAgentRunning  bool          `json:"launch_agent_running"`
-	SSHConfigBypass1P   bool          `json:"ssh_config_bypass_1password"`
-	SSHConfigUseKeychain bool         `json:"ssh_config_use_keychain"`
-	BridgePortsOpen     map[int]bool  `json:"bridge_ports_open"`
-	WirelessADBOnline   bool          `json:"wireless_adb_online"`
-	USBFFSReverseHazard bool          `json:"usbffs_reverse_hazard"`
-	PhantomLimit        string        `json:"phantom_limit,omitempty"`
-	SSHReachable        bool          `json:"ssh_reachable"`
-	Checks              []DoctorCheck `json:"checks"`
+	Status               string        `json:"status"` // ok | warn | fail
+	LaunchAgentRunning   bool          `json:"launch_agent_running"`
+	SSHConfigBypass1P    bool          `json:"ssh_config_bypass_1password"`
+	SSHConfigUseKeychain bool          `json:"ssh_config_use_keychain"`
+	BridgePortsOpen      map[int]bool  `json:"bridge_ports_open"`
+	WirelessADBState     string        `json:"wireless_adb_state"`
+	HeadsetShellStatus   string        `json:"headset_shell_status"`
+	WirelessADBOnline    bool          `json:"wireless_adb_online"`
+	USBFFSReverseChecked bool          `json:"usbffs_reverse_checked"`
+	USBFFSReverseHazard  bool          `json:"usbffs_reverse_hazard"`
+	PhantomLimit         string        `json:"phantom_limit,omitempty"`
+	SSHReachable         bool          `json:"ssh_reachable"`
+	Checks               []DoctorCheck `json:"checks"`
+}
+
+const (
+	doctorTimeLimit  = 7 * time.Second
+	doctorADBTimeout = 2 * time.Second
+	doctorSSHTimeout = 3 * time.Second
+	doctorShellReply = "spacepro-doctor-ok"
+)
+
+// An ADB server can keep advertising a transport after the remote headset stops responding.
+func doctorADBChecks(ctx context.Context, runner cli.CommandRunner, serial string, res *WirelessDoctorResult) []DoctorCheck {
+	client := adb.NewClient(runner, serial)
+	res.WirelessADBState = "not_listed"
+	res.HeadsetShellStatus = "not_checked"
+
+	listCtx, cancel := context.WithTimeout(ctx, doctorADBTimeout)
+	devices, err := client.Devices(listCtx)
+	listExpired := listCtx.Err() != nil
+	cancel()
+	if err != nil || listExpired {
+		res.WirelessADBState = "listing_failed"
+		return []DoctorCheck{{Name: "wireless_adb", Status: "warn", Summary: "Could not read the local ADB transport list."}}
+	}
+	for _, device := range devices {
+		if device.Serial == serial {
+			res.WirelessADBState = device.State
+			break
+		}
+	}
+	if res.WirelessADBState != "device" {
+		return []DoctorCheck{{Name: "wireless_adb", Status: "warn", Summary: "Selected bridge ADB transport state: " + res.WirelessADBState + ". Headset shell not checked."}}
+	}
+
+	shellCtx, cancel := context.WithTimeout(ctx, doctorADBTimeout)
+	reply, err := client.Shell(shellCtx, "echo "+doctorShellReply)
+	shellErr := shellCtx.Err()
+	cancel()
+	switch {
+	case errors.Is(shellErr, context.DeadlineExceeded) || errors.Is(err, context.DeadlineExceeded):
+		res.HeadsetShellStatus = "timeout"
+		return []DoctorCheck{{Name: "wireless_adb", Status: "fail", Summary: "ADB lists the bridge as device; the headset shell round trip timed out."}}
+	case shellErr != nil || err != nil:
+		res.HeadsetShellStatus = "failed"
+		return []DoctorCheck{{Name: "wireless_adb", Status: "fail", Summary: "ADB lists the bridge as device; the headset shell command failed."}}
+	case reply != doctorShellReply:
+		res.HeadsetShellStatus = "unexpected_reply"
+		return []DoctorCheck{{Name: "wireless_adb", Status: "fail", Summary: "ADB lists the bridge as device; the headset shell did not return the expected reply."}}
+	}
+	res.HeadsetShellStatus = "responsive"
+	res.WirelessADBOnline = true
+	checks := []DoctorCheck{{Name: "wireless_adb", Status: "ok", Summary: "Headset shell answered through the selected wireless ADB bridge."}}
+
+	// Both remaining reads share a deadline in case the link drops after the shell check.
+	detailCtx, cancel := context.WithTimeout(ctx, doctorADBTimeout)
+	defer cancel()
+	reverse, err := client.Run(detailCtx, "reverse", "--list")
+	if err != nil || detailCtx.Err() != nil {
+		checks = append(checks, DoctorCheck{Name: "usbffs_reverse_guard", Status: "warn", Summary: "Could not read ADB reverse mappings; UsbFfs hazard unknown."})
+	} else {
+		res.USBFFSReverseChecked = true
+		for _, line := range splitNonEmptyLines(reverse.Stdout) {
+			if strings.Contains(line, "UsbFfs") {
+				res.USBFFSReverseHazard = true
+				break
+			}
+		}
+		if res.USBFFSReverseHazard {
+			checks = append(checks, DoctorCheck{Name: "usbffs_reverse_guard", Status: "warn", Summary: "ADB reverse contains UsbFfs bindings that depend on USB.", Remediation: "Review the companion tunnels before unplugging USB."})
+		} else {
+			checks = append(checks, DoctorCheck{Name: "usbffs_reverse_guard", Status: "ok", Summary: "Read ADB reverse mappings; no UsbFfs bindings."})
+		}
+	}
+
+	phantom, err := client.Shell(detailCtx, "device_config get activity_manager max_phantom_processes")
+	if err != nil || detailCtx.Err() != nil {
+		return append(checks, DoctorCheck{Name: "android16_phantom_limit", Status: "warn", Summary: "Could not read the Android phantom-process limit."})
+	}
+	res.PhantomLimit = phantom
+	if phantom == defaultPhantomLimit {
+		return append(checks, DoctorCheck{Name: "android16_phantom_limit", Status: "ok", Summary: "max_phantom_processes=" + defaultPhantomLimit + "."})
+	}
+	return append(checks, DoctorCheck{Name: "android16_phantom_limit", Status: "warn", Summary: fmt.Sprintf("max_phantom_processes=%q (Android 16 may kill background sshd/tailcat).", emptyFallback(phantom, "unset")), Remediation: "Run `spacepro system phantom-fix --confirm` or `spacepro wireless up`."})
 }
 
 func newDoctorCmd(app *cli.App, hooks Hooks) *cobra.Command {
@@ -707,7 +793,8 @@ func newDoctorCmd(app *cli.App, hooks Hooks) *cobra.Command {
 		Use:   "doctor",
 		Short: "Diagnose the complete wireless parity stack (tailcat LaunchAgent, 1Password IdentityAgent bypass, UsbFfs reverse hazard, phantom limit, SSH)",
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			ctx := cmd.Context()
+			ctx, cancel := context.WithTimeout(cmd.Context(), doctorTimeLimit)
+			defer cancel()
 			home := hooks.homeDir()
 			if addrFile == "" {
 				addrFile = filepath.Join(home, ".config", "spacepro", "tailcat.addr")
@@ -768,8 +855,16 @@ func newDoctorCmd(app *cli.App, hooks Hooks) *cobra.Command {
 			}
 
 			// 4. ~/.ssh/config.d/spacepro.conf 1Password Agent bypass audit
+			onePasswordAgent := app.Getenv != nil && strings.Contains(strings.ToLower(app.Getenv("SSH_AUTH_SOCK")), "1password")
 			if data, err := os.ReadFile(sshConfigPath); err == nil {
 				txt := strings.ToLower(string(data))
+				for _, line := range strings.Split(txt, "\n") {
+					directive, _, _ := strings.Cut(line, "#")
+					fields := strings.Fields(strings.Replace(directive, "=", " ", 1))
+					if len(fields) >= 2 && fields[0] == "identityagent" && strings.Contains(strings.Join(fields[1:], " "), "1password") {
+						onePasswordAgent = true
+					}
+				}
 				res.SSHConfigBypass1P = strings.Contains(txt, "identityagent none")
 				res.SSHConfigUseKeychain = strings.Contains(txt, "usekeychain yes")
 				if res.SSHConfigBypass1P {
@@ -799,52 +894,31 @@ func newDoctorCmd(app *cli.App, hooks Hooks) *cobra.Command {
 				res.Checks = append(res.Checks, DoctorCheck{Name: "bridge_tcp_ports", Status: "fail", Summary: fmt.Sprintf("One or more loopback ports closed (%v).", res.BridgePortsOpen), Remediation: "Run `spacepro wireless up` and check ~/Library/Logs/spacepro-wireless.log."})
 			}
 
-			// 6. Wireless ADB online + UsbFfs reverse hazard check + phantom limit check
+			// 6. Check the headset independently of the Mac relay's listening ports.
 			wirelessSerial := fmt.Sprintf("127.0.0.1:%d", adbLocalPort)
-			baseADB := adb.NewClient(app.Runner, "")
-			devices, _ := baseADB.Devices(ctx)
-			for _, d := range devices {
-				if d.Serial == wirelessSerial && d.State == "device" {
-					res.WirelessADBOnline = true
-					break
-				}
-			}
-			if res.WirelessADBOnline {
-				wClient := baseADB.WithSerial(wirelessSerial)
-				revRes, _ := wClient.Run(ctx, "reverse", "--list")
-				for _, line := range splitNonEmptyLines(revRes.Stdout) {
-					if strings.Contains(line, "UsbFfs") {
-						res.USBFFSReverseHazard = true
-						break
-					}
-				}
-				if res.USBFFSReverseHazard {
-					mark("warn")
-					res.Checks = append(res.Checks, DoctorCheck{Name: "usbffs_reverse_guard", Status: "warn", Summary: "adb reverse --list contains UsbFfs bindings that will vanish when USB is unplugged!", Remediation: "Re-map companion tunnels via `spacepro wireless up --tunnel-mode ssh-r` (or re-run `spacepro wireless up` with USB unplugged)."})
-				} else {
-					res.Checks = append(res.Checks, DoctorCheck{Name: "usbffs_reverse_guard", Status: "ok", Summary: "Wireless ADB " + wirelessSerial + " online with zero UsbFfs reverse hazards."})
-				}
-
-				phantom, _ := wClient.Shell(ctx, "device_config get activity_manager max_phantom_processes 2>/dev/null || true")
-				res.PhantomLimit = strings.TrimSpace(phantom)
-				if res.PhantomLimit == defaultPhantomLimit {
-					res.Checks = append(res.Checks, DoctorCheck{Name: "android16_phantom_limit", Status: "ok", Summary: "max_phantom_processes=" + defaultPhantomLimit + "."})
-				} else {
-					mark("warn")
-					res.Checks = append(res.Checks, DoctorCheck{Name: "android16_phantom_limit", Status: "warn", Summary: fmt.Sprintf("max_phantom_processes=%q (Android 16 may kill background sshd/tailcat).", emptyFallback(res.PhantomLimit, "unset")), Remediation: "Run `spacepro system phantom-fix --confirm` or `spacepro wireless up`."})
-				}
-			} else {
-				mark("warn")
-				res.Checks = append(res.Checks, DoctorCheck{Name: "wireless_adb", Status: "warn", Summary: "Wireless ADB target " + wirelessSerial + " is not connected.", Remediation: "Run `spacepro wireless up`."})
+			for _, check := range doctorADBChecks(ctx, app.Runner, wirelessSerial, &res) {
+				mark(check.Status)
+				res.Checks = append(res.Checks, check)
 			}
 
-			// 7. Wireless SSH reachability check
-			if _, serr := app.Runner.Run(ctx, "ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", sshHost, "true"); serr == nil {
+			// 7. ConnectTimeout ends after the SSH handshake; bound the remote command too.
+			sshCtx, stopSSH := context.WithTimeout(ctx, doctorSSHTimeout)
+			sshArgs := []string{"-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=2", "-o", "StrictHostKeyChecking=yes",
+				"-o", "UpdateHostKeys=no", "-o", "ClearAllForwardings=yes"}
+			sshScope := ""
+			if onePasswordAgent {
+				sshArgs = append(sshArgs, "-o", "IdentityAgent=none")
+				sshScope = " This probe bypassed the configured 1Password agent."
+			}
+			_, sshErr := app.Runner.RunWithEnv(sshCtx, []string{"SSH_ASKPASS_REQUIRE=never"}, "ssh", append(sshArgs, sshHost, "true")...)
+			sshResponsive := sshErr == nil && sshCtx.Err() == nil
+			stopSSH()
+			if sshResponsive {
 				res.SSHReachable = true
-				res.Checks = append(res.Checks, DoctorCheck{Name: "wireless_ssh", Status: "ok", Summary: "Non-interactive SSH to `" + sshHost + "` succeeded."})
+				res.Checks = append(res.Checks, DoctorCheck{Name: "wireless_ssh", Status: "ok", Summary: "Non-interactive SSH to `" + sshHost + "` succeeded." + sshScope})
 			} else {
 				mark("warn")
-				res.Checks = append(res.Checks, DoctorCheck{Name: "wireless_ssh", Status: "warn", Summary: "Non-interactive SSH to `" + sshHost + "` failed.", Remediation: "Verify `spacepro wireless up` and check `ssh -v " + sshHost + "`."})
+				res.Checks = append(res.Checks, DoctorCheck{Name: "wireless_ssh", Status: "warn", Summary: "Non-interactive SSH with existing host trust to `" + sshHost + "` did not complete." + sshScope, Remediation: "Verify `spacepro wireless up` and check `ssh -v " + sshHost + "`."})
 			}
 
 			return app.WriteResult(cmd, nil, res, func(w io.Writer, color bool) {
