@@ -122,12 +122,15 @@ func TestDisplayCheckRefreshFallbackStaysOnSameMode(t *testing.T) {
 }
 
 func TestDisplayCheckNoProbeAndNoDisplays(t *testing.T) {
+	// T17: non-darwin hosts are rejected by the mac group PersistentPreRun
+	// guard with the stable MACOS_ONLY envelope before this command runs;
+	// that contract is pinned in platform_test.go for windows/linux. The
+	// in-command "unavailable" branch below remains as a defensive fallback
+	// for direct RunE callers.
 	for _, tc := range []struct {
 		platform, status string
 		flags            []string
 	}{
-		{"linux", "unavailable", nil},
-		{"windows", "unavailable", nil},
 		{"darwin", "dry_run", []string{"--dry-run"}},
 	} {
 		runner := cli.NewFakeRunner()

@@ -185,6 +185,11 @@ func RegisterMacCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Hooks
 		"",
 	)
 
+	// T17: every mac leaf drives macOS-only subsystems. On Windows/Linux the
+	// group stays registered (stable tree, schema and MCP catalog) but leaf
+	// invocation fails with MACOS_ONLY instead of opaque missing-binary noise.
+	installMacPlatformGuard(macCmd, hooks)
+
 	macCmd.AddCommand(
 		newDisplayCheckCmd(app, hooks),
 		newWatchCheckCmd(app, hooks),

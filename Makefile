@@ -1,4 +1,4 @@
-.PHONY: all build build-spacepro build-sshd build-all build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit clean mcp-counts mcp-counts-json mcp-counts-check mcp-counts-update install install-dry-run
+.PHONY: all build build-spacepro build-sshd build-all build-windows dist-windows build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit clean mcp-counts mcp-counts-json mcp-counts-check mcp-counts-update install install-dry-run
 
 BIN_DIR := bin
 VERSION ?= 0.3.0
@@ -24,6 +24,26 @@ build-all: build-sshd
 	GOOS=linux  GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)" -o $(BIN_DIR)/spacepro-linux-arm64 ./cmd/spacepro
 	GOOS=linux  GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)" -o $(BIN_DIR)/spacepro-linux-amd64 ./cmd/spacepro
 	@file $(BIN_DIR)/spacepro-darwin-arm64 $(BIN_DIR)/spacepro-linux-arm64 $(BIN_DIR)/spacepro-linux-amd64 $(BIN_DIR)/spacepro-sshd-arm64
+
+# T17: Windows x64 cross-build. The whole module (including the platform-split
+# build lock in internal/build and the macOS-only mac group guard) compiles for
+# windows/amd64; mac leaf commands fail at runtime with MACOS_ONLY on Windows.
+build-windows:
+	@mkdir -p $(BIN_DIR)
+	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)" -o $(BIN_DIR)/spacepro-windows-amd64.exe ./cmd/spacepro
+	@file $(BIN_DIR)/spacepro-windows-amd64.exe
+
+# T17: release asset for Windows: a zip containing the exe at archive root and
+# a SHA-256 sidecar in the same `<hash>  <filename>` format as SHA256SUMS.
+# Uploading the asset to a GitHub Release is a user-authorized action (U2);
+# T62 folds this target into the four-platform SHA256SUMS release matrix.
+dist-windows: build-windows
+	@mkdir -p dist
+	@rm -f dist/spacepro-windows-amd64.zip dist/spacepro-windows-amd64.zip.sha256
+	zip -j -q dist/spacepro-windows-amd64.zip $(BIN_DIR)/spacepro-windows-amd64.exe
+	@cd dist && (shasum -a 256 spacepro-windows-amd64.zip 2>/dev/null || sha256sum spacepro-windows-amd64.zip) > spacepro-windows-amd64.zip.sha256
+	@cat dist/spacepro-windows-amd64.zip.sha256
+	@unzip -l dist/spacepro-windows-amd64.zip
 
 build-tailcat:
 	@mkdir -p $(BIN_DIR)
@@ -107,4 +127,6 @@ install-dry-run:
 
 clean:
 	rm -f $(BIN_DIR)/spacepro $(BIN_DIR)/spacepro-* $(BIN_DIR)/tailcat-linux-arm64 $(BIN_DIR)/spatial-cast
+	rm -f dist/spacepro-windows-amd64.zip dist/spacepro-windows-amd64.zip.sha256
 	@rmdir $(BIN_DIR) 2>/dev/null || true
+	@rmdir dist 2>/dev/null || true

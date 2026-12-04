@@ -55,6 +55,22 @@ jobs:
       - name: MCP tool count single-source ledger gate (T05)
         run: make mcp-counts-check
 
+      - name: Windows x64 cross-build, test compilation and macOS-only guard (T17)
+        run: |
+          set -euo pipefail
+          make build-windows
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet ./internal/build/... ./internal/mac/...
+          mkdir -p /tmp/spacepro-win-test
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o /tmp/spacepro-win-test/build.test.exe ./internal/build
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o /tmp/spacepro-win-test/mac.test.exe ./internal/mac
+          test -s bin/spacepro-windows-amd64.exe
+          # The MACOS_ONLY boundary must be compiled into the Windows asset.
+          grep -aq MACOS_ONLY bin/spacepro-windows-amd64.exe
+          # Exercise the release zip + SHA-256 sidecar asset target.
+          make dist-windows
+          test -s dist/spacepro-windows-amd64.zip
+          test -s dist/spacepro-windows-amd64.zip.sha256
+
   spatial-lint:
     name: Spatial UI Linter & Examples Gate
     runs-on: ubuntu-latest

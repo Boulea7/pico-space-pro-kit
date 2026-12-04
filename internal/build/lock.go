@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"syscall"
 )
 
 // projectHash returns the first 8 bytes of the SHA-256 of the absolute
@@ -41,7 +40,7 @@ func AcquireLock(path string) (*FileLock, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open build lock %s: %w", path, err)
 	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+	if err := flockExclusive(f, false); err != nil {
 		_ = f.Close()
 		return nil, fmt.Errorf("acquire build lock %s: %w", path, err)
 	}
@@ -57,19 +56,19 @@ func TryAcquireLock(path string) (*FileLock, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open build lock %s: %w", path, err)
 	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	if err := flockExclusive(f, true); err != nil {
 		_ = f.Close()
 		return nil, fmt.Errorf("lock busy: %w", err)
 	}
 	return &FileLock{file: f, path: path}, nil
 }
 
-// Release releases the flock and closes the lock file.
+// Release releases the lock and closes the lock file.
 func (l *FileLock) Release() error {
 	if l == nil || l.file == nil {
 		return nil
 	}
-	_ = syscall.Flock(int(l.file.Fd()), syscall.LOCK_UN)
+	_ = flockUnlock(l.file)
 	return l.file.Close()
 }
 

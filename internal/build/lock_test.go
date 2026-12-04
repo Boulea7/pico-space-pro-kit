@@ -8,9 +8,9 @@ import (
 
 func TestLockPathDeterministicAndScoped(t *testing.T) {
 	cache := "/tmp/spacepro-cache"
-	p1 := LockPath(cache, "/Users/ln/Developer/Personal/vibelab-starter")
-	p2 := LockPath(cache, "/Users/ln/Developer/Personal/vibelab-starter")
-	p3 := LockPath(cache, "/Users/ln/Developer/Personal/other-app")
+	p1 := LockPath(cache, "/Users/tester/Developer/Personal/vibelab-starter")
+	p2 := LockPath(cache, "/Users/tester/Developer/Personal/vibelab-starter")
+	p3 := LockPath(cache, "/Users/tester/Developer/Personal/other-app")
 	if p1 != p2 {
 		t.Fatalf("same project must map to same lock: %s vs %s", p1, p2)
 	}
