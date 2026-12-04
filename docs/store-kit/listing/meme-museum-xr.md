@@ -7,7 +7,7 @@
 - 占位符（需创作者本人填写，本机文件未提供）：
   - {{发行主体}}：商店表单的发行 / 开发者主体名称。
   - {{联系邮箱}}：提交表单使用的联系邮箱；源仓库 vibelab.yaml 第 59 行注明 contact_email 暂不填写。
-  - {{隐私政策网址}}：商店表单要求的公开隐私政策 URL；应用内已内置中英双语 PRIVACY.md，源仓库公开地址为 https://github.com/Boulea7/meme-museum-xr （PRIVACY.md 第 6 节说明其可作为表单隐私政策链接内容，最终商店 URL 待创作者确认）。
+  - {{隐私政策网址}}：商店表单要求的公开隐私政策 URL；应用内已内置中英双语 PRIVACY.md，源仓库公开地址为 https://github.com/Boulea7/meme-museum-xr （PRIVACY.md 第 6 行导语说明其可作为表单隐私政策链接内容，最终商店 URL 待创作者确认）。
 - 待核事项汇总见文末「来源与待核」。
 
 ---
@@ -35,11 +35,11 @@
 
 ## 3. 短描述
 
-- 标准版（约 96 个汉字）：
+- 标准版（核对实测：73 个汉字，含标点与「PICO」共 88 字符）：
 
   > 原创小黄团把六幅公有领域世界名画涂成了抽象画。在 PICO 空间面板里用找黄团、光序序列、碎片拼图三类温和谜题逐一修复，收集星级证书；中英双语、全程离线、无失败惩罚，全家可玩。
 
-- 精简版（约 48 个汉字，适配更短字段）：
+- 精简版（核对实测：41 个汉字，含标点共 47 字符，适配更短字段）：
 
   > 小黄团涂鸦了六幅世界名画，用三类轻松谜题把它们逐一修复。中英双语、全程离线、无失败，适合全家。
 
@@ -67,7 +67,7 @@
 
 **参赛前缀（可选，提交前复核）**：团队既定口径在长描述首行保留「【PICO Space Program 参赛作品】」前缀（vibelab.yaml 第 29-31 行）；提交前以当期 PICO Space Program 赛事表单 / FAQ 复核是否仍要求该前缀及措辞。
 
-- 长描述正文字数：约 880 个汉字（含标点与列表符号约 1050 字符）；若 Vibe Lab CLI 的 1000 字符上限按 Unicode 字符严格计数，提交时以 vibelab.yaml 内现有 description 底稿（约 600 字）为准，本稿用于商店网页后台。
+- 长描述正文字数（核对代理 2026-12-04 实测）：636 个汉字；含标点、列表符号与 Markdown 标记共 977 字符（含换行；去换行与 `**` 标记约 935 字符）；若 Vibe Lab CLI 的 1000 字符上限按 Unicode 字符严格计数，提交时以 vibelab.yaml 内现有 description 底稿（实测约 580 字符）为准，本稿用于商店网页后台。
 - 依据：/Users/ln/Developer/Personal/meme-museum-xr/vibelab.yaml 第 30-37 行；/Users/ln/Developer/Personal/meme-museum-xr/README.md 第 17-37、212-222 行；/Users/ln/Developer/Personal/meme-museum-xr/docs/GDD.md §1-§7、§15、§19；/Users/ln/Developer/Personal/meme-museum-xr/PRIVACY.md 简体中文部分。
 
 ## 5. 关键词
@@ -134,7 +134,7 @@
 
 ## 10. 详情图标题与图上文案建议（对应 store/ 物料）
 
-> 物料规格与内容以 /Users/ln/Developer/Personal/meme-museum-xr/store/README.md 为准：图标 1024×1024 JPG；海报与 detail-1..7 均为 2560×1440 JPG（≤5 MiB），detail 为 1280×720@DSF2 真实玩法截图放大导出。以下标题可用于商店截图标题位、图上排版或图片 alt 文本；图中已含的中文标题排版以 store/poster-2560x1440.jpg 为准。
+> 物料规格与内容以 /Users/ln/Developer/Personal/meme-museum-xr/store/README.md 为准：图标 1024×1024 JPG；海报与 detail-1..7 均为 2560×1440 JPG（≤5 MiB），detail 由 1280×720 CSS 像素、deviceScaleFactor 2 的真实玩法捕获直接导出为 2560×1440。以下标题可用于商店截图标题位、图上排版或图片 alt 文本；图中已含的中文标题排版以 store/poster-2560x1440.jpg 为准。
 
 | 物料文件 | 详情图标题（中文） | 建议图上短文案 / 说明 |
 | --- | --- | --- |
@@ -177,11 +177,11 @@
 
 ## 3. Short Description
 
-- Standard version (about 260 characters):
+- Standard version (measured 315 characters including spaces):
 
   > An original yellow blob has doodled all over six public-domain masterpieces. Restore them in a warm circular gallery with three gentle puzzle types — hidden-blob hunt, ordered light sequences and drag-and-snap tiles. Bilingual (Simplified Chinese / English), fully offline, no fail states, fun for the whole family.
 
-- Compact version (about 150 characters):
+- Compact version (measured 209 characters including spaces):
 
   > A mischievous original yellow blob scribbled on six classic paintings. Fix them with three cozy puzzle types: find hidden blobs, light sequences and snap tiles. Bilingual, offline, no penalties — for all ages.
 
@@ -297,14 +297,14 @@ After each restoration, a cinematic cross-fade / ripple / light-sweep plays and 
 
 # 三、来源与待核
 
-## 事实来源（均为本机文件，事实基线 2026-12-04；本任务未访问外网）
+## 事实来源（均为本机文件，事实基线 2026-12-04；撰稿任务未访问外网，核对代理仅联网复核了第 6 条公开仓库 URL）
 
 1. /Users/ln/Developer/Personal/meme-museum-xr/README.md — 项目定位、三类谜题、六画目录、双语与测试数量、Android 宿主与权限、隐私离线口径、素材许可、路线图与真机验收缺口。
 2. /Users/ln/Developer/Personal/meme-museum-xr/vibelab.yaml — 提交清单权威底稿：app.name / slogan / description / tags / category、version 0.1.0 与 notes、review_notes 测试路径与验证命令、build 工具链与 features（仅 controller_support）、spatial 配置、contact_email 留空说明。
 3. /Users/ln/Developer/Personal/meme-museum-xr/store/README.md — 物料清单与规格（icon 1024、poster 与 detail-1..7 为 2560×1440 真实截图 / 原创素材）、详情图叙事顺序、提交前校验命令。
 4. /Users/ln/Developer/Personal/meme-museum-xr/docs/GDD.md — 设计基线：设计支柱、六画谜题参数与目标数、星级规则、无障碍、舒适度、内容尺度与法律合规（§19）、双语字符串表（§14）、会话时长。
 5. /Users/ln/Developer/Personal/meme-museum-xr/PRIVACY.md — 中英双语隐私政策全文：无 INTERNET、仅 VIBRATE、本地存储、MediaStore 下载、无 SDK、联系渠道。
-6. 公开仓库 URL（记录于 vibelab.yaml `build.repo_url` 与 PRIVACY.md）：https://github.com/Boulea7/meme-museum-xr ；本任务未联网核验其当前状态，提交前由创作者核对。
+6. 公开仓库 URL（记录于 vibelab.yaml 第 64 行 `build.repo_url` 与 PRIVACY.md 第 21、32 行）：https://github.com/Boulea7/meme-museum-xr ；核对代理 2026-12-04 实测仓库页 HTTP 200（页面标题含 Meme Museum: Blob Restorer），main 分支 PRIVACY.md raw 亦 HTTP 200 且内容与本机一致；完整 Commit SHA、AI 工具/模型字段与联系邮箱仍需创作者提交前核对。
 
 ## 待核 / 需创作者补充清单
 

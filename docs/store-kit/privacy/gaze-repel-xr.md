@@ -15,7 +15,7 @@
 **联系邮箱**：`{{联系邮箱}}`
 **政策网址**：`{{隐私政策网址}}`
 
-「眼神退退退 / Gaze Repel」（Android 包名 `io.github.boulea7.gazerepel`，版本 0.1.0）是一款运行在 PICO 头显（目标设备 PICO Space Pro）上的离线眼手解压小游戏：玩家注视游戏中原创的「烦恼团子」约 0.6 秒填满蓄力环，再通过裸手捏合或手柄扳机把团子弹飞。本政策说明我们如何处理信息。本应用**完全离线运行，不申请网络权限，不收集、不上传任何个人信息**。（来源：`README.md` 第 1、5、101–103 行；`app/build.gradle.kts` 第 8、12、17–18 行；`PRIVACY.md`）
+「眼神退退退 / Gaze Repel」（Android 包名 `io.github.boulea7.gazerepel`，版本 0.1.0）是一款运行在 PICO 头显（目标设备 PICO Space Pro）上的离线眼手解压小游戏：玩家注视游戏中原创的「烦恼团子」约 0.6 秒填满蓄力环，再通过裸手捏合或手柄扳机把团子弹飞。本政策说明我们如何处理信息。本应用**完全离线运行，不申请网络权限，不收集、不上传任何个人信息**。（来源：`README.md` 第 1、5、103–105 行；`app/build.gradle.kts` 第 8、12、17–18 行；`PRIVACY.md`）
 
 ## 一、眼动与注视数据（本政策重点）
 
@@ -40,7 +40,7 @@
 | 偏好设置 | 语言（简中 / English）、字号（标准 / 大 / 特大）、降低透明度、减弱动态、音效开关、触觉开关、主音量（0–1）、默认难度 | 应用私有 SharedPreferences `gazerepel_settings`（键：`locale`、`font_scale`、`reduce_transparency`、`reduced_motion`、`sound_enabled`、`haptics_enabled`、`volume`、`default_difficulty`） | 个性化体验 | 直至清除应用数据或卸载 |
 | 分享图片 | 1080×1350 PNG 结算卡（内容见第三节） | 经 Android MediaStore 写入系统相册 `Pictures/GazeRepel/`（`RELATIVE_PATH`，PNG） | 供你查看、保存与自行分享 | 图片属于系统媒体库，需你在相册中自行删除；应用不联网上传 |
 
-（来源：`core/Models.kt` 第 184–238 行；`core/GameRepository.kt` 第 10–40、60–200 行；`core/JsonFileStore.kt`；`data/SettingsStore.kt` 第 61–71 行；`data/MediaStoreSaver.kt` 第 19–63 行；`README.md`「本地数据与隐私」第 101–103 行；`PRIVACY.md` 第 9–16 行。Manifest 显式 `android:allowBackup="false"`，来源：`app/src/main/AndroidManifest.xml` 第 14 行。）
+（来源：`core/Models.kt` 第 184–238 行；`core/GameRepository.kt` 第 10–40、60–200 行；`core/JsonFileStore.kt`；`data/SettingsStore.kt` 第 61–71 行；`data/MediaStoreSaver.kt` 第 19–63 行；`README.md`「本地数据与隐私」第 103–105 行；`PRIVACY.md` 第 9–16 行。Manifest 显式 `android:allowBackup="false"`，来源：`app/src/main/AndroidManifest.xml` 第 14 行。）
 
 排行榜与结算卡中的"称号"是游戏根据成绩生成的趣味文案（游戏内梗，如"精神状态良好"一类），不是用户昵称，也不对应任何真实身份。（来源：`core/TitleEvaluator.kt`；`PRIVACY.md` 第 16 行；`i18n/GazeCopy.kt`）
 
@@ -69,7 +69,7 @@
 
 卡片**不含**姓名、头像、账号、位置、设备信息或眼动 / 注视数据（`ShareCardRenderer` 源码注释明确" The card contains NO personal information — only game data, the bilingual brand and a date"）。分享图仅在你点击"保存分享图"后由 MediaStore 写入相册 `Pictures/GazeRepel`；全仓代码检索没有 `ACTION_SEND` / `createChooser` 等系统分享调用，应用本身不会把图片发送到任何地方。是否把图片或挑战码通过其他应用（社交、通讯等）公开分享完全由你决定；一旦你主动使用其他应用分享，相关数据处理适用该应用的隐私政策。请注意：分享卡含对局日期与战绩，公开发布可能向他人展示你的游戏表现与游玩时间。
 
-（来源：`data/ShareCardRenderer.kt` 第 22–62、119–157、212–303、317–323 行；`data/MediaStoreSaver.kt`；`i18n/GazeCopy.kt` 第 334–348、493–495 行；全仓 grep 无 `ACTION_SEND`；`README.md` 第 3、27–35、107 行。）
+（来源：`data/ShareCardRenderer.kt` 第 22–62、119–157、212–303、317–323 行；`data/MediaStoreSaver.kt`；`i18n/GazeCopy.kt` 第 334–348、493–495 行；全仓 grep 无 `ACTION_SEND`；`README.md` 第 3、27–35、107、109 行。）
 
 ## 四、权限与系统能力逐项说明
 
@@ -90,10 +90,10 @@
 
 - **PICO Spatial SDK 6.3.4**（依赖坐标 `com.pico.spatial:bom:6.3.4` 及 `core`、`foundation`、`ui.platform`、`ui.foundation`、`ui.design`、`ui.sense`、`ui.tracking` 模块）：PICO 平台提供的空间 UI 与输入运行时库，构建时从公开 Maven 仓库解析；它提供空间窗口、Compose 空间控件与 hover/click 输入映射。本应用不通过该 SDK 向 `{{发行主体}}` 或任何第三方发送你的数据；SDK 与 PICO 系统运行时自身的数据处理受 PICO 开发者协议及 PICO 隐私政策约束（待核：定稿前在本政策补充 PICO 隐私政策链接与眼动数据处理表述）。
 - **AndroidX**（core-ktx 1.13.0、appcompat 1.6.1、annotation 1.7.0）与 Kotlin 2.1.20 标准库：基础兼容与语言运行时，不收集数据。
-- **音效与字体**：游戏音效全部为 CC0 1.0 公共领域素材，随应用打包、运行时不联网获取，来源与许可逐一登记于仓库 `ASSET_CREDITS.md`；捆绑字体 Noto Sans SC 为 SIL OFL 1.1 许可（见 `README.md` 第 109 行）。
+- **音效与字体**：游戏音效全部为 CC0 1.0 公共领域素材，随应用打包、运行时不联网获取，来源与许可逐一登记于仓库 `ASSET_CREDITS.md`；捆绑字体 Noto Sans SC 为 SIL OFL 1.1 许可（见 `README.md` 第 111 行）。
 - 本应用**不集成**统计分析、广告、崩溃上报、账号、推送或热修复 SDK；除你主动保存到系统相册的图片、以及你随后自行通过其他应用分享的内容外，不存在任何数据接收方。
 
-（来源：`gradle/libs.versions.toml`；`app/build.gradle.kts` 第 86–96 行；`ASSET_CREDITS.md`；`README.md` 第 105–109 行；`PRIVACY.md` 第 26–30 行）
+（来源：`gradle/libs.versions.toml`；`app/build.gradle.kts` 第 86–96 行；`ASSET_CREDITS.md`；`README.md` 第 105–111 行；`PRIVACY.md` 第 26–30 行）
 
 ## 六、你的权利与数据删除
 
@@ -124,7 +124,7 @@
 **Contact email**: `{{联系邮箱}}`
 **Policy URL**: `{{隐私政策网址}}`
 
-Gaze Repel (Android package `io.github.boulea7.gazerepel`, version 0.1.0) is an offline eye-hand stress-relief game for PICO headsets (target device: PICO Space Pro). Players gaze at original cartoon "worry blobs" for about 0.6 seconds to fill a charge ring, then use a bare-hand pinch or a controller trigger to repel the blobs. This policy explains how information is handled. The app is fully offline: it requests no network permission and collects or uploads no personal information. (Sources: `README.md` lines 1, 5, 101-103; `app/build.gradle.kts` lines 8, 12, 17-18; `PRIVACY.md`.)
+Gaze Repel (Android package `io.github.boulea7.gazerepel`, version 0.1.0) is an offline eye-hand stress-relief game for PICO headsets (target device: PICO Space Pro). Players gaze at original cartoon "worry blobs" for about 0.6 seconds to fill a charge ring, then use a bare-hand pinch or a controller trigger to repel the blobs. This policy explains how information is handled. The app is fully offline: it requests no network permission and collects or uploads no personal information. (Sources: `README.md` lines 1, 5, 103-105; `app/build.gradle.kts` lines 8, 12, 17-18; `PRIVACY.md`.)
 
 ## 1. Eye-tracking and gaze data (focus of this policy)
 
@@ -149,7 +149,7 @@ All persistent data resides in app-private storage or the system media library. 
 | Preferences | Language (Simplified Chinese / English), font scale (standard / large / extra-large), reduce transparency, reduce motion, sound on/off, haptics on/off, master volume (0-1), default difficulty | App-private SharedPreferences `gazerepel_settings` (keys: `locale`, `font_scale`, `reduce_transparency`, `reduced_motion`, `sound_enabled`, `haptics_enabled`, `volume`, `default_difficulty`) | Personalization | Until clear app data or uninstall |
 | Share images | 1080x1350 PNG settlement cards (contents in Section 3) | System Gallery `Pictures/GazeRepel/` via Android MediaStore (`RELATIVE_PATH`, PNG) | View, keep and share yourself | Public media files; delete them from the Gallery yourself; never uploaded by the app |
 
-(Sources: `core/Models.kt` lines 184-238; `core/GameRepository.kt` lines 10-40, 60-200; `core/JsonFileStore.kt`; `data/SettingsStore.kt` lines 61-71; `data/MediaStoreSaver.kt` lines 19-63; `README.md` "Local data and privacy" lines 101-103; `PRIVACY.md` lines 9-16. The manifest sets `android:allowBackup="false"` — `app/src/main/AndroidManifest.xml` line 14.)
+(Sources: `core/Models.kt` lines 184-238; `core/GameRepository.kt` lines 10-40, 60-200; `core/JsonFileStore.kt`; `data/SettingsStore.kt` lines 61-71; `data/MediaStoreSaver.kt` lines 19-63; `README.md` "Local data and privacy" lines 103-105; `PRIVACY.md` lines 9-16. The manifest sets `android:allowBackup="false"` — `app/src/main/AndroidManifest.xml` line 14.)
 
 The "titles" on the leaderboard and settlement card are playful in-game labels generated from performance (game-internal joke text), not user nicknames and not linked to real identity. (Sources: `core/TitleEvaluator.kt`; `PRIVACY.md` line 16; `i18n/GazeCopy.kt`.)
 
@@ -178,7 +178,7 @@ The in-app settlement card and the saveable share image contain only the followi
 
 The card contains no name, avatar, account, location, device information or eye/gaze data (the `ShareCardRenderer` source comment states: "The card contains NO personal information — only game data, the bilingual brand and a date"). The share image is written to Gallery `Pictures/GazeRepel` via MediaStore only after you tap "Save share image"; a repository-wide search finds no `ACTION_SEND` / `createChooser` system-share call, and the app never sends the image anywhere. Whether you then share the image or code through other apps (social or messaging) is entirely your choice; such sharing is governed by those apps' privacy policies. Note that the card includes the round date and results, so public posting may reveal your gameplay performance and play time to others.
 
-(Sources: `data/ShareCardRenderer.kt` lines 22-62, 119-157, 212-303, 317-323; `data/MediaStoreSaver.kt`; `i18n/GazeCopy.kt` lines 334-348, 493-495; repository-wide grep finds no `ACTION_SEND`; `README.md` lines 3, 27-35, 107.)
+(Sources: `data/ShareCardRenderer.kt` lines 22-62, 119-157, 212-303, 317-323; `data/MediaStoreSaver.kt`; `i18n/GazeCopy.kt` lines 334-348, 493-495; repository-wide grep finds no `ACTION_SEND`; `README.md` lines 3, 27-35, 107, 109.)
 
 ## 4. Permissions and system capabilities, item by item
 
@@ -199,10 +199,10 @@ The app has no runtime permission request flow and never prompts for a permissio
 
 - **PICO Spatial SDK 6.3.4** (coordinates `com.pico.spatial:bom:6.3.4` with the `core`, `foundation`, `ui.platform`, `ui.foundation`, `ui.design`, `ui.sense` and `ui.tracking` modules): the PICO platform spatial UI/input runtime, resolved from the public Maven repository at build time. It provides spatial windows, Compose spatial controls and hover/click input mapping. The app does not send your data to `{{发行主体}}` or any third party through this SDK; the SDK and PICO system runtime's own data handling is governed by the PICO developer agreement and the PICO privacy policy (to be verified: add the PICO privacy policy URL and eye-data wording before finalization).
 - **AndroidX** (core-ktx 1.13.0, appcompat 1.6.1, annotation 1.7.0) and the Kotlin 2.1.20 standard library: base compatibility and language runtime; they collect no data.
-- **Audio and fonts:** all sound effects are CC0 1.0 public-domain assets bundled with the app and never fetched at runtime; sources and licenses are registered in the repository's `ASSET_CREDITS.md`. The bundled Noto Sans SC font is licensed under SIL OFL 1.1 (`README.md` line 109).
+- **Audio and fonts:** all sound effects are CC0 1.0 public-domain assets bundled with the app and never fetched at runtime; sources and licenses are registered in the repository's `ASSET_CREDITS.md`. The bundled Noto Sans SC font is licensed under SIL OFL 1.1 (`README.md` line 111).
 - The app integrates no analytics, advertising, crash-reporting, account, push or hot-fix SDK. Apart from images you actively save to the system Gallery and content you later share yourself through other apps, there is no data recipient.
 
-(Sources: `gradle/libs.versions.toml`; `app/build.gradle.kts` lines 86-96; `ASSET_CREDITS.md`; `README.md` lines 105-109; `PRIVACY.md` lines 26-30.)
+(Sources: `gradle/libs.versions.toml`; `app/build.gradle.kts` lines 86-96; `ASSET_CREDITS.md`; `README.md` lines 105-111; `PRIVACY.md` lines 26-30.)
 
 ## 6. Your rights and data deletion
 
@@ -229,7 +229,7 @@ We may update this policy as features change. New versions will be published at 
 
 本地只读核查仓库：`/Users/ln/Developer/Personal/gaze-repel-xr`（核查日 2026-12-04）。
 
-1. `README.md` — 玩法与三条输入路径、挑战码、每日挑战、本地数据与隐私、素材许可、提交状态（第 1–5、12–21、101–109、133–137 行）。
+1. `README.md` — 玩法与三条输入路径、挑战码、每日挑战、本地数据与隐私、素材许可、提交状态（第 1–5、12–21、101–111、133–137 行）。
 2. `PRIVACY.md` — 仓库自带简体中文隐私政策与英文摘要（标注更新日期 2026-12-04）。
 3. `vibelab.yaml` — 应用名、`category: game`、SDK `com.pico.spatial:bom:6.3.4`、`build.features` 仅声明 `controller_support`（`eye_tracking` 按注释待真机验证后加）。
 4. `docs/SPEC.md` — §6 技术架构与权限口径（第 89–90 行）、§12 权限隐私与合规（第 171–181 行）、§13 首版明确不做项（第 183–191 行）、§15 真机验收待办（第 251、265 行）。

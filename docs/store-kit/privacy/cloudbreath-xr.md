@@ -42,7 +42,7 @@
 | 打卡与练习记录 | 应用私有目录 `filesDir/cloudbreath/journal.json`，并保留 `journal.json.bak` 备份 | 每次练习的日期时间、呼吸模式（4-7-8 / 方块 / 共振）或练习序列 `programId`、计划时长与实际活跃时长、完成方式（自然完成 / 提前结束）、`completed` 标记等 | 打卡日历、近 7 天趋势柱、连续天数、累计分钟 / 次数、本月打卡天数与最近记录 |
 
 打卡日历窗口展示的连续天数、累计分钟、练习次数、本月天数、近 7 天练习趋势与月历五档强度格，
-全部由上述本机记录在设备上计算生成，不经过任何网络或服务器。（来源：`README.md` 第 24–29、38–39、
+全部由上述本机记录在设备上计算生成，不经过任何网络或服务器。（来源：`README.md` 第 24–29、
 166–168 行；`PRIVACY.md` 第 38–39 行；`vibelab.yaml` `version.notes` 关于 `programId` 与 schemaVersion 1 的说明）
 
 打卡文件采用「写入 `journal.json.tmp` → flush + fsync → 原子改名」方式更新，每次提交前保留
@@ -66,12 +66,12 @@
 2. **头部追踪特性为非强制**：清单声明
    `<uses-feature android:name="android.hardware.vr.headtracking" android:required="false" android:version="1" />`，
    仅表示应用可在支持头部追踪的设备上运行，不是权限申请，也不涉及数据采集。
-   （来源：`app/src/main/AndroidManifest.xml` 第 5–8 行；`PRIVACY.md` 第 48–49 行）
+   （来源：`app/src/main/AndroidManifest.xml` 第 4–7 行；`PRIVACY.md` 第 48–49 行）
 3. **注视、捏合与手柄输入由系统提供**：注视悬停、捏合手势、手柄射线与扳机、键盘按键均由
    PICO OS 系统输入链派发为标准交互事件，云息只接收事件（如点击、悬停、按键），
    不调用眼动 / 手部追踪专属 API，不读取追踪数据流。提交清单的特性标签仅如实声明
-   `controller_support`（手柄支持）。（来源：`app/src/main/AndroidManifest.xml` 第 10–12 行注释；
-   `vibelab.yaml` `build.features` 及注释；`docs/submission/cloudbreath-xr.md` 第 122–126 行的输入兜底说明）
+   `controller_support`（手柄支持）。（来源：`app/src/main/AndroidManifest.xml` 第 9–10 行注释；
+   `vibelab.yaml` `build.features` 及注释；`docs/submission/cloudbreath-xr.md` 第 56–61 行的输入兜底说明）
 4. **音频全部本地播放**：三套音景与提示 / 完成音为随 APK 打包的音频文件，播放、混音与淡入淡出
    全部在设备本地完成，播放过程不产生网络请求；UI 系统音效由 PICO OS 6 系统提供。
    （来源：`README.md` 第 20–21、169 行；`ASSET_CREDITS.md` 第 45–49 行）
@@ -172,7 +172,7 @@ PICO Spatial SDK 与 AndroidX 是平台 / 基础库：云息不通过这些库�
 本政策描述的数据流以应用 `AndroidManifest.xml`、`app/build.gradle.kts` 依赖清单与源码实现为准；
 若本政策与应用实际行为不一致，以可审计的代码与清单事实为准，并欢迎通过上述仓库 Issues 反馈。
 应用代码以 MIT License 开源，全部代码与素材管线可在公开仓库审计。
-（来源：`PRIVACY.md` 第 103–104 行；`README.md` 第 21–22、177 行）
+（来源：`PRIVACY.md` 第 103–104 行；`README.md` 第 42–46、177 行）
 
 ---
 
@@ -214,7 +214,7 @@ identity information. (Source: `README.md` lines 31, 158–171; `PRIVACY.md` lin
 
 The streak count, cumulative minutes, session count, monthly check-in days, 7-day trend chart, and five-level
 calendar intensity cells shown in the calendar window are all computed on-device from these local records; no
-network or server is involved. (Source: `README.md` lines 24–29, 38–39, 166–168; `PRIVACY.md` lines 38–39;
+network or server is involved. (Source: `README.md` lines 24–29, 166–168; `PRIVACY.md` lines 38–39;
 `vibelab.yaml` `version.notes` on `programId` and schemaVersion 1.)
 
 The journal file is updated by writing `journal.json.tmp`, flushing and fsyncing, then atomically renaming; a
@@ -240,13 +240,13 @@ reporting, or networking library; `README.md` lines 160–163.)
 2. **Head-tracking feature is optional.** The manifest declares
    `<uses-feature android:name="android.hardware.vr.headtracking" android:required="false" android:version="1" />`.
    This only indicates the app can run on devices with head tracking; it is not a permission request and involves no
-   data collection. (Source: `app/src/main/AndroidManifest.xml` lines 5–8; `PRIVACY.md` lines 48–49.)
+   data collection. (Source: `app/src/main/AndroidManifest.xml` lines 4–7; `PRIVACY.md` lines 48–49.)
 3. **Gaze, pinch, and controller input are provided by the system.** Gaze hover, pinch gestures, controller ray and
    trigger, and keyboard keys are dispatched by the PICO OS input chain as standard interaction events. Cloudbreath
    only receives the events (clicks, hover, key presses); it does not call dedicated eye-tracking or hand-tracking
    APIs and does not read tracking data streams. The submission manifest declares only the `controller_support`
-   feature tag. (Source: `app/src/main/AndroidManifest.xml` comments at lines 10–12; `vibelab.yaml`
-   `build.features` and its comments; `docs/submission/cloudbreath-xr.md` lines 122–126 in the kit repository.)
+   feature tag. (Source: `app/src/main/AndroidManifest.xml` comments at lines 9–10; `vibelab.yaml`
+   `build.features` and its comments; `docs/submission/cloudbreath-xr.md` lines 56–61 in the kit repository.)
 4. **All audio plays locally.** The soundscapes and cue / completion sounds are audio files packaged inside the APK;
    playback, mixing, and fade in/out happen entirely on-device and produce no network requests. UI system sound
    effects are provided by PICO OS 6. (Source: `README.md` lines 20–21, 169; `ASSET_CREDITS.md` lines 45–49.)
@@ -357,7 +357,7 @@ The data flows described in this policy are grounded in the app's `AndroidManife
 `app/build.gradle.kts`, and the source code. If this policy ever conflicts with actual app behavior, the auditable
 manifest and code facts prevail; feedback via the repository Issues is welcome. The app code is released under the MIT
 License, and the full code and asset pipeline are publicly auditable. (Source: `PRIVACY.md` lines 103–104;
-`README.md` lines 21–22, 177.)
+`README.md` lines 42–46, 177.)
 
 ---
 
@@ -367,12 +367,14 @@ License, and the full code and asset pipeline are publicly auditable. (Source: `
 
 1. `README.md`（14,506 字节，核对日 2026-12-04）：应用定位、离线零权限口径、存储路径、
    打卡字段与统计、清空数据入口、MIT / CC0 / OFL 许可说明。
-2. `app/src/main/AndroidManifest.xml`：全文无 `uses-permission`；`allowBackup="false"`；
-   `vr.headtracking` 特性 `required="false"`；PICO 实验 API meta-data 与两个窗口容器 meta-data；
-   第 10–12 行注释说明 SensePack / TrackingPack 权限仅在启用时才需运行时申请。
+2. `app/src/main/AndroidManifest.xml`：全文无 `uses-permission`；`allowBackup="false"`（第 14 行）；
+   `vr.headtracking` 特性元素在第 4–7 行、`required="false"`；PICO 实验 API meta-data 在第 24–26 行；
+   主窗口容器 `MainPlanarWindow` 的多项 `pico.spatial.windowcontainer.*` meta-data 在第 46–64 行
+   （第二窗口 `cloudbreath_journal` 由代码打开，登记于 `vibelab.yaml` `spatial.containers`，不在清单内）；
+   第 9–10 行注释说明 SensePack / TrackingPack 权限仅在启用时才需运行时申请。
 3. `vibelab.yaml`（11,281 字节）：应用名、版本 0.1.0、`build.repo_url`、`tech_stack`、
    `features: [controller_support]`、`spatial.sdk: com.pico.spatial:bom:6.3.4`、min/compile/target SDK。
-4. `PRIVACY.md`（仓库内既有中文隐私政策，105 行）：本草稿中文结构与法律表述的主要依据；
+4. `PRIVACY.md`（仓库内既有中文隐私政策，104 行）：本草稿中文结构与法律表述的主要依据；
    注意该文件同样未含健康免责章节。
 5. `ASSET_CREDITS.md`：5 个 CC0 OGG 的路径、来源平台页面、作者署名（仅在该致谢文件中保留，
    本草稿正文不复制个人署名）、许可与校验信息；系统音效由 PICO OS 提供。
@@ -387,7 +389,8 @@ License, and the full code and asset pipeline are publicly auditable. (Source: `
 - https://creativecommons.org/publicdomain/zero/1.0/ → HTTP 200（CC0-1.0 许可文本）。
 - https://www.apache.org/licenses/LICENSE-2.0 → HTTP 200（Apache License 2.0 文本）。
 - 仓库地址 https://github.com/Boulea7/cloudbreath-xr 来自 `vibelab.yaml` 登记值；
-  本草稿未对其做额外抓取（提交前可再核对仓库公开状态与 Issues 入口）。
+  核对代理于 2026-12-04 再次 curl 探测，仓库页与 https://github.com/Boulea7/cloudbreath-xr/issues
+  均返回 HTTP 200（公开可访问）。
 
 ## A.3 待核 / 发布前必须填写或确认
 

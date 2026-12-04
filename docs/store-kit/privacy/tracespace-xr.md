@@ -19,13 +19,13 @@
 2. 我们不申请相机（`CAMERA`）、麦克风、存储全量访问或位置权限；应用自身代码不调用相机 API。彩色透视由 PICO 系统 VST 合成，TraceSpace 不读取相机帧（来源：`AndroidManifest.xml` 第 9–15 行权限注释与 `<uses-permission>`；2026-12-04 对 `app/src/main/kotlin` 全量检索 `android.hardware.camera`、`CameraManager`、`CameraDevice`、`ImageReader`、`READ_MEDIA` 均无命中）。
 3. 你导入的参考图片仅复制到本设备应用私有目录保存，不上传任何服务器；APK 未声明 `INTERNET`，应用进程在 Android 框架层无法发起网络连接；应用源码中也没有任何网络 API 调用（来源：`app/src/main/kotlin/io/github/boulea7/tracespace/data/ReferenceImporter.kt` 第 22–66 行；release 合并 Manifest `app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml` 仅含两项权限；对 `app/src/main/kotlin` 检索 `HttpURLConnection`、`OkHttpClient`、`java.net.Socket` 等无命中）。
 4. 平面识别与头部姿态等空间数据仅在设备本地、标定会话期间处理，用于三点标定、取点新鲜度校验与锚点恢复；不写入网络、不离开头显、不与第三方共享（来源：`~/Developer/Personal/tracespace-xr/docs/RUNTIME_WIRING.md` 第 11–12、47–51 行；`PRIVACY.md` 第 44–54 行；应用内隐私文案 `app/src/main/kotlin/io/github/boulea7/tracespace/i18n/TraceCopy.kt` 第 677 行）。
-5. 你可在应用内删除导入参考图、在系统设置撤销空间数据权限，或卸载应用清除全部数据；Manifest 设置 `android:allowBackup="false"`，不参与系统备份（来源：`AndroidManifest.xml` 第 17 行；`PRIVACY.md` 第 39–42、69–70 行）。
+5. 你可在应用内删除导入参考图、在系统设置撤销空间数据权限，或卸载应用清除全部数据；Manifest 设置 `android:allowBackup="false"`，不参与系统备份（来源：`AndroidManifest.xml` 第 18 行；`PRIVACY.md` 第 39–42、69–70 行）。
 6. 运营主体与联系方式：{{发行主体}}；联系邮箱 {{联系邮箱}}；本政策正式网址 {{隐私政策网址}}（均为待替换占位符）。
 
 ## 2. 发行主体与适用范围
 
 - 本政策由 {{发行主体}} 制定，适用于 TraceSpace 临摹台（包名 `io.github.boulea7.tracespace`，版本 0.1.0）及其应用内隐私页：设置 → 关于 → 隐私政策（来源：`app/src/main/kotlin/io/github/boulea7/tracespace/ui/desk/PrivacyScreen.kt` 第 28–34 行；`README.md` 第 80、88 行）。
-- 本政策覆盖你通过系统相册 / SAF 文件选择器（含 U 盘与文档提供方）、系统分享面板（`ACTION_SEND` / `ACTION_VIEW`，`image/*`）或 GazeDrop 收件目录入口向本应用提供图片的全部场景（来源：`AndroidManifest.xml` 第 44–58 行 intent-filter；`app/src/main/kotlin/io/github/boulea7/tracespace/platform/LaunchActivity.kt` 第 43–48、153–170、257–260 行）。
+- 本政策覆盖你通过系统相册 / SAF 文件选择器（含 U 盘与文档提供方）、系统分享面板（`ACTION_SEND` / `ACTION_VIEW`，`image/*`）或 GazeDrop 收件目录入口向本应用提供图片的全部场景（来源：`AndroidManifest.xml` 第 53–62 行 intent-filter；`app/src/main/kotlin/io/github/boulea7/tracespace/platform/LaunchActivity.kt` 第 43–48、153–170、257–260 行）。
 - 本应用无注册 / 登录、无服务器账户；我们不收集你的姓名、手机号、邮箱或设备标识符。若你通过公开代码仓库的 Issue 与我们联系，该平台的数据处理适用其自身条款；请勿在 Issue 中粘贴密码、令牌或其他敏感信息（来源：`PRIVACY.md` 第 72–75 行；`vibelab.yaml` 第 74 行注释：`contact_email` 故意不填，公开仓与商店问卷通过 GitHub Issues 联系）。
 - 本政策不覆盖 PICO 平台、Android 系统或其他第三方应用的隐私实践；PICO 平台侧规则见第 8 节。
 
@@ -43,7 +43,7 @@
 
 - **内置线稿**：应用随包内置 16 张程序化原创线稿（Apache-2.0 许可），不涉及你的个人图片（来源：`README.md` 第 3 行；`THIRD_PARTY_NOTICES.md` 第 5 行；`core/Library.kt` 权威目录，见 `README.md` 第 57 行）。
 - **SAF 文件选择器**：你通过系统文件选择器（`Intent.ACTION_OPEN_DOCUMENT`，`image/*`）选择图片，可浏览相册、U 盘与文档提供方；GazeDrop 入口只是把选择器初始位置定位到 `Download/GazeDrop`，仍由你在系统选择器中确认（来源：`platform/LaunchActivity.kt` 第 153–170、259–260 行；`vibelab.yaml` 第 40 行）。
-- **系统分享 / 打开**：其他应用（相册、文件管理器、GazeDrop 等）可通过 `ACTION_SEND` 或 `ACTION_VIEW` 把 `image/*` 图片发给 TraceSpace；Activity 接收后复制进私有图库（来源：`AndroidManifest.xml` 第 44–58 行；`platform/LaunchActivity.kt` 第 48–49 行）。
+- **系统分享 / 打开**：其他应用（相册、文件管理器、GazeDrop 等）可通过 `ACTION_SEND` 或 `ACTION_VIEW` 把 `image/*` 图片发给 TraceSpace；Activity 接收后复制进私有图库（来源：`AndroidManifest.xml` 第 53–62 行；`platform/LaunchActivity.kt` 第 48–49 行）。
 
 ### 4.2 图片如何保存、保存在哪里
 
@@ -51,12 +51,12 @@
 - 导入时会做边界读取与长边 ≤2048 px 采样解码校验；损坏、截断或不可解码的图片在入库前即判失败并清理半成品副本，不会替换当前参考图（来源：`ReferenceImporter.kt` 第 68–83、99–116 行；`README.md` 第 34 行）。
 - 自持副本的目的：来源 URI 失效、U 盘移除或 GazeDrop 目录被清理后，图库中的参考图仍可使用；这意味着副本只存在于本设备应用私有存储中（来源：`ReferenceImporter.kt` 第 22–27 行注释；`PRIVACY.md` 第 34–36 行）。
 - **这些图片不离开设备**：应用没有 `INTERNET` 权限、没有任何网络上传代码或第三方图片 / 分析 SDK（来源同第 1 节第 3 条）。
-- 校准页 PNG（A4 100 mm 校准格，300 dpi 本地渲染）写入 `files/tracespace/cache/calibration/sheet.png`，仅在你点击分享时通过 AndroidX `FileProvider`（authority `io.github.boulea7.tracespace.fileprovider`，`exported="false"`、`grantUriPermissions="true"`）以 `content://` URI 交给系统分享面板；是否分享、分享给哪个应用完全由你决定（来源：`AndroidManifest.xml` 第 68–77 行；`res/xml/tracespace_file_paths.xml`；`data/TraceAppContainer.kt` 第 98 行；`README.md` 第 31 行）。
+- 校准页 PNG（A4 100 mm 校准格，300 dpi 本地渲染）写入 `files/tracespace/cache/calibration/sheet.png`，仅在你点击分享时通过 AndroidX `FileProvider`（authority `io.github.boulea7.tracespace.fileprovider`，`exported="false"`、`grantUriPermissions="true"`）以 `content://` URI 交给系统分享面板；是否分享、分享给哪个应用完全由你决定（来源：`AndroidManifest.xml` 第 87–95 行；`res/xml/tracespace_file_paths.xml`；`data/TraceAppContainer.kt` 第 98 行；`README.md` 第 31 行）。
 
 ### 4.3 图片的删除
 
-- 你在图库中删除自己导入的参考图时，应用同时删除私有副本 `references/<id>.*` 与缩略图 `cache/thumb/<id>.png`，并删除该参考对应的标定档案；**不会删除设备上的原始文件**（来源：`data/TraceAppContainer.kt` 第 88–90 行；`PRIVACY.md` 第 39–40 行；`README.md` 第 56 行 Store 门面删除规则）。
-- 卸载应用会清除 `files/tracespace/` 下全部数据；`android:allowBackup="false"` 使这些数据不进入 Android 备份（来源：`AndroidManifest.xml` 第 17 行）。
+- 你在图库中删除自己导入的参考图时，应用同时删除私有副本 `references/<id>.*` 与缩略图 `cache/thumb/<id>.png`，并删除该参考对应的标定档案；**不会删除设备上的原始文件**（来源：`data/TraceAppContainer.kt` 第 88–90 行；`state/TraceSessionController.kt` 第 223–227 行（删除参考时联动 `deleteProfile` 清除标定档案）；`PRIVACY.md` 第 39–40 行；`README.md` 第 56 行 Store 门面删除规则）。
+- 卸载应用会清除 `files/tracespace/` 下全部数据；`android:allowBackup="false"` 使这些数据不进入 Android 备份（来源：`AndroidManifest.xml` 第 18 行）。
 
 ## 5. 平面与头部追踪数据是否离开设备（重点说明）
 
@@ -71,7 +71,7 @@
 
 | 权限 / 声明 | 类型 | 是否申请 | 逐项用途 | 来源 |
 | --- | --- | --- | --- | --- |
-| `com.picovr.permission.SPATIAL_DATA` | PICO 运行时权限（应用经系统权限弹窗请求，见 `LaunchActivity.kt` 第 115–125 行） | 是，唯一业务权限 | 本机平面 / 网格识别、头部姿态获取，用于三点标定、新鲜度校验、失效判定与锚点恢复；不用于读取相机帧 | `AndroidManifest.xml` 第 13 行；`LaunchActivity.kt` 第 115–125、258 行 |
+| `com.picovr.permission.SPATIAL_DATA` | PICO 运行时权限（应用经系统权限弹窗请求，见 `LaunchActivity.kt` 第 115–125 行） | 是，唯一业务权限 | 本机平面 / 网格识别、头部姿态获取，用于三点标定、新鲜度校验、失效判定与锚点恢复；不用于读取相机帧 | `AndroidManifest.xml` 第 14 行；`LaunchActivity.kt` 第 115–125、258 行 |
 | `io.github.boulea7.tracespace.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | AndroidX / AGP 自动生成的签名级权限 | 合并 Manifest 自动加入，非业务申请 | 供 AndroidX 组件内部动态广播接收使用，应用自身不据此收集数据 | release 合并 Manifest（2026-12-04 核查）；`PRIVACY.md` 第 26–28 行 |
 | `android.hardware.vr.headtracking`（`required="false"`） | `<uses-feature>` 硬件特性声明，不是权限 | 声明 | 表明应用可利用头追硬件；设备不支持时仍可安装，跟踪不可用走降级提示 | `AndroidManifest.xml` 第 5–8 行 |
 | `android.permission.INTERNET` | 网络权限 | **未声明** | 无；应用完全离线，无网络请求 | `AndroidManifest.xml` 全文；合并 Manifest |
@@ -80,7 +80,7 @@
 | `android.permission.READ_EXTERNAL_STORAGE` / `READ_MEDIA_IMAGES` 等存储权限 | 存储权限 | **未声明** | 无全量存储访问；图片经 SAF / 分享的 content URI 按需读取，或由 GazeDrop 选择器定位 | `AndroidManifest.xml`；`LaunchActivity.kt` 第 157–170 行 |
 | `android.permission.ACCESS_FINE_LOCATION` 等位置权限 | 位置权限 | **未声明** | 无定位功能 | `AndroidManifest.xml` |
 
-- 组件层面：`LaunchActivity` 导出（`exported="true"`）并带 MAIN/LAUNCHER 与 `image/*` 的 SEND/VIEW intent-filter，用于启动与接收图片；`FileProvider` `exported="false"`，仅对单次分享授予 URI 读权限（来源：`AndroidManifest.xml` 第 29–66、68–77 行）。
+- 组件层面：`LaunchActivity` 导出（`exported="true"`）并带 MAIN/LAUNCHER 与 `image/*` 的 SEND/VIEW intent-filter，用于启动与接收图片；`FileProvider` `exported="false"`，仅对单次分享授予 URI 读权限（来源：`AndroidManifest.xml` 第 40–62、87–95 行）。
 
 ## 7. 本机数据清单（存储于应用私有目录 `files/tracespace/`）
 
@@ -95,7 +95,7 @@
 | 练习记录 | `practice.json` | 暂停感知练习计时、跨天日历与统计（今日 / 近 7 天 / 连续天数） | 否 | `README.md` 第 53、56 行 |
 
 - 存储机制：`JsonFileStore` 采用 `*.tmp` → fsync → 原子 rename、`.bak` 轮转、主→备→默认恢复与 `*.corrupt-<时间戳>` 隔离；全部位于应用私有目录，其他应用在非 root 设备上无法访问（来源：`README.md` 第 56 行）。
-- 备份：`android:allowBackup="false"`，上述数据不随 Android 云备份 / 设备迁移导出（来源：`AndroidManifest.xml` 第 17 行）。
+- 备份：`android:allowBackup="false"`，上述数据不随 Android 云备份 / 设备迁移导出（来源：`AndroidManifest.xml` 第 18 行）。
 
 ## 8. 第三方组件、许可与数据行为
 
@@ -111,7 +111,7 @@
 
 - 访问与删除：你的图片与数据全部在本设备私有目录，应用内图库可删除任意自导入参考（连带缩略图与标定档案）；设置与练习记录可通过卸载应用一次性清除（来源：第 4.3、7 节；`PRIVACY.md` 第 69–70 行）。
 - 权限撤回：可在 PICO 系统设置 → 应用权限中撤销「空间数据」权限；撤销后 MR 标定不可用，其余功能不受影响，重新授权后可继续（来源：`docs/RUNTIME_WIRING.md` 第 55 行）。
-- 卸载：卸载 TraceSpace 即删除全部应用私有数据；因 `allowBackup=false`，无云端备份残留（来源：`AndroidManifest.xml` 第 17 行）。
+- 卸载：卸载 TraceSpace 即删除全部应用私有数据；因 `allowBackup=false`，无云端备份残留（来源：`AndroidManifest.xml` 第 18 行）。
 - 我们没有服务器端持有你的数据，因此不存在向我们申请查询 / 更正 / 删除服务器数据的路径；如对本政策有疑问或投诉，按第 11 节联系。
 
 ## 10. 未成年人
@@ -144,13 +144,13 @@
 2. We do not request the camera (`CAMERA`), microphone, broad storage or location permission, and the app's own code calls no camera APIs. The color passthrough is composited by the PICO system VST; TraceSpace never reads camera frames (Source: `AndroidManifest.xml` lines 9–15; a 2026-12-04 full-tree search of `app/src/main/kotlin` for `android.hardware.camera`, `CameraManager`, `CameraDevice`, `ImageReader` and `READ_MEDIA` returned no matches).
 3. Reference images you import are copied only into the app-private storage on this device and are never uploaded. The APK declares no `INTERNET` permission, so the app process cannot open network connections at the Android framework level; the source contains no networking client calls (Source: `data/ReferenceImporter.kt` lines 22–66; the release merged manifest `app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml` lists only two permissions; searches for `HttpURLConnection`, `OkHttpClient` and `java.net.Socket` in `app/src/main/kotlin` returned no matches).
 4. Plane detection and head-pose spatial data are processed on-device only, during calibration sessions, for the 3-point calibration, pose-freshness checks and anchor restore. They are never written to the network, never leave the headset and are never shared with third parties (Source: `docs/RUNTIME_WIRING.md` lines 11–12 and 47–51; `PRIVACY.md` lines 44–54; in-app copy `i18n/TraceCopy.kt` line 677).
-5. You can delete imported references in the app, revoke the Spatial Data permission in system settings, or uninstall the app to erase all data. `android:allowBackup="false"` disables system backup (Source: `AndroidManifest.xml` line 17; `PRIVACY.md` lines 39–42 and 69–70).
+5. You can delete imported references in the app, revoke the Spatial Data permission in system settings, or uninstall the app to erase all data. `android:allowBackup="false"` disables system backup (Source: `AndroidManifest.xml` line 18; `PRIVACY.md` lines 39–42 and 69–70).
 6. Operator and contact: {{Operator Entity}}; contact email {{Contact Email}}; official policy URL {{Privacy Policy URL}} (placeholders to be filled).
 
 ## 2. Operator and Scope
 
 - This policy is issued by {{Operator Entity}} ("we") and applies to TraceSpace (package `io.github.boulea7.tracespace`, version 0.1.0) and its in-app privacy page (Settings → About → Privacy Policy) (Source: `ui/desk/PrivacyScreen.kt` lines 28–34; `README.md` lines 80 and 88).
-- It covers images you provide through the system Photos/SAF picker (including USB drives and document providers), the system share sheet (`ACTION_SEND` / `ACTION_VIEW`, `image/*`), and the GazeDrop inbox entry point (Source: `AndroidManifest.xml` lines 44–58; `platform/LaunchActivity.kt` lines 43–48, 153–170 and 257–260).
+- It covers images you provide through the system Photos/SAF picker (including USB drives and document providers), the system share sheet (`ACTION_SEND` / `ACTION_VIEW`, `image/*`), and the GazeDrop inbox entry point (Source: `AndroidManifest.xml` lines 53–62; `platform/LaunchActivity.kt` lines 43–48, 153–170 and 257–260).
 - The app has no registration or login and no server account. We do not collect your name, phone number, email address or device identifiers. If you contact us through the public repository issue tracker, that platform's own privacy terms apply; please do not paste passwords, tokens or other sensitive information into issues (Source: `PRIVACY.md` lines 72–75; `vibelab.yaml` line 74 note that `contact_email` is intentionally left blank and contact goes through GitHub Issues).
 - This policy does not cover the privacy practices of the PICO platform, the Android system or other third-party apps; see Section 8 for the PICO platform terms.
 
@@ -168,7 +168,7 @@
 
 - **Bundled line art**: 16 original programmatically generated line drawings ship inside the APK under Apache-2.0; they are not your personal images (Source: `README.md` line 3; `THIRD_PARTY_NOTICES.md` line 5; the catalog in `core/Library.kt`, cited at `README.md` line 57).
 - **SAF picker**: you choose images through the system document picker (`Intent.ACTION_OPEN_DOCUMENT`, `image/*`), which can browse Photos, USB drives and document providers. The GazeDrop entry only points the picker's initial location at `Download/GazeDrop`; you still confirm the file in the system picker (Source: `platform/LaunchActivity.kt` lines 153–170 and 259–260; `vibelab.yaml` line 40).
-- **System share / open**: other apps (gallery, file managers, GazeDrop) can send or view `image/*` content with TraceSpace via `ACTION_SEND` or `ACTION_VIEW`; the Activity copies it into the private library (Source: `AndroidManifest.xml` lines 44–58; `platform/LaunchActivity.kt` lines 48–49).
+- **System share / open**: other apps (gallery, file managers, GazeDrop) can send or view `image/*` content with TraceSpace via `ACTION_SEND` or `ACTION_VIEW`; the Activity copies it into the private library (Source: `AndroidManifest.xml` lines 53–62; `platform/LaunchActivity.kt` lines 48–49).
 
 ### 4.2 How and where images are stored
 
@@ -176,12 +176,12 @@
 - Import performs bounds reading and a sampled decode validation at long edge <= 2048 px. Corrupt, truncated or unsupported images fail before entering the library and their half-written copies are cleaned up; the current reference is not replaced (Source: `ReferenceImporter.kt` lines 68–83 and 99–116; `README.md` line 34).
 - The private copy exists so the library stays usable after a source URI expires, a USB drive is removed, or the GazeDrop folder is cleaned. The copy lives only in this device's app-private storage (Source: `ReferenceImporter.kt` lines 22–27; `PRIVACY.md` lines 34–36).
 - **These images never leave the device**: there is no `INTERNET` permission, no upload code and no third-party image or analytics SDK (Source: Section 1 item 3).
-- The A4 calibration sheet PNG (100 mm grid, rendered on-device at 300 dpi) is written to `files/tracespace/cache/calibration/sheet.png` and is shared only when you tap share, via an AndroidX `FileProvider` (authority `io.github.boulea7.tracespace.fileprovider`, `exported="false"`, `grantUriPermissions="true"`) as a `content://` URI to the system share sheet. Whether and with whom to share is entirely your choice (Source: `AndroidManifest.xml` lines 68–77; `res/xml/tracespace_file_paths.xml`; `data/TraceAppContainer.kt` line 98; `README.md` line 31).
+- The A4 calibration sheet PNG (100 mm grid, rendered on-device at 300 dpi) is written to `files/tracespace/cache/calibration/sheet.png` and is shared only when you tap share, via an AndroidX `FileProvider` (authority `io.github.boulea7.tracespace.fileprovider`, `exported="false"`, `grantUriPermissions="true"`) as a `content://` URI to the system share sheet. Whether and with whom to share is entirely your choice (Source: `AndroidManifest.xml` lines 87–95; `res/xml/tracespace_file_paths.xml`; `data/TraceAppContainer.kt` line 98; `README.md` line 31).
 
 ### 4.3 Deleting images
 
-- When you delete an imported reference in the library, the app removes both the private copy `references/<id>.*` and the thumbnail `cache/thumb/<id>.png`, together with that reference's calibration profile; the original file on your device is not deleted (Source: `data/TraceAppContainer.kt` lines 88–90; `PRIVACY.md` lines 39–40; `README.md` line 56).
-- Uninstalling the app erases all data under `files/tracespace/`; `android:allowBackup="false"` excludes it from Android backup (Source: `AndroidManifest.xml` line 17).
+- When you delete an imported reference in the library, the app removes both the private copy `references/<id>.*` and the thumbnail `cache/thumb/<id>.png`, together with that reference's calibration profile; the original file on your device is not deleted (Source: `data/TraceAppContainer.kt` lines 88–90; `state/TraceSessionController.kt` lines 223–227 (`deleteProfile` removes the calibration profile when a reference is deleted); `PRIVACY.md` lines 39–40; `README.md` line 56).
+- Uninstalling the app erases all data under `files/tracespace/`; `android:allowBackup="false"` excludes it from Android backup (Source: `AndroidManifest.xml` line 18).
 
 ## 5. Whether Plane and Head-Tracking Data Leaves the Device (Key Point)
 
@@ -196,7 +196,7 @@
 
 | Permission / declaration | Type | Requested? | Purpose | Source |
 | --- | --- | --- | --- | --- |
-| `com.picovr.permission.SPATIAL_DATA` | PICO runtime permission, requested through the system permission dialog (see `LaunchActivity.kt` lines 115–125) | Yes, the only business permission | On-device plane/mesh detection and head pose for 3-point calibration, freshness checks, invalidation and anchor restore; not used to read camera frames | `AndroidManifest.xml` line 13; `LaunchActivity.kt` lines 115–125 and 258 |
+| `com.picovr.permission.SPATIAL_DATA` | PICO runtime permission, requested through the system permission dialog (see `LaunchActivity.kt` lines 115–125) | Yes, the only business permission | On-device plane/mesh detection and head pose for 3-point calibration, freshness checks, invalidation and anchor restore; not used to read camera frames | `AndroidManifest.xml` line 14; `LaunchActivity.kt` lines 115–125 and 258 |
 | `io.github.boulea7.tracespace.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Signature-level permission auto-added by AndroidX/AGP | Added in merged manifest, not a business request | Used internally by AndroidX components for dynamic broadcast receivers; the app collects no data through it | Release merged manifest (checked 2026-12-04); `PRIVACY.md` lines 26–28 |
 | `android.hardware.vr.headtracking` (`required="false"`) | `<uses-feature>` hardware declaration, not a permission | Declared | Indicates optional head-tracking hardware; the app installs on devices without it and shows a degradation message when tracking is unavailable | `AndroidManifest.xml` lines 5–8 |
 | `android.permission.INTERNET` | Network permission | **Not declared** | None; the app is fully offline with no network requests | `AndroidManifest.xml`; merged manifest |
@@ -205,7 +205,7 @@
 | `READ_EXTERNAL_STORAGE` / `READ_MEDIA_IMAGES` etc. | Storage permissions | **Not declared** | No broad storage access; images are read on demand via SAF/share content URIs or located through the GazeDrop picker | `AndroidManifest.xml`; `LaunchActivity.kt` lines 157–170 |
 | `ACCESS_FINE_LOCATION` etc. | Location permissions | **Not declared** | No location feature | `AndroidManifest.xml` |
 
-- Components: `LaunchActivity` is exported with MAIN/LAUNCHER and `image/*` SEND/VIEW intent-filters for launch and image receipt; the `FileProvider` is `exported="false"` and grants URI read permission only for a single share (Source: `AndroidManifest.xml` lines 29–66 and 68–77).
+- Components: `LaunchActivity` is exported with MAIN/LAUNCHER and `image/*` SEND/VIEW intent-filters for launch and image receipt; the `FileProvider` is `exported="false"` and grants URI read permission only for a single share (Source: `AndroidManifest.xml` lines 40–62 and 87–95).
 
 ## 7. On-Device Data Inventory (app-private `files/tracespace/`)
 
@@ -220,7 +220,7 @@
 | Practice records | `practice.json` | Pause-aware practice timer, cross-day calendar and stats (today / last 7 days / streak) | No | `README.md` lines 53 and 56 |
 
 - Storage mechanics: `JsonFileStore` writes `*.tmp` → fsync → atomic rename, keeps `.bak` rotation, recovers primary → backup → default, and isolates unreadable files as `*.corrupt-<timestamp>`; everything is in app-private storage inaccessible to other apps on non-rooted devices (Source: `README.md` line 56).
-- Backup: `android:allowBackup="false"` means this data is not exported via Android cloud backup or device migration (Source: `AndroidManifest.xml` line 17).
+- Backup: `android:allowBackup="false"` means this data is not exported via Android cloud backup or device migration (Source: `AndroidManifest.xml` line 18).
 
 ## 8. Third-Party Components, Licenses and Data Behavior
 
@@ -236,7 +236,7 @@
 
 - Access and deletion: your images and data reside only in this device's private directory. You can delete any self-imported reference in the library (removing its thumbnail and calibration profile); settings and practice records can be erased in one action by uninstalling the app (Source: Sections 4.3 and 7; `PRIVACY.md` lines 69–70).
 - Permission withdrawal: revoke the Spatial Data permission in PICO system Settings → Apps; MR calibration then becomes unavailable while all other features keep working, and re-granting restores it (Source: `docs/RUNTIME_WIRING.md` line 55).
-- Uninstall: uninstalling TraceSpace deletes all app-private data; with `allowBackup="false"` there is no cloud-backup residue (Source: `AndroidManifest.xml` line 17).
+- Uninstall: uninstalling TraceSpace deletes all app-private data; with `allowBackup="false"` there is no cloud-backup residue (Source: `AndroidManifest.xml` line 18).
 - We hold no server-side copy of your data, so there is no server data access/correction/deletion request path to us; for questions or complaints about this policy, use Section 11.
 
 ## 10. Children

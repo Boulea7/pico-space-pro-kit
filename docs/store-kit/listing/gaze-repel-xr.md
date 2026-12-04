@@ -12,7 +12,7 @@
 | 编号 | 本机文件 / URL | 本包引用内容 |
 | --- | --- | --- |
 | R1 | `~/Developer/Personal/gaze-repel-xr/README.md` | 产品定位、玩法与三条输入路径、双窗口、挑战码/每日挑战、无障碍、隐私与本地数据、测试与提交状态 |
-| R2 | `~/Developer/Personal/gaze-repel-xr/vibelab.yaml` | 官方提交清单：`app.name`/`slogan`/`description`（实测 913 字符）、标签、版本 0.1.0 与 notes、`features` 仅 `controller_support`、窗口容器与 SDK |
+| R2 | `~/Developer/Personal/gaze-repel-xr/vibelab.yaml` | 官方提交清单：`app.name`/`slogan`/`description`（description 经仓库 `vibelab_check.py` 解析实测 827 字符）、标签、版本 0.1.0 与 notes、`features` 仅 `controller_support`、窗口容器与 SDK |
 | R3 | `~/Developer/Personal/gaze-repel-xr/store/README.md` | 图标/海报/detail-1..5 规格、每张图对应的真实 Compose 渲染画面、图内双语标题常量、真机截图待办 |
 | R4 | `~/Developer/Personal/gaze-repel-xr/docs/SPEC.md` | 产品规格：难度参数、判定数值、输入等价路径、窗口结构、权限口径（§6/§12）、年龄舒适口径（§11）、验收状态（§15） |
 | R5 | `~/Developer/Personal/gaze-repel-xr/PRIVACY.md` | 中英隐私政策：零网络权限、本地数据位置、MediaStore、第三方组件、未成年人保护、联系方式 |
@@ -32,7 +32,7 @@
 | 应用名 | 一.1 | 二.1 | `app.name` / 后台本地化名称（≤50 字符） |
 | 副标题 | 一.2 | 二.2 | `app.slogan`（Vibe Lab ≤80 字符）/ 后台副标题 |
 | 短描述 | 一.3 | 二.3 | 后台短描述/简介（家庭任务口径 ≤80 字；正式后台上限待核） |
-| 长描述 | 一.4 | 二.4 | 后台详细描述；Vibe Lab CLI 用 R2 `app.description`（≤1000 字符，仓库现稿实测 913） |
+| 长描述 | 一.4 | 二.4 | 后台详细描述；Vibe Lab CLI 用 R2 `app.description`（≤1000 字符，仓库现稿自检器实测 827） |
 | 关键词 | 一.5 | 二.5 | 后台关键词/内容标签（Vibe Lab 网页最多 10 个标签、自定义每个 ≤10 字符；CLI 恰好 1 个预设键） |
 | 首发版本说明 | 一.6 | 二.6 | `version.notes` / What's New（Vibe Lab ≤1000；正式 Store ≤8000，K1 §2.5） |
 | 审核员备注 | 一.7 | 二.7 | `review_notes`（≤1000 字符；必须写清无眼动设备时手柄射线+扳机兜底） |
@@ -73,7 +73,7 @@
 
 ## 4. 长描述
 
-- 网页后台详细描述推荐稿（粘贴正文实测 669 字符；分点；同时满足 Vibe Lab 简介 ≤1000 字符契约）：
+- 网页后台详细描述推荐稿（功能正文实测 669 字符；含末尾发行主体占位行的引用整块实测 714 字符；分点；满足 Vibe Lab 简介 ≤1000 字符契约）：
 
 > 【PICO Space Program 参赛作品】
 > **眼神退退退 Gaze Repel** 是一款面向 PICO Space Pro 的眼手解压小游戏。加班、未读消息、催更、闹钟、周一例会，化作五只圆润可爱的原创「烦恼团子」成波从远处飘来。
@@ -101,11 +101,11 @@
 > 发行主体：{{发行主体}}　联系邮箱：{{联系邮箱}}　隐私政策：{{隐私政策网址}}
 
 - 依据：蓄力 0.6 秒/锁定 120ms/衰减 180ms 见 R4 §4.3 第 5–6 步；连击窗口 3000ms 与 5/10/15/20/30 里程碑见 R4 §4.4；难度参数见 R4 §4.1；12 成就与三难度 Top10 见 R4 §5、§4.4；挑战码编解码与容错见 R1「玩法与输入」；每日种子 FNV-1a+SplitMix 见 R1 首段；分享卡 1080×1350 与 MediaStore `Pictures/GazeRepel` 见 R4 §4.3 第 13 步、R5 §1；教练三态见 R1「玩法与输入」；无障碍开关见 R1 第 21 行与 R4 §11；CC0 音效与立体声像见 R1 首段、R4 §8；零网络权限见 R5 §2。
-- 提交提示：Vibe Lab CLI 清单可直接使用 R2 中已固化的 `app.description`（实测 913 字符，含全部特性条目与参赛前缀，Markdown 仅用加粗/列表，符合 R6 白名单）；本推荐稿更短、分节更适合网页长描述字段。若正式后台长描述上限低于本稿或要求纯文本，按当期表单裁剪（上限待核）。
+- 提交提示：Vibe Lab CLI 清单可直接使用 R2 中已固化的 `app.description`（仓库 `vibelab_check.py` 解析实测 827 字符，含 YAML 块标量尾换行；纯正文 826；含全部特性条目与参赛前缀，Markdown 仅用加粗/列表，符合 R6 白名单）；本推荐稿更短、分节更适合网页长描述字段。若正式后台长描述上限低于本稿或要求纯文本，按当期表单裁剪（上限待核）。
 
 ## 5. 关键词
 
-- 中文关键词（建议按后台关键词字段逐个填入，约 16 个）：
+- 中文关键词（建议按后台关键词字段逐个填入，共 19 个）：
 
 `眼神退退退` `Gaze Repel` `眼动游戏` `注视蓄力` `捏合` `手柄射线` `解压` `治愈` `休闲益智` `小游戏` `PICO Space Pro` `XR` `VR` `离线单机` `排行榜` `成就` `每日挑战` `挑战码` `可爱团子`
 
@@ -126,7 +126,7 @@
 
 > 首发版本：为 PICO Space Pro 打造的 60–90 秒眼手解压小游戏——注视烦恼团子蓄力、捏合或扳机弹飞，三档难度、连击大招、结算称号与 12 成就、独立双窗口排行榜、GR 挑战码同种子约战与每日挑战、中英双语与无障碍开关；纯离线、无账号、不申请网络权限。
 
-- 完整条目版（粘贴正文实测 378 字符；与 R2 `version.notes` 同源并向用户向压缩）：
+- 完整条目版（用户向改写；字符数见文末「字数自检」；与 R2 `version.notes` 同源并压缩）：
 
 > **眼神退退退 v0.1.0 首发**
 > - 完整对局循环：主菜单三档难度（60/75/90 秒）、3-2-1 倒计时、确定性波次团子、注视蓄力环与捏合/扳机/键盘击退、连击与里程碑、精神值、大招清屏、暂停与结算卡（称号、六项数据、新成就、分享图保存）。
@@ -135,9 +135,10 @@
 > - 白色液态玻璃空间界面、中英双语、字号/透明度/动态/音效/触觉无障碍设置。
 > - CC0 音效与按团子水平位置的立体声像；仅刻意事件触觉，悬停零震动。
 > - 纯离线：不申请 INTERNET 权限，无统计/广告/账号。
-> - 质量记录：仓库文档记载全量 132 个 JVM 测试 0 失败、`vibelab_check` 0 FAIL（R1「构建、测试与校验」、R2 `version.notes`）；提交前请以最终构建重跑结果为准（待核）。
+> - 质量：仓库文档记载 138 个 JVM 测试全部通过、商店自检 0 FAIL；提交前以最终构建重跑结果为准。
 
-- 依据：版本号 `0.1.0` 见 R2 `version.name`；功能条目逐项见 R2 `version.notes`、R1 与 R4 §4–§5；测试数字为仓库当前文档记录（R4 §15.7 另保留 83 项 XML 时点与 76 项核心用例的历史记录，最新总数以重跑为准）。
+- 依据：版本号 `0.1.0` 见 R2 `version.name`；功能条目逐项见 R2 `version.notes`、R1 与 R4 §4–§5；测试数字已经 2026-12-04 核对刷新：R1「构建、测试与校验」当前记载 **138** 个 JVM 用例 0 失败（`app/src/test` 下实测 138 个 `@Test`），故上方粘贴稿用 138；R2 `version.notes` 原文仍保留「全量 132 个 JVM 测试 0 失败」的较早记录；R4 §15.7 另保留 83 项 XML 时点与 76 项核心用例的历史记录；本机 `app/build/test-results` 现有 XML 为跨 `testDebugUnitTest`/`recordStoreScreens` 目录的重复残留汇总，未作为计数依据，最新总数以提交前重跑为准。
+- 字符数：上方完整条目版粘贴正文实测见文末「字数自检」（含 Markdown 加粗符号）；Vibe Lab `version.notes` 字段 ≤1000 字符，R2 已内置一版完整中文 notes 可直接使用。
 
 ## 7. 给审核员的备注（review notes，≤1000 字符；粘贴正文实测 579 字符）
 
@@ -235,7 +236,7 @@ detail-4 图内要点卡原文（R7 `DETAIL_4_BULLETS`）：「轻松 / 标准 /
 
 > Gaze at cute worry blobs, charge and pinch them away. 60-90s offline XR relief.
 
-- Alternative (100 characters, richer; use only where the backend subtitle limit allows):
+- Alternative (measured 153 characters, richer; use only where the backend subtitle limit allows):
 
 > Gaze at cute worry blobs, charge ~0.6s and pinch to repel; 60–90s eye-hand stress relief with combos, dual-window boards and achievements, fully offline.
 
@@ -252,7 +253,7 @@ detail-4 图内要点卡原文（R7 `DETAIL_4_BULLETS`）：「轻松 / 标准 /
 
 ## 4. Long Description
 
-- Web-store detailed description (paste body measured 1224 characters, bulleted; within the 1500-character long-copy guideline used by this kit):
+- Web-store detailed description (feature body measured 1224 characters; the full quote block including the Publisher placeholder line measures 1296; bulleted; within the 1500-character long-copy guideline used by this kit):
 
 > **Gaze Repel** is a cozy eye-hand stress-relief game for PICO Space Pro. Five original macaron "worry blobs" - Overtime, Unread Messages, Deadline, Alarm Clock and Monday Meeting - drift in waves toward you.
 >
@@ -268,4 +269,141 @@ detail-4 图内要点卡原文（R7 `DETAIL_4_BULLETS`）：「轻松 / 标准 /
 > Publisher: {{发行主体}}　Contact email: {{联系邮箱}}　Privacy policy: {{隐私政策网址}}
 
 - Basis: every feature maps to R1 (opening, "Gameplay and inputs", "Local data and privacy", "Assets and license"), R2 (`app.description` / `version.notes`), R4 (§4 rules, §5 windows, §8 audio/haptics, §11 accessibility, §12 permissions) and R5 (privacy).
-- Submission note: the Vibe Lab CLI `app.description` field is capped at 1000 characters with restricted Markdown; the repo already ships a compliant Chinese master (R2, measured 913 characters). This English long copy targets the web form's long-description field; if the English field enforces 1000 characters, compress to the first, third, fourth, seventh and eighth bullets or translate the R2 master. The live form limit is to be confirmed.
+- Submission note: the Vibe Lab CLI `app.description` field is capped at 1000 characters with restricted Markdown; the repo already ships a compliant Chinese master (R2, measured 827 code points with the repo checker's YAML parser; 826 excluding the block-scalar trailing newline). This English long copy targets the web form's long-description field; if the English field enforces 1000 characters, compress to the first, third, fourth, seventh and eighth bullets or translate the R2 master. The live form limit is to be confirmed.
+
+## 5. Keywords
+
+- English keyword set (paste into the keyword field, ~16 terms):
+
+`eye tracking game` `gaze` `stress relief` `cozy casual` `cute blobs` `pinch` `controller ray` `trigger` `offline game` `leaderboard` `achievements` `daily challenge` `challenge code` `PICO Space Pro` `XR relaxation` `no ads`
+
+- Chinese keyword set (for the zh-CN field) is listed in §一.5: `眼神退退退` `Gaze Repel` `眼动游戏` `注视蓄力` `捏合` `手柄射线` `解压` `治愈` `休闲益智` `小游戏` `PICO Space Pro` `XR` `VR` `离线单机` `排行榜` `成就` `每日挑战` `挑战码` `可爱团子`.
+- Tags: the Vibe Lab CLI manifest carries exactly one official preset key, `vibelab_server_vibe_app_tag_casual_puzzle` (casual puzzle; R2). The web form allows up to 10 category tags plus custom tags of at most 10 characters each (R6 §4.4); the ten Chinese custom tags in §一.5 are all within that limit. Keyword count/length limits on the live store backend are to be confirmed.
+
+## 6. First Release Notes (v0.1.0, user-facing)
+
+- One-line version (for a short What's New field):
+
+> First release: a 60-90 second eye-hand stress-relief game for PICO Space Pro — gaze-charge cute worry blobs and repel them with pinch or trigger; three difficulties, combos and ultimates, settlement titles and 12 achievements, a separate dual-window leaderboard, GR challenge codes and Daily Challenge, bilingual UI and accessibility toggles. Fully offline with no network permission.
+
+- Full bullet version (user-facing rewrite of R2 `version.notes`; measured counts in the §三 self-check table):
+
+> **Gaze Repel v0.1.0 — first release**
+> - Full round loop: three difficulties (60/75/90 s), 3-2-1 countdown, deterministic blob waves, gaze charge ring with pinch/trigger/keyboard repels, combos and milestones, Calm meter, screen-clearing ultimate, pause and settlement card (title, six stats, new achievements, share-card save)
+> - Separate second window Leaderboard & Awards: Top 10 per difficulty, 12-achievement wall and lifetime totals, synced live with the main window
+> - GR-XXXX-XXXX seeded challenge codes for same-wave rematches; Daily Challenge with a date-derived seed; three-beat first-round gaze coach
+> - White liquid-glass spatial UI, instant Chinese/English switch, text-size / transparency / reduced-motion / sound / haptics settings
+> - CC0 sound effects with positional stereo panning; event-only haptics and zero hover buzz
+> - Fully offline: no INTERNET permission, no analytics, ads or accounts
+> - Quality: the repository records 138 passing JVM tests with 0 failures and a store-material checker with 0 FAIL; re-run the final build before submission
+
+- Basis: version `0.1.0` from R2 `version.name`; features from R2 `version.notes`, R1 and R4 §4–§5; test figures were refreshed in this 2026-12-04 check: R1 currently records **138** JVM cases with 0 failures (138 `@Test` annotations under `app/src/test`), so the paste bullet uses 138; R2 `version.notes` still carries the older "132 JVM tests, 0 failures" record; R4 §15.7 keeps earlier 83-XML / 76-core point-in-time records; the on-disk `app/build/test-results` XML set is a duplicated residual aggregate across the `testDebugUnitTest` and `recordStoreScreens` directories and is not used as the count basis, so the final count must be re-run. Character counts of the paste blocks are measured in the §三 self-check table; the Vibe Lab `version.notes` ≤1000 contract applies to the Chinese manifest field already shipped in R2.
+
+## 7. Reviewer Notes (≤1000 characters; paste body measured 947 characters)
+
+> No eye-tracking device needed: controller ray + trigger completes the full game.
+> - No eye/hand-tracking permissions are declared; PICO maps gaze/pinch to system focus and click. If gaze is missing or uncalibrated, aim the ray at a blob (same hit layer: 120 ms debounce, ~600 ms charge), then pull the trigger to repel it.
+> - Flow: Home -> difficulty (60/75/90 s) -> Start -> countdown -> charge/repel; chain within 3 s for combos; full energy: ray-click REPEL button + trigger (or E/F) clears screen.
+> - Y/B/Back: Settings -> Pause -> Home -> Exit. Keyboard: Tab/arrows, Space/Enter, E/F, Esc.
+> - Settlement shows stats/title/achievements; Hall window has Top 10 per difficulty and 12 achievements; Save share image writes a 1080x1350 card to Gallery/Pictures/GazeRepel via MediaStore (offline); GR codes and Daily Challenge are local seeds.
+> - Fully offline: no INTERNET/sensitive permissions, no account/ads/analytics; first-run coach skips forever.
+
+- The controller-ray-plus-trigger fallback is the explicit primary test path in both language versions, matching the task requirement and R2's `features: [controller_support]` declaration; the gaze chain is not claimed as device-verified (R4 §15.7 pending owner acceptance). Counts use Unicode code points; re-check the live counter after adding real contact details.
+
+## 8. Age Rating Points (questionnaire reference)
+
+| Rating dimension | Actual state (verifiable) | Suggested answer |
+| --- | --- | --- |
+| Violence / gore | No weapons, kills, blood or injury; the core action charges an original cartoon "worry blob" and bounces it away radially (spin/scale + trail particles + boing, ~450 ms ease-out); missed blobs show a sad face and dissolve (R4 §4.3 steps 7/9, §9) | No realistic violence; if the questionnaire has a "cartoon violence / comic hit" item, answer truthfully that abstract mascots are repelled with no harm (wording to be confirmed) |
+| Sexual content / nudity | None; white glass panels and rounded macaron-colored blobs (R4 §9) | None |
+| Horror / scares | No jump scares or dark scenes; bright restrained palette; failure feedback is gentle and anxiety-free by design (R4 §2) | None |
+| Profanity / language | No preset profanity; titles are mild workplace/mood jokes such as "Mentally Well" and "Zen Retreat" (R4 §4.4) | None |
+| Drugs / alcohol / tobacco | None; blob props are a briefcase, chat bubbles, pen and manuscript, alarm clock and calendar (R4 §9) | None |
+| Gambling / lottery / chance | No lottery or paid randomness; waves use deterministic seeds; challenge codes and Daily Challenge are reproducible algorithms (R1, R4 §4.1) | None |
+| Ads / IAP / paid content | v0.1.0 has no ads, in-app purchases, subscriptions or monetization code (R4 §13; R5 §3 lists no ad SDK) | No ads, no IAP |
+| UGC / social | No account, chat, friends, multiplayer or public posting; GR codes are local deterministic strings passed offline via settlement/share cards; the share card is saved only to the local gallery (R4 §13.2, R5 §1) | No interactive UGC / no stranger communication |
+| Network / data collection | No INTERNET permission, fully offline; no analytics/ads/account/crash SDK; leaderboard and achievements live in app-private JSON (R5 §2–3) | No personal data collected |
+| Comfort / health | Rounds last 60–90 s with pause/exit always available; design target no large-area ≥3 Hz flashing and no fast head turns; toggles for reduced motion, large text, reduced transparency and haptics (R4 §11) | Describe as low-stimulation / comfort-oriented |
+| Minors | No minor data collection, no account/social/payment; R5 §5 has a minors-protection clause; the PICO platform provides account real-name/anti-addiction and parental controls (K1 citing R6 research) | State no minor data collection |
+
+- Suggested conclusion: for the **China store**, PICO assigns **8+ / 12+ / 16+** without a developer questionnaire (K1 §2.6, verified against official docs on 2026-12-04); the simple cartoon visuals, simple gameplay and zero stranger communication make an 8+ outcome plausible, but the final label is the console's decision (to be confirmed). For the **global store**, complete the free **IARC** questionnaire truthfully with the all-low answers above; map the cartoon-repel action to the exact questionnaire wording rather than overstating. Do not use rating icons yourself; the certificate ID goes back into the console (K1 §2.6).
+- Channel qualification note: the CN formal-store form includes privacy-policy URL, software copyright, app filing and game-license modules; whether each is mandatory for an offline free single-player game is not stated in public docs (K1 → ticket written reply). The Vibe Lab personal-creator channel is available first (R6, K1).
+
+## 9. Permissions Statement (privacy questionnaire wording)
+
+| Permission / capability | Requested? | Evidence and explanation |
+| --- | --- | --- |
+| `android.permission.INTERNET` | No | R8 source `AndroidManifest.xml` declares no `<uses-permission>`; R5 §2 states no INTERNET permission is requested so no network request is possible; R2 description and R1 privacy section match |
+| Storage (`READ/WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE`) | No | Share cards use `MediaStore.Images.Media` with `RELATIVE_PATH=Pictures/GazeRepel` and `IS_PENDING`; minSdk 32 needs no storage runtime permission (R4 §7, R5 §2) |
+| `EYE_TRACKING` / `HAND_TRACKING` / `SPATIAL_DATA` / `ETFR` (`com.picovr.permission.*`) | No | R8 manifest comment lines 9–10 reserve these for Full Space Stage SensePack/TrackingPack; R4 §6/§12 and R5 §2 state gaze/pinch are mapped by the PICO system to spatial focus and click and raw sensor APIs are not called; R2 `build.features` declares only `controller_support` |
+| Camera / microphone / location / contacts / phone / SMS | No | Not declared in R8; R4 §12 states no contacts/location/microphone access |
+| `android.permission.VIBRATE` | Not declared | Haptics go through the PICO Spatial SDK controller haptic wrapper (`spatial/SpatialHapticFeedback`) with event-only pulses and zero hover buzz (R4 §8, R2 notes) |
+| `android.hardware.vr.headtracking` (`<uses-feature>`) | Declared `required="false"` | R8 lines 4–7; a hardware-compatibility feature declaration, not a permission, no prompt and no data collection (R5 §2) |
+| `pico.spatial.use_experimental_api` meta-data | Value `1` | R8 lines 24–26; experimental Spatial UI/SensePack API switch for PICO Spatial SDK 6.3.4+, not a permission |
+| `io.github.boulea7.gazerepel.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Build-generated | The only `uses-permission` in the release merged manifest (read-only check 2026-12-04); AndroidX-generated, signature protection, for internal broadcast receivers; granted at install with no runtime prompt and no user data |
+| On-device storage | App-private only + system gallery | `filesDir/gazerepel/leaderboard.json` and `profile.json` (atomic tmp+rename, corrupt-file quarantine); `SharedPreferences("gazerepel_settings")`; share images via MediaStore under `Pictures/GazeRepel`; `android:allowBackup="false"` (R8 line 14; R1; R4 §7) |
+| Data collection / third-party SDKs | None | No account, analytics, ads, crash-reporting or push SDK; PICO Spatial SDK 6.3.4 is the platform runtime; all nine game audio files are CC0 1.0 and registered in `ASSET_CREDITS.md`, bundled offline (R5 §3; R1 licensing) |
+| Privacy policy | Placeholder URL | `{{隐私政策网址}}` supplied by the publisher; the text basis is the repo's bilingual `PRIVACY.md` (U2 returned HTTP 200 on 2026-12-04), with an in-app entry under Settings → About & asset credits → Privacy policy (R1, R4 §5) |
+
+- One-line statement for the review/privacy form: **Gaze Repel requests no network, storage, eye-tracking, hand-tracking, camera or microphone permissions (only the `vr.headtracking required="false"` hardware feature), runs fully offline, collects no personal data, stores leaderboard/achievements/settings only on the device, and writes share cards to the user's gallery via MediaStore.**
+- Before submission, re-run `aapt2 dump permissions` on the final release APK to re-verify this table; the privacy-policy entity must match the PICO developer certification entity (K1 overview placeholder convention).
+
+## 10. Detail Image Titles (in-image headlines / captions)
+
+Assets and screen content: R3 spec/dimension tables and R7 caption constants (lines 368–396); files live under `~/Developer/Personal/gaze-repel-xr/store/`; JPGs are 2560×1440 (square poster 1024×1024), ≤5 MiB. The "baked caption" columns are the exact bilingual strings already rendered into the JPGs; the suggested store caption is for the backend image-title/description fields.
+
+| Asset file | Actual screen (real Compose JVM render composited) | Baked Chinese title (R7) | Baked English title (R7) | Suggested store caption (English) |
+| --- | --- | --- | --- | --- |
+| `poster-2560x1440.jpg` (wide poster, required) | Brand badge/title/copy and five feature chips on the left, real `real-game-playing-zh.png` gameplay on the right; badge `PICO SPATIAL COMPOSE · 原创眼手小游戏`; titles `眼神退退退 / GAZE REPEL`; footer `github.com/Boulea7/gaze-repel-xr · PICO Space Pro · Vibe Lab` | 眼神退退退 | GAZE REPEL | Gaze → charge → pinch to repel; 60–90 s eye-hand relief, fully offline |
+| `detail-1.jpg` | Settlement card: TIME_UP + new-record badges, title `精神状态良好`, score 2860, 3×2 stats (14 repelled / max combo 10 / 10 perfect / 2 missed / 75 s / 0 ultimates) and four actions | 结算卡 · 分数与六项战绩 | Settlement card: score and six round stats | Every round ends with a title, six stats, new achievements and a saveable share card |
+| `detail-2.jpg` | Core loop: all five blob types in one field, Monday-Meeting blob at ~68% charge ring, `Combo ×5` pill and `In the Groove +100` milestone banner, ultimate button at ~70% | 核心玩法 · 注视蓄力，捏合退飞 | Core loop: gaze charge ring, combos and screen-clearing ultimate | Gaze ~0.6 s to charge; pinch or trigger repels; combos pay milestones; full meter clears the screen |
+| `detail-3.jpg` | Home: wordmark and slogan, Normal difficulty selected, Start CTA, Leaderboard & Awards / Settings entries, compact three-step how-to and controller fallback line | 开始界面 · 三档难度与三步上手 | Home: three difficulties and a three-step how-to | Easy 60 s / Normal 75 s / Hard 90 s; three steps and the controller alone play the whole game |
+| `detail-4.jpg` | Independent Hall window, Leaderboard tab on Normal: seven seeded rows with rank badges (gold/blue/pink), titles/scores/dates, lifetime totals 13 rounds / 99 repels / 1 ultimate / 0 shares, plus four bullet cards | 排行榜 · 三难度榜单与累计统计 | Leaderboard: per-difficulty ranks and lifetime totals | Independent Top 10 boards per difficulty; records and lifetime totals stay on device |
+| `detail-5.jpg` | Hall Achievements tab: 3×4 grid showing all 12 cards in one viewport (sample save unlocks 7, with unlock dates) and four total tiles | 成就墙 · 12 个本地成就 | Achievements wall: 12 offline milestones | Twelve achievements with unlock dates, sharing one local repository with the leaderboard |
+| `square-poster-1024.jpg` (1024×1024, contest square poster) | Brand title block plus framed real `real-home-zh.png`; square tag `注视蓄力 · 捏合退退退 · 全程离线` | 眼神退退退 | GAZE REPEL | PICO Space Program entry · original eye-hand stress relief |
+
+detail-4 bullet cards (R7 `DETAIL_4_BULLETS`, rendered in Chinese on the image): three independent Top 10 boards for Easy/Normal/Hard; full records of title, score, repels, combo and date; gold/pink rank badges with scores stored locally; lifetime rounds, repels, ultimates and shares. detail-5 bullet cards (`DETAIL_5_BULLETS`): 12 achievement definitions with 7 unlocked in the sample save; green check glass tiles with unlock dates; locked cards show conditions and a grey lock; achievements and leaderboard share one local repository.
+
+Optional extra detail images (source renders already in `store/screens/real-*.png`, composable via `tools/make_poster.py`; 1–7 detail images allowed, 5 committed today, up to 2 more can be added; live backend limit to be confirmed):
+
+| Source render (R3 dimension table) | Screen | Suggested English title |
+| --- | --- | --- |
+| `real-home-daily-zh.png` | Home Daily Challenge tile with day chip `4`, `2026-12-04 · today best 2860`, beside the challenge-code entry | Daily Challenge: One Seeded Wave for Everyone Today |
+| `real-challenge-dialog-zh.png` | Challenge-code dialog with `GR-XXXX-XXXX` input, paste/close and enabled start CTA | Challenge Codes: Replay the Exact Same Wave |
+| `real-share-card-daily-zh.png` / `real-share-card-challenge-zh.png` | 1080×1350 share card with title, six stats, `GR-XXXX-XXXX` code and daily pill | Save a Share Card to the Gallery, Code Included |
+| `real-coach-LOCK_HINT-zh.png` and two more coach frames | Three-beat first-run gaze coach (lock hint → charge full → success summary) | A Three-Step First-Run Coach That Never Returns |
+
+- Brand/type notes: single terracotta accent `#C05F3C` (gradient `#CE7F46 → #C05F3C → #A84E2E`) on warm lavender `#E9E2F5`; bundled SIL OFL 1.1 Noto Sans SC; blobs, icon and share cards are original project artwork with no third-party images or IP (R3, R1 licensing).
+- Device-capture upgrade: before final submission, optionally replace/extend detail images with native PICO Space Pro 2560×1440 captures per R3 "Real-device screenshots" and R4 §15.3; the title tables above remain valid.
+
+---
+
+# 三、字数自检与提交前待办
+
+## 字数自检（粘贴正文按 Unicode 码点 `len()` 实测，2026-12-04；不含 `>` 引用符与本说明文字）
+
+| 字段 | 中文稿实测 | English 稿实测 | 适用限制 |
+| --- | --- | --- | --- |
+| 应用名 | 「眼神退退退 Gaze Repel」16；纯中文「眼神退退退」5 | 「Gaze Repel」10 | Vibe/后台名称 1–50 字符（R6） |
+| 副标题 | 主用 44；备选 A 41 | 主用 79；备选长句 153 | Vibe `slogan` ≤80（R6，中文主用稿达标）；正式商店一句话简介 ≤60（K1 §2.5，中文口径）；英文后台上限待核 |
+| 短描述 | 78 | 239 | 本工作流口径短描述 ≤80 字（中文达标）；正式后台上限待核 |
+| 长描述 | 功能正文 669；含占位行整块 714；R2 CLI 现稿 827（自检器口径，含块尾换行） | 功能正文 1224；含占位行整块 1296 | Vibe 简介 ≤1000 且受限 Markdown（R6；中文推荐稿与 R2 现稿均达标）；本工作流长文口径 ≤1500 字且分点；正式 Store 长描述上限待核 |
+| 首发版本说明 | 一句话版 134；完整条目版 396 | 一句话版 384；完整条目版 1060 | Vibe `version.notes` ≤1000（R6；中文两稿均达标，R2 另有完整中文 notes）；正式 Store 版本说明 ≤8000（K1 §2.5，英文完整稿 1060 亦远低于此） |
+| 审核员备注 | 579 | 947 | `review_notes` ≤1000 Unicode 字符（R6；两版均达标）；两版均写清无眼动设备时手柄射线+扳机兜底 |
+
+> 注意：审核备注/版本说明中若把 `{{联系邮箱}}`、`{{隐私政策网址}}` 替换为真实长字符串，字符数会增加；粘贴前用后台计数器或 `python3 -c "print(len(open('...').read()))"` 复核，超限按各节提示删减。
+
+## 提交前待办 / 待核（需发行者或设备所有者完成，本包不代填、不代提交）
+
+1. 替换三个占位符：`{{发行主体}}`（PICO 开发者认证主体全称，须与隐私政策主体一致）、`{{联系邮箱}}`、`{{隐私政策网址}}`（可把 R5 `PRIVACY.md` 发布到 U1 公开仓或自有页面；U2 已于 2026-12-04 实测可访问，但商店要求的托管 URL 形式以后台为准）。
+2. 以 PICO 开发者后台当期表单为准核对：副标题/短描述/长描述/关键词的条数与字符上限、内容标签数量、详情图数量（现 5 张，规格 2560×1440 ≤5 MiB，R3）、审核备注计数；本包引用的 50/80/1000 限制来自 R6（证据基线 2026-12-04 的官方文档与 CLI 契约）与 K1 当日官方文档核查。
+3. 真机验收仍待执行（R4 §15.3–15.7 复选框未勾选）：PICO Space Pro 上的眼动蓄力/捏合链路、手柄射线+扳机全流程、键盘路径、Hall 独立双窗口、MediaStore 相册保存（含飞行模式）、设置持久化与 30 分钟稳定性；在此之前 `vibelab.yaml` `build.features` 保持仅 `controller_support`，不要在表单追加 `eye_tracking`/`hand_tracking` 能力声明。
+4. 最终构建后重跑 `./gradlew --offline assembleRelease testDebugUnitTest` 与 `python3 -I tools/vibelab_check.py --apk app/build/outputs/apk/release/app-release-unsigned.apk`，以最新测试数与检查结果更新 §一.6 / §二.6 的质量记录（本次核对：R1 现记载 138 个 JVM 测试 0 失败、`app/src/test` 实测 138 个 `@Test`；R2 `version.notes` 旧记 132 与检查 0 FAIL，均为时点记录；本机 `app/build/test-results` 现有 XML 为跨目录重复残留，未作为本次计数依据）。
+5. 年龄分级：中国区等待 PICO 评定 8+/12+/16+；全球区提交免费 IARC 问卷并回填证书 ID；「卡通团子被弹飞」在暴力条目的勾选措辞以问卷原文为准（待核）。
+6. 中国区正式 Store 的游戏资质模块（软件版权、应用备案、游戏版号等）对本单机离线免费作品的必填性，以 PICO 工单/后台要求为准（K1）；Vibe Lab 个人通道可先行。
+7. 可选物料升级：按 R3 清单采集真机 2560×1440 画面替换或增补 `detail-1..5`（最多 7 张），并可用 `store/screens/real-home-daily-zh.png`、`real-challenge-dialog-zh.png`、`real-share-card-*.png`、教练三帧合成 detail-6/7；图内标题沿用 §一.10 / §二.10。
+8. IP 与合规纪律：本包全部文案仅描述本应用原创团子与已实现功能，未使用任何第三方游戏/影视 IP 的名称、角色或美术；音效均为 CC0 并在 `ASSET_CREDITS.md` 登记；公开文案不含姓名、手机号、住址、邮箱、IP 地址、设备序列号、令牌或内部信息（占位符除外）。
+
+---
+
+*本文件为 `pico-space-pro-kit-claude` 看板仓 `docs/store-kit/listing/` 下的指定产出，仅新增本文件，未修改仓库其他文件；所有事实可按「来源清单」中的路径与 URL 复核。*

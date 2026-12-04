@@ -2,7 +2,7 @@
 
 > 成稿日期：2026-12-04（CST）。版本：v1.0（现场执行版）。
 > 对应任务：`docs/handoff/INTENT_GAPS_20261204.md` Q17；缺口编号 E4.4（状态 ❌ 未做，见 `docs/handoff/INTENT_GAPS_20261204.md` 总览表 E4 行与 Q40 硬件专场第 7 项）；矩阵行 B9（`docs/DOCK_AND_DISPLAY_GUIDE.md` §8.2）；接线 W1（同文档 §5.1）。
-> 适用对象：Windows 10/11 笔记本经**官方 PICO 互联扩展坞（PICO Connect Dock）**的 DP / HDMI / USB-C 视频输入，在 PICO Space Pro（机型代号 B3110，PICO OS 6）头显中看到并操作 Windows 桌面。2026-12-04 已建档的 Windows 基线机是一台 RTX 4070 Ti 台式主机（证据目录 `~/Downloads/PICO-XR-QA-2026-12-04/Windows/`），本 Runbook 的命令对笔记本与该台式机同样适用；台式 B9 走「DP → 坞 DP IN」路线，笔记本按自身接口选第 3 节路线。
+> 适用对象：Windows 10/11 笔记本经**官方 PICO 互联扩展坞（PICO Connect Dock）**的 DP / HDMI / USB-C 视频输入，在 PICO Space Pro（机型代号 B3110，PICO OS 6）头显中看到并操作 Windows 桌面。2026-12-04 已建档的 Windows 基线机是一台 RTX 4070 Ti 台式主机（证据目录 `~/Downloads/PICO-XR-QA-2026-12-04/Windows/`），本 Runbook 的命令对笔记本与该台式机同样适用；台式 B9 走「DP → 坞 DP IN」路线，笔记本按自身接口选 §2.1 的 L-DP/L-HDMI/L-C 路线。
 > 证据标记：**【仓内】** 本仓库文档；**【QA】** 本机 2026-12-04 QA 证据文件（`~/Downloads/PICO-XR-QA-2026-12-04/Windows/`）；**【网页】** 公开网页（附 URL，2026-12-04 可访问）；**【待现场】** 本机无记录、必须在硬件窗口当场确认。
 > 脱敏口径：本 Runbook 与产出摘要只记录显示能力字段（GPU、驱动、显示器型号、分辨率、刷新率、接口类型、固件/客户端版本），不记录计算机名、用户名、账号、IP、序列号、Wi-Fi 名称。`dxdiag` 原始 XML 含计算机名，只存本地受控证据目录，不入库、不外发。
 
@@ -26,7 +26,7 @@
 | 路径 | 走向 | 是否编码/走网络 | 本 Runbook |
 | --- | --- | --- | --- |
 | **A. 坞外部视频输入**（DP/HDMI/USB-C 三路之一） | Windows 显卡输出 → 坞接收芯片 → 专用有线视频管线（系统暴露 `DP_IN0`/`DP_IN1` 通道）→ 头显 | 原生视频管线，不经 PICO 互联编码、不走局域网（社区实测口径，**【仓内】** `docs/DOCK_AND_DISPLAY_GUIDE.md` §0） | **验收对象** |
-| **B. PICO 互联桌面虚拟屏** | Windows 桌面 → PICO Connect 编码 → USB/网络 → 头显 `RemoteDisplay` 图层 | 经 H.265/H.264 编码；最多 3 块 4K 虚拟屏 | 不在 B9 范围（对应矩阵 W4）；仅在第 8 节排查中区分 |
+| **B. PICO 互联桌面虚拟屏** | Windows 桌面 → PICO Connect 编码 → USB/网络 → 头显 `RemoteDisplay` 图层 | 经 H.265/H.264 编码；最多 3 块 4K 虚拟屏 | 不在 B9 范围（对应矩阵 W4）；仅在 §7 排查表中区分 |
 
 官方对坞三路输入的规格口径为**最高接收 4K 90 Hz 信号，支持 P3 广色域、10-bit 色深及 HDR10**（**【网页】** [PICO Space Pro 产品页](https://www.picoxr.com/cn/products/pico-space-pro)；**【仓内】** `docs/DOCK_AND_DISPLAY_GUIDE.md` §1、§3.4）。坞的接口版本（DP 1.4/2.1、HDMI 版本）、供电功率与零售批次端口丝印截至 2026-12-04 官方未公布，**【待现场】** 以实物丝印、说明书与固件为准。
 
@@ -34,7 +34,7 @@
 
 - **操作者本人（用户）**：接线、按坞实体键、在 Windows 设置中改投影/分辨率/刷新率/HDR、佩戴头显、执行截图。这些动作改变现场显示状态，按仓规不由 Agent 代做（**【仓内】** `docs/DOCK_AND_DISPLAY_GUIDE.md` §6 开头、§9 第 12 条）。
 - **记录者（可由 Agent 担任）**：运行本 Runbook 的只读 PowerShell 命令、保存输出、计算哈希、填写摘要表与矩阵。
-- 本 Runbook 列出的 PowerShell 诊断命令均为只读（`dxdiag /x` 与 `Get-FileHash`、`Out-File` 只写证据文件）；不包含安装软件、改注册表、写设备、`adb` 写操作。本任务编写过程中未运行 adb；第 7 节的 adb 命令留给硬件窗口的记录者在现场执行。
+- 本 Runbook 列出的 PowerShell 诊断命令均为只读（`dxdiag /x` 与 `Get-FileHash`、`Out-File` 只写证据文件）；不包含安装软件、改注册表、写设备、`adb` 写操作。本任务编写过程中未运行 adb；§5 S8 的 adb 命令留给硬件窗口的记录者在现场执行。
 
 ---
 
@@ -45,7 +45,7 @@
 | 路线 | Windows 侧接口 | 线缆 | 坞口（记录实际丝印） | 矩阵行 | 预期目标 |
 | --- | --- | --- | --- | --- | --- |
 | **L-DP**（首选） | 笔记本全尺寸/mini DisplayPort，或台式 RTX 4070 Ti 的 DP 口 | DP 线（优先 DP 1.4 及以上，记录长度/版本） | `DP IN` | B9 | 4K60 必达；争取 4K90/HDR |
-| **L-HDMI** | 笔记本 HDMI 口（记录是 HDMI 2.0/2.1 还是 1.4 级） | HDMI 线（建议 2.0 及以上） | `HDMI IN` | B10 | 先验 4K60；若只列 4K25/30 属已知风险（见 §8） |
+| **L-HDMI** | 笔记本 HDMI 口（记录是 HDMI 2.0/2.1 还是 1.4 级） | HDMI 线（建议 2.0 及以上） | `HDMI IN` | B10 | 先验 4K60；若只列 4K25/30 属已知风险（见 §7 T4 与 §3 基线结论 1） |
 | **L-C** | 笔记本全功能 USB-C / 雷雳口（须支持 DP Alt Mode，口旁有 DP/雷电标识或厂商规格确认） | 全功能 C-to-C 视频/数据线，或 USB-C→DP 视频转接器（须支持 DP Alt） | `USB-C IN` | B11 | 原生 4K60/90；该路径在 Mac 上尚未观察到原生 DP 枚举，Windows 为首次实测 |
 | **D（历史基线机）** | RTX 4070 Ti 显卡 DP 口 | 现场已插的 DP 线（2026-12-04 状态） | `DP IN` | B9 | 同 L-DP |
 
@@ -63,8 +63,8 @@
 - Windows 10 22H2 及以上或 Windows 11 64 位（PICO 互联桌面端的官方系统要求；路径 A 坞视频输入本身不依赖 PICO Connect，但记录系统版本仍是基线字段。**【网页】** [PICO 互联页](https://www.picoxr.com/cn/software/pico-connect)；**【仓内】** `docs/DOCK_AND_DISPLAY_GUIDE.md` §5.1）。
 - 系统自带 Windows PowerShell 5.1 或已安装的 PowerShell 7（`pwsh`）；下列 `Get-CimInstance`/`Get-PnpDevice` 命令普通用户权限即可运行，**不需要管理员**。
 - NVIDIA 机器可选 `nvidia-smi`（2026-12-04 基线机上该命令可用，**【QA】** `windows-hardware.json` 的 `Runtime` 字段）。
-- 头显侧 adb 只读核验为可选项：优先用现场 Mac 上已有的 adb 环境经既有 USB 连接执行（命令见 §7）；无需在 Windows 上安装 platform-tools。
-- 提前把仓内离线动态测试卡 `examples/display-cadence/index.html`（单文件、无外部依赖，本机路径 `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/examples/display-cadence/index.html`）复制到 Windows 本机；若来不及，用任意持续运动内容（全屏倒计时视频、反复拖动的窗口）替代。
+- 头显侧 adb 只读核验为可选项：优先用现场 Mac 上已有的 adb 环境经既有 USB 连接执行（命令见 §5 S8）；无需在 Windows 上安装 platform-tools。
+- 提前把仓内离线动态测试卡（仓库相对路径 `examples/display-cadence/index.html`，单文件、无外部依赖）复制到 Windows 本机；若来不及，用任意持续运动内容（全屏倒计时视频、反复拖动的窗口）替代。
 
 ### 2.3 证据目录与记录工具
 
@@ -76,7 +76,7 @@ New-Item -ItemType Directory -Force -Path "$qa\win","$qa\hmd","$qa\raw" | Out-Nu
 ```
 
 - `win\`：PowerShell 输出、显示设置截图；`hmd\`：头显截图；`raw\`：`dxdiag` XML 等含计算机名的原始报告（**只存本地，不提交、不外发**）。
-- 准备手机秒表或系统时钟记录切换相对时刻；打印或打开本文 §5 的字段表。
+- 准备手机秒表或系统时钟记录切换相对时刻；打印或打开本文 §4 的字段表。
 - 建议窗口顺序：先跑本 Runbook 的 B9（约 20–30 分钟），再按 `docs/DOCK_AND_DISPLAY_GUIDE.md` §8.2 继续 B10/B11/B14 等行；一次只改一个变量。
 
 ---
@@ -95,7 +95,7 @@ New-Item -ItemType Directory -Force -Path "$qa\win","$qa\hmd","$qa\raw" | Out-Nu
 | 日常显示器已存光栅模式 | 3840×2160 @ 119.88 Hz（缓存写入 2026-11-25，CST）；另有 144.0、120.0、30.0 Hz 及 4096×2160 @1.0 Hz 记录 | `windows-display-modes.json` 的 `lgPersistedRasterModes`；`验收说明.md` 第 21 行 |
 | 历史接入过的其他显示器 | `LU27F160M`（模型 `TRG100E`），2026-11-25 有到达/移除记录 | `windows-hardware.json` 的 `KnownMonitors` |
 | 虚拟显示适配器（可能干扰枚举） | Parsec Virtual Display Adapter `0.45.0.0`（当时 3840×2160@120）；GameViewer Virtual Display Adapter `15.6.5.199`；OrayIddDriver `17.1.58.818`；JZFSDisplayDriver `13.54.7.798` | `windows-inventory.json` 的 `Gpu`/`RelevantPnp`；`windows-active-streams.json` |
-| 坞是否被 Windows 枚举 | **否**：NVIDIA 驱动重新查询到 connectedDisplayCount=1（即仅上述 LG），未发现 PICO 扩展坞作为第二显示器；DP 线已插坞 DP IN 但未切换选用 | `windows-display-paths.json` 的 `nvidia`；`验收说明.md` 第 8 行；`docs/DOCK_AND_DISPLAY_GUIDE.md` §8.1 末行 |
+| 坞是否被 Windows 枚举 | **否**：NVIDIA 驱动重新查询到 connectedDisplayCount=1（即仅上述 LG），未发现 PICO 扩展坞作为第二显示器；DP 线已插坞 DP IN 但未切换选用 | `windows-display-paths.json` 的 `nvidia`；`验收说明.md` 第 8 行；`docs/DOCK_AND_DISPLAY_GUIDE.md` §8.1「Windows RTX 4070 Ti → 坞 DP」行与 §5.1 W1 |
 | QueryDisplayConfig 实时路径查询 | 标准查询与含头显标志查询均返回 `queryStatus=5`（ERROR_ACCESS_DENIED），两次都未返回 target；原因是命令经 SSH 的 Session 0 运行 | `windows-display-paths.json` 的 `qdcActive`/`qdcActiveIncludingHmd`；`验收说明.md` 第 9 行；[QueryDisplayConfig 文档](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-querydisplayconfig) |
 | PICO Connect（路径 B 软件） | 审计时未安装：标准安装路径计数 0、无匹配程序根、无进程/服务、OpenXR 活动清单为空；两个 Steam 库均无 SteamVR 清单 | `windows-hardware.json`（`PicoStandardPathsPresent`/`MatchingProgramRoots`/`SteamVRLibraryManifests`）；`windows-inventory.json`（`PicoConnectProgramsObserved`/`VRProcesses`） |
 | 官方 Windows 安装包（路径 B 备用） | 国行 `PICOConnect-v20.6.7.8-win32-x64-CN.exe`，官网下载地址 HEAD 200，329,016,536 字节，Last-Modified 2026-11-27 | `official-pico-connect.json`；[PICO 互联页](https://www.picoxr.com/cn/software/pico-connect) |
@@ -142,7 +142,7 @@ New-Item -ItemType Directory -Force -Path "$qa\win","$qa\hmd","$qa\raw" | Out-Nu
 | 24 | 动态测试卡帧号连续性与移动平滑度 | 目视 + 录屏/截图序列 |  | B9-06-cadence |
 | 25 | 交互确认（鼠标移动/窗口拖动可见） | 操作者口述 + 记录者观察 |  | 本表 + 录屏 |
 | 26 | 停顿/黑屏/重枚举：次数、起止时间、持续秒数、受影响画面 | §5 S9 记录 |  | S9-stability |
-| 27 | 头显侧 adb 只读输出（如执行） | §7 命令输出 |  | hmd/ 下 txt/png |
+| 27 | 头显侧 adb 只读输出（如执行） | §5 S8 命令输出 |  | hmd/ 下 txt/png |
 | 28 | 证据文件 SHA256 清单 | `Get-FileHash` 导出 CSV |  | SHA256-manifest.csv |
 | 29 | 结论（P0 通过 / P0 过 P1 不达 / 失败） | 按 §6 判定 |  | 本文件回填 |
 | 30 | 后续动作（回填 B10/B11/B13、反馈工单等） |  |  |  |
@@ -199,7 +199,7 @@ dxdiag /x "$qa\raw\S0-dxdiag-$stamp.xml"
 
 ### S1. 接线与接线检查（操作者，约 5 分钟）
 
-1. 按 §2.1 选定路线插线：视频线一端接 Windows 的 DP/HDMI/USB-C 口，另一端接坞对应 `DP IN`/`HDMI IN`/`USB-C IN`；记录坞口丝印文字并拍特写 `hmd\..\win\B9-00-dock-ports-$stamp.png`（建议放 `win\`）。
+1. 按 §2.1 选定路线插线：视频线一端接 Windows 的 DP/HDMI/USB-C 口，另一端接坞对应 `DP IN`/`HDMI IN`/`USB-C IN`；记录坞口丝印文字并拍特写，存为 `win\B9-00-dock-ports-$stamp.png`。
 2. 接好坞 PD 供电、坞→计算盒专用线；确认计算盒与头显光纤连接正常。
 3. 开机顺序：先让坞与计算盒通电，再开计算盒/头显，最后唤醒 Windows 并登录交互桌面。
 4. 若基线机上 Parsec、GameViewer、向日葵（Oray）等远程/虚拟显示软件正在运行，由操作者正常退出其主程序（不卸载、不禁用设备），减少虚拟适配器干扰；记录退出时间。
@@ -280,7 +280,7 @@ Select-String -Path "$qa\raw\S5-dxdiag-$stamp.xml" `
    - 移动鼠标、拖动窗口在头显中可见且跟手；
    - 记录者与佩戴者约定口令/手势，确认画面确为当前 Windows 源（例如在记事本输入随机字符并在头显中读出）。
 4. 留存头显画面截图/录屏，命名 `B9-05-hmd-desktop-$stamp.png`、`B9-06-cadence-$stamp.png`（或录屏 `B9-06-cadence-$stamp.mp4`，录屏文件需抽帧/ffprobe 核验非 0 字节，参见 `docs/DEVICE_ACCEPTANCE_SPEC.md` 第 427 行）。
-5. 头显截图优先用头显系统自带截图能力（具体按键/入口以当前固件为准，**【待现场】**）；若用 adb 拉取，执行 §7。
+5. 头显截图优先用头显系统自带截图能力（具体按键/入口以当前固件为准，**【待现场】**）；若用 adb 拉取，执行 S8。
 
 ### S8. 头显侧只读核验（可选，由现场 Mac 执行 adb）
 
@@ -296,7 +296,7 @@ adb shell dumpsys display | grep -E "DisplayDeviceInfo|DP_IN" | head -40 \
   | tee "$EVID/B9-09-dumpsys-display-$STAMP.txt"
 adb shell dumpsys SurfaceFlinger | grep -iE "DP_IN|external" | head -40 \
   | tee "$EVID/B9-10-surfaceflinger-$STAMP.txt"
-# 普通 screencap 在本机曾直接失败；失败时改用 pico-cli 空间截图（见 docs/DEVICE_ACCEPTANCE_SPEC.md 第 35、347 行）
+# 普通 screencap 在本机曾直接失败；失败时改用 pico-cli 空间截图（见 docs/DEVICE_ACCEPTANCE_SPEC.md 第 427 行；docs/handoff/AGENT_LESSONS.md 第 203 行）
 adb exec-out screencap -p > "$EVID/B9-05-hmd-desktop-$STAMP.png"
 ```
 
@@ -327,3 +327,128 @@ Get-ChildItem -Recurse -File "$qa" |
 ```
 
 然后：① 填写 §4 字段表全部 30 行；② 把结果回填 `docs/DOCK_AND_DISPLAY_GUIDE.md` §8.2 矩阵 B9 行与 §8.3 刷新率网格 Windows 行（由仓库维护者在后续提交流程中写入，本 Runbook 任务不修改其他文件）；③ 若 P0 通过，E4.4 可在对账台账中标记闭合；若刷新率不达 4K60 或出现异常，按 §7 分流并把证据交回硬件专场队列（Q40）。
+
+---
+
+## 6. 通过标准与判定
+
+### 6.1 P0 —— E4.4 / B9 签收必需项（全部满足才算「Windows 经坞在头显看到桌面」闭合）
+
+| 编号 | 通过判据 | 核验方式 |
+| --- | --- | --- |
+| P0-1 | 坞实体键切到与接线一致的档位，输入指示灯与档位对应，切换时刻有记录 | §4 字段 11–12；照片/时间线 |
+| P0-2 | Windows 交互会话中枚举到坞侧新增显示设备：`Get-PnpDevice -Class Monitor` 或 dxdiag 报告相对 S0 出现新监视器，且该设备处于活动/已连接状态 | S5 对比输出、S5-dxdiag |
+| P0-3 | 该坞侧显示器在 Windows 中处于扩展/活动输出（不是「已断开」），当前模式有明确分辨率@刷新率读数 | S5/S6 输出 + 显示设置截图 |
+| P0-4 | 头显外部视频输入入口中可见 **Windows 桌面**；S7 的随机字符/口令交互在头显中被正确读出，动态测试卡帧号连续、无长时间冻结 | B9-04/05/06 证据 + 现场记录 |
+| P0-5 | 证据齐全且脱敏：Windows 枚举输出、显示设置/高级显示截图、dxdiag 摘要（原始 XML 留 raw/）、头显画面截图、§4 字段表、SHA256 清单 | §8 规范 |
+
+### 6.2 P1 —— 质量目标（不满足不判 E4.4 失败，但必须转矩阵后续行）
+
+- 坞侧显示器可设置并稳定运行 **3840×2160 @ 60 Hz**；
+- S9 的 ≥10 分钟观察内无黑屏、无重枚举、无 ≥1 秒画面冻结；偶发停顿有时间记录并按 `docs/DOCK_AND_DISPLAY_GUIDE.md` §7.3 对时取证。
+
+### 6.3 P2 —— 上限探测（记录即可，不作为签收门槛）
+
+- 4K@90（或下拉中更高档）可枚举并成功设置；HDR10 / 10-bit / P3 色域可开启；
+- 头显侧 `dumpsys display`/SurfaceFlinger 可见 DP_IN 相关通道与模式。
+
+### 6.4 判定规则
+
+- **B9 通过（E4.4 闭合）**：P0-1～P0-5 全过，且 P1 达标。
+- **功能打通、质量未达**：P0 全过但 P1 任一不达（典型：只能 4K30）。B9 主目标仍算达成，但「DP 输入能否 4K60/90」转入 B13（换线/换口/升级坞固件与 PICO 互联后重测）与 HDMI/DP 根因决策表（`docs/DOCK_AND_DISPLAY_GUIDE.md` §3.1、§8.2）。
+- **B9 失败**：P0 任一不过。按 §7 排查并保留全部证据；不得在未定位前重复按切换键或反复拔线。
+
+---
+
+## 7. 常见失败与排查
+
+| # | 现象 | 只读核查 / 定位 | 处置（操作者执行；命令均为只读） | 依据 |
+| --- | --- | --- | --- | --- |
+| T1 | 切档 6 分钟后 Windows 监视器清单无新增 | 重跑 S5 的 `Get-PnpDevice -Class Monitor`、`WmiMonitorConnectionParams`；看 S4 时间线有无临时屏 | 确认坞 PD 供电与专用线；视频线重插两端；确认按的是对应档位且灯亮；换一根确认完好的 DP/HDMI 线、换显卡/笔记本另一输出口；笔记本确认该 C 口支持 DP Alt | `docs/DOCK_AND_DISPLAY_GUIDE.md` §9 第 2、5 条；§6 |
+| T2 | 头显黑屏/无信号 | 确认头显在「外部视频输入」入口而非 PICO 互联；确认 Windows 已把坞屏设为扩展而非断开；`Win+P` 看投影模式 | 在显示设置选中坞屏→扩展；`displayswitch /extend`（操作者）；把 Windows 分辨率临时降到 1920×1080@60 做对照 | `docs/DOCK_AND_DISPLAY_GUIDE.md` §6、§9 第 7 条 |
+| T3 | 头显里看到的是 Mac 画面或 PICO 互联桌面 | 核对坞当前档位、头显入口、现场所有插线；2026-12-04 审计时头显画面即来自 Mac HDMI | 明确本次只保留 Windows 视频线与必要供电；Mac 视频线可暂时从坞 HDMI IN 拔下（由操作者），避免多源同接混淆 | `~/Downloads/PICO-XR-QA-2026-12-04/Windows/验收说明.md` 第 25 行；`docs/DOCK_AND_DISPLAY_GUIDE.md` §0 |
+| T4 | 坞屏只能选 4K25/30，选不到 4K60 | 高级显示截图全部刷新率档位；S5 dxdiag 与 `WmiMonitorListedSupportedSourceModes` 记录模式；DP 路线核对线缆是否 DP1.4 | DP 路线换 DP1.4 线/换口；HDMI 路线注意本机 Mac→坞 HDMI 已实测 EDID 呈 HDMI 1.4 画像（TMDS 340 MHz、FRL=0、4K 仅 25/30），Windows HDMI（RTX 4070 Ti 为 HDMI 2.1 级）结果是关键对照（B10）；升级 NVIDIA 驱动与坞固件后按 B13 重测 | `docs/DOCK_AND_DISPLAY_GUIDE.md` §3.1、§5.1 W2、§8.2 B10/B13 |
+| T5 | PowerShell 显示查询报错或时序为空（如状态 5、-6） | 确认窗口在本机交互桌面而非 SSH/远程服务会话；`(Get-Process -Id $PID).SessionId` 应为当前登录会话（基线 SSH Session 0 的 QueryDisplayConfig 返回 5） | 改在 Windows 本机打开 PowerShell 重跑；远程协助时让现场操作者在本机执行并回传输出 | `windows-display-paths.json`；`windows-current-timing.json`；`验收说明.md` 第 9 行 |
+| T6 | 显示设置里出现多个陌生显示器/适配器 | `Get-CimInstance Win32_VideoController` 对照名称；基线机有 Parsec/GameViewer/OrayIdd/JZFS 四个虚拟适配器 | 退出 Parsec/GameViewer/向日葵等远程软件后重采；按 GPU 名称与 EDID 名锁定坞屏；不要禁用设备 | `windows-inventory.json`；`windows-active-streams.json` |
+| T7 | 切换后几十秒内列表为空、出现无名 1080p 屏 | 对照 S4 时间线与 Mac 实测重建曲线（46 s 空、48 s 临时 1080p、116 s 重建、235 s 稳定） | 属可预期过渡：等满 4 分钟以上再判定；勿连按键、勿拔线 | `docs/DOCK_AND_DISPLAY_GUIDE.md` §3.2、§9 第 5 条 |
+| T8 | 稳定后反复重枚举/黑屏闪烁 | 查 S9 PnP 事件时间戳；检查 PD 供电是否松动、坞/计算盒温度与风口 | 换 PD 充电器/线、确认供电功率；清理遮挡散热；记录事件时间用于反馈 | `docs/DOCK_AND_DISPLAY_GUIDE.md` §9 第 8 条；`docs/PITFALLS_AND_HARDWARE_BUGS.md` §3.4 |
+| T9 | 笔记本 USB-C 路线无新显示器 | 确认 C 口/线缆支持 DP Alt（普通充电线或仅数据 C 线不行；普通笔记本扩展坞是单向 Host→Sink，不能反向当视频输入） | 改用 L-DP/L-HDMI 路线先完成 B9；C 路线留 B11 单独验证；用 USB-C→DP 视频转接器 | `docs/DOCK_AND_DISPLAY_GUIDE.md` §9 第 1、2 条 |
+| T10 | HDR/10-bit 开关不可用或开启后异常 | 记录高级显示位深度/颜色格式与刷新率；HDR 与高刷/带宽可能互相制约 | 先保 4K60 SDR 签收 P0；HDR 作为 P2 单独对照，每次只改一项 | `docs/DOCK_AND_DISPLAY_GUIDE.md` §1.2 官方口径 |
+| T11 | 头显截图失败、0 字节或不是目标画面 | 检查 adb 设备连接；普通 `screencap` 在本机曾直接失败 | 改用 `pico-cli capture screenshot --spatial` 或 `adb exec-out screencap --spatial --size 1280x720 -j`；录屏必须 ffprobe/抽帧核验 | `docs/DEVICE_ACCEPTANCE_SPEC.md` 第 35、427 行；`docs/handoff/AGENT_LESSONS.md` 第 203–205 行 |
+| T12 | 证据里出现计算机名/账号/序列号/通知内容 | 检查 dxdiag XML（含计算机名）、截图任务栏与通知、`Get-PnpDevice InstanceId` | 原始件只留 `raw/` 本地目录；入库/外发前用 §8 脱敏流程处理或改用 §3 式摘要表 | 本 Runbook 脱敏口径；`docs/DEVICE_ACCEPTANCE_SPEC.md` 第 347 行 |
+
+---
+
+## 8. 证据命名、脱敏与归档规范
+
+### 8.1 命名规则
+
+统一前缀 `B9-`（对应矩阵行 B9），序号两位，文件名不含主机名、用户名、IP、序列号：
+
+```
+B9-<序号>-<侧别>-<内容>-<YYYYMMDD-HHMM>.<扩展名>
+```
+
+建议清单（与 §4 字段表对应）：
+
+| 文件名示例 | 内容 | 存放 |
+| --- | --- | --- |
+| `B9-00-dock-ports-<时间>.png` | 坞口丝印与接线特写 | `win/` |
+| `B9-00-winver-<时间>.png` | Windows 版本 | `win/` |
+| `B9-01-display-settings-<时间>.png` | 显示设置主页（含显示器数量） | `win/` |
+| `B9-01-dock-led-<时间>.png` | 切换后坞实体键档位与指示灯 | `win/` |
+| `B9-02-advanced-before/refresh-<时间>.png` | 高级显示与刷新率下拉全部档位 | `win/` |
+| `B9-03-hdr-<时间>.png` | HDR/色深状态 | `win/` |
+| `B9-04-hmd-menu-<时间>.png` | 头显外部输入入口菜单路径 | `hmd/` |
+| `B9-05-hmd-desktop-<时间>.png` | 头显中 Windows 桌面 | `hmd/` |
+| `B9-06-cadence-<时间>.png/mp4` | 动态测试卡帧号/录屏 | `hmd/` |
+| `S0/S5/S6/S9-*.json/txt/xml` | 各时点只读命令输出；dxdiag 原始 XML 只在 `raw/` | `win/`、`raw/` |
+| `SHA256-manifest.csv` | 全部证据哈希 | 证据根目录 |
+
+### 8.2 脱敏检查（入库或外发前逐项过）
+
+1. `dxdiag` XML 与部分 PnP `InstanceId` 可能含计算机名/设备路径：原始件留 `raw/` 本地受控目录；对外只发 §3 式摘要表或删除/替换计算机名字段后的副本。
+2. 截图目检：任务栏用户名/账户头像、通知中心、IM/邮件弹窗、桌面个人文件图标、浏览器标签与书签、头显透视画面中的真实房间与人物。
+3. 命令输出中的网络地址、Wi-Fi 名称、令牌、序列号一律替换为占位符（如 `<host>`、`<serial>`），与 `docs/WIRELESS_AND_NETWORKING.md` 的脱敏口径一致。
+4. 录屏文件用 ffprobe 核验时长/分辨率并抽帧检查，不得把 0 字节或黑屏文件当证据（**【仓内】** `docs/DEVICE_ACCEPTANCE_SPEC.md` 第 427 行）。
+5. 回填仓库矩阵与报告时只写显示能力字段与结论；本 Runbook 产出的基线摘要模板即 §3、§4。
+
+### 8.3 与既有台账的衔接
+
+- 矩阵回填目标：`docs/DOCK_AND_DISPLAY_GUIDE.md` §8.2 的 B9 行（接线组合、枚举结果、链路读数、头显画面、停顿、结论/日期）与 §8.3 刷新率网格「Windows RTX 4070 Ti」行。
+- 缺口状态：E4.4（`docs/handoff/INTENT_GAPS_20261204.md` 总览表与 Q17/Q40）在 P0 证据齐全后由后续台账流程标记闭合；本文件是执行件，不代替台账更新。
+- 若发现坞功能与官方口径不符（如 DP 不能 4K60/90、切换重建异常、固件版本差异），按 `docs/DOCK_AND_DISPLAY_GUIDE.md` §7.3 与 `docs/BUG_REPORTS.md` 的反馈流程整理证据，外发需用户本人授权。
+
+---
+
+## 9. 来源与依据
+
+**仓库内文件（仓库根目录为 `pico-space-pro-kit-claude/`，以下均为仓库相对路径）**
+
+- `docs/handoff/INTENT_GAPS_20261204.md` — Q17（本 Runbook 任务定义）、Q40（硬件专场）、总览表 E4 行与七个 ❌ 明细（E4.4 未做）。
+- `docs/DOCK_AND_DISPLAY_GUIDE.md` — §0 两条画面路径；§1 官方定位与 4K90 口径；§2 接口表；§3.1 HDMI 4K30/EDID 实测；§3.2 USB-C 切换 2–4 分钟重建时间线；§5.1 Windows W1–W4 与系统要求；§6 切换步骤；§8.2 B1–B14 矩阵（B9）；§9 避坑 12 条；§10 命令速查。
+- `docs/WIRELESS_AND_NETWORKING.md` — 头显 `DP_IN0/DP_IN1` 通路、只读 adb 命令边界、脱敏占位符口径、PICO Connect 与 PDC 互斥。
+- `docs/DEVICE_ACCEPTANCE_SPEC.md` — 头显截图方式与失败回退（第 35、347、427 行）。
+- `docs/handoff/AGENT_LESSONS.md` — 第 203–205 行 screencap/pico-cli 截图经验。
+- `examples/display-cadence/index.html` — 离线三屏/单屏动态计数卡顿复测卡。
+
+**本机 QA 证据（`~/Downloads/PICO-XR-QA-2026-12-04/Windows/`）**
+
+- `验收说明.md` — 2026-12-04 Windows/坞/Mac 核对汇总（第 8、9、21、25 行关键结论）。
+- `windows-inventory.json`、`windows-hardware.json`、`windows-active-streams.json` — GPU/驱动/监视器/虚拟适配器/软件基线。
+- `windows-display-paths.json`、`windows-current-timing.json`、`windows-display-modes.json` — 显示路径查询错误 5、NVAPI 枚举 1 台、LG 光栅模式缓存。
+- `official-pico-connect.json` — 国行 PICO Connect 安装包文件名、大小与 HTTP 状态。
+- `windows-hardware.ps1`、`active-streams.ps1` — 本次 Runbook PowerShell 命令的真实前身（只读 CIM/Pnp/WMI 用法）。
+- `/tmp/claude-takeover/gaps/E4-dock.md` — E4.4 节判定「验收动作从未发生」与 A/B 分工。
+
+**公开网页（2026-12-04 访问/复核）**
+
+- [PICO Space Pro 产品页](https://www.picoxr.com/cn/products/pico-space-pro) — 坞三路输入、实体键切换、最高 4K 90 Hz/P3/10-bit/HDR10。
+- [PICO Space Pro 规格页](https://www.picoxr.com/cn/products/pico-space-pro/specs) — 计算盒供电与适配器口径、面板规格。
+- [PICO 互联页](https://www.picoxr.com/cn/software/pico-connect) — Windows 系统要求、虚拟屏与码率口径、Windows 客户端下载。
+- [Microsoft：DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY 枚举](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ne-wingdi-displayconfig_video_output_technology) — 接口类型值（2026-12-04 抓取复核：HDMI=5、DISPLAYPORT_EXTERNAL=10、DISPLAYPORT_EMBEDDED=11）。
+- [Microsoft：QueryDisplayConfig](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-querydisplayconfig) — 显示路径查询 API 与返回码。
+
+> 待核事项汇总：头显外部视频输入入口的菜单名称与路径；坞固件版本查看位置与零售批次端口丝印；坞 DP IN 在 Windows 下的实际可选刷新率/HDR/色深；坞自身供电功率与接口版本。以上均须在硬件窗口按本 Runbook 当场记录，不得用本文或社区视频的描述替代实测。
+
+（Runbook 完）

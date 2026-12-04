@@ -13,7 +13,7 @@
 | 联系邮箱（商店客服 / 审核联系） | {{联系邮箱}} | 商店表单联系信息；本包不含任何真实邮箱 |
 | 隐私政策网址 | {{隐私政策网址}} | 内容可基于仓库 `PRIVACY.md`（生效日期 2026-12-04）发布到公开网址 |
 | 公开仓库 | https://github.com/Boulea7/focusspace-xr | `vibelab.yaml` `build.repo_url`；2026-12-04 核实 PUBLIC |
-| 包名 | `io.github.boulea7.focusspace` | `PRIVACY.md` 第 5 行；合并清单核验 |
+| 包名 | `io.github.boulea7.focusspace` | `PRIVACY.md` 第 4 行；合并清单核验 |
 | 版本名 | `0.1.0` | `vibelab.yaml` `version.name` |
 
 ## 目录
@@ -73,7 +73,7 @@ FocusSpace 专注舱是为 PICO Space Pro 打造的空间专注工具：番茄�
 ```
 
 - 字符数：673（≤1000）。Markdown 仅使用加粗与无序列表，符合白名单（`docs/VIBELAB_RULES.md` 第 182、353 行）。
-- 事实来源：功能条目逐条对应 `~/Developer/Personal/focusspace-xr/README.md` 第 17–35 行与 `vibelab.yaml` 第 25–34 行；许可与素材见 `README.md` 第 13、241–245 行及 `ASSET_CREDITS.md`。
+- 事实来源：功能条目逐条对应 `~/Developer/Personal/focusspace-xr/README.md` 第 17–35 行与 `vibelab.yaml` 第 25–34 行；许可与素材见 `README.md` 第 14、25–26 行及 `ASSET_CREDITS.md`。
 - 普通商店页若不需要赛事标记，删除首行 `【PICO Space Program 参赛作品】` 即可。
 
 ## ZH-5 关键词 / 内容标签
@@ -165,7 +165,7 @@ FocusSpace 专注舱不申请 android.permission.INTERNET 或任何网络权限�
 | 7 | `store/detail-7.jpg` ← `real-soundscape-mix-zh.png`（五轨混音，雨 40% / 林鸟 50%） | 五轨声景，调出你的专注背景 | 五轨声景混音 · 独立开关与音量 |
 
 - 规格：每张 2560×1440 JPG、≤5 MiB（`store/README.md` 第 23–25 行；`vibelab.yaml` 第 41–48 行）。
-- 物料边界：七图由 JVM 上应用自身 Compose UI 真实渲染帧（Roborazzi 1.49.0 + Robolectric 4.18.1 NATIVE Skia）经 `tools/make_poster.py --detail-set` 合成，**不是 PICO Space Pro 头显真机截图**；提交前可由维护者用真机 2560×1440 捕获替换（`store/README.md` 第 39–44、76–92 行）。本包文案不声称「真机实拍」。
+- 物料边界：七图由 JVM 上应用自身 Compose UI 真实渲染帧（Roborazzi 1.49.0 + Robolectric 4.18.1 NATIVE Skia）经 `tools/make_poster.py --detail-set` 合成，**不是 PICO Space Pro 头显真机截图**；提交前可由维护者用真机 2560×1440 捕获替换（`store/README.md` 第 12–17、102–108 行；`README.md` 第 40–45、92–97 行）。本包文案不声称「真机实拍」。
 
 ---
 
@@ -180,13 +180,13 @@ FocusSpace
 - The in-app English brand wordmark is `FocusSpace` (`FocusStrings.kt` line 375); the bilingual manifest name is `FocusSpace 专注舱` (14 chars, `vibelab.yaml` line 21). Use `FocusSpace` for the overseas-region form and `FocusSpace 专注舱` for the China-region form.
 - Sources: `~/Developer/Personal/focusspace-xr/vibelab.yaml` line 21; `FocusStrings.kt` lines 209 and 375.
 
-## EN-2 Subtitle / one-line slogan (≤80 chars; also fits the PICO Store 60-char one-liner)
+## EN-2 Subtitle / one-line slogan (Vibe Lab ≤80 chars; the 75-char EN string exceeds the PICO Store 60-char one-liner and needs a trimmed Store variant)
 
 ```text
 Your offline PICO Space Pro focus room: Pomodoro, soundscapes, wooden fish.
 ```
 
-- Length: 75 code points. English terminology follows the app's own locale table (`FocusStrings.kt` lines 375–440: `Start focus`, `Wooden fish`, `Clear` / `Deep` / `Bell chime`, `Rain`, `Forest`, `Wind`, `White noise`, `Brown noise`, `Box 4-4-4-4`, `4-7-8`, `Resonant ~5.5/min`).
+- Length: 75 code points (within the Vibe Lab 80 limit; above the PICO Store one-liner ≤60 rule cited in `docs/VIBELAB_RULES.md` line 364, so a ≤60-char Store variant is required). English terminology follows the app's own locale table (`FocusStrings.kt` lines 375–464: `Start focus`, `Wooden fish`, `Clear` / `Deep` / `Bell chime`, `Rain`, `Forest`, `Wind`, `White noise`, `Brown noise`, `Box 4-4-4-4`, `4-7-8`, `Resonant ~5.5/min`).
 
 ## EN-3 Short description (store list summary)
 
@@ -235,8 +235,8 @@ pomodoro / focus / whitenoise / woodfish / breathing / meditation / timer / stre
 pomodoro timer, focus timer, pomodoro, white noise, brown noise, rain sounds, forest birds, wind sounds, soundscape mixer, wooden fish, woodfish, breathing exercise, box breathing, 4-7-8 breathing, meditation, mindfulness, productivity, habit tracker, streak calendar, focus stats, large text accessibility, offline app, no ads, PICO Space Pro, spatial focus, VR focus
 ```
 
-- Tag-length check: `pomodoro` 9, `whitenoise` 10, `woodfish` 8, `breathing` 9, `meditation` 10 — all within 10 characters. Multi-word tags such as `wooden fish` (11) exceed the custom-tag limit and belong in the keyword string.
-- No third-party game/film IP names, characters or artwork are used. Sources: `docs/VIBELAB_RULES.md` lines 20, 183, 356; canonical track and timbre names from `FocusStrings.kt` lines 395–410.
+- Tag-length check: `pomodoro` 8, `whitenoise` 10, `woodfish` 8, `breathing` 9, `meditation` 10 — all within 10 characters. Multi-word tags such as `wooden fish` (11) exceed the custom-tag limit and belong in the keyword string.
+- No third-party game/film IP names, characters or artwork are used. Sources: `docs/VIBELAB_RULES.md` lines 20, 183, 356; canonical track and timbre names from `FocusStrings.kt` lines 441–464 (English locale block).
 
 ## EN-6 First-release notes (`version.notes`, version v0.1.0, ≤1000 chars)
 
@@ -299,7 +299,7 @@ FocusSpace requests no android.permission.INTERNET and no network permissions; i
 | 7 | `store/detail-7.jpg` ← `real-soundscape-mix-zh.png` (mix: Rain 40% / Forest 50%) | Five sound tracks, your own mix | Five-channel soundscape mixer |
 
 - Asset specs and narrative order: `store/README.md` lines 102–122; every image is exactly 2560×1440 JPEG and ≤5 MiB.
-- Honesty note: the committed detail images are composited from real JVM Compose renders (Roborazzi 1.49.0 + Robolectric 4.18.1 NATIVE Skia), not PICO Space Pro headset captures; replace them with real 2560×1440 headset captures before final submission if the store requires device screenshots (`store/README.md` lines 39–44, 76–92). The copy does not claim real-device photography.
+- Honesty note: the committed detail images are composited from real JVM Compose renders (Roborazzi 1.49.0 + Robolectric 4.18.1 NATIVE Skia), not PICO Space Pro headset captures; replace them with real 2560×1440 headset captures before final submission if the store requires device screenshots (`store/README.md` lines 12–17, 102–108; `README.md` lines 40–45, 92–97). The copy does not claim real-device photography.
 
 ---
 
@@ -309,12 +309,12 @@ FocusSpace requests no android.permission.INTERNET and no network permissions; i
 
 | 结论 | 来源 |
 | --- | --- |
-| 应用名、slogan、长描述底稿、标签、版本名 / 说明 / 审核备注、7 图清单、构建口径 | `/Users/ln/Developer/Personal/focusspace-xr/vibelab.yaml`（第 17–109 行） |
+| 应用名、slogan、长描述底稿、标签、版本名 / 说明 / 审核备注、7 图清单、构建口径 | `/Users/ln/Developer/Personal/focusspace-xr/vibelab.yaml`（第 17–108 行） |
 | 功能清单、三通道操作与键盘映射、离线权限与数据存储、物料生成方式 | `/Users/ln/Developer/Personal/focusspace-xr/README.md`（第 15–35、37–92、159–185 行） |
-| 7 张详情图叙事顺序与中英烧录标题、规格、JVM 渲染帧性质 | `/Users/ln/Developer/Personal/focusspace-xr/store/README.md`（第 19–26、39–44、102–129 行） |
+| 7 张详情图叙事顺序与中英烧录标题、规格、JVM 渲染帧性质 | `/Users/ln/Developer/Personal/focusspace-xr/store/README.md`（第 12–17、19–26、102–129 行） |
 | 零权限、合并清单唯一权限、本地存储、allowBackup、儿童数据、隐私口径 | `/Users/ln/Developer/Personal/focusspace-xr/PRIVACY.md`（第 10–66 行） |
 | 合并清单实际权限与 headtracking uses-feature | `/Users/ln/Developer/Personal/focusspace-xr/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml` 第 11、20 行；`/Users/ln/Developer/Personal/focusspace-xr/app/src/main/AndroidManifest.xml` 第 4–14 行 |
-| 中英官方界面措辞 | `/Users/ln/Developer/Personal/focusspace-xr/app/src/main/kotlin/io/github/boulea7/focusspace/i18n/FocusStrings.kt` 第 209、375–440、523 行 |
+| 中英官方界面措辞 | `/Users/ln/Developer/Personal/focusspace-xr/app/src/main/kotlin/io/github/boulea7/focusspace/i18n/FocusStrings.kt` 第 209、375–464、523 行 |
 | 字段长度、Markdown 白名单、标签契约、Store / Vibe Lab 口径差异、年龄合规 | `/Users/ln/Developer/Personal/focusspace-xr/docs/VIBELAB_RULES.md` 第 20–23、180–200、347–364 行 |
 | 公开仓库存在且 PUBLIC | `https://github.com/Boulea7/focusspace-xr`（2026-12-04 `gh repo view Boulea7/focusspace-xr` 返回 visibility=PUBLIC；curl HTTP 200） |
 | 申报口径交叉核对 | `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/submission/focusspace-xr.md` |

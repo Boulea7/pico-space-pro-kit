@@ -104,9 +104,9 @@
 > - 写信台：普通信 / 未来信分段、日期选择与快捷日期、草稿防抖落盘与恢复、封存二次确认与提交去重；返回键先关闭确认框。
 > - 设置面板：语言（简体中文 / English）、减少透明度、降低动态、音效与触觉开关、关于与出处、清除全部数据（二次确认）。
 > - 隐私：全离线、无账号、无 INTERNET 权限，数据仅存本机应用私有目录。
-> - 质量：仓库 122 个 JVM 测试与 61 个 Python 工具测试全部通过，含固定种子 45 模拟分钟浸泡测试；商店图标、海报与详情图均为仓库脚本生成的原创品牌物料，详情图合成自 JVM 渲染的真实 Compose 界面。
+> - 质量：仓库 141 个 JVM 测试（129 个纯 JVM + 12 个 Robolectric）与 61 个 Python 工具测试（39 项 VibeLab 规则 + 22 项图标管线）全部通过，含固定种子 45 模拟分钟浸泡测试；商店图标、海报与详情图均为仓库脚本生成的原创品牌物料，详情图合成自 JVM 渲染的真实 Compose 界面。
 
-- 依据：`lamp-letters-xr/vibelab.yaml` `version.notes`（v0.1.0 完整工程说明）、`README.md`「构建与测试」。测试数字为仓库当前记录，提交前如重新跑过测试请以最新结果为准（待核）。
+- 依据：`lamp-letters-xr/vibelab.yaml` `version.notes`（v0.1.0 完整工程说明）、`README.md`「构建与测试」。测试数字已于 2026-12-04 与两处来源核对，并与 `app/src/test` 下 141 个 `@Test` 注解、`tools` 下 61 个 `def test_` 计数一致；提交前如重新跑过测试请以最新结果为准。
 
 ## 7. 审核员备注（review notes，建议 ≤1000 字符）
 
@@ -140,7 +140,7 @@
 | 权限或能力 | 是否申请 | 事实依据与说明 |
 | --- | --- | --- |
 | `android.permission.INTERNET`（网络访问） | 否 | `app/src/main/AndroidManifest.xml` 中无任何 `<uses-permission>`；README 与 vibelab 均声明全离线、不申请 INTERNET |
-| 存储权限（`READ/WRITE_EXTERNAL_STORAGE`、`MANAGE_EXTERNAL_STORAGE`） | 否 | 导出使用 `ActivityResultContracts.CreateDocument("text/plain")` 与 `CreateDocument("image/png")`（`app/src/main/kotlin/io/github/boulea7/lampletters/ui/reader/ReaderScreen.kt` 第 93、108 行），经系统 SAF 由用户选择位置 |
+| 存储权限（`READ/WRITE_EXTERNAL_STORAGE`、`MANAGE_EXTERNAL_STORAGE`） | 否 | 导出使用 `ActivityResultContracts.CreateDocument("text/plain")` 与 `CreateDocument("image/png")`（`app/src/main/kotlin/io/github/boulea7/lampletters/ui/reader/ReaderScreen.kt` 第 99、114 行），经系统 SAF 由用户选择位置 |
 | 相机 / 麦克风 / 位置 / 通讯录 / 电话 / 短信 | 否 | 清单未声明，代码无相关调用路径 |
 | `android.permission.VIBRATE` | 否（应用清单未声明） | 触觉经 PICO Spatial SDK 手柄触觉接口 `LocalHandControllerHaptic` / `SpatialHandControllerHaptic` 实现（`spatial/SpatialHapticFeedback.kt`），且遵循「Zero Hover Buzz」：悬停不震动，仅捏合/确认/破坏性确认等刻意提交触发分级脉冲 |
 | `com.picovr.permission.SPATIAL_DATA` / `HAND_TRACKING` / `EYE_TRACKING` / `ETFR` | 否 | Manifest 第 9–10 行注释明确仅在 Full Space Stage 启用 SensePack/TrackingPack 时才需运行时声明；本应用未声明；`vibelab.yaml` `build.features` 仅 `controller_support` |
@@ -254,9 +254,9 @@
 > - Writing desk with ordinary / future letter segments, date picker and quick dates, debounced draft autosave and recovery, sealed-letter confirmation with submit dedupe; Back closes the confirmation dialog first.
 > - Settings subwindow: language (Simplified Chinese / English), reduce transparency, reduce motion, sound and haptic toggles, About & sources, and erase-all-data with confirmation.
 > - Privacy: fully offline, no account, no INTERNET permission; data stays in app-private storage.
-> - Quality: all 122 JVM tests and 61 Python tool tests pass in the repository, including a fixed-seed 45 simulated-minute soak test; store icon, poster and detail images are original script-generated brand assets, with detail images composited from real Compose screens rendered on the JVM.
+> - Quality: all 141 JVM tests (129 pure-JVM plus 12 Robolectric) and 61 Python tool tests (39 VibeLab rule tests plus 22 icon-pipeline tests) pass in the repository, including a fixed-seed 45 simulated-minute soak test; store icon, poster and detail images are original script-generated brand assets, with detail images composited from real Compose screens rendered on the JVM.
 
-- Basis: `lamp-letters-xr/vibelab.yaml` `version.notes` and `README.md` "Build and test". Test counts are the repository's recorded figures; re-run before submission if needed (to be confirmed).
+- Basis: `lamp-letters-xr/vibelab.yaml` `version.notes` and `README.md` "Build and test". The counts were cross-checked on 2026-12-04 against both sources and against the 141 `@Test` annotations under `app/src/test` and the 61 `def test_` methods under `tools`; re-run before submission if the suite changes.
 
 ## 7. Reviewer Notes (suggested ≤1000 characters)
 
@@ -290,7 +290,7 @@
 | Permission / capability | Requested? | Evidence and explanation |
 | --- | --- | --- |
 | `android.permission.INTERNET` | No | `app/src/main/AndroidManifest.xml` declares no `<uses-permission>`; README and vibelab both state fully offline with no INTERNET |
-| Storage (`READ/WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE`) | No | Export uses `ActivityResultContracts.CreateDocument("text/plain")` and `CreateDocument("image/png")` (`app/src/main/kotlin/io/github/boulea7/lampletters/ui/reader/ReaderScreen.kt`, lines 93 and 108) through the system SAF; the user picks the destination |
+| Storage (`READ/WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE`) | No | Export uses `ActivityResultContracts.CreateDocument("text/plain")` and `CreateDocument("image/png")` (`app/src/main/kotlin/io/github/boulea7/lampletters/ui/reader/ReaderScreen.kt`, lines 99 and 114) through the system SAF; the user picks the destination |
 | Camera / microphone / location / contacts / phone / SMS | No | Not declared in the manifest; no such code paths |
 | `android.permission.VIBRATE` | Not declared in the app manifest | Haptics use the PICO Spatial SDK controller haptic API (`LocalHandControllerHaptic` / `SpatialHandControllerHaptic` in `spatial/SpatialHapticFeedback.kt`) with a "Zero Hover Buzz" policy: no vibration on hover, only graded pulses on deliberate pinch/confirm/destructive commits |
 | `com.picovr.permission.SPATIAL_DATA` / `HAND_TRACKING` / `EYE_TRACKING` / `ETFR` | No | Manifest lines 9–10 note these are only needed at runtime when enabling SensePack/TrackingPack in a Full Space Stage; the app does not declare them; `vibelab.yaml` `build.features` lists only `controller_support` |
@@ -330,11 +330,11 @@ Optional extra detail images (source renders already in `store/screens/`, compos
 ## 已核实事实来源
 
 1. `/Users/ln/Developer/Personal/lamp-letters-xr/README.md` — 产品定位、三窗口与操作表、环境要求、构建测试数字、数据存储与隐私、许可署名、English summary。
-2. `/Users/ln/Developer/Personal/lamp-letters-xr/vibelab.yaml` — 应用名、slogan、description、tags/category、版本 0.1.0 与 notes、字段长度注释、repo_url、tech_stack、features（仅 controller_support）、三个 WindowContainer 尺寸与 SDK 版本。
-3. `/Users/ln/Developer/Personal/lamp-letters-xr/store/README.md` — 海报/详情图规格、每张图对应的真实渲染画面、七张 `real-*.png` 清单、品牌色与字体、对比度口径。
+2. `/Users/ln/Developer/Personal/lamp-letters-xr/vibelab.yaml` — 应用名、slogan、description、tags/category、版本 0.1.0 与 notes、字段长度注释、repo_url、tech_stack、features（仅 controller_support）、三个 WindowContainer 的 id/form 与 Spatial SDK 6.3.4 版本（窗口尺寸见 AndroidManifest meta-data 与 store/README.md）。
+3. `/Users/ln/Developer/Personal/lamp-letters-xr/store/README.md` — 海报/详情图规格、每张图对应的真实渲染画面、十张 `store/screens/real-*.png` 清单（其中七张用于海报/详情合成、三张为预览到期动线证据帧）、品牌色与字体、对比度口径。
 4. `/Users/ln/Developer/Personal/lamp-letters-xr/app/src/main/AndroidManifest.xml` — 无 `uses-permission`、`allowBackup="false"`、`enableOnBackInvokedCallback`、windowcontainer meta-data、眼动/手部权限注释。
 5. `/Users/ln/Developer/Personal/lamp-letters-xr/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml` — release 合并清单仅含 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`。
-6. `/Users/ln/Developer/Personal/lamp-letters-xr/app/src/main/kotlin/io/github/boulea7/lampletters/ui/reader/ReaderScreen.kt`（第 93、108 行）— SAF `CreateDocument("text/plain")` / `("image/png")`。
+6. `/Users/ln/Developer/Personal/lamp-letters-xr/app/src/main/kotlin/io/github/boulea7/lampletters/ui/reader/ReaderScreen.kt`（第 99、114 行）— SAF `CreateDocument("text/plain")` / `("image/png")`。
 7. `/Users/ln/Developer/Personal/lamp-letters-xr/app/src/main/kotlin/io/github/boulea7/lampletters/spatial/SpatialHapticFeedback.kt` — 手柄触觉与 Zero Hover Buzz 策略。
 8. 公开仓库：https://github.com/Boulea7/lamp-letters-xr （`vibelab.yaml` 记录的公开提交仓库）。
 
@@ -342,6 +342,6 @@ Optional extra detail images (source renders already in `store/screens/`, compos
 
 - 由创作者替换占位符：`{{发行主体}}`、`{{联系邮箱}}`、`{{隐私政策网址}}`（隐私政策可基于仓库 `lamp-letters-xr/PRIVACY.md` 发布）。
 - PICO 开发者后台网页表单各字段（副标题、短描述、关键词条数/长度、审核备注、详情图数量）的当期上限与年龄分级问卷选项/最终评级，以提交时后台为准；本文引用的 1–50 / 1–80 / 1–1000 / ≤1000 字符限制来自 `vibelab.yaml` 注释（证据基线 2026-12-04）。
-- 测试数量（122 JVM + 61 Python）为仓库 README/vibelab 当前记录；若提交前重跑测试或版本号变化，同步更新 §一.6 / §二.6。
+- 测试数量（141 JVM = 129 纯 JVM + 12 Robolectric；61 Python = 39 VibeLab 规则 + 22 图标管线）已与仓库 README.md「构建与测试」、vibelab.yaml `version.notes` 及实际测试计数核对一致（证据基线 2026-12-04）；若提交前重跑测试或版本号变化，同步更新 §一.6 / §二.6。
 - 可选：按 `store/README.md`「Real-headset captures」用 PICO Space Pro 真机 2560×1440 截图替换 `detail-1..3.jpg` 后，图内标题可沿用本文 §一.10 / §二.10。
 - 本文案包未使用任何第三方游戏或影视 IP 的名称、角色或美术；内置书信为已进入中国公有领域的文学作品片段，应用内附出处与保护期依据。

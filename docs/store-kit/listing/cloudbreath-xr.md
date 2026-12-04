@@ -19,7 +19,7 @@
 
 - 满足名称 ≤50 字符限制。〔源：cloudbreath-xr/vibelab.yaml `app.name`（第 22 行）；长度规则 cloudbreath-xr/docs/VIBELAB_RULES.md 第 180、351 行〕
 - 命名口径：团队 SOP 为「品牌名 + 品类钩子」，**赛事前缀 `【PICO Space Program 参赛作品】` 不放名称、放简介首行**；该前缀位置在官方赛规 PDF/表单中尚未逐字证实，提交前以当期表单/FAQ 为准（待核，见第 3 节）。〔源：cloudbreath-xr/vibelab.yaml 第 26–27 行注释；cloudbreath-xr/docs/VIBELAB_RULES.md 第 502、535 行〕
-- 备选纯中文品类名：`云息 · 空间呼吸练习`（10 字符）。应用内英文品牌名为 `Cloudbreath`、中文副标为 `云息`。〔源：cloudbreath-xr/app/src/main/kotlin/io/github/boulea7/cloudbreath/i18n/CloudbreathStrings.kt 第 146–147、285–286 行〕
+- 备选纯中文品类名：`云息 · 空间呼吸练习`（实测 11 字符，按本文第 5 节 Python `len()` 码点口径，含两个空格与间隔号；仍满足 ≤50）。应用内英文品牌名为 `Cloudbreath`、中文副标为 `云息`。〔源：cloudbreath-xr/app/src/main/kotlin/io/github/boulea7/cloudbreath/i18n/CloudbreathStrings.kt 第 146–147、285–286 行〕
 
 ### 1.2 副标题 / 一句话简介（Slogan）
 
@@ -113,7 +113,7 @@ vibelab_server_vibe_app_tag_social_lifestyle
 评审路径（均可复现）：主窗口默认 1120×680，左侧配置面板底部固定紧凑行即「提示音」开关与音量，scroll=0 可见。在「练习序列」组点选「睡前放松」（共振 3 分→4-7-8 5 分）或「快速重置」（方块 3 分→4-7-8 3 分），也可直接选三种节律卡与 3/5/10 分钟。注视云团捏合或按 Space 开始：云随相位缩放、44sp 倒计时；序列在 180 秒边界自动换节律并显示「序列 2/2 · 4-7-8 呼吸」胶囊；可暂停冻结/继续。结束确认或自然完成弹出完成面板（连续天数/累计分钟/本月打卡，「再来一次」重放同一序列）。按 C 或点「打卡日历」打开 cloudbreath_journal 第二窗口：顶部实时呼吸伴侣条与主窗口共享同一控制器，镜像吸/停/呼相位、剩余秒数与相位进度（暂停冻结、会话结束隐藏）；下方近 7 天趋势柱、六周日历五档强度格与粗对勾、四指标和最近记录实时同步。按 S 或齿轮打开设置，可验中英切换、三档字号、减少透明度实底与减少动效。兜底输入：手柄扳机、Enter、数字键 1/2/3、Esc。复现命令：JAVA_HOME=$HOME/.local/share/mise/installs/java/temurin-21 ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew --offline testDebugUnitTest（125 个测试全绿）。应用 AndroidManifest 不声明任何 uses-permission、无 INTERNET，全程离线；音景为随 APK 分发的 CC0 音频。3 分钟路演分镜与头显操作手册见仓库 docs/ROADSHOW.md。
 ```
 
-- 依据：交互路径与返回链〔源：cloudbreath-xr/README.md 第 92–102 行〕；现行审核备注与复现命令〔源：cloudbreath-xr/vibelab.yaml 第 59 行〕；测试数量〔源：README.md 第 121–127 行〕；权限事实〔源：cloudbreath-xr/PRIVACY.md 第 21–31 行〕。
+- 依据：交互路径与返回链〔源：cloudbreath-xr/README.md 第 92–102 行〕；现行审核备注与复现命令〔源：cloudbreath-xr/vibelab.yaml 第 59 行〕；测试数量〔源：README.md 第 121–127 行〕；权限事实〔源：cloudbreath-xr/PRIVACY.md 第 15–19、43–51 行〕。
 - 注意：审核备注字段在 Vibe Lab CLI 中按 Unicode 码点计 ≤1000；上面代码块内文本已用 Python `len()` 实测 738。
 
 ### 1.8 年龄分级要点（含非医疗声明）
@@ -128,9 +128,9 @@ vibelab_server_vibe_app_tag_social_lifestyle
 | 毒品 / 烟酒 / 赌博 | 无 | 同上 |
 | 第三方 IP / 角色 / 美术 | 无；云标、图标、详情图均为仓库原创矢量 / Pillow 绘制 / 真实 Compose 渲染；音频为 CC0 自然声 | README.md 第 42–46、182–185 行；ASSET_CREDITS.md |
 | 用户生成内容 / 社交 / 聊天 | 无；无账号、无社区、无消息、无分享 | README.md 第 31 行；PRIVACY.md 第 10–13 行 |
-| 广告 / 内购 / 付费 | 无广告 SDK、无统计 / 崩溃 / 推送 / 分析 SDK；清单无内购或付费配置 | PRIVACY.md 第 13 行 |
+| 广告 / 内购 / 付费 | 无广告 SDK、无统计 / 崩溃 / 推送 / 分析 SDK；清单无内购或付费配置 | PRIVACY.md 第 13–19 行 |
 | 网络与数据收集 | 不声明 INTERNET 或任何 `uses-permission`；无数据收集；数据仅存应用私有目录 | PRIVACY.md 第 8–19、21–35 行；README.md 第 156–171 行 |
-| 敏感设备能力 | 不申请相机 / 麦克风 / 位置 / 通讯录 / 存储 / 身体 / 手部 / 眼动追踪权限；注视捏合与手柄输入由 PICO OS 系统输入链提供 | PRIVACY.md 第 23–29 行 |
+| 敏感设备能力 | 不申请相机 / 麦克风 / 位置 / 通讯录 / 存储 / 身体 / 手部 / 眼动追踪权限；注视捏合与手柄输入由 PICO OS 系统输入链提供 | PRIVACY.md 第 43–49 行 |
 | 未成年人 | 定位为一般用户放松工具，不针对未成年人设计，不收集年龄信息；平台侧 PICO 账号实名 / 防沉迷 / 家长控制与客户端年龄拦截由 PICO OS 提供 | PRIVACY.md 第 78–80 行；cloudbreath-xr/docs/VIBELAB_RULES.md 第 45 行（[本地调研] 转引） |
 
 **B. 建议申报口径**：各内容维度均为「无」，建议按平台评级问卷最低档申报（IARC 类问卷通常对应全年龄 / 3+；中国区应用分类与年龄提示以 PICO 审核为准）。**最终分级结果待核**——以 PICO / Vibe Lab 年龄分级问卷与审核结论为准；若表单要求填写分级描述，可直接使用下方非医疗声明。
@@ -151,7 +151,7 @@ vibelab_server_vibe_app_tag_social_lifestyle
 云息不申请任何设备权限：应用不声明网络权限，完全离线运行；不使用相机、麦克风、位置、通讯录、存储，也不申请身体追踪、手部追踪或眼动追踪权限。头部追踪、注视、捏合与手柄输入由 PICO OS 系统输入链提供，云息只接收操作事件，不读取、不记录或上传任何追踪数据。你的练习记录仅保存在头显应用私有目录，可在「设置 → 数据与隐私」中清空，或卸载应用时一并删除。
 ```
 
-**B. 审核员技术口径**：`AndroidManifest.xml` 不包含任何 `<uses-permission>`；唯一相关声明为 `<uses-feature android:name="android.hardware.vr.headtracking" android:required="false" />`（非强制、不涉及数据采集）；`android:allowBackup="false"`，数据不进入系统云备份；运行时依赖仅 AndroidX 基础库与 PICO Spatial SDK 平台库。〔源：cloudbreath-xr/PRIVACY.md 第 21–35 行；cloudbreath-xr/README.md 第 158–171 行〕
+**B. 审核员技术口径**：`AndroidManifest.xml` 不包含任何 `<uses-permission>`；唯一相关声明为 `<uses-feature android:name="android.hardware.vr.headtracking" android:required="false" />`（非强制、不涉及数据采集）；`android:allowBackup="false"`，数据不进入系统云备份；运行时依赖仅 AndroidX 基础库与 PICO Spatial SDK 平台库。〔源：cloudbreath-xr/PRIVACY.md 第 15–16、36、48–49 行；cloudbreath-xr/README.md 第 158–171 行〕
 
 ### 1.10 详情图标题（6 张 2560×1440，与已提交物料逐字对应）
 
@@ -309,7 +309,7 @@ This statement was drafted for this package against the product's documented pos
 Cloudbreath requests no device permissions: it declares no network permission and runs fully offline; it does not use the camera, microphone, location, contacts or storage, and it requests no body, hand or eye tracking. Head tracking, gaze, pinch and controller input are provided by the PICO OS input stack; Cloudbreath only receives interaction events and never reads, records or uploads tracking data. Your practice records stay in the app's private storage on the headset and can be erased in Settings > Data & privacy, or removed by uninstalling the app.
 ```
 
-**B. Reviewer technical note:** the manifest declares no `<uses-permission>`; the only related feature declaration is `<uses-feature android:name="android.hardware.vr.headtracking" android:required="false" />` (optional, no data collection); `android:allowBackup="false"`; runtime dependencies are AndroidX and the PICO Spatial SDK platform libraries only. 〔Source: cloudbreath-xr/PRIVACY.md lines 21–35; cloudbreath-xr/README.md lines 158–171〕
+**B. Reviewer technical note:** the manifest declares no `<uses-permission>`; the only related feature declaration is `<uses-feature android:name="android.hardware.vr.headtracking" android:required="false" />` (optional, no data collection); `android:allowBackup="false"`; runtime dependencies are AndroidX and the PICO Spatial SDK platform libraries only. 〔Source: cloudbreath-xr/PRIVACY.md lines 15–16, 36, 48–49; cloudbreath-xr/README.md lines 158–171〕
 
 ### 2.10 Detail image titles (English)
 
@@ -325,3 +325,73 @@ The English caption line is already rendered into each JPG by `tools/make_poster
 | `store/detail-6.jpg` | Multi-window breath companion · live phase in the journal | The journal's live companion bar mirrors inhale/hold/exhale phase, seconds left and progress from the shared controller |
 
 - Main poster `store/poster-2560x1440.jpg` renders the English brand title `Cloudbreath` (Chinese title `云息`) and the footer string `github.com/Boulea7/cloudbreath-xr  ·  Offline spatial breathing  ·  PICO Space Program`; the poster subtitle and feature chips are Chinese-only in the current pipeline, so an English-locale poster would need a localized subtitle pass (待核 / optional). 〔Source: make_poster.py lines 346–358, 654–657〕
+
+---
+
+## 3. 提交前占位符与待核清单
+
+**必须由用户填写的占位符（本包不编造）：**
+
+1. `{{发行主体}}`：商店后台的发行主体 / 开发者名称。仓库公开身份为 GitHub 账号 `Boulea7`、代码 `Copyright (c) 2026 Boulea7`，仓库地址 https://github.com/Boulea7/cloudbreath-xr （〔源：cloudbreath-xr/vibelab.yaml 第 63 行；cloudbreath-xr/README.md 第 177 行〕）；以个人还是主体名义发行、后台如何填写，由用户决定。
+2. `{{联系邮箱}}`：`vibelab.yaml` 第 58 行 `contact_email` 仍是注释模板 `you@example.com`，未填写；需提供合法邮箱（CLI 校验合法邮箱、UTF-8 ≤155 字节）。〔源：vibelab.yaml 第 58 行；VIBELAB_RULES.md 第 199 行〕
+3. `{{隐私政策网址}}`：仓内已有简体中文 `PRIVACY.md`（生效日期 2026-12-04），但商店要求可正常打开的隐私政策 URL（〔源：VIBELAB_RULES.md 第 436 行〕）；需用户把 `PRIVACY.md` 发布到公开地址（如公开仓库页面）后填入，本包不臆造网址。
+
+**提交前需核对的待核事项：**
+
+1. 赛事前缀 `【PICO Space Program 参赛作品】` 的位置（简介首行 vs 名称前缀）：团队四份参赛 kit 与 SOP 一致要求放简介首行，但本次核对的 8 页赛规 PDF 全文与赛事首页静态文本未检出该字符串，列为待复核 #1；提交前以当期 Space Program 报名 / 提交表单或 FAQ 为准。〔源：cloudbreath-xr/docs/VIBELAB_RULES.md 第 502、535 行〕
+2. 最终年龄分级以 PICO / Vibe Lab 评级问卷与审核结论为准；本包 1.8/2.8 建议按「无不良内容」最低档申报。
+3. PICO Store 正式口径（一句话 ≤60 字符、更新日志 ≤8000 字符、详情截图 4–7 张、视频 ≤100 MB、安装包 ≤4 GB）为本地规则文档转引官方审核标准页；提交前打开 https://developer-cn.picoxr.com/document/distribute/app-information-review/ 核对当期数值。〔源：VIBELAB_RULES.md 第 364 行〕
+4. 英文区商店名称是否单用 `Cloudbreath`；当前海报管线的副标题与特性 chips 仅中文（`tools/make_poster.py` 第 346–356 行），若需要英文主海报副标题需补一次本地化。
+5. 网页表单标签数量 / 自定义标签 maxlength、短描述字段上限以实际表单为准（规则文档口径：标签最多 10 个、自定义每个 ≤10 字符）。
+6. 1.8-C / 2.8-C 非医疗声明为新拟合规文案，建议经 `{{发行主体}}` 负责人或法务复核后再上架。
+7. 现行 `vibelab.yaml` 的 `app.id` 为 null、`commit_sha` 省略（CLI 用本地 Git HEAD）；网页表单路线需手填完整 40 位 SHA。所有提交、推送、adb 与头显操作由用户本人执行，本任务只产出本文档。
+
+## 4. 来源清单
+
+**本机文件（根目录 `~/Developer/Personal/cloudbreath-xr/`）：**
+
+- S1 `README.md`（任务指定；产品功能、交互、隐私、许可、测试与物料总览）
+- S2 `vibelab.yaml`（任务指定；应用名 / slogan / 描述 / 标签 / 版本说明 / 审核备注 / 构建与空间容器清单）
+- S3 `store/README.md`（任务指定；商店物料规格、详情图来源与叙事顺序）
+- S4 `PRIVACY.md`（隐私政策全文：权限、本地数据、未成年人保护、联系渠道）
+- S5 `ASSET_CREDITS.md`（5 个 CC0 音频文件清单与来源；CC0 无法定署名义务，商店文案不收录作者名）
+- S6 `app/src/main/kotlin/io/github/boulea7/cloudbreath/i18n/CloudbreathStrings.kt`（应用内中英双语官方措辞）
+- S7 `tools/make_poster.py`（第 346–405 行：海报与 6 张详情图已渲染的中英文标题、副标题、chips、要点常量）
+- S8 `docs/VIBELAB_RULES.md`（Vibe Lab 字段限制、标签字典、证据分级与官方 URL 转引，证据基线 2026-12-04）
+
+**公开网页：**
+
+- U1 PICO Vibe Lab 发布指南（字段与 Markdown 限制）：https://developer-cn.picoxr.com/document/distribute/upload-to-vibelab/
+- U2 PICO 应用信息审核标准（Store 正式口径，待核当期数值）：https://developer-cn.picoxr.com/document/distribute/app-information-review/
+- U3 PICO 开发者分发页：https://developer-cn.picoxr.com/distribute/
+- U4 云息 Cloudbreath 公开代码仓库（MIT）：https://github.com/Boulea7/cloudbreath-xr
+- U5 CC0 1.0 公有领域 dedication：https://creativecommons.org/publicdomain/zero/1.0/
+
+本包所有产品功能、参数、数字（三种节律秒数、序列时长、760×980dp、1120×680、6 张详情图、11 张截图、125 个测试、SDK 6.3.4、minSdk 32 等）均来自 S1–S8 或 U1–U5；未使用任何第三方游戏 / 影视 IP 的名称、角色或美术；不含个人姓名、手机号、住址、邮箱、IP 地址、设备序列号、令牌或公司内部信息。
+
+## 5. 字数自检记录（2026-12-04 脚本实测，Python `len()` 按 Unicode 码点）
+
+| 字段 | 语言 | 码点数 | 平台限制 | 结论 |
+| --- | --- | --- | --- | --- |
+| 应用名 `云息 Cloudbreath` | 中 | 14 | ≤50 | 合规 |
+| 副标题主用版（1.2） | 中 | 44 | ≤80 | 合规（与 S2 字段实测一致） |
+| 副标题 Store 变体（1.2） | 中 | 31 | ≤60 | 合规 |
+| 短描述（1.3） | 中 | 175 | 以表单为准（待核） | 可用 |
+| 长描述代码块内（1.4） | 中 | 978 | ≤1000 | 合规；S2 清单字段含块尾换行实测 979 |
+| 版本说明代码块内（1.6） | 中 | 739 | ≤1000 | 合规；S2 清单字段实测 740 |
+| 审核备注新拟版（1.7） | 中 | 738 | ≤1000 | 合规 |
+| 非医疗声明（1.8-C） | 中 | 143 | 无硬限制 | 可用 |
+| 权限说明（1.9-A） | 中 | 178 | 无硬限制 | 可用 |
+| 应用名 `Cloudbreath`（2.1） | 英 | 11 | ≤50 | 合规 |
+| 副标题主用版（2.2） | 英 | 74 | ≤80 | 合规 |
+| 副标题 Store 变体（2.2） | 英 | 56 | ≤60 | 合规 |
+| 短描述（2.3） | 英 | 382 | 以表单为准（待核） | 可用 |
+| 长描述（2.4） | 英 | 991 | ≤1000 | 合规 |
+| 版本说明（2.6） | 英 | 983 | ≤1000 | 合规 |
+| 审核备注（2.7） | 英 | 998 | ≤1000 | 合规（余量 2） |
+| 非医疗声明（2.8-C） | 英 | 500 | 无硬限制 | 可用 |
+| 权限说明（2.9-A） | 英 | 559 | 无硬限制 | 可用 |
+| 中文自定义标签最长项 `4-7-8呼吸` | 中 | 7 | 每个 ≤10 | 合规 |
+| 英文自定义标签最长项 `breathing` | 英 | 9 | 每个 ≤10 | 合规 |
+
+> 注：Vibe Lab CLI 的 `review_notes` 按 Unicode code point 计数（S8 第 200、360 行）；网页表单按 JS string length（UTF-16 码元）时，本包文案均为 BMP 字符（中文与常用标点），中文每字 1 码元、无 emoji，两种计数一致。

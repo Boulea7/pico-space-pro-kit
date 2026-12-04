@@ -14,7 +14,7 @@
 | 产品 | FocusSpace 专注舱，面向 PICO Space Pro（PICO OS 6 / PICO Spatial SDK 6.3.4 Spatial Compose）的空间专注工具；versionName 0.1.0 | `focusspace-xr/README.md` 开头；`vibelab.yaml` |
 | 同屏主界面 | W1 默认 1120×720 dp；玻璃内宽 ≥900 dp 双栏：左 240 dp 计时环+番茄配置，右 216 dp 木鱼英雄卡；窗口下限 880×600 dp 回退单栏 | `store/README.md` 帧清单（`real-desk-overview-zh.png`）；README「截图」表 |
 | 番茄钟 | 25/5、50/10 预设；专注 1–120 分钟、短休 1–30、长休 5–60 自定义；每 4 块一次长休，轮次可配 2/4/6；独立 200 ms 节拍，暂停/后台/回前台不丢状态 | README「功能」节 |
-| 电子木鱼 | 注视捏合/手柄扳机/键盘 `K` 敲击；三种程序合成音色（清亮/低沉/引磬）；180 ms 回弹、暖金光环与粒子、短触觉；今日计数+2 秒连击 x2–x5（x5 金色徽章）；缩放 0.8–1.4（`[`/`]`、A−/A+、滑块、双指）；音效独立开关默认开且持久化，静音不影响计数/连击/触觉 | README「功能」节；`docs/ROADSHOW.md` §1 S5 |
+| 电子木鱼 | 注视捏合/手柄扳机/键盘 `K` 敲击；三种程序合成音色（清亮/低沉/引磬）；180 ms 回弹、暖金光环与粒子、短触觉；今日计数+2 秒连击 x2–x5（x5 金色徽章）；缩放 0.8–1.4（`[`/`]`、A−/A+、滑块、双指）；音效独立开关默认开且持久化，静音不影响计数/连击/触觉 | README「功能」节；`docs/ROADSHOW.md` §2.2 S5 |
 | 五轨声景 | 雨、林鸟、风（CC0 OGG）+白噪、棕噪（固定种子脚本合成 WAV）；五轨独立开关与音量、800 ms 淡入淡出、音频焦点处理 | README「功能」节；`PRIVACY.md` §3 |
 | 呼吸引导 | 方块 4-4-4-4、4-7-8、共振 5.5 次/分；相位切换轻铃与音量控制；呼吸核心复制自姊妹项目 Cloudbreath（纯 Kotlin） | README「功能」节 |
 | 统计窗口 W2 | 独立窗口 id `focus_stats`，720×820 dp：今日分钟/番茄/连续天数/木鱼数四瓦片、近 7 日柱状图、可翻页月历打卡、最近 20 条；与 W1 共享同一进程 StateFlow | README「功能」节；`store/README.md` |
@@ -78,7 +78,7 @@ https://github.com/Boulea7/focusspace-xr
 4. 在 PICO 里一边番茄钟一边敲木鱼是什么体验
 5. 专注舱 FocusSpace：一扇窗口装下番茄钟+木鱼+白噪音
 
-> 依据：「同屏」对应双栏真实帧 `store/screens/real-desk-overview-zh.png`（`store/README.md` 帧清单）；「零网络权限」对应源码 Manifest 无任何 uses-permission（`PRIVACY.md` §1、§3）。
+> 依据：「同屏」对应双栏真实帧 `store/screens/real-desk-overview-zh.png`（`store/README.md` 帧清单）；「零网络权限」对应源码 `AndroidManifest.xml` 不声明任何 `<uses-permission>`（`PRIVACY.md` §1）。
 
 ### 2.2 正文（可直接发布）
 
@@ -155,7 +155,7 @@ FocusSpace for PICO Space Pro: Pomodoro timer + original wooden fish on ONE spat
 
 https://github.com/Boulea7/focusspace-xr
 
-配图建议：`store/screens/real-desk-overview-en.png`（英文双栏同屏帧，`Focusing / Round 1 / 4 / 36 taps today / Combo x5`）或 `store/detail-2.jpg`；图片 alt 文本见 3.3。
+配图建议：`store/screens/real-desk-running-en.png`（英文双栏同屏运行帧，帧内英文为 `Focusing / Round 1 / 4 / 36 taps today / Combo x5`，已逐帧核对）或 `store/detail-2.jpg`；图片 alt 文本见 3.3。
 
 ### 3.2 可选 Thread（主帖后连发 3 条）
 
@@ -182,7 +182,7 @@ Hashtags（选 2–3 个）：#PICO #XR #Productivity #Pomodoro #OpenSource #Foc
 
 | 时间 | 镜头画面 | 字幕 / 旁白（中文） | 声音 | 素材与事实依据 |
 | --- | --- | --- | --- | --- |
-| 0:00–0:03 | 黑场起，暖木木鱼特写快速推近，一次敲击金光爆开、`+1` 浮起；大字砸屏 | 字幕：番茄钟 + 木鱼，同屏了 | 一声清亮木鱼「咚」+ 轻脆粒子音 | `store/detail-1.jpg`、`store/screens/real-desk-fish-strike-zh.png`；敲击反馈见 `docs/ROADSHOW.md` §1 S5 |
+| 0:00–0:03 | 黑场起，暖木木鱼特写快速推近，一次敲击金光爆开、`+1` 浮起；大字砸屏 | 字幕：番茄钟 + 木鱼，同屏了 | 一声清亮木鱼「咚」+ 轻脆粒子音 | `store/detail-1.jpg`、`store/screens/real-desk-fish-strike-zh.png`；敲击反馈见 `docs/ROADSHOW.md` §2.2 S5 |
 | 0:03–0:08 | W1 双栏首屏缓慢横移+推近，左右各画一个高亮框：左蓝色计时环 `20:48 / 专注中 / 第 1/4 轮`，右木鱼卡 `今日 36 击 / 连击 x5` | 旁白：PICO Space Pro 里，左边番茄钟，右边电子木鱼，一扇窗口同时在 | 轻快底乐起；木鱼连击声点缀 | `store/screens/real-desk-overview-zh.png`、`store/detail-2.jpg`；双栏几何见 `store/README.md` 首帧行 |
 | 0:08–0:14 | 木鱼特写连敲 5 次：鱼身回弹、金光环粒子、连击徽章 x2→x5 依次弹出；切到「木鱼音效」开关关闭态，再敲一次，计数仍 +1 | 字幕：注视捏合就敲｜三种音色｜2 秒连击 x5｜静音不影响计数 | 连续木鱼声（清亮音色）+ 连击上行音；开关处一声轻嗒 | `real-desk-fish-strike-zh.png`、`real-desk-fish-sound-zh.png`；180ms 回弹/2 秒连击/静音语义见 README「功能」节 |
 | 0:14–0:19 | 左栏计时环蓝色进度倒数；快速切配置行 `25/5`、`50/10`、`自定义 1–120 分钟`；暂停→继续环无缝接续（真机占位镜头优先） | 字幕：25/5、50/10、1–120 分钟自定义；暂停切后台不丢时间 | 底乐持续；暂停/继续轻提示音（应用完成/提示音为 CC0 或合成，勿加不存在的滴答声） | `real-desk-running-zh.png`、`real-config-locked-zh.png`；200ms 节拍与状态恢复见 README「功能」节 |

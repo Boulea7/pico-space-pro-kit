@@ -65,9 +65,15 @@
 | W58 | 推送前清理：10 个仓库去掉全部联名尾注（备份包在 `_backup-pre-rewrite-20261204`）、清除本机绝对路径、敏感信息扫描（密钥、手机号、邮箱、内网地址均为 0），发布脚本干跑 10/10 后正式推送 | haiku + 主线程 | ✅ 10 个仓库已公开，远端 main 与本地 SHA 一致 | `docs/PUBLISHED_REPOS.md` |
 | W59 | 8 个应用的「调研 + 待办清单」：Persona 50 项、Buffin 39 项、OpenLark XR 44 项、HoloVoice 34 项、NetSight 37 项、Kit 66 项（GazeDrop、Neon Coaster 在途），每份分成 6 个互不重叠的工作分区 | haiku | ✅ 6 份已出 | `docs/iterate/*_BACKLOG.md` |
 | W60 | 按待办开工（每项目 6 个分区各一个 worktree，循环推进，再由集成代理合并和核验）：OpenLark XR 已开跑，其余错开启动 | haiku | 🔁 进行中 | 各项目 `_wt/` 下的 worktree 分支 |
-| W61 | 用户意图地图跨项目对账（A 到 J，共 16 节，逐条核实真实状态，排出执行队列） | haiku | 🔁 进行中 | `docs/handoff/INTENT_GAPS_20261204.md` |
-| W62 | 比赛站点只读调研：Space Program 报名与提交流程、金陀螺奖 | haiku | 🔁 进行中 | `docs/handoff/CONTEST_SUBMISSION_FLOW.md` |
+| W61 | 用户意图地图跨项目对账（A 到 J，共 16 节，逐条核实真实状态，排出执行队列） | haiku | ✅ 114 条：完成 45、部分 62、未做 7；执行队列 Q01 到 Q40 | `docs/handoff/INTENT_GAPS_20261204.md` |
+| W62 | 比赛站点只读调研：Space Program 报名与提交流程、金陀螺奖 | haiku | ✅ 结论：报名和 Vibe Lab 上传须本人用 PICO 账号登录（手机验证码或密码）；金陀螺 12-06 截止，表单在文章二维码后 | `docs/handoff/CONTEST_SUBMISSION_FLOW.md` |
 | W63 | 近 7 天公开网络增量调研（6 个方向） | haiku | ✅ 268 行 | `docs/research/claude-sweep/DELTA_20261204_PM.md` |
+| W64 | 8 款应用的比赛申报稿（Space Program 字段 + 金陀螺类目与要素） | haiku | ✅ 8 份，177 到 225 行 | `docs/submission/*.md` |
+| W65 | 8 款应用中英隐私政策草稿与商店上架文案包 + 开发者账号与上架手册（每任务配核对代理，共 34 个代理） | haiku | ✅ 核对代理共改正几十处行号和事实 | `docs/store-kit/`、`docs/playbooks/DEV_ACCOUNT_AND_LISTING_PLAYBOOK.md` |
+| W66 | 发布日历（12-05 到 01-10）、官方案例投递包、8 款应用社媒与短视频内容包；麦克风与拓展坞英文反馈包、拓展坞验证矩阵、Windows 验收手册、无线优化报告 | haiku | 🔁 内容类 ✅，反馈与手册类收尾中 | `docs/marketing/`、`docs/feedback/`、`docs/playbooks/` |
+| W67 | 第二批复刻规格（PhotoSpace、OpenStereo v0.1 与 AI 版、FitCounter、SpatialPuzzle、SpatialTerm、MusicSpace） | haiku | ✅ 7 份，430 到 949 行 | `docs/clones/*-SPEC.md` |
+| W68 | 8 款应用的三视角 UI/UX 评审（视觉、空间交互、首次使用），共 24 份 | haiku | 🔁 进行中 | `docs/reviews/uiux_r3/` |
+| W69 | 群消息增量分析（08:55 到 13:12，342 条）：私有笔记新增第 12 节，公开抽象版 80 行 | haiku | ✅ | `docs/community/PULSE_DELTA_20261204_PM.md` |
 
 ## 已落库
 

@@ -33,7 +33,7 @@
 | 14 | 9 个音效全部 CC0-1.0 并逐条登记；击退/漏接音按团子水平位置做等功率立体声像（中心 0.707/0.707）；游戏无背景音乐，只有短音效 | [README] 立体声像条、素材与许可节；[ROADSHOW] Q8；`ASSET_CREDITS.md` |
 | 15 | 无障碍与双语：默认简体中文可切 English 并持久化；标准/大/特大三档字号；降低透明度、减弱动态、音效/音量/触觉开关；可点区域 ≥60dp；不用 emoji 作图标 | [README] 无障碍条 |
 | 16 | 隐私：Manifest 无任何 `uses-permission`（无 INTERNET）；无统计/广告/账号/崩溃上报 SDK；榜单与成就仅写应用私有 `filesDir/gazerepel/leaderboard.json`、`profile.json`（原子写、坏档隔离）；隐私政策见仓库 `PRIVACY.md` | [README] 本地数据与隐私节；[ROADSHOW] Q3 |
-| 17 | 代码 MIT 开源；132 个 JVM 单元测试 0 失败；`vibelab_check.py` 自检 0 FAIL；商店界面图是 Robolectric+Roborazzi 在 JVM 渲染的真实 Compose | [README] 构建测试节、提交状态节；[ROADSHOW] 分镜 2:30–2:50 |
+| 17 | 代码 MIT 开源；132 个 JVM 单元测试 0 失败（公开 GitHub main 与 [ROADSHOW] 2:30–2:50/Q7 口径；2026-12-04 核对发现本机源仓库未推送提交 `18543ed` 已增至 138 个，本地 `app/build/test-results` 实测 138/0，发布前按第 7 节核对项统一）；`vibelab_check.py` 自检 0 FAIL（核对时实跑汇总 PASS 24 · WARN 0 · FAIL 0）；商店界面图是 Robolectric+Roborazzi 在 JVM 渲染的真实 Compose | [README] 构建测试节、提交状态节；[ROADSHOW] 分镜 2:30–2:50 |
 | 18 | 现成物料：`store/icon-1024.jpg`、`store/poster-2560x1440.jpg`、`store/detail-1..5.jpg`、`store/square-poster-1024.jpg`、`store/screens/real-*.png`（含中英玩法、结算、Hall、分享卡、输码弹窗、教练、每日挑战） | [STORE] 规格表与截图表 |
 
 ---
@@ -429,7 +429,8 @@ You get the identical wave. Post your settlement card and your own code.
 - [ ] 短视频 BGM 已确认可商用并登记；游戏内音效仅限 `ASSET_CREDITS.md` 登记的 9 个 CC0 音效。
 - [ ] 不出现第三方游戏/影视/动漫 IP 名称、角色、美术；不使用真实人名、手机号、住址、邮箱（除 `{{联系邮箱}}` 占位替换后的官方邮箱）、IP、序列号、令牌。
 - [ ] 不承诺在线联机、在线排行榜、账号系统、跨设备云端同步——产品只有离线同种子码与本机榜单（[ROADSHOW] Q2/Q8）。
-- [ ] 商店上架状态与下载链接以 Vibe Lab / PICO Space Program 提交后台和 `vibelab.yaml` 为准（发布前待核）；GitHub 仓库 `https://github.com/Boulea7/gaze-repel-xr` 已于 2026-12-04 核验公开。
+- [ ] 商店上架状态与下载链接以 Vibe Lab / PICO Space Program 提交后台和 `vibelab.yaml` 为准（发布前待核）；GitHub 仓库 `https://github.com/Boulea7/gaze-repel-xr` 已于 2026-12-04 核验公开（`gh repo view`：visibility=PUBLIC、pushedAt=2026-12-04T05:03:10Z，与来源清单一致）。
+- [ ] 测试数量口径（核对代理 2026-12-04 注）：本包第 17 条弹药、X Reply 5、D5 三处「132」与公开 GitHub main README、[ROADSHOW] 分镜 2:30–2:50 及 Q7 一致；源仓库本机未推送提交 `18543ed`（新增 45 分钟浸泡测试）后，本地 README 与 `app/build/test-results/testDebugUnitTest` 为 138 个用例、0 失败。发布前若该提交已推送，把三处 132 统一改为 138；若未推送则保留 132，避免与公开仓库口径不一致。
 - [ ] 各平台话题、外链、抽奖/导流规则以发布时平台规则为准（运营备注，待核）。
 
 **合规与安全**

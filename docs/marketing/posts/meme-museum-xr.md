@@ -222,3 +222,198 @@ https://github.com/Boulea7/meme-museum-xr
 - 图 9：`store/icon-1024.jpg`（黄团图标）
 
 **事实依据：** 节奏/无失败/提示 [GDD] §1、§2.2、§6；美术与色板 [GDD] §9；合成音效无配音 [GDD] §8.5；六画与原创口径 [GDD] §4、§19；权限隐私 [README]「隐私与离线」；截止时间 [BOARD.md] 第 118 行。
+
+---
+
+## 3. X（Twitter）英文帖（3 条，单条均按 ≤280 字符撰写，发布前用平台计数器复核）
+
+> 用法：第 1 条作首发帖（附 `store/poster-2560x1440.jpg` 或 30 秒视频）；第 2 条作玩法帖（附 detail-3/4/5）；第 3 条作原创/合规帖（附 icon + detail-6 证书）。建议首发后用 3.4 的跟帖串补发时长、无障碍与六画名单。X 字符计数对 emoji 与部分字符按加权计算，粘贴前用平台计数器复核。
+
+### 3.1 Post 1 · Announcement
+
+```text
+Meet Meme Museum: Blob Restorer — an original yellow blob doodled over six public-domain masterpieces. Restore the paintings with 3 gentle puzzles (find blobs, light sequences, snap tiles). No fail states, offline, bilingual. PICO Space Program entry.
+https://github.com/Boulea7/meme-museum-xr
+```
+
+- 配图：`store/poster-2560x1440.jpg`（16:9，X 时间线友好）或 §4 的 30 秒成片。
+- 事实依据：定位与六画 [README] 首段、[GDD] §4；无失败/离线/双语 [GDD] §1、[README] 隐私节；参赛状态 [YAML] 与本文件 §0-14；仓库 URL 已核验 PUBLIC。
+
+### 3.2 Post 2 · Gameplay hook
+
+```text
+Three gentle puzzles, zero pressure:
+🔍 Find 5 hidden blobs in the Mona Lisa
+✨ Light the Starry Night swirl in order (5 steps)
+🧩 Drag 6-9 tiles onto ghost slots — they snap
+Wrong taps never reset progress; idle 20s brings a hint.
+#indiegame #PICO #puzzlegame
+```
+
+- 配图：`store/detail-3.jpg`、`detail-4.jpg`、`detail-5.jpg` 三张（或合成一张三格图，合成时不得添加第三方素材）。
+- 事实依据：谜题参数与目标数 [GDD] §4.7、§5；错误不惩罚与 20 秒提示 [GDD] §5.4、§6；证书字段 [README] 修复闭环条。
+
+### 3.3 Post 3 · Originality & respect for the art
+
+```text
+Our rule: every joke in Meme Museum comes from our ORIGINAL yellow blob — never third-party meme IP. The six paintings are public-domain masterpieces; the real art returns after each puzzle. MIT code, offline, no ads or trackers.
+https://github.com/Boulea7/meme-museum-xr
+```
+
+- 配图：`store/icon-1024.jpg` + `store/detail-6.jpg`（证书）或 `docs/media/collection-certs.png`。
+- 事实依据：原创角色红线 [GDD] §8.1、§19；六画 PD 来源 [README] 素材与许可节；MIT/离线/无 SDK [README] LICENSE 与隐私节。
+
+### 3.4 可选跟帖（Thread replies，接在 Post 1 下）
+
+```text
+How long to beat? Each painting is a 2-4 minute restoration ritual; all six take about 18-25 minutes on a first run, split across sessions with autosave. Three star ratings only depend on hints used — every player gets all six certificates.
+```
+
+```text
+Accessibility first: full keyboard play (Tab/Enter/arrows/Esc), subtitles on by default, three text sizes, reduced motion, high-contrast highlights, adjustable dwell time (400-1000ms), 60px hit areas. zh-CN default with full English parity (233 i18n keys each).
+```
+
+```text
+The six restored works: Mona Lisa, The Starry Night, The Scream, Girl with a Pearl Earring, The Great Wave off Kanagawa and The Birth of Venus — all public-domain scans; the original artwork returns after every restoration.
+```
+
+- 事实依据：时长 [GDD] §2.2；星级与证书 [GDD] §7；无障碍参数 [GDD] §15、[README] 测试节；六画目录 [GDD] §4.7。
+
+**发布备注：** 英文帖不使用任何第三方梗图/影视/游戏 IP 词；`PICO` 为目标平台事实性提及。三条主帖与跟帖均已按 X 加权计数规则（URL 按 t.co 23 字符、emoji 计 2）核验 ≤280；粘贴时仍以平台计数器为准。若 X 当期链接卡片需要 `{{PICO 商店链接}}`，商店上线后把仓库链接替换或并列；发帖时间与频率由运营按账号受众决定（本包不编造最佳发布时间数据）。
+
+---
+
+## 4. 30 秒短视频分镜表
+
+**成片规格建议：** 主版本 9:16、1080×1920、30fps、总时长 29.5-30.0 秒，供抖音 / 小红书 / 视频号 / B 站竖屏 / YouTube Shorts / X 视频；另剪 16:9、1920×1080 的 B 站横版（detail 帧满幅 + 上下字幕条）。所有画面均来自源仓库现成真实截图与物料（路径见表），不使用任何第三方 IP 画面；字幕烧录（多数用户静音刷视频）。
+
+| 镜号 | 时间 | 画面 / 镜头（素材） | 烧录字幕（中文） | 旁白 / 音效 | 剪辑备注 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 0.0-2.5s | 涂鸦后的蒙娜丽莎特写缓推：黄团从左肩后探头比耶（`docs/media/vandalised-mona-lisa.png`，1600×1000） | 主标题：六幅名画，被一只黄团涂了／副行：原创解谜《抽象名画馆》 | 黄团偷笑合成音（giggle）+ 轻快起拍 | 竖版用 contain 完整放入，上下以同图模糊放大填充；主字居中偏上 |
+| 2 | 2.5-5.0s | 标题画面：黄团在馆名旁挥手、暖白画廊虚化（`store/detail-1.jpg`），可叠 `store/poster-2560x1440.jpg` 标题排版 | 抽象名画馆 · 黄团修复师／Meme Museum: Blob Restorer | 收集「啵」音 + 标题轻铃 | 0.3s 淡入；中英双行，中文用衬线感大字 |
+| 3 | 5.0-8.0s | 环形画廊六站全景缓慢横移（`store/detail-2.jpg`） | 一座环形画廊，六幅公有领域名画 | 柔和环境底噪 + 黄团小跑脚步声 | Ken Burns 横移 ≤6%；地灯环可加青色微亮 |
+| 4 | 8.0-12.0s | 找黄团玩法：`store/detail-3.jpg` 与 `docs/media/puzzle-find-in-progress.png` 交叉淡化；后期叠加 600ms dwell 进度环动画 | ① 找黄团：盯住 0.6 秒，找出 5 只 | 收集音（音高随数量递增） | 进度环用交互青 `#2E7D7B` 描边；圆点进度 1/5→5/5 可做数字跳动 |
+| 5 | 12.0-16.0s | 星月夜序列：`store/detail-4.jpg`，沿螺旋路线做依次点亮的光效动画 | ② 点亮序列：顺着漩涡，从中心向外 | 五声音阶 C-D-E-G-A 递增音 | 光点依次亮起与音效对齐；错误轻晃镜头不出现（只展示正确路径） |
+| 6 | 16.0-20.0s | 碎片拼图：`store/detail-5.jpg`，用平移/缩放模拟拖片入槽，槽位闪光 | ③ 碎片拼图：拖回剪影，靠近自动吸住 | 柔和「咔嗒」吸附音 | 可做两次快切（6 块关与 9 块关各 1s）；吸附瞬间加 120ms 轻微缩放 |
+| 7 | 20.0-23.5s | 暖金光扫转场 → 修复证书卡（`store/detail-6.jpg` 2560×1440；`docs/media/certificate-p1.png` 1600×1000） | 修好一幅，领一张修复证书（画名·作者·年份·星级） | 修复琶音 + 光扫 whoosh | 光扫用暖金 `#F5A623` 从左到右；证书卡上浮 180ms |
+| 8 | 23.5-26.5s | 终章：`store/detail-7.jpg` 与 1080×1350 的 `docs/media/share-card-full.png` 交替，六证墙 `docs/media/collection-certs.png` | 六画全修复 · 满星 18/18 | 庆祝琶音 C5-E5-G5-C6 + 星屑音 | 分享卡 4:5 竖版可直接占主画面；数字 18/18 放大强调 |
+| 9 | 26.5-29.0s | 卖点卡：`store/icon-1024.jpg` 黄团图标居中，三条 chips 依次弹入（青底白字胶囊） | 无失败·2-4 分钟一局／中英双语·全程离线／手柄·鼠标·键盘 | 三个轻 blip 对应 chips | 背景用暖白 `#F6F1E7` + 青色 `#2E7D7B`；chips 文案与事实卡一致 |
+| 10 | 29.0-30.0s | 尾板：青色底 + 图标 + 馆名 + 赛事与链接行 | PICO Space Program 参赛作品／{{PICO 商店链接}} 或 github.com/Boulea7/meme-museum-xr／评论区蹲上线 | 黄团挥手音（peek_boop）收尾 | 链接文字停留满 1s；若平台不允许外链，尾板只留「评论区见」 |
+
+**旁白全文（可选配音，约 130 字，轻快语速约 4.5 字/秒，可按成片节奏删句）：**
+
+> 一只原创小黄团，把六幅世界名画涂成了恶作剧现场。走进环形画廊，用三种轻谜题把画修回来：找出藏起来的黄团，顺着漩涡点亮星光，把碎片拖回原位。没有失败，只有提示；每修好一幅，都有一张修复证书。六幅全修复，集齐十八颗星。抽象名画馆·黄团修复师，PICO Space Program 参赛作品，等你来当修复师。
+
+- 配音口径：游戏内黄团无真人配音、只有合成啾鸣（[GDD] §8.5）；本旁白是营销视频旁白，可用真人配音或纯字幕 + 游戏音效，二者不冲突。
+- 音乐与音效：优先录制/使用游戏内 CC0 音频与 Web Audio 合成团子音效（台账 `web/art/CREDITS.json`、`ASSET_CREDITS.md`）；若另加 BGM，只选 CC0/已授权轻快曲目并留存许可记录；不使用未授权流行歌曲。
+- 竖版重构纪律：16:9 截图一律 contain 进 1080×1920，上下用同图模糊放大填充（与 `tools/make_poster.py` 的 letterbox 做法一致，[STORE] 第 96-101 行），不要硬裁画面边缘——海报管线曾因 cover 裁剪切掉「蒙娜丽莎」「回到中央」文字（[STORE] 第 98-100 行）。字幕避开平台右侧互动按钮与底部文案区（安全边距为经验值，发布前按各平台当期模板核对，待核）。
+- 字体与字幕样式：中文烧录可用仓库自带 `tools/fonts/NotoSansSC-VF.ttf`（Noto Sans SC，SIL OFL 1.1，[STORE] 第 116-118 行）；1080 宽下主字幕 ≥64px，白字 + 深暖灰 `#2E2A24` 半透明底条或柔描边，正文对比度 ≥4.5:1（[GDD] §9.6）。
+- 素材口径：本镜表画面均为 2D Web 核心在 1280×720@DSF2 的真实玩法捕获与官方物料，**不是 PICO 头显真机实拍**；真机验收完成后可补拍手柄操作/头显画面替换镜 3-6 的部分镜头，并在文案中如实说明。
+- 导出与提交：社媒版按各平台当期规格导出（分辨率/码率/时长限制以平台后台为准，待核）；若作为 PICO Vibe Lab 清单视频，[YAML] `videos` 注释要求 MP4、1080p/1440p、≤500 MiB、最多 3 个（选填）。
+
+---
+
+## 5. 封面文案
+
+> 通用规范：主标题在手机信息流缩略图下仍可读（1080 宽画布主字 ≥96px、≤14 个汉字）；白字配深暖灰 `#2E2A24` 柔影或青色 `#2E7D7B` 底条；关键词可用黄 `#F0B429` 强调；关键信息避开平台右侧按钮区与底部文案区；字体用 OFL 的 Noto Sans SC / 思源宋体或平台授权字体。
+
+### 5.1 竖版短视频封面（9:16，1080×1920；抖音 / 小红书 / 视频号 / Shorts）
+
+- 底图：镜 1 钩子帧 `docs/media/vandalised-mona-lisa.png` 或 `store/detail-3.jpg`，contain 入竖版画布 + 同图模糊填充；黄团在蒙娜丽莎肩后探头是最强视觉钩子。
+- 主标题（3 选 1，均 ≤12 字）：
+  - A（冲突钩子）：**名画被黄团涂了**
+  - B（价值钩子）：**六幅名画，等你修复**
+  - C（玩法钩子）：**找出藏起来的黄团**
+- 副标题（≤16 字）：原创解谜 · 三类温和谜题 · 没有失败
+- 角标：左上青底白字胶囊「PICO Space Program 参赛作品」；右下圆形 `store/icon-1024.jpg` 黄团图标。
+- A/B 建议：首发用 A 测点击；亲子向分发用 B 或「带娃修名画」。
+
+### 5.2 小红书笔记封面（3:4，1080×1440）
+
+- 底图方案：`store/square-poster-1024.jpg`（1:1）上下补暖白 `#F6F1E7` 边到 3:4；或用 `store/poster-2560x1440.jpg` 重构左文右图。
+- 封面主标题候选（≤14 字）：
+  1. **一只黄团，涂了六幅名画**
+  2. **没有失败的名画修复游戏**
+  3. **亲子艺术启蒙：边玩边记名画**
+  4. **下班 3 分钟，修好一幅名画**
+- 排版：主标题用衬线（Noto Serif SC / 宋体气质，呼应证书卡）深暖灰；「黄团」「修复」用黄/青色块；底部一行小字 `Meme Museum: Blob Restorer · 中英双语 · 全程离线`。
+- 合规：封面只出现原创黄团与公有领域画作，不出现任何第三方 IP 形象或梗图。
+
+### 5.3 B 站视频封面与视频标题（16:9，1920×1080 / 2560×1440）
+
+- 现成方案：`store/poster-2560x1440.jpg` 已是双语标题 + 特性 chips + 真实找黄团帧的宽海报，可直接作封面；视频专属封面在其基础上加一行大字钩子（≤16 字）：
+  - 「我把六幅世界名画修好了」
+  - 「黄团大闹美术馆，三种谜题修复名画」
+  - 「独立开发：一款没有失败的名画解谜」
+- 排版注意：主标题放左侧约 60% 区域，避开右下角时长/播放角标；主字 ≥90px（1080p）。
+- 视频标题备选（长度以 B 站当期上限为准，待核）：
+  1. 【独立游戏】一只原创黄团涂了六幅名画，我用三种谜题把它们修好
+  2. 蒙娜丽莎身后藏了 5 只黄团？这款温柔的名画解谜游戏太适合放松了
+  3. 我做了一款「修复名画」的 PICO 空间解谜游戏｜开发与玩法实录
+
+### 5.4 X / 海外封面（16:9）
+
+- 直接用 `store/poster-2560x1440.jpg`（已含英文标题）；视频帖用分镜镜 1 首帧。
+- 图上英文短文案候选（≤6 词）：
+  - "Six masterpieces. One mischievous blob."
+  - "Restore the art. No fail state."
+  - "Find the blob. Fix the painting."
+
+**封面事实依据：** 色板与字体规范 [GDD] §8.3、§9.3、§9.6；现成封面/海报物料规格 [STORE] 内容表；标题中的玩法数字 [GDD] §4.7；赛事口径 [YAML] 与 [BOARD.md] 第 118 行。
+
+---
+
+## 6. 发布节奏与发布前检查
+
+### 6.1 建议排期（围绕 2026-12-19 09:00 赛事截止；日期为运营建议，非产品事实）
+
+| 建议时间 | 动作 | 使用本包内容 |
+| --- | --- | --- |
+| 12-05（周六） | 首发：B 站动态 1.1（9 图）+ 小红书笔记 A（亲子）+ X Post 1；各平台发完立即发置顶评论 | §1.1、§2.1、§3.1 |
+| 12-06（周日） | 发布 30 秒竖版视频（抖音/小红书/视频号/Shorts）与 B 站 16:9 横版；B 站动态 1.2 配视频 | §4、§1.2、§5.1/5.3 |
+| 12-09（周三） | 小红书笔记 B（治愈向）+ X Post 2 与跟帖串（3.4） | §2.2、§3.2/3.4 |
+| 12-12（周六） | B 站动态 1.3 开发幕后/合规 + X Post 3；若真机验收完成，补发头显实拍片段动态 | §1.3、§3.3 |
+| 12-15 至 12-18 | 评论区维护、收集「最想先修哪幅画」反馈；如预约到北京/上海/广州线下真机调试，补拍素材 | §0-14（赛事窗口） |
+| 12-19 截止前 | 提交实际完成后再发「已提交 PICO Space Program」动态；未提交前不提前宣称 | 本文件全部 CTA 口径 |
+
+- 排期依据：赛事截止与线下调试窗口来自 `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/BOARD.md` 第 118 行（看板记载主线程已核对官网与规则 PDF）；各平台具体流量高峰时段本机无可靠数据，不编造，由运营按账号后台数据决定。
+
+### 6.2 发布前检查清单
+
+- [ ] 替换占位符：`{{发行主体}}`、`{{联系邮箱}}`、`{{隐私政策网址}}`（商店表单）、`{{PICO 商店链接}}`；社媒中的 GitHub 链接发布当日再确认可访问（2026-12-04 已核验 PUBLIC）。
+- [ ] 状态口径：商店未上架前不写「已上线 / 可下载 / 价格 / 评分 / 销量」；「已提交参赛」只能在提交动作实际完成后发布。
+- [ ] 素材口径：视频与配图均为 2D Web 核心真实捕获与官方物料，不冒充头显真机实拍；真机验收后补拍替换。
+- [ ] 合规扫描：全文与图中无第三方梗图/游戏/影视/卡通 IP 名称、角色、美术；无个人信息（发布截图前裁切本地用户名路径、邮箱等）；《呐喊》扫描件 PD 标签按发行地区完成法务复核。
+- [ ] 平台规格：各平台字数、图片比例、视频码率/时长、标签数量、外链规则以发布当日后台为准（待核）；X 三条主帖粘贴前用平台计数器复核 ≤280。
+- [ ] 版权台账：BGM、音效、字体许可与 `web/art/CREDITS.json` / `ASSET_CREDITS.md` 一致；不使用未授权流行音乐。
+- [ ] 互动口径：置顶评论与常见问题（如何运行、设备要求、离线隐私、双语切换）答复与 §0 事实卡一致；不承诺未实现的沉浸式 XR / 手势 / 眼动能力。
+
+---
+
+## 7. 来源与待核
+
+### 7.1 事实来源（本机文件 + 2026-12-04 公开核验）
+
+1. `/Users/ln/Developer/Personal/meme-museum-xr/README.md` — 项目定位、三类谜题与操作、六画目录、双语与测试数量、Android 宿主与安全桥、隐私离线、素材许可、路线图与真机验收缺口。
+2. `/Users/ln/Developer/Personal/meme-museum-xr/docs/GDD.md` — 设计支柱（§1）、目标玩家与会话时长（§2）、首 60 秒脚本（§3.2）、六画详设与总览表（§4）、谜题参数（§5）、提示与星级（§6-7）、黄团设计与色板（§8）、美术方向（§9）、无障碍（§15）、法律合规（§19）。
+3. `/Users/ln/Developer/Personal/meme-museum-xr/store/README.md` — 物料清单与规格、detail-1..7 叙事顺序、2560×1440 捕获管线、海报 contain 裁切修复、Noto Sans SC 字体许可、提交前校验命令。
+4. `/Users/ln/Developer/Personal/meme-museum-xr/vibelab.yaml` — 应用名/口号/描述/标签、version 0.1.0、`app.id: null`、`features: [controller_support]`、`videos` 规格注释、repo_url。
+5. `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/store-kit/listing/meme-museum-xr.md` — 同项目中英商店文案包，用于口径交叉核对。
+6. `/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/BOARD.md` 第 118 行 — PICO Space Program 赛道、2026-12-19 09:00 截止、12-04 至 12-18 线下真机调试窗口。
+7. 公开核验（2026-12-04，本机 `gh` CLI，账号 Boulea7）：`https://github.com/Boulea7/meme-museum-xr` visibility=PUBLIC、默认分支 main、最新提交 `37cbcabb4f8d`（2026-12-04）；`gh release list` 与 tags 为空；raw README 关键事实（109 Web 测试、24 Kotlin 测试、英文名）与本地一致。
+8. 平台环境参考：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/research/claude-sweep/cn-social.md`（中文社媒平台生态与营销信任风险调研，2026-12-04）。
+
+### 7.2 待核 / 需创作者补充
+
+- `{{发行主体}}`、`{{联系邮箱}}`、`{{隐私政策网址}}`、`{{PICO 商店链接}}` 必须在对应发布/表单场景替换；本机仓库按设计不记录真实邮箱与主体。
+- PICO 商店 / Vibe Lab 当期页面与表单状态：清单 `app.id` 仍为 null、公开仓库无 Release；上架时间、价格、年龄分级结论以平台后台与审核为准。
+- 赛事规则当期措辞、「参赛作品」前缀要求与 12-19 09:00 截止时间，以官网规则 PDF（链接记录于 `docs/research/claude-sweep/quest-homebrew.md` 第 27 行：`https://spaceprogram-cn.picoxr.com/docs/pico-space-program-rules.pdf`）为准；本任务未联网打开该 PDF。
+- B 站 / 小红书 / X / 抖音等平台当期字数、图片比例、视频规格、标签与外链规则；X 字符以发布时计数器为准。
+- 《呐喊》具体扫描件的公有领域许可标签需按发行地区完成法务复核（[GDD] §4.3、§19）。
+- 真实 PICO 头显安装运行与手柄马达震动验收尚未执行（源文件明确记载未运行 adb）；本包所有视频/配图为 2D Web 核心真实捕获与商店物料，非头显实拍。
+- 测试数量（Web 109 / Kotlin 24 / Python 66 / i18n 每语言 233 键）与检查器 v1.2.0 均引自源仓库 2026-12-04 文档；若代码变更，以重新运行的测试输出为准。
+
+### 7.3 使用边界
+
+- 本文件是社媒与短视频文案底稿，不代表任何内容已发布；本任务只新建本文件，未运行 adb、未推送、未修改源仓库或看板仓库的其他文件。
+- 各成稿后的「事实依据」行与本章供撰稿与审核追溯，正式粘贴发布时可删除；引用块与代码块内为可直接复制的文本。

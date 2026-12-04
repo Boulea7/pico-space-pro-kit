@@ -82,7 +82,7 @@
 
 5.1 本应用的音频全部为**随 APK 打包的本地文件**或由仓库脚本离线合成，播放通过 Android `MediaPlayer`（五轨循环声景，每轨一个实例、800 ms 淡入淡出、音频焦点处理）与 `SoundPool`（木鱼敲击、呼吸提示铃）经 `AssetFileDescriptor` 直接读取 assets；代码中没有 `MediaRecorder`、麦克风采集或任何音频上传（来源：`audio/SoundscapeMixer.kt` 类注释与实现；`audio/WoodfishPlayer.kt:11-37`；`audio/StageCuePlayer.kt:9-50`）。
 
-5.2 随包音频清单与许可（目录 `/Users/ln/Developer/Personal/focusspace-xr/app/src/main/assets/audio/`，共 11 个文件；逐条来源、作者、URL、SHA-256 见 `/Users/ln/Developer/Personal/focusspace-xr/ASSET_CREDITS.md`）：
+5.2 随包音频清单与许可（目录 `/Users/ln/Developer/Personal/focusspace-xr/app/src/main/assets/audio/`，共 11 个文件；逐条来源、作者、URL 与 SHA-256 前 16 位前缀（已与包内文件实际哈希前缀逐一比对一致）见 `/Users/ln/Developer/Personal/focusspace-xr/ASSET_CREDITS.md`）：
 
 | 文件 | 用途 | 来源与许可 |
 | --- | --- | --- |
@@ -133,13 +133,13 @@
 
 7.3 本项目**未引入** Media3、Room、DataStore、Coil、Glide、OkHttp、Retrofit、Firebase、任何崩溃/分析/广告/推送 SDK，也未引入 GPL/LGPL/AGPL 依赖（来源：`THIRD_PARTY_NOTICES.md` §2 末段）。
 
-7.4 许可履行：FocusSpace 产品代码与原创素材以 MIT License 发布，全文见源仓库 `/Users/ln/Developer/Personal/focusspace-xr/LICENSE`；第三方台账见 `THIRD_PARTY_NOTICES.md` 与 `ASSET_CREDITS.md`（含 CC0 素材逐条 URL、作者、SHA-256）。**待办（待核）**：当前应用内「设置 → 关于」仅以一行文案提示「MIT code; CC0 or script-synthesised audio; see ASSET_CREDITS.md」（`FocusStrings.kt:357,523`），尚无应用内开源许可全文页；提审前建议在应用内或隐私政策托管页附第三方许可清单与 MIT/CC0/OFL 文本，以满足署名与许可告知要求。
+7.4 许可履行：FocusSpace 产品代码与原创素材以 MIT License 发布，全文见源仓库 `/Users/ln/Developer/Personal/focusspace-xr/LICENSE`；第三方台账见 `THIRD_PARTY_NOTICES.md` 与 `ASSET_CREDITS.md`（含 CC0 素材逐条 URL、作者与 SHA-256 前 16 位前缀）。**待办（待核）**：当前应用内「设置 → 关于」仅以一行文案提示「MIT code; CC0 or script-synthesised audio; see ASSET_CREDITS.md」（`FocusStrings.kt:357,523`），尚无应用内开源许可全文页；提审前建议在应用内或隐私政策托管页附第三方许可清单与 MIT/CC0/OFL 文本，以满足署名与许可告知要求。
 
 ## 8. 平台运行时、构建依赖与分发链路
 
 8.1 运行时平台：本应用构建于 PICO Spatial SDK 6.3.4 之上，空间窗口容器（W1 `MainPlanarWindow` 默认 1120×720 dp、W2 `focus_stats` 720×820 dp）、注视/捏合交互、短触觉与系统音效由 PICO OS 6 平台提供（来源：`AndroidManifest.xml:23-65`；`vibelab.yaml:100-108`；`store/README.md` 窗口尺寸节）。这些平台组件可能按 PICO 自身政策处理设备与交互数据；本应用不向其提供任何用户数据，也不通过它们发起网络请求。
 
-8.2 构建期依赖仓库：Gradle 配置使用公开仓库 `google()`、`mavenCentral()`、`gradlePluginPortal()` 与火山引擎公开仓 `https://artifact.bytedance.com/repository/Volcengine` 拉取 PICO Spatial SDK AAR（来源：`README.md`「环境前置」；`THIRD_PARTY_NOTICES.md` §2）。这些是**构建时**下载，不构成应用运行时的网络连接；本仓不提交、不再分发 SDK 二进制（`.gitignore` 排除 `*.aar`、`build/`、`.gradle/`、`local.properties`）。
+8.2 构建期依赖仓库：Gradle 配置使用公开仓库 `google()`、`mavenCentral()`、`gradlePluginPortal()` 与火山引擎公开仓 `https://artifact.bytedance.com/repository/Volcengine` 拉取 PICO Spatial SDK AAR（来源：`README.md`「环境前置」；`THIRD_PARTY_NOTICES.md` §2）。这些是**构建时**下载，不构成应用运行时的网络连接；本仓不提交、不再分发 SDK 二进制（2026-12-04 核验 `git ls-files '*.aar'` 无跟踪文件；`.gitignore` 实际排除 `build/`、`.gradle/`、`local.properties` 等条目，并无 `*.aar` 规则）。
 
 8.3 分发链路：首版计划经 PICO Vibe Lab（仅中国大陆创作者通道）提交公开 GitHub 仓库地址与完整 commit SHA，由平台云端构建并统一签名；亦可经 PICO 商店正式渠道分发。分发平台对开发者账号、提交内容与下载用户的处理适用 PICO 平台协议与隐私政策；本应用本身没有服务端，不接收、不存储任何商店用户数据。
 
@@ -249,7 +249,7 @@
 
 5.1 All audio is either a **local file bundled in the APK** or synthesized offline by repository scripts. Playback uses Android `MediaPlayer` (five looping soundscape channels, one player each, 800 ms fade in/out and audio-focus handling) and `SoundPool` (woodfish taps and breathing cues) reading assets through `AssetFileDescriptor`. There is no `MediaRecorder`, no microphone capture and no audio upload (source: `audio/SoundscapeMixer.kt`; `audio/WoodfishPlayer.kt:11-37`; `audio/StageCuePlayer.kt:9-50`).
 
-5.2 Bundled audio inventory and licenses (directory `/Users/ln/Developer/Personal/focusspace-xr/app/src/main/assets/audio/`, 11 files; per-file source URLs, authors and SHA-256 hashes in `/Users/ln/Developer/Personal/focusspace-xr/ASSET_CREDITS.md`):
+5.2 Bundled audio inventory and licenses (directory `/Users/ln/Developer/Personal/focusspace-xr/app/src/main/assets/audio/`, 11 files; per-file source URLs, authors and SHA-256 prefixes (first 16 hex chars, each matching the bundled file) in `/Users/ln/Developer/Personal/focusspace-xr/ASSET_CREDITS.md`):
 
 | File | Use | Source and license |
 | --- | --- | --- |
@@ -300,13 +300,13 @@
 
 7.3 The project does **not** use Media3, Room, DataStore, Coil, Glide, OkHttp, Retrofit, Firebase, any crash/analytics/advertising/push SDK, or any GPL/LGPL/AGPL dependency (source: `THIRD_PARTY_NOTICES.md` §2).
 
-7.4 License fulfillment: FocusSpace product code and original assets are released under the MIT License, full text in `/Users/ln/Developer/Personal/focusspace-xr/LICENSE`; the third-party ledger is in `THIRD_PARTY_NOTICES.md` and `ASSET_CREDITS.md` (per-file CC0 URLs, authors and SHA-256). **To-do / to verify**: the in-app Settings → About row currently only states "MIT code; CC0 or script-synthesised audio; see ASSET_CREDITS.md" (`FocusStrings.kt:357,523`) and there is no in-app open-source license full-text page; before submission we recommend adding a third-party license list with the MIT/CC0/OFL texts in the app or on the hosted policy page to satisfy attribution and license-notice requirements.
+7.4 License fulfillment: FocusSpace product code and original assets are released under the MIT License, full text in `/Users/ln/Developer/Personal/focusspace-xr/LICENSE`; the third-party ledger is in `THIRD_PARTY_NOTICES.md` and `ASSET_CREDITS.md` (per-file CC0 URLs, authors and SHA-256 16-char prefixes). **To-do / to verify**: the in-app Settings → About row currently only states "MIT code; CC0 or script-synthesised audio; see ASSET_CREDITS.md" (`FocusStrings.kt:357,523`) and there is no in-app open-source license full-text page; before submission we recommend adding a third-party license list with the MIT/CC0/OFL texts in the app or on the hosted policy page to satisfy attribution and license-notice requirements.
 
 ## 8. Platform runtime, build dependencies and distribution
 
 8.1 Runtime platform: the App is built on PICO Spatial SDK 6.3.4. Spatial window containers (W1 `MainPlanarWindow` default 1120×720 dp; W2 `focus_stats` 720×820 dp), gaze/pinch interaction, short haptics and system sound effects are provided by PICO OS 6 (source: `AndroidManifest.xml:23-65`; `vibelab.yaml:100-108`; `store/README.md` window-size notes). These platform components may process device and interaction data under PICO's own policies; the App provides no user data to them and makes no network requests through them.
 
-8.2 Build-time repositories: Gradle uses the public repositories `google()`, `mavenCentral()`, `gradlePluginPortal()` and the Volcengine public repository `https://artifact.bytedance.com/repository/Volcengine` to fetch the PICO Spatial SDK AARs (source: `README.md` environment section; `THIRD_PARTY_NOTICES.md` §2). These are build-time downloads, not runtime network connections of the App; the repository does not commit or redistribute the SDK binaries (`.gitignore` excludes `*.aar`, `build/`, `.gradle/`, `local.properties`).
+8.2 Build-time repositories: Gradle uses the public repositories `google()`, `mavenCentral()`, `gradlePluginPortal()` and the Volcengine public repository `https://artifact.bytedance.com/repository/Volcengine` to fetch the PICO Spatial SDK AARs (source: `README.md` environment section; `THIRD_PARTY_NOTICES.md` §2). These are build-time downloads, not runtime network connections of the App; the repository does not commit or redistribute the SDK binaries (verified 2026-12-04: `git ls-files '*.aar'` returns no tracked files; `.gitignore` excludes `build/`, `.gradle/`, `local.properties` and similar entries but has no `*.aar` rule).
 
 8.3 Distribution chain: the first release is planned via PICO Vibe Lab (mainland-China creator channel), where the maintainer submits the public GitHub repository address and a full commit SHA and the platform builds and signs the APK in the cloud; distribution via the formal PICO Store is also possible. The distribution platform's handling of developer accounts, submissions and downloading users is governed by PICO platform agreements and privacy policy. The App itself has no server and receives or stores no store-user data.
 
@@ -357,7 +357,7 @@
 - `vibelab.yaml`（应用名/版本/描述/标签、SDK 与窗口容器、仓库 URL、构建口径）
 - `store/README.md`（物料规格、JVM 渲染帧性质、OFL 字体、窗口尺寸）
 - `THIRD_PARTY_NOTICES.md`（Cloudbreath MIT 快照台账、平台与构建依赖许可、未引入 SDK 清单、MIT 全文）
-- `ASSET_CREDITS.md`（5 条 CC0 音频逐条来源/作者/URL/SHA-256、5 条合成 WAV 种子与许可、原创视觉与 OFL 字体）
+- `ASSET_CREDITS.md`（5 条 CC0 音频逐条来源/作者/URL/SHA-256 前 16 位前缀、5 条合成 WAV 种子与许可、原创视觉与 OFL 字体）
 - `app/build.gradle.kts` 与 `gradle/libs.versions.toml`（SDK 等级、ABI、依赖与版本、测试依赖边界）
 - `app/src/main/kotlin/io/github/boulea7/focusspace/` 下 `core/FocusLogStore.kt`、`core/FocusSettingsCodec.kt`、`data/FocusSettingsStore.kt`、`state/FocusController.kt`、`i18n/FocusStrings.kt`、`ui/SettingsSubwindow.kt`、`platform/FocusApplication.kt`、`audio/SoundscapeMixer.kt`、`audio/WoodfishPlayer.kt`、`audio/StageCuePlayer.kt`、`spatial/SpatialAudioCuePlayer.kt`
 - `app/src/main/assets/audio/`（11 个音频文件清单与格式）

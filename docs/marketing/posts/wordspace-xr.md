@@ -65,7 +65,7 @@ GitHub 源码：https://github.com/Boulea7/wordspace-xr
 
 话题标签：#PICO #PICOSpacePro #VR学习 #背单词 #英语学习 #CET4 #CET6 #间隔重复 #开源软件 #独立开发
 
-**配图建议**（均在 `wordspace-xr/store/`）：首图 `poster-2560x1440.jpg`（宽海报）；图 2 `detail-1.jpg`（双面学习卡与四评级）；图 3 `detail-3.jpg`（主窗口 + 实时看板双窗口）；图 4 `detail-5.jpg`（统计与 126 格日历）。动态配图说明可写：「界面为开发期真实界面渲染帧，真机录屏稍后补充」（F18）。
+**配图建议**（均在 `wordspace-xr/store/`）：首图 `poster-2560x1440.jpg`（宽海报）；图 2 `detail-1.jpg`（双面学习卡与四评级）；图 3 `detail-3.jpg`（主窗口 + 实时看板双窗口）；图 4 `detail-5.jpg`（统计页与实时看板）；126 格日历画面改用 `screens/real-stats-calendar-zh.png`。动态配图说明可写：「界面为开发期真实界面渲染帧，真机录屏稍后补充」（F18）。
 
 ### 1.2 短版本（适合转发/补发，150 字内）
 
@@ -124,12 +124,12 @@ https://github.com/Boulea7/wordspace-xr
 
 ### 2.3 话题标签
 
-#PICO #PICOSpacePro #VR #VR学习 #空间计算 #背单词 #单词记忆 #英语学习 #四六级 #CET4 #CET6 #考研英语 #间隔重复 #SM2 #Anki #开源项目 #独立开发 #学习App #离线应用 #WordSpace
+#PICO #PICOSpacePro #VR #VR学习 #空间计算 #背单词 #单词记忆 #英语学习 #四六级 #CET4 #CET6 #学习打卡 #间隔重复 #SM2 #Anki #开源项目 #独立开发 #学习App #离线应用 #WordSpace
 
 ### 2.4 配图/封面建议
 
 - 封面用 `store/detail-1.jpg`（双面学习卡 + 四评级）或 `store/poster-2560x1440.jpg`，封面压字见第 5 节；
-- 第 2–6 张依次用 `detail-2.jpg`（选词库→翻面→评级三步）、`detail-3.jpg`（双窗口）、`detail-4.jpg`（导入预览）、`detail-5.jpg`（统计日历）、`detail-6.jpg`（双语与隐私）；
+- 第 2–6 张依次用 `detail-2.jpg`（选词库→翻面→评级三步）、`detail-3.jpg`（双窗口）、`detail-4.jpg`（导入预览）、`detail-5.jpg`（统计数据与实时看板；126 格日历见 `screens/real-stats-calendar-zh.png`）、`detail-6.jpg`（双语与隐私）；
 - 若已采集真机录屏/截图，优先替换为 `store/screens/` 同名角色真机帧后重跑物料脚本（F18）。
 
 ### 2.5 本版用到的事实编号
@@ -140,7 +140,7 @@ F2、F3、F4、F5、F6、F7、F8、F9、F10、F11、F12、F13、F14、F15、F16�
 
 ## 3. X（Twitter）英文帖与线程
 
-> 字数已按 X 单帖 280 字符上限逐条核验（2026-12-04，含换行；发布前如改动文案需重新计数）。主帖为发布首条，线程回复按编号 1/–11/ 顺序跟发。`{{PICO_STORE_LINK}}` 替换为实际上架链接；未上架则删除第 11 条中的该行。
+> 字数已按 X 单帖 280 字符上限逐条核验（2026-12-04；计数对象为实际发帖正文，含正文内换行，不含「1/」等线程编号标签；发布前如改动文案需重新计数）。主帖为发布首条，线程回复按编号 1/–11/ 顺序跟发。`{{PICO_STORE_LINK}}` 替换为实际上架链接；未上架则删除第 11 条中的该行。
 
 ### 3.1 主帖（Launch post，268 字符）
 
@@ -151,51 +151,51 @@ https://github.com/Boulea7/wordspace-xr
 
 ### 3.2 线程回复（按顺序发布）
 
-**1/（230 字符）**
+**1/（227 字符）**
 
 Most VR vocab apps are rhythm mini-games: cards flash, a hit mechanic sets the pace, and you bring your own word list.
 WordSpace starts with the learning loop: 2100 real cards, a real scheduler, and a pace the learner controls.
 
-**2/（262 字符）**
+**2/（259 字符）**
 
 The card is a 760x470dp white liquid-glass panel that flips on the Y axis in 3D (320ms). Two upcoming queue cards sit behind it as depth layers.
 Front: word, IPA, deck chip, offline TTS. Back: POS and Chinese meaning. Grade buttons appear only after the flip.
 
-**3/（254 字符）**
+**3/（251 字符）**
 
 Four grades drive exact SM-2 (EF 2.18/2.36/2.50/2.60, floor 1.3), Anki-style 1m/10m steps and 1d/4d graduation. Buttons preview the next interval; undo is supported. Mistake book collects two-time Again cards and releases them after 3 straight passes.
 
-**4/（240 字符）**
+**4/（237 字符）**
 
 The 2100 cards derive from ECDICT (MIT): CET-4 core 1000, CET-6 core 800, daily high-frequency 300.
 The source has no example sentences, so none were invented. The example area renders only for user-imported decks with an example column.
 
-**5/（271 字符）**
+**5/（268 字符）**
 
 Import CSV/TSV/semicolon/pipe and Anki plain text, with UTF-8/GBK detection, delimiter detection and a 10-row preview (max 5MB / 20,000 rows).
 Export writes a 9-column CSV or full progress JSON via the system document picker. Both SAF paths need no storage permission.
 
-**6/（256 字符）**
+**6/（253 字符）**
 
 A second 520x720dp stats window (id wordspace_stats_board) shares one state store with the main window: counts, grade distribution and 7-day bars update on every grade. Plus a 18-week x 7-day (126-cell) heatmap, streak, retention and 7-day due forecast.
 
-**7/（227 字符）**
+**7/（224 字符）**
 
 Full UI bilingual (ZH/EN) with instant switch, three font scales, reduce-transparency/motion, 60dp+ hit targets and content descriptions. Keyboard: Space/Enter flip, 1-4 grade, R replay, Esc back - a fallback for gaze+pinch.
 
-**8/（273 字符）**
+**8/（270 字符）**
 
 Privacy by construction: zero manifest permissions, merged APK has no INTERNET permission. No network code, analytics or login. Progress is one JSON file in app-private storage with atomic writes and a .bak backup; Settings can erase all data. PRIVACY.md is in the repo.
 
-**9/（218 字符）**
+**9/（215 字符）**
 
 Engineering: 139 JVM tests green (12 Roborazzi Compose screenshot tests, a deterministic 46-minute soak simulation), strict spatial-lint clean on 66 files, and CI runs tests, release build, lint and deck row checks.
 
-**10/（217 字符）**
+**10/（213 字符）**
 
 Honest status: store images are JVM-rendered real Compose frames, not headset captures; real-device gaze/pinch checks and a 30-minute soak are still pending. WordSpace is in the PICO Space Program submission flow.
 
-**11/（192 字符）**
+**11/（188 字符）**
 
 The repo is public now - build it, read the code, file issues:
 https://github.com/Boulea7/wordspace-xr
@@ -221,7 +221,7 @@ F1、F2、F3、F4、F5、F6、F7、F9、F10、F11、F12、F13、F14、F15、F16�
 | # | 时间 | 镜头（景别/运动） | 画面内容（仓库素材/操作） | 字幕（屏幕文字） | 音效与音乐 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 0:00–0:03 | 品牌定帧，轻微推近 | 暖白背景 + 陶土「词」印章与 WordSpace 标识，用 `store/icon-1024.jpg` 或 `store/square-poster-1024.jpg`；可叠 `store/poster-2560x1440.jpg` 局部 | 在空间里，把单词真正记住 | 0:00 一声轻柔木质/玻璃质感提示音（自制或 CC0 音效）；CC0 轻音乐淡入（建议极简钢琴/轻 ambient，BPM 70–90） |
-| 2 | 0:03–0:07 | 今日页录屏/渲染帧，缓慢推近「继续学习」CTA | `store/screens/real-today-zh.png`（2240×1360）或真机今日页；高亮陶土色全宽 CTA | 2100 张离线词卡，开箱即学｜CET-4 1000 · CET-6 800 · 日常 300 | 音乐延续；一次轻微 UI 点击音 |
+| 2 | 0:03–0:07 | 今日页录屏/渲染帧，缓慢推近「继续学习」CTA | `store/screens/real-today-zh.png`（2240×1360）或真机今日页；全宽「继续学习」CTA 为暖墨近黑主按钮（陶土色仅作状态强调，口径见 `tokens/WordSpaceTokens.kt`） | 2100 张离线词卡，开箱即学｜CET-4 1000 · CET-6 800 · 日常 300 | 音乐延续；一次轻微 UI 点击音 |
 | 3 | 0:07–0:12 | 学习卡正面特写，喇叭按钮处给光标/射线 | `real-study-card-front-zh.png`：第一张卡 `state`、音标 `/steit/`、CET-4 核心词 chip、喇叭钮；若有真机录屏则点喇叭，系统 TTS 朗读 "state"（F5） | 单词 · IPA 音标 · 系统离线发音 | 系统 TTS 英文朗读 "state"（设备原声，无需音乐授权）；点击轻音 |
 | 4 | 0:12–0:17 | 翻面动画（可做 0.5× 慢放强调 3D 透视） | `real-study-card-flip-zh.png` / `real-study-card-back-zh.png` 或真机翻面录屏：卡片绕 Y 轴翻转，露出释义与四评级按钮，按钮间隔预览 `<1分钟 / <1分钟 / 10分钟 / 4天`（F3、F4） | 翻面才出评级｜节奏，由你掌握 | 翻面配一声轻「嗖/玻璃翻转」音效（CC0 或自制）；评级按钮出现时一声轻 tick |
 | 5 | 0:17–0:21 | 评级按钮特写 + 切卡快剪 2 次 | `real-study-card-back-zh.png` 四按钮（重来红/困难琥珀/良好近黑/简单绿）；快剪到第 4 张 `against`，音标 `/ə'geinst/`（F3 演示路径见 ROADSHOW 节拍 3） | SM-2 间隔重复｜下次间隔，按钮上直接看得见 | 两次评级轻 tick（对应应用 14ms 触觉的听觉化，可后期加轻触音）；音乐节奏轻微推进 |
@@ -231,10 +231,10 @@ F1、F2、F3、F4、F5、F6、F7、F9、F10、F11、F12、F13、F14、F15、F16�
 
 ### 4.1 音乐与音效来源（只建议 CC0 / 公有领域）
 
-- OpenGameArt「CC0 Music」合集：https://opengameart.org/content/cc0-music （2026-12-04 核验可访问，页面标题「CC0 Music | OpenGameArt.org」）；站内音效可在 Advanced Search 按 CC0 许可筛选（https://opengameart.org/art-search-advanced?field_license_tid=11 ，HTTP 200）。
+- OpenGameArt「CC0 Music」合集：https://opengameart.org/content/cc0-music （2026-12-04 核验可访问，页面标题「CC0 Music | OpenGameArt.org」）；站内音效可在 Advanced Search（https://opengameart.org/art-search-advanced ）的 License 筛选器中选择 CC0。
 - Wikimedia Commons 的 CC0 / 公有领域音频分类：https://commons.wikimedia.org/wiki/Category:CC0 （HTTP 200）；进入音频文件页逐曲确认许可标记为 CC0 或 Public Domain。
 - 使用纪律：每首曲子记录曲名、作者、来源 URL 与许可截图，存入剪辑工程的 `CREDITS` 文本；即使是 CC0 也建议在视频简介或仓库物料说明中署名（CC0 不强制，但符合项目 ECDICT/Noto 的署名习惯，F15）。
-- 不要使用流行歌曲、影视配乐或来源不明的「免费音乐」；Pixabay Music 等平台的授权不是 CC0，本内容包不建议使用。TTS 朗读声来自设备系统引擎，不属于音乐授权范围（F5）。
+- 不要使用流行歌曲、影视配乐或授权条款不明的「免费音乐」；选用任何曲目前都要逐曲确认许可为 CC0 或公有领域并留存凭证。TTS 朗读声来自设备系统引擎，不属于音乐授权范围（F5）。
 
 ### 4.2 制作备注
 
@@ -283,6 +283,7 @@ F1、F2、F3、F4、F5、F6、F7、F9、F10、F11、F12、F13、F14、F15、F16�
 ## 7. 发布前核对清单（执行项，不随文案发布）
 
 - [ ] 替换全部占位符：`{{发行主体}}`、`{{联系邮箱}}`、`{{隐私政策网址}}`、`{{PICO 商店链接}}`（中英文两处）；若商店尚未上架，删除商店链接句，不得写「已上架/可下载」（F19）。
+- [ ] 正式发布成稿时，删除各平台文案正文中的「（Fxx）」来源编号与本内容包的说明性文字；来源对照保留在本文件第 0 节，不随帖发出。
 - [ ] 确认发布时测试口径：若 `wordspace-xr` 重新跑过测试，用 `app/build/test-results/testDebugUnitTest` 最新 XML 汇总替换「139 个 / 18 个 XML」表述；ROADSHOW.md 中 137 为旧口径，勿引用（见第 0 节冲突提示，F17）。
 - [ ] 若真机验收/soak/真机截图已完成，优先用真机素材替换渲染帧，并把「渲染帧、非真机」说明改为真机口径；未完成则保留诚实说明（F18）。
 - [ ] 视频音乐/音效全部来自第 4.1 节 CC0/公有领域来源，留存曲目与许可记录；不使用任何第三方游戏/影视 IP 的名称、角色、美术或配乐。
