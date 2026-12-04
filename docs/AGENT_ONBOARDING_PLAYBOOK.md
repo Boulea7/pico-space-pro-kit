@@ -95,9 +95,12 @@ npm install -g @picoxr/pico-cli
   ./scripts/one-click-setup.sh --yes
   # Or specify preferred USB mic and ssh -R tunnels (100% UsbFfs-immune):
   ./scripts/one-click-setup.sh --yes --prefer-mic "BOYA" --tunnel-mode ssh-r
+  # Optional macOS wear-linked keepawake + Apple Watch/1Password chain (default skipped;
+  # runs read-only `mac watch-check` then the confirm-gated pinned-serial keepawake install):
+  ./scripts/one-click-setup.sh --yes --with-wear-guard
   ```
 
-[`scripts/one-click-setup.sh`](../scripts/one-click-setup.sh) 按顺序完成以下 6 大阶段：
+[`scripts/one-click-setup.sh`](../scripts/one-click-setup.sh) 按顺序完成以下阶段（`--with-wear-guard` 启用第 4b 个可选 macOS 步骤；其余阶段可用对应 `--skip-*` 关闭）：
 
 | 阶段 / Stage | 执行动作 / Action | 解决的真机痛点 / Real Pitfall Solved |
 | :--- | :--- | :--- |
@@ -106,6 +109,7 @@ npm install -g @picoxr/pico-cli
 | **2. 幽灵进程修复** | `spacepro system phantom-fix --confirm`（`max_phantom_processes=2147483647`） | 防止 Android 16 后台静默杀死 `sshd` 与 `tailcat` |
 | **3. 永久无线桥接** | `adb tcpip 5555` + `spacepro wireless bridge-install` + `wireless up` | 通过 WireGuard 回环 `127.0.0.1:{15555,12222,13342}` 绕过 macOS 本地网络拦截，并写入 `IdentityAgent none` 解决 1Password SSH 弹窗卡死 |
 | **4. macOS 护麦** | `spacepro mac audio-guard audit` + `install --fix-pico-settings` | 修复 `PICO Connect TMP/settings.json` 保留 `changeDefaultMic=true` 导致 S60/USB 麦重连被硬件静音的缺陷 |
+| **4b. macOS 佩戴守护（可选 `--with-wear-guard`）** | `spacepro mac watch-check` 只读基线 + `spacepro mac keepawake install --dry-run` 预览 + `--confirm` 安装 `local.spacepro.wear-guard`（显式 `--spacepro-bin` 指向本仓构建；固化 `PATH` 与 `ADB_SERIAL`/`--device`） | 修复 LaunchAgent 最小 PATH 找不到 adb、USB+多网络 transport 无 serial 导致永远 offline 的两个静默失效；佩戴闭环验收需用户在场，见 [`MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md) 第 5 节 |
 | **5. 8 路无线隧道** | 严格在无线 TCP 或 `ssh -R` 上映射 `3333,8081,18660,18662,19514,9477,9488,9499` | 彻底规避在 USB 上跑 `adb reverse` 触发 `UsbFfs` 覆写、一拔线全掉的致命坑 |
 | **6. 生态自动探测** | 扫描本地仓库、本机监听端口与头显已装 APK，列出 7 款伴侣应用的下一步命令 | 让用户一眼看清哪些应用已就绪、哪些只需一条命令配对 |
 

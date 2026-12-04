@@ -27,6 +27,45 @@ type Client struct {
 	Binary string
 }
 
+// adbFallbackPaths are well-known adb locations probed when the process PATH cannot
+// resolve bare "adb". A user LaunchAgent inherits launchd's minimal PATH
+// (/usr/bin:/bin:/usr/sbin:/sbin), so a Homebrew/platform-tools adb is invisible
+// unless the plist pins PATH or the client falls back to these absolute paths.
+var adbFallbackPaths = []string{
+	"/opt/homebrew/bin/adb", // Homebrew on Apple Silicon
+	"/usr/local/bin/adb",    // Intel Homebrew and official platform-tools default
+}
+
+// ResolveBinary selects the adb executable to invoke through runner.
+// It returns the stable bare name "adb" whenever PATH resolution succeeds (keeping
+// recorded argv and test stubs keyed on "adb"), otherwise the first existing absolute
+// fallback path. When nothing is found it returns "adb" so the caller's ADB_NOT_FOUND
+// path emits the actionable remediation.
+func ResolveBinary(runner cli.CommandRunner) string {
+	if runner == nil {
+		runner = cli.OSRunner{}
+	}
+	if p, err := runner.LookPath("adb"); err == nil && strings.TrimSpace(p) != "" {
+		return "adb"
+	}
+	for _, candidate := range adbFallbackPaths {
+		if p, err := runner.LookPath(candidate); err == nil && strings.TrimSpace(p) != "" {
+			return candidate
+		}
+	}
+	return "adb"
+}
+
+// adbNotFoundError builds the deterministic ADB_NOT_FOUND error with concrete fix hints,
+// including the LaunchAgent PATH/serial pinning installed by `mac keepawake install`.
+func adbNotFoundError() *cli.CLIError {
+	return cli.OfflineError(
+		"ADB_NOT_FOUND",
+		"adb binary was not found in PATH or at the fallback locations /opt/homebrew/bin/adb and /usr/local/bin/adb.",
+	).WithRemediation("Install Android platform-tools (`brew install android-platform-tools`) or symlink adb into /opt/homebrew/bin or /usr/local/bin. For the wear-guard LaunchAgent, re-run `spacepro mac keepawake install --dry-run` then `--confirm`; the generated plist pins PATH and ADB_SERIAL.").
+		WithNextCommands("spacepro doctor", "spacepro mac keepawake install --dry-run --json")
+}
+
 // NewClient constructs an ADB client using runner and an optional target serial.
 func NewClient(runner cli.CommandRunner, serial string) *Client {
 	if runner == nil {
@@ -35,7 +74,7 @@ func NewClient(runner cli.CommandRunner, serial string) *Client {
 	return &Client{
 		Runner: runner,
 		Serial: strings.TrimSpace(serial),
-		Binary: "adb",
+		Binary: ResolveBinary(runner),
 	}
 }
 
@@ -72,8 +111,7 @@ func (c *Client) Args(extra ...string) []string {
 // Run executes `adb [-s serial] <args...>`.
 func (c *Client) Run(ctx context.Context, args ...string) (cli.CmdResult, error) {
 	if !c.Available() {
-		return cli.CmdResult{ExitCode: 127}, cli.OfflineError("ADB_NOT_FOUND", "adb binary was not found in PATH.").
-			WithRemediation("Install Android platform-tools (e.g. `brew install android-platform-tools`) and ensure `adb` is in PATH.")
+		return cli.CmdResult{ExitCode: 127}, adbNotFoundError()
 	}
 	return c.Runner.Run(ctx, c.bin(), c.Args(args...)...)
 }
@@ -81,8 +119,7 @@ func (c *Client) Run(ctx context.Context, args ...string) (cli.CmdResult, error)
 // RunRaw executes `adb <args...>` without injecting `-s <serial>`.
 func (c *Client) RunRaw(ctx context.Context, args ...string) (cli.CmdResult, error) {
 	if !c.Available() {
-		return cli.CmdResult{ExitCode: 127}, cli.OfflineError("ADB_NOT_FOUND", "adb binary was not found in PATH.").
-			WithRemediation("Install Android platform-tools (e.g. `brew install android-platform-tools`) and ensure `adb` is in PATH.")
+		return cli.CmdResult{ExitCode: 127}, adbNotFoundError()
 	}
 	return c.Runner.Run(ctx, c.bin(), args...)
 }
@@ -107,7 +144,14 @@ func (c *Client) ResolveDevice(ctx context.Context) (Device, error) {
 	if err != nil {
 		return Device{}, err
 	}
+	return c.ResolveDeviceFromList(devices)
+}
 
+// ResolveDeviceFromList applies the same deterministic selection and error rules as
+// ResolveDevice to an already-parsed `adb devices -l` list. Callers that also need
+// the raw transport list (for durability warnings or failover) can probe once via
+// Devices and then reuse this logic.
+func (c *Client) ResolveDeviceFromList(devices []Device) (Device, error) {
 	if c.Serial != "" {
 		for _, d := range devices {
 			if d.Serial == c.Serial {

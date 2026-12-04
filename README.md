@@ -141,9 +141,12 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro wireless flclash <status\|probe\|stage>` | `[R/R/W]` | `spacepro_wireless_flclash_*` | Check FlClash status, verify a TLS request through its local proxy, or stage a personal profile for manual import on the selected headset. [FlClash workflow](docs/WIRELESS_AND_NETWORKING.md) |
 | `spacepro wireless <probe-settings\|tls-enable\|ssh\|tailcat-shell\|reverse-tunnel>` | `[R/W]` | `spacepro_wireless_*` | Probe hidden AOSP Wireless Debugging fragments, enable Android 16 TLS ADB, open SSH/`tailcat` shells, and manage reverse tunnels |
 | `spacepro mac audio-guard <status\|audit\|install\|uninstall>` | `[R/W/W!]` | `spacepro_mac_audio_guard_*` | Audit `PICO Connect TMP/settings.json` `changeDefaultMic` & CoreAudio mute state; install zero-polling Swift CoreAudio LaunchAgent (`--prefer-mic`, `--fix-pico-settings`) |
-| `spacepro mac watch-check` | `[R]` | `spacepro_mac_watch_check` | Read-only audit of Apple Watch Auto Unlock, 1Password Watch/`op`/SSH Agent, `/etc/pam.d/sudo_local`, and iPhone Mirroring Secure Enclave boundaries |
+| `spacepro mac watch-check` | `[R]` | `spacepro_mac_watch_check` | Read-only audit of Apple Watch Auto Unlock (parses sharingd `AutoUnlockWatchCurrentlyInList` / `AutoUnlockLastSeenWatchDate`; `pairing_present_needs_toggle_confirm` when the master toggle needs visual confirmation; `bluetooth_off` when Bluetooth is off with no pairing evidence), 1Password Watch/`op`/SSH Agent, `/etc/pam.d/sudo_local`, and iPhone Mirroring Secure Enclave boundaries |
 | `spacepro mac display-check [--stream-status]` | `[R]` | `spacepro_mac_display_check` | Show each display’s current and available modes. Add `--stream-status` to compare online displays with recent PICO Connect encoder activity. |
-| `spacepro mac keepawake [status\|install\|uninstall]` | `[R/W/W!]` | `spacepro_mac_keepawake*` | Poll Space Pro `mProximityPositive` and hold `caffeinate -diu -t 45` (or manage user LaunchAgent `local.spacepro.wear-guard`); releases immediately when doffed |
+| `spacepro mac keepawake [--once\|--max-ticks]` | `[W]` (loop, MCP-excluded) | CLI only | Poll Space Pro `mProximityPositive` and hold `caffeinate -diu -t 45` only while worn; releases immediately when doffed/offline/exit. The long-running `--follow-wear` loop is excluded from MCP. |
+| `spacepro mac keepawake status` | `[R]` | `spacepro_mac_keepawake_status` | Inspect the `local.spacepro.wear-guard` LaunchAgent plist, loaded/running state, PID, and recent log lines |
+| `spacepro mac keepawake install [--device <serial>]` | `[W!]` | `spacepro_mac_keepawake_install` | Install the wear-guard LaunchAgent with serial pinned from `--device`/`ADB_SERIAL`/`adb devices -l` (USB preferred among co-located transports; USB pins emit `warnings` about unplug durability); plist gets `EnvironmentVariables.PATH` + `ADB_SERIAL` and argv gets `--device`; the running loop re-resolves and fails over from a vanished USB transport to `127.0.0.1:15555`/Wi-Fi (events carry `serial`/`transport`/`rerouted`); untethered installs should pin `--device 127.0.0.1:15555`; adb resolves `/opt/homebrew/bin`/`/usr/local/bin` fallbacks; `--dry-run` plan then `--confirm` |
+| `spacepro mac keepawake uninstall` | `[W!]` | `spacepro_mac_keepawake_uninstall` | Boot out and remove `~/Library/LaunchAgents/local.spacepro.wear-guard.plist` (`--confirm`) |
 | `spacepro offline probe` | `[R]` | `spacepro_offline_probe` | Probe `B3110` RAM/live `MemAvailable`, free UFS, `/dev/fastrpc-cdsp`, `libOpenCL.so`, `CONFIG_USB_CONFIGFS_NCM`, `AX88179`, `exFAT`, `UVC`, and GMS-free state |
 | `spacepro offline tunnel` | `[W]` | `spacepro_offline_tunnel` | Declarative air-gap USB/SSH reverse port profiles (`all\|openlark\|persona\|buffin\|netsight\|holovoice\|gazedrop` or custom `--ports`) |
 | `spacepro offline sideload <apk-or-dir...>` | `[W]` | `spacepro_offline_sideload` | Offline single-APK and Split-APK (`adb install-multiple`) installer with automatic **16 KB ELF (`0x4000`)** pre-check |
@@ -230,7 +233,7 @@ node tools/spatial-lint/cli.mjs --strict examples/
 | [Mac display inspection](docs/MAC_DISPLAY_CHECK.md) | Read the output resolution, logical size and refresh rate macOS reports for each display. |
 | [Mac 三屏桌面现场记录](docs/MAC_THREE_DISPLAY_FIELD_REPORT.md) | 比较扩展坞 HDMI 和 USB-C 两种输入下的物理与虚拟桌面、可选刷新率和实际串流采样。 |
 | [开发现场排查笔记](docs/DEVELOPER_FIELD_NOTES.md) | 按症状检查 ADB 映射、空间 Web 入口、APK 升级和投屏有效帧。 |
-| [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](docs/MAC_WATCH_1PASSWORD_UNLOCK.md) | **Zero-bypass Mac × Apple Watch × 1Password** workflow while wearing Space Pro: Watch Auto Unlock, `op` CLI & SSH Agent Secure Enclave, `/etc/pam.d/sudo_local`, wear-synced `caffeinate`, and iPhone Mirroring boundaries |
+| [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](docs/MAC_WATCH_1PASSWORD_UNLOCK.md) | **Zero-bypass Mac × Apple Watch × 1Password** workflow while wearing Space Pro: Watch Auto Unlock (sharingd evidence), `op` CLI & SSH Agent Secure Enclave, `/etc/pam.d/sudo_local`, the 3-step CLI wear-guard delivery (`mac watch-check` → `keepawake install --dry-run` → `--confirm`, serial/PATH pinning), real-device acceptance record table, and Agent secret-fetching rules; manual script/plist fallback |
 | [`docs/SPATIAL_DEV_ROUTES.md`](docs/SPATIAL_DEV_ROUTES.md) | Unity C# (`6.3.2` + Spatial Adapter `6.3.0`), Spatial Compose Kotlin (`6.3.4`), WebSpatial React (`@webspatial/react-sdk@2.0.0`), Chromium M138 WebXR, and Native OpenXR comparison & quickstarts |
 | [`docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md`](docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md) | Real-device display/HDR modes, 12+1 camera & dToF topology, 170 OpenXR runtime extensions, built-in ADB diagnostic binaries, and Android 16 `Gunyah` AVF boundaries |
 | [`docs/APP_FUNCTIONS_CATALOG.md`](docs/APP_FUNCTIONS_CATALOG.md) | Full sanitized on-device inventory of all **294** verified PICO OS 6 App Functions across **14** system packages with safety tiers |
@@ -278,6 +281,14 @@ make audit
 # 5. Unplug USB-C and verify everything is green!
 ./bin/spacepro wireless doctor
 ./bin/spacepro doctor
+
+# 6. (macOS, optional) Wear-linked keepawake + Apple Watch/1Password chain:
+#    read-only baseline -> preview pinned-serial LaunchAgent plan -> confirm install
+./bin/spacepro mac watch-check --json
+./bin/spacepro mac keepawake install --dry-run --json
+./bin/spacepro mac keepawake install --confirm
+#    Live wear/Watch/op acceptance needs the user present; see
+#    docs/MAC_WATCH_1PASSWORD_UNLOCK.md section 5 (3-step path + acceptance table).
 ```
 
 ### 3. Connect Your AI Agent via Skills & MCP
