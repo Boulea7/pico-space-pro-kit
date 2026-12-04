@@ -2,7 +2,7 @@
 
 **Agent-First Developer Super-CLI, Rootless Wireless Parity Kit, CoreAudio Mic Guard, Offline AI/Air-Gap Playbook, Spatial UI Linter, and Definitive Field Bible for PICO Space Pro (`B3110` / Qualcomm `SM8850P` / PICO OS 6 / Android 16)**
 
-面向 **PICO Space Pro** 量产锁机固件（`ro.boot.flash.locked=1`，无需解锁 Bootloader 或 Root）的开源空间计算工程套件与 AI Agent 一键配置宝典：集 **Go 静态 CLI 与 64 项工具的 MCP 服务（`spacepro`）**、**防 `UsbFfs` 覆写的四层无线持久化桥接（支持 `ssh -R` 的 `spacepro-sshd` + 互信 `tailcat` 回环）**、**零轮询 macOS CoreAudio 护麦守护（`spacepro mac audio-guard`）**、**30 条 PICO OS 6 空间 UI 自动检查规则（`spatial-lint`）**、**零基础 3 行提示词与一键配置脚本** 以及 **工程指南和现场记录** 于一体。
+面向 **PICO Space Pro** 量产锁机固件（`ro.boot.flash.locked=1`，无需解锁 Bootloader 或 Root）的开源空间计算工程套件与 AI Agent 一键配置宝典：集 **Go 静态 CLI 与 72 项工具的 MCP 服务（`spacepro`，默认暴露 42 个只读工具）**、**防 `UsbFfs` 覆写的四层无线持久化桥接（支持 `ssh -R` 的 `spacepro-sshd` + 互信 `tailcat` 回环）**、**零轮询 macOS CoreAudio 护麦守护（`spacepro mac audio-guard`）**、**30 条 PICO OS 6 空间 UI 自动检查规则（`spatial-lint`）**、**零基础 3 行提示词与一键配置脚本** 以及 **工程指南和现场记录** 于一体。
 
 > **Scope.** This toolkit adds local setup, diagnostics and spatial examples to the PICO CLI and Android Platform Tools. The field guide records workarounds tested on a retail PICO Space Pro and calls out checks that need a second participant or device. [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) · [PICO developer plugins](https://github.com/Pico-Developer/PICO-Intelligent-Plugins) · [Field guide](docs/PITFALLS_AND_HARDWARE_BUGS.md)
 
@@ -16,7 +16,7 @@ Even if you have never used `adb`, SSH, or Android SDK tools, point **Claude Cod
 
 - **零基础 3 行提示词 & AI Agent 一键配置手册**: [`docs/AGENT_ONBOARDING_PLAYBOOK.md`](docs/AGENT_ONBOARDING_PLAYBOOK.md) — 开箱即用的 3 行中英复制提示词 + [`scripts/one-click-setup.sh`](scripts/one-click-setup.sh) 端到端自动化初始化 + [`scripts/verify-all-repos.sh`](scripts/verify-all-repos.sh) 全生态 8 仓验收工具。
 - **Turnkey Zero-to-Hero Playbook**: [`skills/spacepro-zero-to-hero/SKILL.md`](skills/spacepro-zero-to-hero/SKILL.md) — full guided unboxing -> Developer Mode -> permanent wireless bridge -> CoreAudio mic protection -> MCP wiring -> zero-click auto-provisioning for **OpenLark**, **Persona**, **Buffin**, **NetSight MR**, **HoloVoice XR**, and **GazeDrop XR**.
-- The [operational skill](skills/spacepro/SKILL.md) covers the CLI and its 68 MCP tools, including 39 read-only tools. Use `spacepro skill export --target antigravity|claude-code|codex|cursor|all` to install it for a coding agent.
+- The [operational skill](skills/spacepro/SKILL.md) covers the CLI and its 72 MCP tools, including 42 read-only tools. Use `spacepro skill export --target antigravity|claude-code|codex|cursor|all` to install it for a coding agent.
 
 ---
 
@@ -114,7 +114,7 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 
 1. **Human TTY**: Colorized tables, severity badges, and remediation hints (`--no-color` / `NO_COLOR`).
 2. **Machine JSON / NDJSON (`--json`, `--ndjson`, `SPACEPRO_FORMAT=json`)**: Strict stdout-only envelope (`ok`, `schema_version`, `command`, `device`, `data`, `error{code,category,message,retryable,requires_user_action,remediation,next_commands}`), default secret/IP/serial redaction (`--no-redact` to opt out), `--dry-run` previews, non-interactive `!isatty` confirmation guard (`--confirm` / `--yes`), and deterministic exit codes `0..6`.
-3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 39 read-only tools. `spacepro mcp tools --allow-write` lists all 68 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
+3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 42 read-only tools. `spacepro mcp tools --allow-write` lists all 72 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
 
 ### Exit Code Contract (`0..6`)
 
@@ -160,6 +160,36 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro captions <run\|status\|speakers\|enroll\|stream>` | `[R/W]` | `spacepro_captions_*` | Manage `Boulea7/holovoice-xr` `holovoice-daemon` (`:9488`, defaults `--provider local`, requires real PCM for `enroll`) |
 | `spacepro gazedrop <run\|status\|peers\|send\|tunnel>` | `[R/W]` | `spacepro_gazedrop_*` | Manage `Boulea7/gazedrop-xr` `gazedropd` (`:9499`), LAN peer discovery, file/context-capsule beaming, and tunnels |
 | `spacepro <schema\|skill export\|mcp serve\|mcp tools>` | `[R]` | — | Machine-readable CLI schema, compact `SKILL.md` export, stdio MCP server, and MCP tool catalog inspection |
+| `spacepro docs search <query> [--limit N] [--scope all\|docs\|skills]` | `[R]` | `spacepro_docs_search` | Offline full-text search over the embedded `docs/*.md` and `skills/*/SKILL.md` corpus; returns file, Markdown heading path, line number and snippet ([Recipe & Docs guide](docs/RECIPES.md)) |
+| `spacepro recipe list [--tag <t>]` | `[R]` | `spacepro_recipe_list` | List the embedded declarative recipe library with step counts and maximum safety tier |
+| `spacepro recipe show <id> [--set k=v]...` | `[R]` | `spacepro_recipe_show` | Show a recipe's resolved command paths, safety tiers and parameters without executing it |
+| `spacepro recipe run <id> [--dry-run] [--confirm] [--set k=v]...` | `[W!]` | `spacepro_recipe_run` | Run a recipe's registered-command sequence in-process through the same Cobra handlers; dynamic `safe`/`modify`/`high_risk` confirmation layering and propagated exit codes ([docs/RECIPES.md](docs/RECIPES.md)) |
+
+### Offline Docs Search & Declarative Recipes
+
+Agents no longer need to guess which document or command to use: `docs search`
+indexes the Markdown shipped inside the binary (`go:embed`, so it works offline
+from any cwd and matches the built source revision), and `recipe` packages
+verified workflows as YAML sequences that only call registered `spacepro`
+subcommands. Three read-only recipes ship in `recipes/`: `device-health-check`
+(`doctor` + `system root-check`), `apk-delivery-verify` (`system verify-apk`
+with `--set package=... --set apk=...`), and `wireless-status-patrol`
+(`wireless status`).
+
+```bash
+spacepro docs search "UsbFfs reverse" --limit 10 --json
+spacepro recipe list --json
+spacepro recipe show device-health-check
+spacepro recipe run device-health-check --dry-run --json   # plan only, no subprocess
+spacepro recipe run device-health-check --json            # read-only, runs immediately
+spacepro recipe run apk-delivery-verify \
+  --set package=com.example.app --set apk=./app.apk --dry-run --json
+```
+
+Recipes containing `modify`/`high_risk` steps follow the same confirmation
+contract as standalone commands (non-TTY without `--confirm` exits `4`); the
+`recipe run` MCP tool is therefore in the `--allow-write` set. Full format,
+tier rules, and authoring guidance: [`docs/RECIPES.md`](docs/RECIPES.md).
 
 ---
 
@@ -222,6 +252,7 @@ node tools/spatial-lint/cli.mjs --strict examples/
 
 | Document | Coverage |
 | :--- | :--- |
+| [`docs/RECIPES.md`](docs/RECIPES.md) | **Recipe Library & Offline Docs Search**: declarative `recipes/*.yaml` sequences (`recipe list/show/run`), safety-tier confirmation layering and `--dry-run`, the three built-in read-only recipes (device health, APK delivery verify, wireless patrol), `--set` parameters, and `docs search` over the embedded `docs/` + `skills/` Markdown corpus |
 | [`docs/CONTESTS_AND_AWARDS.md`](docs/CONTESTS_AND_AWARDS.md) | **PICO Space Program 2026 CN** (`spaceprogram-cn.picoxr.com`), **Global "Build with AI" Devpost**, Vibe Lab, Store Early Access, 10-point 100/100 Award Rubric, employee COI boundaries, and 7-project v2 elevation playbooks (including `GazeDrop XR`) |
 | [`docs/VISIONOS_MIGRATION_AND_PITFALLS.md`](docs/VISIONOS_MIGRATION_AND_PITFALLS.md) | **visionOS 1–27** teardowns (12 apps), quantified Cloud Crystal ergonomics, 12 Vision Pro post-launch pitfalls mapped to Space Pro engineering fixes, and Pre-Ship Checklist |
 | [`docs/CONTROLLERS_AND_TRACKERS.md`](docs/CONTROLLERS_AND_TRACKERS.md) | **PICO Space Controller (6DoF)** + **PICO Motion Tracker & Waist Version** SDKs, OpenXR bindings (`XR_BD_*`/`XR_PICO_*`), 24-joint `BodyTrackerRole`, HyperSense `50–500 Hz` haptics, and Day-1 hardware runbook |
