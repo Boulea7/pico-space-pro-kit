@@ -3,6 +3,7 @@ package xr
 import (
 	"github.com/spf13/cobra"
 
+	"github.com/Boulea7/pico-space-pro-kit/internal/assistant"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 )
 
@@ -26,6 +27,7 @@ func RegisterXRCommands(root *cobra.Command, app *cli.App) {
 		newAnchorsCmd(app),
 		newConnectCmd(app),
 		newTrackerCmd(app),
+		assistant.NewAssistantGroup(app),
 		newWebSpatialDevCmd(app),
 		newPerfettoCmd(app),
 		newWorkspaceCmd(app),
