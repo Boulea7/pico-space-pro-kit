@@ -2,7 +2,7 @@
 
 **Agent-First Developer Super-CLI, Rootless Wireless Parity Kit, CoreAudio Mic Guard, Offline AI/Air-Gap Playbook, Spatial UI Linter, and Definitive Field Bible for PICO Space Pro (`B3110` / Qualcomm `SM8850P` / PICO OS 6 / Android 16)**
 
-面向 **PICO Space Pro** 量产锁机固件（`ro.boot.flash.locked=1`，无需解锁 Bootloader 或 Root）的开源空间计算工程套件与 AI Agent 一键配置宝典：集 **Go 静态 CLI 与 64 项工具的 MCP 服务（`spacepro`）**、**防 `UsbFfs` 覆写的四层无线持久化桥接（支持 `ssh -R` 的 `spacepro-sshd` + 互信 `tailcat` 回环）**、**零轮询 macOS CoreAudio 护麦守护（`spacepro mac audio-guard`）**、**30 条 PICO OS 6 空间 UI 自动检查规则（`spatial-lint`）**、**零基础 3 行提示词与一键配置脚本** 以及 **工程指南和现场记录** 于一体。
+面向 **PICO Space Pro** 量产锁机固件（`ro.boot.flash.locked=1`，无需解锁 Bootloader 或 Root）的开源空间计算工程套件与 AI Agent 一键配置宝典：集 **Go 静态 CLI 与 77 项工具的 MCP 服务（`spacepro`）**、**防 `UsbFfs` 覆写的四层无线持久化桥接（支持 `ssh -R` 的 `spacepro-sshd` + 互信 `tailcat` 回环）**、**零轮询 macOS CoreAudio 护麦守护（`spacepro mac audio-guard`）**、**30 条 PICO OS 6 空间 UI 自动检查规则（`spatial-lint`）**、**零基础 3 行提示词与一键配置脚本** 以及 **工程指南和现场记录** 于一体。
 
 > **Scope.** This toolkit adds local setup, diagnostics and spatial examples to the PICO CLI and Android Platform Tools. The field guide records workarounds tested on a retail PICO Space Pro and calls out checks that need a second participant or device. [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) · [PICO developer plugins](https://github.com/Pico-Developer/PICO-Intelligent-Plugins) · [Field guide](docs/PITFALLS_AND_HARDWARE_BUGS.md)
 
@@ -16,7 +16,7 @@ Even if you have never used `adb`, SSH, or Android SDK tools, point **Claude Cod
 
 - **零基础 3 行提示词 & AI Agent 一键配置手册**: [`docs/AGENT_ONBOARDING_PLAYBOOK.md`](docs/AGENT_ONBOARDING_PLAYBOOK.md) — 开箱即用的 3 行中英复制提示词 + [`scripts/one-click-setup.sh`](scripts/one-click-setup.sh) 端到端自动化初始化 + [`scripts/verify-all-repos.sh`](scripts/verify-all-repos.sh) 全生态 8 仓验收工具。
 - **Turnkey Zero-to-Hero Playbook**: [`skills/spacepro-zero-to-hero/SKILL.md`](skills/spacepro-zero-to-hero/SKILL.md) — full guided unboxing -> Developer Mode -> permanent wireless bridge -> CoreAudio mic protection -> MCP wiring -> zero-click auto-provisioning for **OpenLark**, **Persona**, **Buffin**, **NetSight MR**, **HoloVoice XR**, and **GazeDrop XR**.
-- The [operational skill](skills/spacepro/SKILL.md) covers the CLI and its 68 MCP tools, including 39 read-only tools. Use `spacepro skill export --target antigravity|claude-code|codex|cursor|all` to install it for a coding agent.
+- The [operational skill](skills/spacepro/SKILL.md) covers the CLI and its 77 MCP tools, including 41 read-only tools. Use `spacepro skill export --target antigravity|claude-code|codex|cursor|all` to install it for a coding agent.
 
 ---
 
@@ -114,7 +114,7 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 
 1. **Human TTY**: Colorized tables, severity badges, and remediation hints (`--no-color` / `NO_COLOR`).
 2. **Machine JSON / NDJSON (`--json`, `--ndjson`, `SPACEPRO_FORMAT=json`)**: Strict stdout-only envelope (`ok`, `schema_version`, `command`, `device`, `data`, `error{code,category,message,retryable,requires_user_action,remediation,next_commands}`), default secret/IP/serial redaction (`--no-redact` to opt out), `--dry-run` previews, non-interactive `!isatty` confirmation guard (`--confirm` / `--yes`), and deterministic exit codes `0..6`.
-3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 39 read-only tools. `spacepro mcp tools --allow-write` lists all 68 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
+3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 41 read-only tools. `spacepro mcp tools --allow-write` lists all 77 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
 
 ### Exit Code Contract (`0..6`)
 
@@ -152,6 +152,14 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro system <root-check\|sensors\|audio-doctor\|preflight\|support-bundle>` | `[R]` | `spacepro_system_*` | Audit locked bootloader/AVF, 12+1 sensors, `STREAM_MUSIC` audio, PICO Store/Vibe Lab gates (16 KB ELF + `R1001` + posters), and redacted `.zip` support bundles |
 | `spacepro system verify-apk --package org.example.app --apk ./app.apk` | `[R]` | `spacepro_system_verify_apk` | Compare the local and installed base APK SHA-256 for the current Android user. Split APKs and signing certificates require separate checks. |
 | `spacepro system phantom-fix` | `[W!]` | `spacepro_system_phantom_fix` | Set Android 16 `max_phantom_processes=2147483647` so background `sshd`/`tailcat`/Termux survive (`--confirm`) |
+| `spacepro app list [--third-party] [--filter <substr>]` | `[R]` | `spacepro_app_list` | List packages with versionName/versionCode and first-install time from one `dumpsys package` enrichment (`-3` for third-party) |
+| `spacepro app info <pkg>` | `[R]` | `spacepro_app_info` | Version/SDK, install+runtime permission grant state, resolved launcher activity, base APK path and byte size |
+| `spacepro app install <apk> [--replace] [--grant-all] [--dry-run]` | `[W!]` | `spacepro_app_install` | Validate APK via `aapt2`/`apkanalyzer` (zip-manifest fallback), compare installed version diff, then `adb install -r [-g]` after `--confirm` |
+| `spacepro app launch <pkg> [--activity <c>]` | `[W!]` | `spacepro_app_launch` | Resolve launcher activity and run `am start -W`, reporting cold/warm state and `TotalTime` |
+| `spacepro app stop <pkg>` / `app clear <pkg>` | `[W!]` | `spacepro_app_stop` / `spacepro_app_clear` | `am force-stop` (with before/after `stopped=` readback) or `pm clear`; dry-run prints the exact adb command |
+| `spacepro app uninstall <pkg> [--keep-data]` | `[W!]` | `spacepro_app_uninstall` | `pm uninstall [-k]` with installed pre-check and post-uninstall path readback |
+| `spacepro app grant <pkg> <perm...>` | `[W!]` | `spacepro_app_grant` | Batch `pm grant` with per-permission before/after grant state from `dumpsys package` |
+| `spacepro app accept <apk> [--wait 8s] [--shot out.png]` | `[W!]` | `spacepro_app_accept` | One-click acceptance pipeline: `install -r` → `am start -W` → wait → `exec-out screencap -p` PNG → logcat FATAL/ANR JSON report (exit 1 `APP_ACCEPTANCE_FAILED` on crashes). [App lifecycle guide](docs/APP_LIFECYCLE.md) |
 | `spacepro cast <flv-start\|flv-check\|camera\|spatial-shot\|obs-doctor>` | `[R/W]` | `spacepro_cast_*` | Wake the HTTP-FLV source on port 3342, check an idle stream or a file for an encoded video packet, launch `scrcpy --no-audio`, capture spatial shots, and diagnose OBS 33.0.3 `.sentinel`, Local Network and PDC conflicts. |
 | `spacepro cast sample-check --sample <file>` | `[R]` | `spacepro_cast_sample_check` | Decode a local recording with FFmpeg and measure frame changes, timestamp gaps and audio continuity. [Check a casting sample](docs/CAST_SAMPLE_CHECK.md) |
 | `spacepro gaming demo [id]` | `[R]` | CLI only | List playable local games or serve one in the desktop browser. Press Ctrl-C to close the preview. |
@@ -233,6 +241,7 @@ node tools/spatial-lint/cli.mjs --strict examples/
 | [`docs/SPATIAL_DEV_ROUTES.md`](docs/SPATIAL_DEV_ROUTES.md) | Unity C# (`6.3.2` + Spatial Adapter `6.3.0`), Spatial Compose Kotlin (`6.3.4`), WebSpatial React (`@webspatial/react-sdk@2.0.0`), Chromium M138 WebXR, and Native OpenXR comparison & quickstarts |
 | [`docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md`](docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md) | Real-device display/HDR modes, 12+1 camera & dToF topology, 170 OpenXR runtime extensions, built-in ADB diagnostic binaries, and Android 16 `Gunyah` AVF boundaries |
 | [`docs/APP_FUNCTIONS_CATALOG.md`](docs/APP_FUNCTIONS_CATALOG.md) | Full sanitized on-device inventory of all **294** verified PICO OS 6 App Functions across **14** system packages with safety tiers |
+| [`docs/APP_LIFECYCLE.md`](docs/APP_LIFECYCLE.md) | **`spacepro app` lifecycle field guide**: verified read-only `pm list`/`pm path`/`dumpsys package`/`resolve-activity`/`ls -l` formats, `aapt2`/`apkanalyzer` APK inspection, package/launch-activity records, `[R]/[W!]` tiers, `--dry-run`/`--confirm` examples, and the read-only boundary for a headset in daily use |
 | [`docs/TOOLCHAIN_AND_WORKFLOWS.md`](docs/TOOLCHAIN_AND_WORKFLOWS.md) | `PDC 1.5.1`, `@picoxr/pico-cli@1.0.0`, rootless `spacepro-sshd` / `tailcat`, OBS native 4K HTTP-FLV, Tailscale vs FlClash coexistence, and `scrcpy --no-audio` rules |
 | [`docs/DISTRIBUTION_AND_STORE.md`](docs/DISTRIBUTION_AND_STORE.md) | Packaging, sideloading, `WebRouterActivity`, `arm64-v8a` + 16 KB ELF alignment, `PXRC-Package-R1001` layered icons, Vibe Lab (`pico-release-cli-cn`), and `CE-001`–`CE-016` |
 | [`docs/ECOSYSTEM_AND_REVIEWS.md`](docs/ECOSYSTEM_AND_REVIEWS.md) | Verified Dec-2 launch specs (264g/390g, 100 Gbps 4.2 mm fiber, 9000 nit/45 PPD/1 ms ETAF, Luna 13-sensor <10 ms VST, Smartype, early-2027 Dock, Cloud Crystal, Seedance Space & PICO Story), creator reviews, and official GitHub directory |
@@ -323,7 +332,7 @@ make clean              Remove build binaries from bin/
 
 | Path | Role |
 | :--- | :--- |
-| [`cmd/spacepro/`](cmd/spacepro/main.go) & [`internal/`](internal/) | `spacepro` Go Super-CLI & MCP server (`cli`, `adb`, `wireless`, `xr`, `system`, `cast`, `gaming`, `mac`, `offline`, `netdeck`, `captions`, `gazedrop`, `schema`, `mcp`) |
+| [`cmd/spacepro/`](cmd/spacepro/main.go) & [`internal/`](internal/) | `spacepro` Go Super-CLI & MCP server (`cli`, `adb`, `app`, `wireless`, `xr`, `system`, `cast`, `gaming`, `mac`, `offline`, `netdeck`, `captions`, `gazedrop`, `schema`, `mcp`) |
 | [`cmd/spacepro-sshd/`](cmd/spacepro-sshd/main.go) | Rootless Ed25519 SSH server (`linux/arm64`, `/data/local/tmp`, supports `direct-tcpip` & `tcpip-forward` / `ssh -R`) |
 | [`tools/spatial-lint/`](tools/spatial-lint/README.md) | Zero-dependency Node.js Spatial UI & Store compliance linter (30 rules: `CE-001`–`CE-016`, `SP-*`, 16 KB ELF, `R1001`) |
 | [`tools/spatial-cast/`](tools/spatial-cast/spatial_cast.swift) | macOS HTTP MJPEG/JPEG server wrapping `adb exec-out screencap --spatial` |

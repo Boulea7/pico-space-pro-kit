@@ -209,6 +209,16 @@ Then provision each installed app so the user lands directly into live, real dat
    # For offline single or split-APK installs (runs 16 KB ELF pre-check):
    ./bin/spacepro offline sideload /path/to/app.apk --grant-permissions --json
    ```
+   After provisioning, verify the installed package and run the guarded lifecycle/acceptance flow
+   (read-only `app list/info` are always safe; writes require `--dry-run` then `--confirm`):
+   ```bash
+   ./bin/spacepro app list --third-party --filter <package-substr> --json
+   ./bin/spacepro app info <pkg> --json
+   # One-click acceptance: install -r -> launch -W -> wait -> screenshot -> FATAL/ANR report
+   ./bin/spacepro app accept /path/to/app.apk --wait 8s --shot ./accept.png --dry-run --json
+   ./bin/spacepro app accept /path/to/app.apk --wait 8s --shot ./accept.png --confirm --json
+   ```
+   See [`docs/APP_LIFECYCLE.md`](../../docs/APP_LIFECYCLE.md) for the verified `pm`/`dumpsys` formats and safety tiers.
    Follow the **Pre-Flight Offline Reboot Check** in `docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`.
 2. **Real Spatial Visual Acceptance & Demo Recording**:
    ```bash
