@@ -333,6 +333,7 @@ make clean              Remove build binaries from bin/
 | [`examples/`](examples/) | Upgraded `webspatial-react` & `spatial-compose-kotlin` token kits, Day-1 6DoF & 3-point Motion Tracker test harness ([`examples/controller-tracker-harness/`](examples/controller-tracker-harness/)), plus `webxr-webspatial`, `unity-spatial`, `spatialml-litert`, `openxr-native` |
 | [`scripts/`](scripts/) | Executable Bash automation including [`one-click-setup.sh`](scripts/one-click-setup.sh), [`verify-all-repos.sh`](scripts/verify-all-repos.sh), [`offline-llm-pack.sh`](scripts/offline-llm-pack.sh), gaming APK, workspace, audio, stay-awake, and zero-leak audit scripts |
 | [`docs/`](docs/) | PICO Space Pro and PICO OS 6 engineering guides and field reports |
+| [`store/`](store/README.md) | PICO Store asset library for GazeDrop XR and Tracing Table: named 1024/2560 px icons, posters, detail shots and a clip with `LEDGER.json` + `SHA256SUMS` and a zero-dependency validator (`node store/validate-store-assets.mjs`) |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Automated CI for Go race tests, cross-builds, `spatial-lint`, script checks, zero-leak audit, and doc link validation |
 
 ---

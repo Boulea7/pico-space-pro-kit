@@ -133,6 +133,7 @@ pico-release-cli-cn state <APP_ID> --json
   1. **App Information Review**：本地化中/英名称、简介、更新说明、截图/视频、年龄分级、隐私政策、`PXRC-Package-R1001` 分层图标与单启动入口校验。
   2. **App Content Review**：严格区分 **中国大陆版** 与 **海外全球版** 合规内容标准。
   3. **App Functionality Review**：`arm64-v8a` 全 64 位架构、冷/热启动无崩溃卡死、帧率与热耗稳定性；**凡付费或版权保护应用必须启用 PICO Entitlement Check（用户权限校验）**。
+- **入库素材库**：GazeDrop XR 与描图台 Tracing Table 的图标（含 PICO R1001 三层源图）、2560×1440 宽幅海报与详情图、1024×1024 方形图标/海报及可选短视频，已按统一命名约定入库 [`store/`](../store/README.md)，附 `LEDGER.json` 台账与 `SHA256SUMS`；提交前运行 `node store/validate-store-assets.mjs` 与 `node --test store/`。首批 25 件已经逐张/逐帧脱敏审查；最终签名包实拍画面、双语隐私政策主体信息与第三方照片许可仍按发布清单补齐（见 `store/README.md` 第 6 节）。
 
 ---
 
