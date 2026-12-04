@@ -118,7 +118,7 @@
 - **Shell 启动 Protected Microdroid 实测边界（重要警示）**：
   - `adb shell`（`UID 2000`）在权限上可调用 `/apex/com.android.virt/bin/vm run-microdroid --protected` 并拉起 `CID 2048` 的 `EmptyPayloadApp`（日志可达 `payload started` -> `payload is ready`）；
   - **但实机验证表明**：在零售版 `sv6.3.0_202611281415_swan_b19009_user` 上拉起受保护 Microdroid pVM 约数秒后，设备会触发看门狗复位并重启（`ro.boot.bootreason=autoboot,charger`）。
-  - **工程结论**：在未解锁的量产固件上，请勿尝试通过 `vm run-microdroid` 常驻运行 Linux 容器；稳定的无 root Linux 工具链应统一采用运行于可执行 `f2fs` 分区 `/data/local/tmp` 的纯静态 Go 二进制方案（[`spacepro-sshd`](../cmd/spacepro-sshd/main.go) + [`tailcat`](../scripts/bootstrap-tailcat.sh)）。
+  - **工程结论**：在未解锁的量产固件上，请勿尝试通过 `vm run-microdroid` 常驻运行 Linux 容器；稳定的无 root Linux 工具链应统一采用运行于可执行 `f2fs` 分区 `/data/local/tmp` 的纯静态 Go 二进制方案（[`spacepro-sshd`](../cmd/spacepro-sshd/main.go) + [`tailcat`](../scripts/bootstrap-tailcat.sh)）。该看门狗复位负例的现象、重启后取证命令与恢复口径已归入缺陷库主表 [`PITFALLS_AND_HARDWARE_BUGS.md` §3.7](PITFALLS_AND_HARDWARE_BUGS.md#pit-microdroid-watchdog)。
 
 ---
 

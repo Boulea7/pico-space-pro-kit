@@ -16,6 +16,8 @@
 > and configure my PICO Space Pro end-to-end with wireless bridge, macOS mic guard, MCP server, and companion apps.
 > ```
 
+> **安装路径与数据隐私 / Install paths & privacy**: 本手册的 Agent 流水线默认在克隆仓库后用 `make build` 生成 `./bin/spacepro`，对应 README [Quick Start](../README.md#quick-start) 的路径 C「源码构建 / Build from source」。不想安装 Go 的用户可先走路径 A：从 GitHub Release 下载对应平台二进制并用 `SHA256SUMS.txt` 校验；路径 B 的一键 `install.sh` 由迭代任务 T16 交付（尚未合入），合入默认分支后即可使用。采用 Release 或 install 路径时，把下文所有 `./bin/spacepro` 替换为 `spacepro`。设备数据仅经本机 USB/adb 与局域网回环传输、CLI 无遥测、输出默认脱敏、分享前用 `make audit` 审计——完整说明见 README [Data & Privacy](../README.md#data-and-privacy)。
+
 ---
 
 ## 1. 这份手册能帮你自动完成什么？ / What Your AI Agent Configures Automatically

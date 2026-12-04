@@ -7,6 +7,8 @@ description: Turnkey zero-to-hero setup playbook enabling any AI coding agent (C
 
 Use this playbook when a user says **"read this repo and set up my PICO Space Pro"** (even if they have never used `adb`, SSH, or Android developer tools). Execute read-only probes first, preview mutating steps with `--dry-run`, and ask the user for one clear confirmation before running `--confirm` mutations or host LaunchAgent installs.
 
+> **Install route for the agent.** Phase 0 builds from the cloned checkout because later phases also drive `scripts/` and the bundled skills. If the user only wants the CLI without a Go toolchain, the human-facing four-path entry is README [Quick Start](../../README.md#quick-start): Path A verifies a Release binary against `SHA256SUMS.txt` (walked through on `v0.3.0`), Path B is the forthcoming root `install.sh` (iteration task T16, not merged yet), Path C is the `make build` below, and Path D is this 3-line prompt. When using Path A or B, invoke `spacepro` instead of `./bin/spacepro` throughout. Data stays on the host/device, output is redacted by default, and `make audit` is the pre-share gate; see README [Data & Privacy](../../README.md#data-and-privacy).
+
 ---
 
 ## Non-Negotiable Safety Rules (Read Before Running Anything)
