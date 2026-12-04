@@ -1,7 +1,7 @@
 {
-  "read_only": 69,
-  "write": 61,
-  "total": 130,
+  "read_only": 70,
+  "write": 62,
+  "total": 132,
   "groups": {
     "app": {
       "read_only": 2,
@@ -32,6 +32,11 @@
       "read_only": 1,
       "write": 0,
       "total": 1
+    },
+    "feedback": {
+      "read_only": 1,
+      "write": 1,
+      "total": 2
     },
     "gaming": {
       "read_only": 3,

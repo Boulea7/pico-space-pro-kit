@@ -19,6 +19,7 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/device"
 	"github.com/Boulea7/pico-space-pro-kit/internal/docs"
 	"github.com/Boulea7/pico-space-pro-kit/internal/docssearch"
+	"github.com/Boulea7/pico-space-pro-kit/internal/feedback"
 	"github.com/Boulea7/pico-space-pro-kit/internal/gaming"
 	"github.com/Boulea7/pico-space-pro-kit/internal/gazedrop"
 	"github.com/Boulea7/pico-space-pro-kit/internal/mac"
@@ -49,6 +50,10 @@ func buildRoot(app *cli.App) *cobra.Command {
 	// B-T36: official @picoxr/pico-cli first-class adapter (status/surface/
 	// guide/run). Assembly line per docs/iterate/contracts/B-T36.md.
 	picocli.RegisterPicoCLICommands(root, app)
+	// B-T44: bilingual feedback report preview/authorized submit chain that
+	// consumes the E-T35 bug report template fields. Assembly per
+	// docs/iterate/contracts/B-T44.md.
+	feedback.RegisterFeedbackCommands(root, app)
 	system.RegisterSystemCommands(root, app)
 	device.RegisterDeviceCommands(root, app)
 	appcmd.RegisterAppCommands(root, app)
