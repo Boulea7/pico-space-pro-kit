@@ -14,6 +14,7 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/captions"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cast"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
+	"github.com/Boulea7/pico-space-pro-kit/internal/device"
 	"github.com/Boulea7/pico-space-pro-kit/internal/gaming"
 	"github.com/Boulea7/pico-space-pro-kit/internal/gazedrop"
 	"github.com/Boulea7/pico-space-pro-kit/internal/mac"
@@ -37,6 +38,7 @@ func buildRoot(app *cli.App) *cobra.Command {
 	wireless.RegisterWirelessCommands(root, app)
 	xr.RegisterXRCommands(root, app)
 	system.RegisterSystemCommands(root, app)
+	device.RegisterDeviceCommands(root, app)
 
 	// Domain & companion workflow modules (cli-modules)
 	cast.RegisterCastCommands(root, app)
