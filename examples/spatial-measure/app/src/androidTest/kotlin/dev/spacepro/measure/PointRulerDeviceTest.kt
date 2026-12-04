@@ -132,9 +132,48 @@ class PointRulerDeviceTest {
         report("undo=cleared miss=rejected stale=rejected interruption=cleared mode=synthetic")
     }
 
-    private fun report(result: String) {
-        InstrumentationRegistry.getInstrumentation().sendStatus(2, Bundle().apply { putString("point_ruler", result) })
+}
+
+@RunWith(AndroidJUnit4::class)
+class CloseMarksDeviceTest {
+    @Test
+    fun keepsTheStartUntilTheEndIsFarEnoughAway() {
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals(Application::class.java, target.applicationContext.javaClass)
+        val source = SyntheticSurvey()
+        val session = source.session
+        source.aimAt(0f, 0f)
+        assertTrue(session.place())
+        val partial = session.reading
+        for (offset in listOf(0f, .002f, .00999f)) {
+            source.aimAt(offset, 0f)
+            assertEquals(SurveyStatus.AIMING, session.status)
+            assertFalse(session.place())
+            assertEquals(partial, session.reading)
+        }
+        source.aimAt(.5f, 0f)
+        assertTrue(session.place())
+        val recovered = session.reading.meters!!
+        assertEquals(.5f, recovered, .00001f)
+
+        session.beginRepeat()
+        source.aimAt(0f, 0f)
+        assertTrue(session.place())
+        source.aimAt(.002f, 0f)
+        assertFalse(session.place())
+        assertNull(session.reading.differenceMeters)
+        assertEquals(recovered, session.reading.referenceMeters!!, 0f)
+        source.aimAt(.01f, 0f)
+        assertTrue(session.place())
+        val boundary = session.reading.meters!!
+        assertEquals(.01f, boundary, .00001f)
+        assertEquals(.49f, session.reading.differenceMeters!!, .00001f)
+        report("near_marks=retained recovered_cm=${(recovered * 100).roundToInt()} boundary_cm=${(boundary * 100).roundToInt()} mode=synthetic")
     }
+}
+
+private fun report(result: String) {
+    InstrumentationRegistry.getInstrumentation().sendStatus(2, Bundle().apply { putString("point_ruler", result) })
 }
 
 /** Feed a plane and timestamped SDK pose into the production solver without starting providers. */

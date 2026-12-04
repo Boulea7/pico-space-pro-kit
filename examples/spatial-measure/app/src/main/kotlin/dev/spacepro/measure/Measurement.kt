@@ -2,6 +2,9 @@ package dev.spacepro.measure
 
 import kotlin.math.abs
 
+// Both unit settings display lengths to the nearest centimetre.
+internal const val MIN_MARK_SEPARATION_METERS = 0.01f
+
 /** Markers belong to one tracking space. A repeat carries only the first measured length. */
 data class Reading(val first: SurfaceHit? = null, val second: SurfaceHit? = null, val referenceMeters: Float? = null) {
     val meters: Float?
@@ -18,7 +21,9 @@ data class Reading(val first: SurfaceHit? = null, val second: SurfaceHit? = null
     }
 
     fun place(hit: SurfaceHit?): Reading {
-        if (hit == null || previewMeters(hit) == null) return this
+        if (hit == null) return this
+        val span = previewMeters(hit) ?: return this
+        if (first != null && span < MIN_MARK_SEPARATION_METERS) return this
         return if (first == null) copy(first = hit) else copy(second = hit)
     }
 

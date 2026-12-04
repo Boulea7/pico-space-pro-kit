@@ -261,6 +261,7 @@ internal fun SurveyPanel(
     val result = reading.meters
     val reference = reading.referenceMeters
     val preview = if (canPlace) reading.previewMeters(session.freshAim()) else null
+    val nearStart = reading.first != null && preview != null && preview < MIN_MARK_SEPARATION_METERS
     Column(
         Modifier.width(600.dp).heightIn(max = 430.dp)
             .background(Surface, RoundedCornerShape(30.dp)).verticalScroll(rememberScrollState()).padding(22.dp),
@@ -277,7 +278,7 @@ internal fun SurveyPanel(
             val original = formattedLength(reference, centimeters)
             val difference = reading.differenceMeters
             val summary = if (difference == null) stringResource(R.string.reference_distance, original) else {
-                val delta = if (difference > 0f && difference < 0.01f) stringResource(R.string.sub_centimeter)
+                val delta = if (difference > 0f && difference < MIN_MARK_SEPARATION_METERS) stringResource(R.string.sub_centimeter)
                     else formattedLength(difference, centimeters)
                 stringResource(R.string.repeat_difference, original, delta)
             }
@@ -285,13 +286,16 @@ internal fun SurveyPanel(
         }
         if (preview != null) {
             val source = if (reading.first == null) R.string.head_to_plane else R.string.start_to_cursor
-            Text(stringResource(source, formattedLength(preview, centimeters)), color = Teal, fontSize = 20.sp)
+            val value = if (preview < MIN_MARK_SEPARATION_METERS) stringResource(R.string.sub_centimeter)
+                else formattedLength(preview, centimeters)
+            Text(stringResource(source, value), color = Teal, fontSize = 20.sp)
         }
         Body(when {
             sceneFailed -> R.string.stage_scene_failed
             !permitted -> R.string.permission_denied
             result != null && reference != null -> R.string.repeat_done
             result != null -> R.string.done_hint
+            nearStart -> R.string.end_too_close
             missed && session.aim == null -> R.string.last_missed
             session.status == SurveyStatus.AIMING && reference != null -> R.string.repeat_hint
             session.status == SurveyStatus.AIMING -> R.string.stage_instruction
