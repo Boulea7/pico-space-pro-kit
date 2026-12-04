@@ -1,4 +1,4 @@
-.PHONY: all build build-spacepro build-sshd build-all build-windows dist-windows build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit clean mcp-counts mcp-counts-json mcp-counts-check mcp-counts-update install install-dry-run
+.PHONY: all build build-spacepro build-sshd build-all build-windows dist-windows build-tailcat build-cast bootstrap-ssh bootstrap-tailcat wireless-bootstrap install-tailscale install-flclash gaming-check probe openxr-probe root-check serve-webxr lint-spatial test audit git-hygiene clean mcp-counts mcp-counts-json mcp-counts-check mcp-counts-update install install-dry-run
 
 BIN_DIR := bin
 VERSION ?= 0.3.0
@@ -116,6 +116,28 @@ test:
 
 audit:
 	@./scripts/zero-leak-audit.sh
+
+# T61: gitignore hygiene gate. Checks that canonical build-artifact pathnames
+# are ignored (paths need not exist; git check-ignore matches rules), that
+# tracked source files are never ignored, and that `git add -A --dry-run` would
+# not stage root binaries/archives. Wired into CI after the cross-build steps so
+# the real bin/ and dist/ artifacts produced earlier in the job are covered.
+git-hygiene:
+	@set -euo pipefail; \
+	for p in spacepro spacepro-sshd spacepro-sshd-arm64 spacepro-darwin-arm64 spacepro-linux-amd64 spacepro-linux-arm64 spacepro-windows-amd64.exe spacepro.test bin/spacepro bin/spacepro-sshd-arm64 dist/spacepro-windows-amd64.zip dist/SHA256SUMS.txt coverage.out; do \
+		if ! git check-ignore -q "$$p"; then \
+			echo "git-hygiene FAIL: artifact path is not ignored: $$p" >&2; exit 1; \
+		fi; \
+	done; \
+	for p in Makefile README.md install.sh go.mod go.sum .gitignore assets.go internal/cli/runner.go internal/mcp/server.go cmd/spacepro/main.go .github/workflows/ci.yml; do \
+		if git check-ignore -q "$$p"; then \
+			echo "git-hygiene FAIL: tracked/source path must not be ignored: $$p" >&2; exit 1; \
+		fi; \
+	done; \
+	if git add -A --dry-run 2>/dev/null | grep -E '\.(exe|zip|test)['"'"'"]?$$'; then \
+		echo "git-hygiene FAIL: git add -A would stage a binary/archive artifact" >&2; exit 1; \
+	fi; \
+	echo "git-hygiene OK: artifact rules cover root and bin/dist outputs; no binary staged by git add -A"
 
 # T16: non-technical one-click installer (downloads a Release, verifies
 # SHA256SUMS, installs to ~/.local/bin and prints PATH guidance).

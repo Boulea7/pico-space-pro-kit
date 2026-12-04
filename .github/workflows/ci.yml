@@ -71,6 +71,9 @@ jobs:
           test -s dist/spacepro-windows-amd64.zip
           test -s dist/spacepro-windows-amd64.zip.sha256
 
+      - name: Git ignore hygiene and artifact staging dry-run (T61)
+        run: make git-hygiene
+
   spatial-lint:
     name: Spatial UI Linter & Examples Gate
     runs-on: ubuntu-latest
