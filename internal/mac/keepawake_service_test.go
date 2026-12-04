@@ -35,7 +35,7 @@ func TestRenderLaunchAgentPlistIncludesEnvironmentVariables(t *testing.T) {
 		"--device", wearMockSerial,
 	}
 	env := map[string]string{"PATH": wearGuardLaunchPath, "ADB_SERIAL": wearMockSerial}
-	plist := renderLaunchAgentPlist(defaultWearGuardLabel, args, "/Users/tester/Library/Logs/spacepro-wear-guard.log", 5, env)
+	plist := renderLaunchAgentPlist(defaultWearGuardLabel, args, "/home/tester/Library/Logs/spacepro-wear-guard.log", 5, env)
 
 	for _, want := range []string{
 		`<?xml version="1.0" encoding="UTF-8"?>`,

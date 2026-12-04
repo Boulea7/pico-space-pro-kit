@@ -73,11 +73,11 @@ func TestJavaMajorAndPath(t *testing.T) {
 		home string
 		want int
 	}{
-		{"/Users/x/.local/share/mise/installs/java/temurin-17.0.21.1+2", 17},
-		{"/Users/x/.local/share/mise/installs/java/temurin-21.0.13.1+2.0.LTS", 21},
+		{"/home/tester/.local/share/mise/installs/java/temurin-17.0.21.1+2", 17},
+		{"/home/tester/.local/share/mise/installs/java/temurin-21.0.13.1+2.0.LTS", 21},
 		{"/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home", 17},
 		{"/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home", 21},
-		{"/Users/x/.local/share/mise/installs/java/temurin-latest", 0},
+		{"/home/tester/.local/share/mise/installs/java/temurin-latest", 0},
 	} {
 		if got := MajorFromPath(tc.home); got != tc.want {
 			t.Errorf("MajorFromPath(%q) = %d, want %d", tc.home, got, tc.want)
@@ -123,17 +123,17 @@ func TestSelectBuildJDK(t *testing.T) {
 func TestBuildExportsQuotesPathsWithSpaces(t *testing.T) {
 	rep := &Report{
 		JDK:        JDKInfo{Home: "/Applications/Android Studio.app/Contents/jbr/Contents/Home"},
-		AndroidSDK: AndroidSDKInfo{Root: "/Users/ln/Library/Android/sdk", AdbPath: "/Users/ln/Library/Android/sdk/platform-tools/adb"},
+		AndroidSDK: AndroidSDKInfo{Root: "/home/tester/Library/Android/sdk", AdbPath: "/home/tester/Library/Android/sdk/platform-tools/adb"},
 	}
 	lines := BuildExports(rep)
 	joined := strings.Join(lines, "\n")
 	if !strings.Contains(joined, `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`) {
 		t.Fatalf("JAVA_HOME export not quoted safely: %s", joined)
 	}
-	if !strings.Contains(joined, `export ANDROID_HOME="/Users/ln/Library/Android/sdk"`) {
+	if !strings.Contains(joined, `export ANDROID_HOME="/home/tester/Library/Android/sdk"`) {
 		t.Fatalf("ANDROID_HOME export missing: %s", joined)
 	}
-	if !strings.Contains(joined, `export PATH="/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin:/Users/ln/Library/Android/sdk/platform-tools":$PATH`) {
+	if !strings.Contains(joined, `export PATH="/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin:/home/tester/Library/Android/sdk/platform-tools":$PATH`) {
 		t.Fatalf("PATH export unexpected: %s", joined)
 	}
 }

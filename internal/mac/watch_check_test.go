@@ -24,7 +24,7 @@ func TestWatchCheckReportsSharingdWatchPairingEvidence(t *testing.T) {
 
 	hooks := Hooks{
 		GOOS:    "darwin",
-		HomeDir: func() string { return "/Users/tester" },
+		HomeDir: func() string { return "/home/tester" },
 		PathExists: func(p string) bool {
 			return p == "/Applications/1Password.app" ||
 				p == "/System/Applications/iPhone Mirroring.app"
@@ -101,7 +101,7 @@ func TestWatchCheckSharingdListAbsentFallsBackToSystemSettings(t *testing.T) {
 
 	hooks := Hooks{
 		GOOS:       "darwin",
-		HomeDir:    func() string { return "/Users/tester" },
+		HomeDir:    func() string { return "/home/tester" },
 		PathExists: func(string) bool { return false },
 		ReadFile:   func(string) ([]byte, error) { return nil, errors.New("not found") },
 	}
@@ -140,7 +140,7 @@ func TestWatchCheckBluetoothOffReportsDistinctEnum(t *testing.T) {
 
 	hooks := Hooks{
 		GOOS:       "darwin",
-		HomeDir:    func() string { return "/Users/tester" },
+		HomeDir:    func() string { return "/home/tester" },
 		PathExists: func(string) bool { return false },
 		ReadFile:   func(string) ([]byte, error) { return nil, errors.New("not found") },
 	}

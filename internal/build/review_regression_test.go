@@ -207,12 +207,12 @@ func TestAppBuildTildePathsPassedLiterally(t *testing.T) {
 
 func TestBuildLogFileNameShapeAndUniqueness(t *testing.T) {
 	now := time.Date(2026, 12, 4, 15, 4, 5, 0, time.UTC)
-	got := buildLogFileName("/Users/ln/Projects/app", targetAndroid, variantDebug, now, "a1b2c3d4", "9f3k2m")
+	got := buildLogFileName("/home/tester/Projects/app", targetAndroid, variantDebug, now, "a1b2c3d4", "9f3k2m")
 	want := "build-app-android-debug-20261204-150405-a1b2c3d4-9f3k2m.log"
 	if got != want {
 		t.Fatalf("android log name = %q want %q", got, want)
 	}
-	goName := buildLogFileName("/Users/ln/Projects/my-go-cli", targetGo, "", now, "deadbeef", "abc123")
+	goName := buildLogFileName("/home/tester/Projects/my-go-cli", targetGo, "", now, "deadbeef", "abc123")
 	if wantGo := "build-my-go-cli-go-20261204-150405-deadbeef-abc123.log"; goName != wantGo {
 		t.Fatalf("go log name = %q want %q", goName, wantGo)
 	}

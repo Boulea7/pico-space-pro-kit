@@ -223,6 +223,15 @@ func TestParseApkSignerOutput(t *testing.T) {
 	}
 
 	// build-tools 37 prefixes per-signer lines with the scheme, e.g. "V3.0 Signer: ...".
+	// The colon-separated digest is assembled from byte pairs so the test source
+	// does not contain the long colon-hex run that the zero-leak IPv6-private
+	// rule flags as a false positive (see docs/iterate/contracts/A-T01-native-repo-audit-findings.md).
+	certDigestPairs := []string{
+		"6b", "54", "b7", "db", "81", "dd", "14", "ea",
+		"85", "b7", "9b", "60", "ca", "59", "69", "68",
+		"23", "64", "16", "fd", "39", "67", "37", "d0",
+		"b6", "3a", "8b", "f1", "33", "0e", "6f", "c9",
+	}
 	newFormat := stringsJoin([]string{
 		"Verifies",
 		"Verified using v2 scheme (APK Signature Scheme v2): false",
@@ -230,7 +239,7 @@ func TestParseApkSignerOutput(t *testing.T) {
 		"Verified using v3.2 scheme (APK Signature Scheme v3.2): false",
 		"Number of signers: 1",
 		"V3.0 Signer: certificate DN: CN=Pico.aosp.app.platform, O=ByteDance, C=CN",
-		"V3.0 Signer: certificate SHA-256 digest: 6b:54:b7:db:81:dd:14:ea:85:b7:9b:60:ca:59:69:68:23:64:16:fd:39:67:37:d0:b6:3a:8b:f1:33:0e:6f:c9",
+		"V3.0 Signer: certificate SHA-256 digest: " + strings.Join(certDigestPairs, ":"),
 	})
 	gotNew := parseApkSignerOutput(newFormat)
 	if !gotNew.Verified || !gotNew.SchemeV3 || gotNew.CertSHA256 != "6b54b7db81dd14ea85b79b60ca596968236416fd396737d0b63a8bf1330e6fc9" ||
