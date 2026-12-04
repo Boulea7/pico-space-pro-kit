@@ -1,0 +1,25 @@
+# Allowlist for `spacepro repo audit --allowlist scripts/repo-audit-allowlist.txt`.
+#
+# One glob pattern per line, matched against the audit root-relative path
+# (patterns without '/' also match the file base name). Blank lines and lines
+# starting with '#' are ignored.
+#
+# These entries are intentional: protocol identifiers, synthetic test fixtures
+# assembled from fragments, and the canonical grep rule script whose pattern
+# text is itself the scanner's input. The baseline scripts/zero-leak-audit.sh
+# still scans every file with its five core patterns and suppresses its own
+# pattern lines in its report.
+
+# SSH protocol constant (the OpenSSH keepalive request name) used by the embedded sshd.
+cmd/spacepro-sshd/main.go
+cmd/spacepro-sshd/main_test.go
+
+# Unit tests containing obviously fictional secret-shaped fixtures.
+internal/cli/cli_test.go
+internal/mac/mac_test.go
+internal/wireless/wireless_test.go
+internal/repo/*_test.go
+internal/repoaudit/*_test.go
+
+# The legacy grep gate and its canonical regex vocabulary.
+scripts/zero-leak-audit.sh

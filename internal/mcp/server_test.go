@@ -10,8 +10,10 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/Boulea7/pico-space-pro-kit/internal/build"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 	"github.com/Boulea7/pico-space-pro-kit/internal/system"
+	"github.com/Boulea7/pico-space-pro-kit/internal/toolchain"
 	"github.com/Boulea7/pico-space-pro-kit/internal/wireless"
 )
 
@@ -20,6 +22,8 @@ func buildMCPTestRoot(app *cli.App) *cobra.Command {
 	system.RegisterDoctorCommand(root, app)
 	system.RegisterSystemCommands(root, app)
 	wireless.RegisterWirelessCommands(root, app)
+	toolchain.RegisterToolchainCommands(root, app)
+	build.RegisterAppCommands(root, app)
 	return root
 }
 
@@ -151,6 +155,55 @@ func TestMCPServeStdioBothFramings(t *testing.T) {
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
 	if len(lines) != 2 {
 		t.Fatalf("expected 2 JSON-RPC responses, got %d: %s", len(lines), out.String())
+	}
+}
+
+func TestMCPFlclashStageInputSchemaContract(t *testing.T) {
+	srv := &Server{
+		AllowWrite: true,
+		BuildRoot:  buildMCPTestRoot,
+		Runner:     cli.NewFakeRunner(),
+		Version:    "test",
+	}
+	tools, err := srv.listTools()
+	if err != nil {
+		t.Fatalf("listTools: %v", err)
+	}
+	var stage *mcpTool
+	for i := range tools {
+		if tools[i].Name == "spacepro_wireless_flclash_stage" {
+			stage = &tools[i]
+		}
+	}
+	if stage == nil {
+		t.Fatal("spacepro_wireless_flclash_stage must be listed under --allow-write")
+	}
+	props, ok := stage.InputSchema["properties"].(map[string]any)
+	if !ok {
+		t.Fatalf("inputSchema properties missing: %+v", stage.InputSchema)
+	}
+	if _, phantom := props["args"]; phantom {
+		t.Fatalf("stage tool must not advertise phantom args: %+v", props)
+	}
+	if _, ok := props["profile"]; !ok {
+		t.Fatalf("stage tool must advertise profile flag: %+v", props)
+	}
+	required, ok := stage.InputSchema["required"].([]string)
+	if !ok || len(required) != 1 || required[0] != "profile" {
+		t.Fatalf("stage inputSchema required = %v, want [profile]", stage.InputSchema["required"])
+	}
+
+	// The same tool is absent from the default read-only catalog because it
+	// is mutating.
+	ro := &Server{BuildRoot: buildMCPTestRoot, Runner: cli.NewFakeRunner(), Version: "test"}
+	roTools, err := ro.listTools()
+	if err != nil {
+		t.Fatalf("readonly listTools: %v", err)
+	}
+	for _, tool := range roTools {
+		if tool.Name == "spacepro_wireless_flclash_stage" {
+			t.Fatal("mutating flclash stage must not appear in readonly catalog")
+		}
 	}
 }
 

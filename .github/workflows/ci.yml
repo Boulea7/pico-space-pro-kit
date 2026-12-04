@@ -2,9 +2,18 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      # Integration track: the PR #1 feature branch and the per-partition
+      # kit worktree branches (A/B/E/integrate) all run the full gate.
+      - feat/**
+      - claude/kit-*
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      # PRs #2–#11 target the feat/white-spatial-starters integration branch.
+      - feat/**
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -41,6 +50,32 @@ jobs:
           GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/spacepro-sshd-arm64 ./cmd/spacepro-sshd
           ./bin/spacepro schema --json > /dev/null
           ./bin/spacepro mcp tools --allow-write --json > /dev/null
+          ./bin/spacepro mcp counts
+
+      - name: MCP tool count single-source ledger gate (T05)
+        run: make mcp-counts-check
+
+      - name: Windows x64 cross-build, test compilation and macOS-only guard (T17)
+        run: |
+          set -euo pipefail
+          make build-windows
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet ./internal/build/... ./internal/mac/...
+          mkdir -p /tmp/spacepro-win-test
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o /tmp/spacepro-win-test/build.test.exe ./internal/build
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o /tmp/spacepro-win-test/mac.test.exe ./internal/mac
+          test -s bin/spacepro-windows-amd64.exe
+          # The MACOS_ONLY boundary must be compiled into the Windows asset.
+          grep -aq MACOS_ONLY bin/spacepro-windows-amd64.exe
+          # Exercise the release zip + SHA-256 sidecar asset target.
+          make dist-windows
+          test -s dist/spacepro-windows-amd64.zip
+          test -s dist/spacepro-windows-amd64.zip.sha256
+
+      - name: Git ignore hygiene and artifact staging dry-run (T61)
+        run: make git-hygiene
+
+      - name: Release matrix rebuild and SHA256SUMS verification (T62)
+        run: make release-checksums
 
   spatial-lint:
     name: Spatial UI Linter & Examples Gate
@@ -78,67 +113,94 @@ jobs:
           done
 
       - name: Python script syntax check
-        run: python3 -B -m py_compile examples/spatialml-litert/inspect_litert_pipeline.py
+        run: python3 -B -m py_compile examples/spatialml-litert/inspect_litert_pipeline.py scripts/check_markdown_links.py
 
       - name: Zero-leak security audit
         run: ./scripts/zero-leak-audit.sh
 
-      - name: Verify local Markdown links in README, docs/, and skills/
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+
+      - name: Build spacepro CLI for the docs link gate
         run: |
-          python3 - << 'EOF'
-          import os
-          import re
-          import sys
-          from pathlib import Path
-          from urllib.parse import unquote
+          mkdir -p bin
+          go build -trimpath -o bin/spacepro ./cmd/spacepro
 
-          root = Path(".").resolve()
-          md_files = [root / "README.md"]
-          md_files += sorted((root / "docs").glob("*.md"))
-          md_files += sorted((root / "skills").rglob("*.md"))
+      - name: Verify local Markdown links, anchors and fences (spacepro docs check-links; Python fallback)
+        run: |
+          set -euo pipefail
+          if [ -x bin/spacepro ]; then
+            bin/spacepro docs check-links
+          else
+            # Dependency-free fallback with the original CI link rules.
+            python3 -B scripts/check_markdown_links.py
+          fi
 
-          link_re = re.compile(r'\[[^\]]*\]\(([^)]+)\)')
-          code_fence_re = re.compile(r'^\s*(`{3,}|~{3,})')
+  # ---------------------------------------------------------------------------
+  # Reserved gate entry points (T04). The screenshot/visual test code is owned
+  # by zones C (Compose/Roborazzi, T15) and D (web Playwright, T21); this file
+  # is the single CI wiring point for them. The jobs stay disabled until those
+  # suites land in the integration branch; flip `if: false` to the intended
+  # trigger condition and adjust the working-directory/test commands with the
+  # owning zones. Do not add example-specific test code under .github/.
+  # ---------------------------------------------------------------------------
+  android-compose-screenshots:
+    name: Android Compose Screenshot Regression (reserved, T15/C)
+    runs-on: ubuntu-latest
+    if: false
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
 
-          errors = []
-          checked = 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
 
-          for md in md_files:
-              if not md.exists():
-                  continue
-              in_fence = False
-              fence_marker = ""
-              for lineno, line in enumerate(md.read_text(encoding="utf-8").splitlines(), 1):
-                  m = code_fence_re.match(line)
-                  if m:
-                      marker = m.group(1)[0]
-                      if not in_fence:
-                          in_fence = True
-                          fence_marker = marker
-                      elif marker == fence_marker:
-                          in_fence = False
-                      continue
-                  if in_fence:
-                      continue
-                  # Strip inline code spans so code examples aren't misparsed as links.
-                  cleaned = re.sub(r'`[^`]*`', '', line)
-                  for match in link_re.finditer(cleaned):
-                      raw = match.group(1).strip().split()[0]
-                      if not raw or raw.startswith(("http://", "https://", "mailto:", "#")):
-                          continue
-                      path_part = unquote(raw.split("#", 1)[0].split("?", 1)[0])
-                      if not path_part:
-                          continue
-                      checked += 1
-                      target = (md.parent / path_part).resolve()
-                      if not target.exists():
-                          rel = md.relative_to(root)
-                          errors.append(f"{rel}:{lineno} -> broken link: {raw}")
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-          print(f"Checked {checked} local Markdown links across {len(md_files)} files.")
-          if errors:
-              for e in errors:
-                  print(f"[LINK ERROR] {e}", file=sys.stderr)
-              sys.exit(1)
-          print("All local Markdown links resolved cleanly.")
-          EOF
+      - name: Accept Android SDK licenses and install platform/build-tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      # C zone provides the Roborazzi screenshot tests under each example app
+      # (tracing-table, stereo-viewer, controller-tracker-harness). Expected
+      # command once T15 lands, e.g.:
+      #   working-directory: examples/tracing-table
+      #   run: ./gradlew --offline testDebugUnitTest
+      # Snapshot diffs should be uploaded as artifacts on failure.
+      - name: Run Compose screenshot unit tests (entry point)
+        run: echo "Reserved for T15/C - run ./gradlew testDebugUnitTest with Roborazzi snapshots"
+
+  web-visual-regression:
+    name: Web Visual Regression (reserved, T21/D)
+    runs-on: ubuntu-latest
+    if: false
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # D zone provides the in-repo Playwright suite under
+      # examples/webspatial-react (T21). node_modules may be symlinked/cached;
+      # install browsers with `npx playwright install --with-deps chromium`.
+      - name: Install webspatial dependencies (entry point)
+        working-directory: examples/webspatial-react
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: examples/webspatial-react
+        run: npx playwright install --with-deps chromium
+
+      # Expected once T21 lands: `npm test` runs the 20+ visual assertions
+      # (white/black stage, narrow widths) and archives screenshots.
+      - name: Run web visual assertions (entry point)
+        working-directory: examples/webspatial-react
+        run: echo "Reserved for T21/D - run npm test (Playwright visual suite)"

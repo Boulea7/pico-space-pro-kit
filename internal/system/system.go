@@ -20,6 +20,8 @@ func RegisterSystemCommands(root *cobra.Command, app *cli.App) {
 		newPhantomFixCmd(app),
 		newAudioDoctorCmd(app),
 		newVerifyAPKCmd(app),
+		newApkAuditCmd(app),
+		newApkCompareCmd(app),
 		newSupportBundleCmd(app),
 		newPreflightCmd(app),
 	)

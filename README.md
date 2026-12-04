@@ -2,7 +2,7 @@
 
 **Agent-First Developer Super-CLI, Rootless Wireless Parity Kit, CoreAudio Mic Guard, Offline AI/Air-Gap Playbook, Spatial UI Linter, and Definitive Field Bible for PICO Space Pro (`B3110` / Qualcomm `SM8850P` / PICO OS 6 / Android 16)**
 
-面向 **PICO Space Pro** 量产锁机固件（`ro.boot.flash.locked=1`，无需解锁 Bootloader 或 Root）的开源空间计算工程套件与 AI Agent 一键配置宝典：集 **Go 静态 CLI 与 64 项工具的 MCP 服务（`spacepro`）**、**防 `UsbFfs` 覆写的四层无线持久化桥接（支持 `ssh -R` 的 `spacepro-sshd` + 互信 `tailcat` 回环）**、**零轮询 macOS CoreAudio 护麦守护（`spacepro mac audio-guard`）**、**30 条 PICO OS 6 空间 UI 自动检查规则（`spatial-lint`）**、**零基础 3 行提示词与一键配置脚本** 以及 **工程指南和现场记录** 于一体。
+面向 **PICO Space Pro** 量产锁机固件（`ro.boot.flash.locked=1`，无需解锁 Bootloader 或 Root）的开源空间计算工程套件与 AI Agent 一键配置宝典：集 **Go 静态 CLI 与完整 MCP 工具目录的 MCP 服务（`spacepro mcp tools`；只读/总数真值由 `make mcp-counts` 输出，文档不手写计数）**、**防 `UsbFfs` 覆写的四层无线持久化桥接（支持 `ssh -R` 的 `spacepro-sshd` + 互信 `tailcat` 回环）**、**零轮询 macOS CoreAudio 护麦守护（`spacepro mac audio-guard`）**、**30 条 PICO OS 6 空间 UI 自动检查规则（`spatial-lint`）**、**零基础 3 行提示词与一键配置脚本** 以及 **工程指南和现场记录** 于一体。
 
 > **Scope.** This toolkit adds local setup, diagnostics and spatial examples to the PICO CLI and Android Platform Tools. The field guide records workarounds tested on a retail PICO Space Pro and calls out checks that need a second participant or device. [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) · [PICO developer plugins](https://github.com/Pico-Developer/PICO-Intelligent-Plugins) · [Field guide](docs/PITFALLS_AND_HARDWARE_BUGS.md)
 
@@ -16,7 +16,7 @@ Even if you have never used `adb`, SSH, or Android SDK tools, point **Claude Cod
 
 - **零基础 3 行提示词 & AI Agent 一键配置手册**: [`docs/AGENT_ONBOARDING_PLAYBOOK.md`](docs/AGENT_ONBOARDING_PLAYBOOK.md) — 开箱即用的 3 行中英复制提示词 + [`scripts/one-click-setup.sh`](scripts/one-click-setup.sh) 端到端自动化初始化 + [`scripts/verify-all-repos.sh`](scripts/verify-all-repos.sh) 全生态 8 仓验收工具。
 - **Turnkey Zero-to-Hero Playbook**: [`skills/spacepro-zero-to-hero/SKILL.md`](skills/spacepro-zero-to-hero/SKILL.md) — full guided unboxing -> Developer Mode -> permanent wireless bridge -> CoreAudio mic protection -> MCP wiring -> zero-click auto-provisioning for **OpenLark**, **Persona**, **Buffin**, **NetSight MR**, **HoloVoice XR**, and **GazeDrop XR**.
-- The [operational skill](skills/spacepro/SKILL.md) covers the CLI and its 68 MCP tools, including 39 read-only tools. Use `spacepro skill export --target antigravity|claude-code|codex|cursor|all` to install it for a coding agent.
+- The [operational skill](skills/spacepro/SKILL.md) covers the CLI and its full MCP tool catalog (read-only subset and total counts are the single-source output of `make mcp-counts`). Use `spacepro skill export --target antigravity|claude-code|codex|cursor|all` to install it for a coding agent.
 
 ---
 
@@ -114,18 +114,18 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 
 1. **Human TTY**: Colorized tables, severity badges, and remediation hints (`--no-color` / `NO_COLOR`).
 2. **Machine JSON / NDJSON (`--json`, `--ndjson`, `SPACEPRO_FORMAT=json`)**: Strict stdout-only envelope (`ok`, `schema_version`, `command`, `device`, `data`, `error{code,category,message,retryable,requires_user_action,remediation,next_commands}`), default secret/IP/serial redaction (`--no-redact` to opt out), `--dry-run` previews, non-interactive `!isatty` confirmation guard (`--confirm` / `--yes`), and deterministic exit codes `0..6`.
-3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the 39 read-only tools. `spacepro mcp tools --allow-write` lists all 68 tools. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`.
+3. **Agent skill and stdio MCP.** Inspect commands with `spacepro schema --json` and export the agent instructions with `spacepro skill export`. `spacepro mcp serve` defaults to the read-only tool catalog. `spacepro mcp tools --allow-write` lists all tools including mutating ones. Each `spacepro <group> <subcmd>` maps to `spacepro_<group>_<subcmd>`. `spacepro mcp install` registers that same server into Claude Code, Codex, Cursor, Claude Desktop, Antigravity, or Gemini configs (host-only writer, itself excluded from the MCP tool catalog). The stdio runtime is production-grade for agents: the JSON-RPC read loop stays responsive while `tools/call` runs in goroutines (mutex-serialized frames), a default 120s per-call **execution** timeout (`--timeout` and `SPACEPRO_MCP_TIMEOUT` accept Go durations such as `30s`/`2m` or plain seconds such as `180`; the per-tool `spacepro.mcp_timeout` annotation overrides; the budget starts after queue and per-device lock wait) cancels and kills `adb`-style subprocesses, `notifications/cancelled` propagates cancellation even for back-to-back frames, a 4-call concurrency cap (`--max-concurrency` / `SPACEPRO_MCP_MAX_CONCURRENCY`, excess queued) plus per-device serialization of mutating tools (selectors are normalized and canonicalized to `ro.serialno`, so a USB serial and a `host:port` Wi-Fi target of the same headset share one lock), 256KiB output truncation with a notice (`--max-output-bytes` / `SPACEPRO_MCP_MAX_OUTPUT_BYTES`), `notifications/progress` heartbeats via `_meta.progressToken`, and base64 PNG/JPEG `image` content for read-only `xr capture-shot` and mutating `cast spatial-shot`. See the [MCP runtime contract](docs/AGENT_ONBOARDING_PLAYBOOK.md#41-mcp-运行时契约--production-runtime-contract). The exact read-only/total tool counts are generated by `make mcp-counts` (single source of truth); README and skills cite that output rather than hand-maintained numbers.
 
 ### Exit Code Contract (`0..6`)
 
 | Code | Meaning | Typical Trigger |
 | :---: | :--- | :--- |
 | `0` | Success | Command completed cleanly |
-| `1` | Runtime error | Unexpected ADB, SSH, or process failure |
-| `2` | Validation error | Invalid flags, port range, or conflicting options |
-| `3` | Device / daemon offline | No Space Pro attached or target daemon unreachable |
+| `1` | Runtime error | Unexpected ADB, SSH, or process failure; build/compiler failure (`BUILD_FAILED`) and test/assertion failure (`TESTS_FAILED`); both envelopes carry `log_path` and log tail, and agents branch on `error.code` |
+| `2` | Validation error | Invalid flags, port range, conflicting options, unknown `--target`/`--variant`/`--jdk`, or missing project directory |
+| `3` | Device / daemon offline | No Space Pro attached or target daemon unreachable; required host toolchain missing (`TOOLCHAIN_MISSING`, e.g. no JDK 17/21 or Android SDK) |
 | `4` | Auth / confirmation needed | Mutating/high-risk command run without `--confirm` / `--yes` |
-| `5` | Resource conflict | `PDC` vs `PICO Connect` `ps_server` mutex, or unsafe `stop_streaming` block |
+| `5` | Resource conflict | `PDC` vs `PICO Connect` `ps_server` mutex, unsafe `stop_streaming` block, or APK hash mismatch (`APK_HASH_MISMATCH`) |
 | `6` | Locked retail build | Operation requires unlocked bootloader (`ro.boot.flash.locked=1`) |
 
 ### CLI & MCP Command Matrix
@@ -133,6 +133,10 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | Command | Mode | MCP Tool Name | Purpose |
 | :--- | :---: | :--- | :--- |
 | `spacepro doctor` | `[R]` | `spacepro_doctor` | Audit USB/Wi-Fi ADB, 2.4 vs 5/6 GHz band, `pico-cli`, PDC vs PICO Connect conflict, FlClash/Tailscale VPN, and Mac Watch readiness (`--fail-on-conflict`) |
+| `spacepro device snapshot [--watch <pkg>]... [--anr-window 168h] [--out f.json] [--markdown-out f.md] [--fail-on-unhealthy]` | `[R]` | `spacepro_device_snapshot` | Repeatable read-only baseline: transports, getprop identity, 25 watched package versions, focus, battery/thermal/disk, Wi-Fi MLO, `/data/anr` + exit-info ANRs, and Mac LaunchAgent/loopback port health → redacted JSON + Markdown verdict. [Device snapshot guide](docs/DEVICE_SNAPSHOT.md) |
+| `spacepro device diff <a.json> <b.json>` | `[R]` | `spacepro_device_diff` | Compare two snapshot artifacts (raw JSON or `--json` Envelope) for identity, package versions, telemetry, ANR, and health changes |
+| `spacepro toolchain resolve [--export]` | `[R]` | `spacepro_toolchain_resolve` | Discover adb, Android SDK roots/platforms/build-tools, JDK 17/21 (and active `JAVA_HOME`), Gradle wrapper, scrcpy/ffmpeg/cwebp/inkscape/tailcat/pico-cli/node/python paths and versions; `--export` prints eval-able `JAVA_HOME`/`ANDROID_HOME`/`PATH` lines |
+| `spacepro app build --project <dir> [--target android\|go] [--variant debug\|release] [--tasks test,assemble] [--jdk 17\|21] [--offline] [--log-dir]` | `[W]` | `spacepro_app_build` | Resolve+inject toolchain env, per-project flock `~/.cache/spacepro/locks/build-<hash>.lock`, logged synchronous Gradle/Go build with NDJSON phases, JUnit `tests{total,passed,failed,skipped}` scoped to this run's variant/test tasks and freshness-filtered, and APK/binary `path/bytes/sha256` (+package via aapt2); `--dry-run` prints resolved env and argv only. Test failures exit `1` with `error.code=TESTS_FAILED`, missing toolchain exits `3` |
 | `spacepro wireless bridge-install` | `[W]` | `spacepro_wireless_bridge_install` | Install LaunchAgent `tailcat forward --bind=127.0.0.1` (`15555`/`12222`/`13342`) + `~/.ssh/config.d/spacepro.conf` (`IdentityAgent none` + `UseKeychain yes`) |
 | `spacepro wireless up` | `[W]` | `spacepro_wireless_up` | Bring up `spacepro-sshd` (with `tcpip-forward`), `tailcat`, and wireless TCP/`ssh -R` reverse tunnels for all 8 app ports (strictly avoids `UsbFfs` wipe!) |
 | `spacepro wireless doctor` | `[R]` | `spacepro_wireless_doctor` | Verify LaunchAgent bridge, `127.0.0.1:{15555,12222,13342}`, SSH alias, and zero `UsbFfs` reverse regressions |
@@ -141,9 +145,12 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro wireless flclash <status\|probe\|stage>` | `[R/R/W]` | `spacepro_wireless_flclash_*` | Check FlClash status, verify a TLS request through its local proxy, or stage a personal profile for manual import on the selected headset. [FlClash workflow](docs/WIRELESS_AND_NETWORKING.md) |
 | `spacepro wireless <probe-settings\|tls-enable\|ssh\|tailcat-shell\|reverse-tunnel>` | `[R/W]` | `spacepro_wireless_*` | Probe hidden AOSP Wireless Debugging fragments, enable Android 16 TLS ADB, open SSH/`tailcat` shells, and manage reverse tunnels |
 | `spacepro mac audio-guard <status\|audit\|install\|uninstall>` | `[R/W/W!]` | `spacepro_mac_audio_guard_*` | Audit `PICO Connect TMP/settings.json` `changeDefaultMic` & CoreAudio mute state; install zero-polling Swift CoreAudio LaunchAgent (`--prefer-mic`, `--fix-pico-settings`) |
-| `spacepro mac watch-check` | `[R]` | `spacepro_mac_watch_check` | Read-only audit of Apple Watch Auto Unlock, 1Password Watch/`op`/SSH Agent, `/etc/pam.d/sudo_local`, and iPhone Mirroring Secure Enclave boundaries |
+| `spacepro mac watch-check` | `[R]` | `spacepro_mac_watch_check` | Read-only audit of Apple Watch Auto Unlock (parses sharingd `AutoUnlockWatchCurrentlyInList` / `AutoUnlockLastSeenWatchDate`; `pairing_present_needs_toggle_confirm` when the master toggle needs visual confirmation; `bluetooth_off` when Bluetooth is off with no pairing evidence), 1Password Watch/`op`/SSH Agent, `/etc/pam.d/sudo_local`, and iPhone Mirroring Secure Enclave boundaries |
 | `spacepro mac display-check [--stream-status]` | `[R]` | `spacepro_mac_display_check` | Show each display’s current and available modes. Add `--stream-status` to compare online displays with recent PICO Connect encoder activity. |
-| `spacepro mac keepawake [status\|install\|uninstall]` | `[R/W/W!]` | `spacepro_mac_keepawake*` | Poll Space Pro `mProximityPositive` and hold `caffeinate -diu -t 45` (or manage user LaunchAgent `local.spacepro.wear-guard`); releases immediately when doffed |
+| `spacepro mac keepawake [--once\|--max-ticks]` | `[W]` (loop, MCP-excluded) | CLI only | Poll Space Pro `mProximityPositive` and hold `caffeinate -diu -t 45` only while worn; releases immediately when doffed/offline/exit. The long-running `--follow-wear` loop is excluded from MCP. |
+| `spacepro mac keepawake status` | `[R]` | `spacepro_mac_keepawake_status` | Inspect the `local.spacepro.wear-guard` LaunchAgent plist, loaded/running state, PID, and recent log lines |
+| `spacepro mac keepawake install [--device <serial>]` | `[W!]` | `spacepro_mac_keepawake_install` | Install the wear-guard LaunchAgent with serial pinned from `--device`/`ADB_SERIAL`/`adb devices -l` (USB preferred among co-located transports; USB pins emit `warnings` about unplug durability); plist gets `EnvironmentVariables.PATH` + `ADB_SERIAL` and argv gets `--device`; the running loop re-resolves and fails over from a vanished USB transport to `127.0.0.1:15555`/Wi-Fi (events carry `serial`/`transport`/`rerouted`); untethered installs should pin `--device 127.0.0.1:15555`; adb resolves `/opt/homebrew/bin`/`/usr/local/bin` fallbacks; `--dry-run` plan then `--confirm` |
+| `spacepro mac keepawake uninstall` | `[W!]` | `spacepro_mac_keepawake_uninstall` | Boot out and remove `~/Library/LaunchAgents/local.spacepro.wear-guard.plist` (`--confirm`) |
 | `spacepro offline probe` | `[R]` | `spacepro_offline_probe` | Probe `B3110` RAM/live `MemAvailable`, free UFS, `/dev/fastrpc-cdsp`, `libOpenCL.so`, `CONFIG_USB_CONFIGFS_NCM`, `AX88179`, `exFAT`, `UVC`, and GMS-free state |
 | `spacepro offline tunnel` | `[W]` | `spacepro_offline_tunnel` | Declarative air-gap USB/SSH reverse port profiles (`all\|openlark\|persona\|buffin\|netsight\|holovoice\|gazedrop` or custom `--ports`) |
 | `spacepro offline sideload <apk-or-dir...>` | `[W]` | `spacepro_offline_sideload` | Offline single-APK and Split-APK (`adb install-multiple`) installer with automatic **16 KB ELF (`0x4000`)** pre-check |
@@ -151,7 +158,17 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro xr <openxr-probe\|app-function\|webspatial-dev\|perfetto\|workspace\|dock-status\|interact\|spatialml\|scaffold\|emulator>` | `[R/W/W!]` | `spacepro_xr_*` | Inspect 170 OpenXR extensions & `DP_IN0`/`DP_IN1`, run safety-tiered App Functions, launch WebSpatial (`/app.webmanifest` auto-detect), trace Perfetto, apply window presets, and wrap `pico-cli interact`/`spatialml`/`project`/`emulator` |
 | `spacepro system <root-check\|sensors\|audio-doctor\|preflight\|support-bundle>` | `[R]` | `spacepro_system_*` | Audit locked bootloader/AVF, 12+1 sensors, `STREAM_MUSIC` audio, PICO Store/Vibe Lab gates (16 KB ELF + `R1001` + posters), and redacted `.zip` support bundles |
 | `spacepro system verify-apk --package org.example.app --apk ./app.apk` | `[R]` | `spacepro_system_verify_apk` | Compare the local and installed base APK SHA-256 for the current Android user. Split APKs and signing certificates require separate checks. |
+| `spacepro system apk-audit <apk-or-zip...> [--check-signer] [--match-installed] [--expect-package <pkg>] [--expect-sha256 <h>] [--out <file>]` | `[R]` | `spacepro_system_apk_audit` | One-shot delivery audit: SHA-256/size, aapt2 badging (package/split/version/minSdk/launcher/ABI), apksigner schemes + certificate SHA-256, `zipalign -c -P 16 4`, Go `debug/elf` `PT_LOAD p_align>=0x4000`, ZIP CRC integrity, entry hashes + `packages.json`/`SHA256SUMS` reconciliation for delivery ZIPs, `--expect-package` against APK badging or ZIP `packages.json` (fail-closed), and optional read-only installed-device match with base/split role mapping (unmapped splits and ZIPs are explicit `skip`). Findings exit `2` `APK_AUDIT_FAILED`; device aborts exit `3/4/5` and still write `--out`; missing build-tools mark checks `skipped`. [APK audit guide](docs/APK_AUDIT.md) |
+| `spacepro system apk-compare <a.apk> <b.apk> [--prefix assets/spatial-web] [--prefix lib]` | `[R]` | `spacepro_system_apk_compare` | Boundary-aware prefix-scoped per-entry SHA-256 diff of two APK/ZIP archives (names normalized, `./` tolerated); lists the first four differing files and exits `1` `APK_CONTENT_MISMATCH` on any difference; a `--prefix` matching no entries exits `2` `APK_COMPARE_NO_MATCHED_ENTRIES`. [APK audit guide](docs/APK_AUDIT.md) |
 | `spacepro system phantom-fix` | `[W!]` | `spacepro_system_phantom_fix` | Set Android 16 `max_phantom_processes=2147483647` so background `sshd`/`tailcat`/Termux survive (`--confirm`) |
+| `spacepro app list [--third-party] [--filter <substr>]` | `[R]` | `spacepro_app_list` | List packages with versionName/versionCode and first-install time from one `dumpsys package` enrichment (`-3` for third-party) |
+| `spacepro app info <pkg>` | `[R]` | `spacepro_app_info` | Version/SDK, install+runtime permission grant state, resolved launcher activity, base APK path and byte size |
+| `spacepro app install <apk> [--replace] [--grant-all] [--dry-run]` | `[W!]` | `spacepro_app_install` | Validate APK via `aapt2`/`apkanalyzer` (zip-manifest fallback), compare installed version diff, then `adb install -r [-g]` after `--confirm` |
+| `spacepro app launch <pkg> [--activity <c>]` | `[W!]` | `spacepro_app_launch` | Resolve launcher activity and run `am start -W`, reporting cold/warm state and `TotalTime` |
+| `spacepro app stop <pkg>` / `app clear <pkg>` | `[W!]` | `spacepro_app_stop` / `spacepro_app_clear` | `am force-stop` (with before/after `stopped=` readback) or `pm clear`; dry-run prints the exact adb command |
+| `spacepro app uninstall <pkg> [--keep-data]` | `[W!]` | `spacepro_app_uninstall` | `pm uninstall [-k]` with installed pre-check and post-uninstall path readback |
+| `spacepro app grant <pkg> <perm...>` | `[W!]` | `spacepro_app_grant` | Batch `pm grant` with per-permission before/after grant state from `dumpsys package` |
+| `spacepro app accept <apk> [--wait 8s] [--shot out.png]` | `[W!]` | `spacepro_app_accept` | One-click acceptance pipeline: `install -r` → `am start -W` → wait → `exec-out screencap -p` PNG → logcat FATAL/ANR JSON report (exit 1 `APP_ACCEPTANCE_FAILED` on crashes). [App lifecycle guide](docs/APP_LIFECYCLE.md) |
 | `spacepro cast <flv-start\|flv-check\|camera\|spatial-shot\|obs-doctor>` | `[R/W]` | `spacepro_cast_*` | Wake the HTTP-FLV source on port 3342, check an idle stream or a file for an encoded video packet, launch `scrcpy --no-audio`, capture spatial shots, and diagnose OBS 33.0.3 `.sentinel`, Local Network and PDC conflicts. |
 | `spacepro cast sample-check --sample <file>` | `[R]` | `spacepro_cast_sample_check` | Decode a local recording with FFmpeg and measure frame changes, timestamp gaps and audio continuity. [Check a casting sample](docs/CAST_SAMPLE_CHECK.md) |
 | `spacepro gaming demo [id]` | `[R]` | CLI only | List playable local games or serve one in the desktop browser. Press Ctrl-C to close the preview. |
@@ -159,7 +176,43 @@ One static Go binary (`cmd/spacepro/`) providing **three ergonomic interfaces** 
 | `spacepro netdeck <run\|status\|discover\|tunnel>` | `[R/W]` | `spacepro_netdeck_*` | Manage `Boulea7/netsight-mr` `netdeck-bridge` (`:9477`), LAN discovery, and loopback tunnels |
 | `spacepro captions <run\|status\|speakers\|enroll\|stream>` | `[R/W]` | `spacepro_captions_*` | Manage `Boulea7/holovoice-xr` `holovoice-daemon` (`:9488`, defaults `--provider local`, requires real PCM for `enroll`) |
 | `spacepro gazedrop <run\|status\|peers\|send\|tunnel>` | `[R/W]` | `spacepro_gazedrop_*` | Manage `Boulea7/gazedrop-xr` `gazedropd` (`:9499`), LAN peer discovery, file/context-capsule beaming, and tunnels |
+| `spacepro mcp install [--target ...]` | `[W!]` | CLI only | Merge the canonical `spacepro mcp serve` entry into agent configs: `claude-code` (`~/.claude.json`), `project` (`./.mcp.json`), `cursor`, `claude-desktop`, `codex` (TOML), `antigravity`, `gemini`, `all`, or any file via `--config`; preserves unrelated keys/tables, writes timestamped `.bak-<UTC>` backups, supports `--dry-run` and the `--confirm` gate. Host config only; not exposed as an MCP tool |
+| `spacepro repo audit [path] [--staged] [--allowlist f]` | `[R]` | `spacepro_repo_audit` | Native zero-leak gate extending `scripts/zero-leak-audit.sh`: file:line + stable rule ids (serial, RFC1918/CGNAT/IPv6, tokens, keys, Wi-Fi secrets, `/Users` paths, email, phone) with redacted snippets only; exits `1` on findings. [Repo audit guide](docs/REPO_AUDIT_AND_SHIP.md) |
+| `spacepro redact [FILE\|-] [--text s]` | `[R]` | `spacepro_redact` | Streaming stdin/file → stdout redaction filter using the same rule set as `repo audit` and Envelope redaction; PEM blocks collapsed wholesale |
+| `spacepro repo ship --dry-run [-m msg] [--allowlist f] [--push] [--create-public-repo --name n]` | `[W!]` | CLI only | Build the gated ship plan (audit → staged guard for `bin/`/`authorized_keys`/`ssh_host_*`/`.apk` → personal-vs-company git identity → `go vet`/`bash -n`/`swiftc` → commit/push/`gh create` steps); plan-only in this revision, never pushes; auto-uses `scripts/repo-audit-allowlist.txt` when present; excluded from MCP |
+| `spacepro docs check-links [path...] [--check-anchors]` | `[R]` | `spacepro_docs_check_links` | CI-compatible Markdown gate: relative links (angle brackets, spaces, percent-encoding), GitHub-style heading anchors, `file:line` refs, and code-fence pairing; broken links/anchors/fences exit `2` with a structured report |
+| `spacepro qa gallery build --manifest <gallery.yaml\|gallery.json> --out <dir> [--check] [--thumb-width 320]` | `[W]` | `spacepro_qa_gallery_build` | Idempotent declarative evidence gallery: app/media/title/source-category (`real-device`/`desktop`/`render`/`composite` = 真机/桌面/渲染/合成), count/file/SHA-256/category assertions, media copy + `sips` thumbnails (skipped without sips), accessible static `index.html` + `index.json`; `--check` validates only, global `--dry-run` previews the plan. [QA Gallery guide](docs/QA_GALLERY.md) |
 | `spacepro <schema\|skill export\|mcp serve\|mcp tools>` | `[R]` | — | Machine-readable CLI schema, compact `SKILL.md` export, stdio MCP server, and MCP tool catalog inspection |
+| `spacepro docs search <query> [--limit N] [--scope all\|docs\|skills]` | `[R]` | `spacepro_docs_search` | Offline full-text search over the embedded `docs/*.md` and `skills/*/SKILL.md` corpus; returns file, Markdown heading path, line number and snippet ([Recipe & Docs guide](docs/RECIPES.md)) |
+| `spacepro recipe list [--tag <t>]` | `[R]` | `spacepro_recipe_list` | List the embedded declarative recipe library with step counts and maximum safety tier |
+| `spacepro recipe show <id> [--set k=v]...` | `[R]` | `spacepro_recipe_show` | Show a recipe's resolved command paths, safety tiers and parameters without executing it |
+| `spacepro recipe run <id> [--dry-run] [--confirm] [--set k=v]...` | `[W!]` | `spacepro_recipe_run` | Run a recipe's registered-command sequence in-process through the same Cobra handlers; dynamic `safe`/`modify`/`high_risk` confirmation layering and propagated exit codes ([docs/RECIPES.md](docs/RECIPES.md)) |
+
+### Offline Docs Search & Declarative Recipes
+
+Agents no longer need to guess which document or command to use: `docs search`
+indexes the Markdown shipped inside the binary (`go:embed`, so it works offline
+from any cwd and matches the built source revision), and `recipe` packages
+verified workflows as YAML sequences that only call registered `spacepro`
+subcommands. Three read-only recipes ship in `recipes/`: `device-health-check`
+(`doctor` + `system root-check`), `apk-delivery-verify` (`system verify-apk`
+with `--set package=... --set apk=...`), and `wireless-status-patrol`
+(`wireless status`).
+
+```bash
+spacepro docs search "UsbFfs reverse" --limit 10 --json
+spacepro recipe list --json
+spacepro recipe show device-health-check
+spacepro recipe run device-health-check --dry-run --json   # plan only, no subprocess
+spacepro recipe run device-health-check --json            # read-only, runs immediately
+spacepro recipe run apk-delivery-verify \
+  --set package=com.example.app --set apk=./app.apk --dry-run --json
+```
+
+Recipes containing `modify`/`high_risk` steps follow the same confirmation
+contract as standalone commands (non-TTY without `--confirm` exits `4`); the
+`recipe run` MCP tool is therefore in the `--allow-write` set. Full format,
+tier rules, and authoring guidance: [`docs/RECIPES.md`](docs/RECIPES.md).
 
 ---
 
@@ -222,6 +275,7 @@ node tools/spatial-lint/cli.mjs --strict examples/
 
 | Document | Coverage |
 | :--- | :--- |
+| [`docs/RECIPES.md`](docs/RECIPES.md) | **Recipe Library & Offline Docs Search**: declarative `recipes/*.yaml` sequences (`recipe list/show/run`), safety-tier confirmation layering and `--dry-run`, the three built-in read-only recipes (device health, APK delivery verify, wireless patrol), `--set` parameters, and `docs search` over the embedded `docs/` + `skills/` Markdown corpus |
 | [`docs/CONTESTS_AND_AWARDS.md`](docs/CONTESTS_AND_AWARDS.md) | **PICO Space Program 2026 CN** (`spaceprogram-cn.picoxr.com`), **Global "Build with AI" Devpost**, Vibe Lab, Store Early Access, 10-point 100/100 Award Rubric, employee COI boundaries, and 7-project v2 elevation playbooks (including `GazeDrop XR`) |
 | [`docs/VISIONOS_MIGRATION_AND_PITFALLS.md`](docs/VISIONOS_MIGRATION_AND_PITFALLS.md) | **visionOS 1–27** teardowns (12 apps), quantified Cloud Crystal ergonomics, 12 Vision Pro post-launch pitfalls mapped to Space Pro engineering fixes, and Pre-Ship Checklist |
 | [`docs/CONTROLLERS_AND_TRACKERS.md`](docs/CONTROLLERS_AND_TRACKERS.md) | **PICO Space Controller (6DoF)** + **PICO Motion Tracker & Waist Version** SDKs, OpenXR bindings (`XR_BD_*`/`XR_PICO_*`), 24-joint `BodyTrackerRole`, HyperSense `50–500 Hz` haptics, and Day-1 hardware runbook |
@@ -229,15 +283,20 @@ node tools/spatial-lint/cli.mjs --strict examples/
 | [Mac display inspection](docs/MAC_DISPLAY_CHECK.md) | Read the output resolution, logical size and refresh rate macOS reports for each display. |
 | [Mac 三屏桌面现场记录](docs/MAC_THREE_DISPLAY_FIELD_REPORT.md) | 比较扩展坞 HDMI 和 USB-C 两种输入下的物理与虚拟桌面、可选刷新率和实际串流采样。 |
 | [开发现场排查笔记](docs/DEVELOPER_FIELD_NOTES.md) | 按症状检查 ADB 映射、空间 Web 入口、APK 升级和投屏有效帧。 |
-| [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](docs/MAC_WATCH_1PASSWORD_UNLOCK.md) | **Zero-bypass Mac × Apple Watch × 1Password** workflow while wearing Space Pro: Watch Auto Unlock, `op` CLI & SSH Agent Secure Enclave, `/etc/pam.d/sudo_local`, wear-synced `caffeinate`, and iPhone Mirroring boundaries |
+| [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](docs/MAC_WATCH_1PASSWORD_UNLOCK.md) | **Zero-bypass Mac × Apple Watch × 1Password** workflow while wearing Space Pro: Watch Auto Unlock (sharingd evidence), `op` CLI & SSH Agent Secure Enclave, `/etc/pam.d/sudo_local`, the 3-step CLI wear-guard delivery (`mac watch-check` → `keepawake install --dry-run` → `--confirm`, serial/PATH pinning), real-device acceptance record table, and Agent secret-fetching rules; manual script/plist fallback |
 | [`docs/SPATIAL_DEV_ROUTES.md`](docs/SPATIAL_DEV_ROUTES.md) | Unity C# (`6.3.2` + Spatial Adapter `6.3.0`), Spatial Compose Kotlin (`6.3.4`), WebSpatial React (`@webspatial/react-sdk@2.0.0`), Chromium M138 WebXR, and Native OpenXR comparison & quickstarts |
 | [`docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md`](docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md) | Real-device display/HDR modes, 12+1 camera & dToF topology, 170 OpenXR runtime extensions, built-in ADB diagnostic binaries, and Android 16 `Gunyah` AVF boundaries |
 | [`docs/APP_FUNCTIONS_CATALOG.md`](docs/APP_FUNCTIONS_CATALOG.md) | Full sanitized on-device inventory of all **294** verified PICO OS 6 App Functions across **14** system packages with safety tiers |
+| [`docs/DEVICE_SNAPSHOT.md`](docs/DEVICE_SNAPSHOT.md) | **`spacepro device snapshot` field guide**: verified read-only `getprop`/`pm list`/`dumpsys`/`ls` formats (transport, battery, thermal, diskstats, MLO, ANR), health thresholds, redacted JSON + Markdown artifacts, `--dry-run` recipe, `device diff`, and the doctor/snapshot division of labor |
+| [`docs/APP_LIFECYCLE.md`](docs/APP_LIFECYCLE.md) | **`spacepro app` lifecycle field guide**: verified read-only `pm list`/`pm path`/`dumpsys package`/`resolve-activity`/`ls -l` formats, `aapt2`/`apkanalyzer` APK inspection, package/launch-activity records, `[R]/[W!]` tiers, `--dry-run`/`--confirm` examples, and the read-only boundary for a headset in daily use |
 | [`docs/TOOLCHAIN_AND_WORKFLOWS.md`](docs/TOOLCHAIN_AND_WORKFLOWS.md) | `PDC 1.5.1`, `@picoxr/pico-cli@1.0.0`, rootless `spacepro-sshd` / `tailcat`, OBS native 4K HTTP-FLV, Tailscale vs FlClash coexistence, and `scrcpy --no-audio` rules |
 | [`docs/DISTRIBUTION_AND_STORE.md`](docs/DISTRIBUTION_AND_STORE.md) | Packaging, sideloading, `WebRouterActivity`, `arm64-v8a` + 16 KB ELF alignment, `PXRC-Package-R1001` layered icons, Vibe Lab (`pico-release-cli-cn`), and `CE-001`–`CE-016` |
+| [`docs/APK_AUDIT.md`](docs/APK_AUDIT.md) | **`spacepro system apk-audit` / `apk-compare` field guide**: per-build delivery verification (badging, signer cert SHA-256, `zipalign -P 16`, ELF `PT_LOAD 0x4000`, ZIP CRC, `packages.json` reconciliation, read-only device match), prefix hash diffs, exit codes, toolchain resolution, and the planned `apk freeze` archive step |
 | [`docs/ECOSYSTEM_AND_REVIEWS.md`](docs/ECOSYSTEM_AND_REVIEWS.md) | Verified Dec-2 launch specs (264g/390g, 100 Gbps 4.2 mm fiber, 9000 nit/45 PPD/1 ms ETAF, Luna 13-sensor <10 ms VST, Smartype, early-2027 Dock, Cloud Crystal, Seedance Space & PICO Story), creator reviews, and official GitHub directory |
 | [`docs/PLAYSTATION_AND_BEYOND_VISION.md`](docs/PLAYSTATION_AND_BEYOND_VISION.md) | PlayStation Remote (`Artemis`/`Chiaki`/`PXPlay`), DualSense HID kernel map, MS2130 USB-C UVC capture, and Space Pro capabilities beyond Vision Pro |
+| [`docs/REPO_AUDIT_AND_SHIP.md`](docs/REPO_AUDIT_AND_SHIP.md) | **Public-repo zero-leak gate**: `spacepro repo audit` rule ids/exit codes/allowlist, `spacepro redact` streaming filter, `spacepro repo ship --dry-run` plan, pre-push hook and `scripts/zero-leak-audit.sh` integration |
 | [`docs/IDEAS.md`](docs/IDEAS.md) | Geek workflow ideas & platform boundary notes |
+| [`docs/QA_GALLERY.md`](docs/QA_GALLERY.md) | **Declarative QA Evidence Gallery & Markdown Link Gate**: `spacepro qa gallery build` manifest schema (apps/media/titles/source categories 真机/桌面/渲染/合成), idempotent static HTML + `index.json`, SHA-256/count/category assertions, `sips` thumbnails, `--check`/`--dry-run`, and `spacepro docs check-links` anchor/fence rules wired into CI with the Python fallback |
 
 ---
 
@@ -277,11 +336,31 @@ make audit
 # 5. Unplug USB-C and verify everything is green!
 ./bin/spacepro wireless doctor
 ./bin/spacepro doctor
+
+# 6. (macOS, optional) Wear-linked keepawake + Apple Watch/1Password chain:
+#    read-only baseline -> preview pinned-serial LaunchAgent plan -> confirm install
+./bin/spacepro mac watch-check --json
+./bin/spacepro mac keepawake install --dry-run --json
+./bin/spacepro mac keepawake install --confirm
+#    Live wear/Watch/op acceptance needs the user present; see
+#    docs/MAC_WATCH_1PASSWORD_UNLOCK.md section 5 (3-step path + acceptance table).
 ```
 
 ### 3. Connect Your AI Agent via Skills & MCP
 
 ```bash
+# One-click registration of the built binary into Claude Code (~/.claude.json, user scope).
+# Preview the merge first (reads existing config, writes nothing), then apply with --confirm.
+./bin/spacepro mcp install --target claude-code --binary "$(pwd)/bin/spacepro" --dry-run
+./bin/spacepro mcp install --target claude-code --binary "$(pwd)/bin/spacepro" --confirm
+
+# Team-shared project config (./.mcp.json), or every detected client at once:
+./bin/spacepro mcp install --target project --binary "$(pwd)/bin/spacepro" --confirm
+./bin/spacepro mcp install --target all --binary "$(pwd)/bin/spacepro" --confirm
+# Other targets: codex (~/.codex/config.toml), cursor, claude-desktop, antigravity, gemini;
+# any other JSON/TOML client config: --config /path/to/mcp_config.json
+# Add --mode allow-write to register the MCP server with mutating tools enabled (default: --readonly).
+
 # Export compact SKILL.md into Antigravity / Claude Code / Codex / Cursor
 ./bin/spacepro skill export --target antigravity --out ~/.gemini/antigravity/skills
 
@@ -290,7 +369,14 @@ make audit
 
 # Start stdio JSON-RPC 2.0 MCP server (default --readonly; pass --allow-write for mutations)
 ./bin/spacepro mcp serve --readonly
+
+# Runtime knobs (flags or environment): per-call timeout, concurrency cap, output cap.
+# --timeout accepts a Go duration (180s, 2m) or plain seconds (180), like SPACEPRO_MCP_TIMEOUT.
+SPACEPRO_MCP_TIMEOUT=180 SPACEPRO_MCP_MAX_CONCURRENCY=4 \
+  ./bin/spacepro mcp serve --allow-write --timeout 180 --max-concurrency 4
 ```
+
+The install command merges into existing configs without dropping other servers or keys and keeps a timestamped backup (`<config>.bak-<UTC>`); restart the agent after installing. The manual `mcpServers` JSON snippet in [Agent Onboarding Playbook](docs/AGENT_ONBOARDING_PLAYBOOK.md) remains the fallback for unsupported clients.
 
 ### 4. All Make Targets
 
@@ -323,7 +409,7 @@ make clean              Remove build binaries from bin/
 
 | Path | Role |
 | :--- | :--- |
-| [`cmd/spacepro/`](cmd/spacepro/main.go) & [`internal/`](internal/) | `spacepro` Go Super-CLI & MCP server (`cli`, `adb`, `wireless`, `xr`, `system`, `cast`, `gaming`, `mac`, `offline`, `netdeck`, `captions`, `gazedrop`, `schema`, `mcp`) |
+| [`cmd/spacepro/`](cmd/spacepro/main.go) & [`internal/`](internal/) | `spacepro` Go Super-CLI & MCP server (`cli`, `adb`, `app`, `device`, `repo`, `repoaudit`, `wireless`, `xr`, `system`, `cast`, `gaming`, `mac`, `offline`, `netdeck`, `captions`, `gazedrop`, `schema`, `mcp`) |
 | [`cmd/spacepro-sshd/`](cmd/spacepro-sshd/main.go) | Rootless Ed25519 SSH server (`linux/arm64`, `/data/local/tmp`, supports `direct-tcpip` & `tcpip-forward` / `ssh -R`) |
 | [`tools/spatial-lint/`](tools/spatial-lint/README.md) | Zero-dependency Node.js Spatial UI & Store compliance linter (30 rules: `CE-001`–`CE-016`, `SP-*`, 16 KB ELF, `R1001`) |
 | [`tools/spatial-cast/`](tools/spatial-cast/spatial_cast.swift) | macOS HTTP MJPEG/JPEG server wrapping `adb exec-out screencap --spatial` |

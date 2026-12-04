@@ -26,9 +26,10 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 	root := buildRoot(app)
 
 	expectedTop := []string{
-		"doctor", "wireless", "xr", "system",
+		"doctor", "wireless", "xr", "system", "device", "app",
 		"cast", "gaming", "mac", "captions",
 		"netdeck", "gazedrop", "offline",
+		"repo", "redact", "toolchain", "docs", "recipe", "qa",
 		"schema", "skill", "mcp",
 	}
 	foundTop := map[string]bool{}
@@ -91,8 +92,22 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"system sensors",
 		"system phantom-fix",
 		"system audio-doctor",
+		"system verify-apk",
+		"system apk-audit",
+		"system apk-compare",
 		"system support-bundle",
 		"system preflight",
+		"device snapshot",
+		"device diff",
+		"app list",
+		"app info",
+		"app install",
+		"app launch",
+		"app stop",
+		"app uninstall",
+		"app clear",
+		"app grant",
+		"app accept",
 		"cast flv-start",
 		"cast camera",
 		"cast spatial-shot",
@@ -127,14 +142,47 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"offline probe",
 		"offline tunnel",
 		"offline sideload",
+		"repo audit",
+		"repo ship",
+		"redact",
+		"toolchain resolve",
+		"app build",
+		"docs search",
+		"recipe list",
+		"recipe show",
+		"recipe run",
+		"docs check-links",
+		"qa gallery build",
 		"schema",
 		"skill export",
 		"mcp serve",
 		"mcp tools",
+		"mcp install",
 	} {
 		if !paths[mustExist] {
 			t.Fatalf("expected command %q registered in unified spacepro schema, got: %v", mustExist, paths)
 		}
+	}
+
+	// `mcp install` is a host-config writer: it is in the schema (with its
+	// high_risk/confirm annotation) but must never be derived as an MCP tool,
+	// so the default 39 / allow-write 68 tool counts stay unchanged.
+	var installSpec schema.CommandSpec
+	foundInstall := false
+	for _, c := range env.Data.Commands {
+		if c.Path == "mcp install" {
+			installSpec, foundInstall = c, true
+			break
+		}
+	}
+	if !foundInstall {
+		t.Fatal("mcp install missing from schema document")
+	}
+	if installSpec.MCPExposed {
+		t.Fatalf("mcp install must be MCP-exposed=false, got %+v", installSpec)
+	}
+	if !installSpec.Mutating || !installSpec.RequiresConfirm || installSpec.SafetyTier != "high_risk" {
+		t.Fatalf("mcp install should be annotated mutating/high_risk/requires_confirm: %+v", installSpec)
 	}
 
 	// Verify MCP exposure for all new v0.3.0 read/write tools and group persistent --url propagation.
@@ -145,6 +193,19 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		}
 	}
 	for _, wantMCP := range []string{
+		"spacepro_device_snapshot",
+		"spacepro_device_diff",
+		"spacepro_system_apk_audit",
+		"spacepro_system_apk_compare",
+		"spacepro_app_list",
+		"spacepro_app_info",
+		"spacepro_app_install",
+		"spacepro_app_launch",
+		"spacepro_app_stop",
+		"spacepro_app_uninstall",
+		"spacepro_app_clear",
+		"spacepro_app_grant",
+		"spacepro_app_accept",
 		"spacepro_mac_audio_guard_status",
 		"spacepro_mac_audio_guard_audit",
 		"spacepro_mac_audio_guard_install",
@@ -181,10 +242,25 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 		"spacepro_captions_speakers",
 		"spacepro_captions_enroll",
 		"spacepro_captions_run",
+		"spacepro_repo_audit",
+		"spacepro_redact",
+		"spacepro_toolchain_resolve",
+		"spacepro_app_build",
+		"spacepro_docs_search",
+		"spacepro_recipe_list",
+		"spacepro_recipe_show",
+		"spacepro_recipe_run",
+		"spacepro_docs_check_links",
+		"spacepro_qa_gallery_build",
 	} {
 		if _, ok := mcpTools[wantMCP]; !ok {
 			t.Fatalf("expected MCP tool %q exposed in spacepro mcp", wantMCP)
 		}
+	}
+	// `repo ship` is an orchestration command that stays out of MCP exposure
+	// (plan-only in this build; future commit/push is high-risk and CLI-only).
+	if _, ok := mcpTools["spacepro_repo_ship"]; ok {
+		t.Fatalf("spacepro_repo_ship must not be exposed as an MCP tool")
 	}
 	for _, urlTool := range []string{"spacepro_captions_status", "spacepro_netdeck_status", "spacepro_gazedrop_status"} {
 		props, _ := mcpTools[urlTool].InputSchema["properties"].(map[string]any)
@@ -192,4 +268,10 @@ func TestFullSpaceproCommandTreeWiring(t *testing.T) {
 			t.Fatalf("expected inherited --url flag in MCP InputSchema for %s, got %+v", urlTool, props)
 		}
 	}
+
+	// T05: tool counts are no longer hardcoded here. The registry-derived
+	// report is compared against the generated golden ledger
+	// (testdata/mcp_counts.json) by assertMCPCountGolden; adding or removing
+	// an MCP tool fails the gate until `make mcp-counts-update` regenerates it.
+	assertMCPCountGolden(t, env.Data.Commands)
 }
