@@ -218,6 +218,13 @@ adb -s USB_SERIAL shell am start -a com.follow.clash.action.START -p com.follow.
 spacepro --device USB_SERIAL wireless flclash probe --port 7890 --json
 ```
 
+同一台设备后来再次掉线，Android 为 FlClash 记下 `LOW_MEMORY`。当时前台在运行沉浸应用。再次抽查时，FlClash 已成为活动 VPN，回环代理返回 CONNECT 200，TLS 校验通过，远端也返回 200。仅凭前台应用的名称无法判断是谁关闭了 VPN。可以先运行下面两条只读命令，按时间对齐进程退出原因和当前 VPN 所有者，再用上面的探针检查实际请求。[Android 进程退出原因](https://developer.android.com/reference/android/app/ApplicationExitInfo#REASON_LOW_MEMORY)
+
+```bash
+adb -s USB_SERIAL shell dumpsys activity exit-info com.follow.clash
+adb -s USB_SERIAL shell dumpsys vpn_management
+```
+
 旧 `spacepro wireless bootstrap --flclash-profile` 和引导脚本仍会设置无线 ADB 等服务，并把**脱敏样例**放入共享 `Download/FlClash-Sync/`。兼容 JSON 字段 `flclash_synced_to` 保留原值，`flclash_state=staged_in_shared_downloads` 表示文件已复制。个人规则与私有订阅使用上面的独立命令。
 
 #### 4. 出站 `ssh -R` 反向隧道（突破严格企业/酒店 AP 隔离与 UDP 封锁）
