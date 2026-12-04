@@ -20,6 +20,10 @@
 | **9** | MS2130 USB-C 采集卡黑屏或跌成 USB 2.0 MJPEG 高延迟 | 未关 PS5 HDCP、供电/插拔顺序错误，或平价 MS2130 采集棒 USB-C SuperSpeed 差分线单面连通 | 关 HDCP；先供 PD 电再接 HDMI 后插计算盒；若退化为 `480M` 拔下 **将 USB-C 插头旋转 180° 重插** |
 | **10** | 改了 WebSpatial `app.webmanifest` 窗口尺寸或 `baseplate_visibility` 却完全不生效 | `SpaceWebAppRuntime` (`com.picoxr.webapp.runtime`) 对同源 Manifest 做了激进缓存 | 强制停止 `com.picoxr.webapp.runtime` 进程后重新 `pico-cli url launch`，并在 `chrome://inspect` 中调试 `com.picoxr.webapp.*` 目标 |
 | **11** | Spatial Compose 真机内嵌 Android `WebView` 整块空白（DOM 已加载但 0 FPS），或 Cloud Crystal 窗顶多出一条黑色旧版 Android 标题栏裁切 UI | PICO OS 6 `SpatialLaunchActivity` 将宿主 `DecorView` 保持在 `View.INVISIBLE` 导致 Chromium `AwContents` 进入 `visibilityState="hidden"`；未声明 `NoTitleBar` 主题会绘制默认黑色 `ActionBar` | 使用 `SpatialVisibleWebView` 子类覆写 `View.VISIBLE` + `LAYER_TYPE_HARDWARE` + `onResume()`；在 `AndroidManifest.xml` 为 `<application>` 和 `LaunchActivity` 配 `Theme.Translucent.NoTitleBar.Fullscreen` 与 `hardwareAccelerated="true"` |
+| **12** | 头显整机重启后无线调试端口归零，`/data/local/tmp` 里的 `spacepro-sshd`/`tailcat` 进程都不在，`spacepro wireless status` 连不上 | 零售锁机固件无 boot 自启：`setprop persist.adb.tcp.port` 被 SELinux 拒绝，`5555` 重启归零；二进制与主机密钥仍在 `/data/local/tmp`，但没有服务管理器拉起 | 插 USB 约 3 秒重跑 `make wireless-bootstrap`（或 `spacepro wireless up --confirm`）；或走 Layer 2 无线调试 Intent 免线恢复；再用 `spacepro wireless doctor` 验收。详见 [§2.6](#pit-reboot-tmp-services) |
+| **13** | `spacepro mac keepawake install` 显示已安装、`launchctl` 已加载，但日志每个 tick 永远 `state=offline`、从不持有 caffeinate；无线引导后拔掉 USB 更明显 | launchd 最小 `PATH` 找不到裸 `adb`；本基线安装器生成的 plist 不透传 `--device`/`ADB_SERIAL`，USB+多网络 transport 下裸 `adb` 报多设备；固化 USB serial 后拔线，长驻轮询不重解析 | 当前基线：`install --confirm` 后手工编辑 plist，补 `PATH`/`ADB_SERIAL` 与 `--device 127.0.0.1:15555` 再 `bootout/bootstrap`（或前台 `keepawake --follow-wear --device 127.0.0.1:15555` 验证）；在途 PR #7 合并后安装器自动固化并运行期故障转移。佩戴+拔线闭环待真机窗口。详见 [§2.7](#pit-usb-pin-wear-guard) |
+| **14** | 执行 `vm run-microdroid --protected` 拉起受保护 Microdroid 数秒后，头显直接看门狗复位重启（`ro.boot.bootreason=autoboot,charger`） | 量产锁机固件的 Gunyah 受保护虚拟机实验触发看门狗；Microdroid Debug policy 关闭 log/ramdump/adb | 零售机勿常驻 Microdroid 容器；重启后采集 `/sys/fs/pstore`、`dumpsys dropbox`、`logcat -b crash` 与 tombstone；无 root Linux 改用 `/data/local/tmp` 静态 Go 二进制。详见 [§3.7](#pit-microdroid-watchdog) 与 [`BUILTIN_TOOLS_AND_ARCHITECTURE.md` §4](BUILTIN_TOOLS_AND_ARCHITECTURE.md) |
+| **15** | 头显投屏返回 HTTP 200、业务码 0，但 OBS/接收端只有静帧或 FLV 中途断流；媒体路径随后 404、收到的视频包数为零 | 投屏会话未在头显 `/cast` 页完成当次确认或源已结束；PDC 与 PICO Connect 争抢 `ps_server`；OBS 被 macOS 本地网络隐私拦截；`flv-start` 成功只代表业务码 | `spacepro cast flv-check --idle-url <flv-url> --json` 验首个完整编码视频包；录样片后 `spacepro cast sample-check --sample rec.flv --require-audio --json` 验画面变化/时间戳/音频连续性；重建头显投屏会话、退出 PDC、查 OBS 局域网权限。详见 [§3.8](#pit-flv-stream-drop) |
 
 ---
 
@@ -212,6 +216,63 @@ spacepro wireless doctor
    - **两级解法**：
      - **零副作用首选**：若所在区域允许，直接将 5 GHz 路由器固定在 **Channel 149**（或 44）——此时 AWDL 扫描无需离开工作信道，卡顿消失且保留 AirDrop / Watch 解锁；
      - **临时强控方案**：仅在游戏/录屏等低延迟窗口期关闭 AWDL（`sudo ifconfig awdl0 down`），结束后立即恢复（`sudo ifconfig awdl0 up`）。**警告**：禁用 `awdl0` 期间，AirDrop、Sidecar、通用控制与 **Apple Watch 自动解锁 Mac** 都会暂时不可用！
+
+<a id="pit-reboot-tmp-services"></a>
+### 2.6 整机重启后无线端口归零、`/data/local/tmp` 守护不自启（重启持久化坑）
+
+- **现象（2026-12-04 真机核查口径）**：头显整机重启后，`adb devices` 中无线 transport 消失；`adb tcpip 5555` 曾经可用的 `5555` 端口归零；部署在 `/data/local/tmp` 的静态 `spacepro-sshd`、`tailcat` 二进制与密钥文件仍在，但 `:2222` SSH、回环桥 `15555/12222/13342` 与 `ssh -R` 反向隧道全部不通；`spacepro wireless status --json` 返回设备离线或无链路。
+- **根因**：
+  1. 零售量产固件 `ro.debuggable=0`，`adb shell setprop persist.adb.tcp.port 5555` 被 SELinux 拒绝，`5555` 只在本次开机周期与休眠唤醒期间有效，**整机重启后归零**（详见 [`WIRELESS_AND_NETWORKING.md`](WIRELESS_AND_NETWORKING.md) Layer 1 锁机限制说明与四层恢复矩阵）；
+  2. `/data/local/tmp` 是可执行数据分区，文件跨重启保留，但 Android 没有为这些用户态二进制注册 boot receiver / init 服务，**进程不会自启**；
+  3. Android 16 Phantom Process Killer 可能在 OTA 或重置后把 `max_phantom_processes` 恢复默认（见 §2.3）。
+- **检测命令（全部只读，脱敏输出）**：
+  ```bash
+  # 1. 重启原因与系统版本
+  adb -s <serial> shell getprop ro.boot.bootreason
+  adb -s <serial> shell getprop ro.build.display.id
+  # 2. /data/local/tmp 产物是否还在（不应打印任何密钥内容）
+  adb -s <serial> shell 'ls -l /data/local/tmp | grep -E "spacepro|tailcat"'
+  # 3. 监听端口与进程（2222=sshd，5555=tcp adb）
+  adb -s <serial> shell 'ss -ltnp 2>/dev/null | grep -E ":2222|:5555" || true'
+  # 4. kit 只读体检（JSON 默认脱敏）
+  spacepro wireless status --json
+  spacepro wireless doctor
+  spacepro system phantom-fix 2>/dev/null || true   # 只读检查请用 system preflight/doctor
+  ```
+- **恢复（按成本排序）**：
+  1. **插 USB 约 3 秒一键重建**：`make wireless-bootstrap`（等价 `scripts/bootstrap-wireless-kit.sh`），或 `./bin/spacepro wireless bootstrap` / `./bin/spacepro wireless up --confirm`，重新拉起 TCP ADB、`spacepro-sshd`、`tailcat` 与全部反向隧道；
+  2. **不插线恢复**：用 Layer 2 已配对的 Android 16 无线调试（TLS + mDNS 动态端口），经 `spacepro wireless probe-settings --launch` 唤起隐藏入口或头显设置重新开启无线调试，再 `spacepro wireless up`；
+  3. 若 Phantom 限制复位，重跑 `spacepro system phantom-fix --confirm`（见 §2.3）；
+  4. 恢复后以 `spacepro wireless doctor` 全绿与 `spacepro wireless status --wifi-only --json` 的 MLO 链路读数验收。
+- **持久化方向**：设备端 `/data/local/tmp` 服务自启与无线一键冷启动重连由 F 区 T41（`scripts/bootstrap-wireless-kit.sh`、`bootstrap-ssh.sh`、`one-click-setup.sh` 与自启单元）交付脚本与 dry-run；**整机重启后 5555/sshd/隧道自动恢复的真机验收属用户时间窗（U3），本轮只交付文档与命令口径，标注真机待验**。
+
+<a id="pit-usb-pin-wear-guard"></a>
+### 2.7 长驻佩戴守护的 USB serial 固化与拔线失效（「USB 固化」坑，PR #7 wear-guard）
+
+- **现象（评审复现，2026-12-04）**：`spacepro mac keepawake install` 完成后 `launchctl list | grep spacepro.wear` 显示 Agent 已注册、进程在跑，但 `~/Library/Logs/spacepro-wear-guard.log` 每个 tick 都是 `state=offline`，`caffeinate` 从不持有电源断言；交互终端里 `spacepro mac keepawake --once --dry-run` 却能读到 `mProximityPositive`。在标准无线流程拔掉 USB-C 后，问题必然出现或加重。
+- **三个叠加根因**：
+  1. **launchd 最小 PATH**：用户 LaunchAgent 继承不到交互 Shell 的 `PATH`，生成的 plist 若不写 `EnvironmentVariables.PATH`，子进程解析裸 `adb` 失败，每个 tick 判 `offline`；
+  2. **serial 不透传 + 多 transport**：同一头显常同时挂 USB、回环桥 `127.0.0.1:15555`、局域网 `<headset-ip>:5555` 三条 transport；旧安装把 `keepawake --follow-wear` 写进 plist 但不带 `--device`，裸 `adb shell` 报 `more than one device/emulator`；
+  3. **USB 固化 + 拔线不重解析**：安装时自动选择按 USB tie-break 固化 USB serial；拔线后该 serial 从 `adb devices -l` 消失，而长驻轮询只在启动时构造一次设备客户端，持续探测失败 → 状态机安全释放 caffeinate（Mac 按策略锁屏，行为 fail-safe，但守护等于没装）。
+- **检测命令**：
+  ```bash
+  launchctl list | grep spacepro.wear
+  spacepro mac keepawake status --json
+  # 最小 PATH 复现（不依赖交互 shell 环境）
+  env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME="$HOME" \
+    "$(command -v spacepro)" mac keepawake --once --dry-run --json
+  # 查看 plist 是否固化 PATH / --device / ADB_SERIAL
+  plutil -p ~/Library/LaunchAgents/local.spacepro.wear-guard.plist | grep -E "PATH|ADB_SERIAL|device|keepawake"
+  tail -n 40 ~/Library/Logs/spacepro-wear-guard.log
+  adb devices -l
+  ```
+- **当前基线恢复 / 规避**（本基线安装器生成的 plist 只含 `keepawake --follow-wear --interval/--hold`，不写 `EnvironmentVariables`、不透传 `--device`，因此需要手工补固化）：
+  1. 先按 §2.6 搭好回环桥，确认 `adb devices -l` 中 `127.0.0.1:15555` 在线；
+  2. 安装并定位 plist：`spacepro mac watch-check --json` → `spacepro mac keepawake install --dry-run --json` → `spacepro mac keepawake install --confirm --json`（写出 `~/Library/LaunchAgents/local.spacepro.wear-guard.plist`）；
+  3. 编辑该 plist：在 `ProgramArguments` 末尾追加 `--device` 与 `127.0.0.1:15555`，并增加 `EnvironmentVariables`（`PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`、`ADB_SERIAL=127.0.0.1:15555`）；然后 `launchctl bootout gui/$(id -u)/local.spacepro.wear-guard`（忽略未加载错误）与 `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.spacepro.wear-guard.plist`、`launchctl kickstart -k gui/$(id -u)/local.spacepro.wear-guard`；
+  4. 核验：`launchctl list | grep spacepro.wear`、`spacepro mac keepawake status --json`、`tail -n 40 ~/Library/Logs/spacepro-wear-guard.log`；
+  5. 不想改 plist 时，可在完整 PATH 的终端前台运行 `spacepro mac keepawake --follow-wear --device 127.0.0.1:15555`，戴上头显触发 `mProximityPositive=true`，确认 `caffeinate` 持有后摘下确认立即释放。
+- **在途修复与验收边界**：PR #7（`claude/cli-wear-guard-fix`）已实现安装期固化 `PATH`/`ADB_SERIAL`/`--device`、USB 形态告警，以及运行期在固化 serial 消失时按 `127.0.0.1` 回环 → Wi-Fi → USB 优先级故障转移（含 fake runner 单测）；该分支经 T01 合并后上述手动 plist 修补不再需要。**`keepawake install` + launchctl 引导 + 佩戴 + 拔 USB 复测的真机闭环明确未做，属用户时间窗 U3（T25/#7 验收项），本文档标注真机待验**；完整背景见 [`MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md) 第五节。
 
 ---
 
@@ -408,6 +469,64 @@ class SpatialVisibleWebView(context: Context) : WebView(context) {
 - **原生 `Toolbar()` 亮灰磨砂底色坑**：PICO OS 6 系统底部 `Toolbar()` 装饰胶囊自带**高亮度浅灰磨砂玻璃背景**；若在其上放浅蓝/半透浅色文字按钮，真机对比度不足 `2:1` 几乎看不清。务必为底部按钮使用高对比度深色实心胶囊（如 `#131E31` @ 90% 或品牌主色 + `#F6F9FF` 文字，对比度 `>14:1`）。
 - **3D 偏航/前突浮卡右缘裁切**：在 `WindowContainer` 内对浮卡同时叠加较大 `rotationY` 与 `zOffset` 时，容易超出窗口裁剪矩形被切边；建议保持保守偏航角（`<= 4°`）、右侧预留 `36–44dp` 内缩，并在打开模态登录/命令面板时自动隐藏非模态简报/Toast 浮层。
 
+<a id="pit-microdroid-watchdog"></a>
+### 3.7 受保护 Microdroid 虚拟机强拉触发看门狗复位重启
+
+- **现象（2026-12-03/04 真机只读核查）**：在零售量产锁机固件（`sv6.3.0_202611281415_swan_b19009_user`，PICO OS 6.3.0 / Android 16）上，`adb shell`（UID 2000）可调用 `/apex/com.android.virt/bin/vm run-microdroid --protected` 拉起受保护 Microdroid（日志可达 `payload started` → `payload is ready`），但**约数秒后设备触发看门狗复位并整机重启**；重启后 `ro.boot.bootreason=autoboot,charger`，当时电量约 59%、温度正常，另有两份 `SYSTEM_TOMBSTONE`。同场另有两次原因未归档的自动重启，环形日志可能已轮转，归因以本次 Microdroid 负例最明确。
+- **平台边界（实测，详见 [`BUILTIN_TOOLS_AND_ARCHITECTURE.md`](BUILTIN_TOOLS_AND_ARCHITECTURE.md) §4）**：`ro.boot.hypervisor.version=gunyah`、`ro.boot.hypervisor.protected_vm.supported=true`；`vm info` 报告 `Only protected VMs are supported.`、可用 OS 仅 `microdroid`、`Debug policy: Ok(DebugPolicy { log: false, ramdump: false, adb: false })`；出厂 `user` 版中 `com.android.virtualization.terminal` 被禁用；不存在 `/dev/kvm`。
+- **检测 / 取证命令（重启后尽快、只读）**：
+  ```bash
+  adb -s <serial> shell getprop ro.boot.bootreason
+  adb -s <serial> shell 'ls -l /sys/fs/pstore/ 2>/dev/null'
+  adb -s <serial> shell 'dumpsys dropbox --print 2>/dev/null | grep -E "SYSTEM_TOMBSTONE|watchdog|boot" | head'
+  adb -s <serial> logcat -d -b crash -t 200
+  adb -s <serial> shell 'ls -lt /data/tombstones/ 2>/dev/null | head'
+  # 虚拟化能力只读复核（不要在生产会话中再次拉起 pVM）
+  adb -s <serial> shell /apex/com.android.virt/bin/vm info
+  ```
+- **恢复与工程结论**：
+  1. 在未解锁量产固件上**不要**用 `vm run-microdroid` 常驻 Linux 容器或做长时间虚拟化实验；比赛/验收窗口尤其避免，以免中断长时 soak 与三屏会话；
+  2. 稳定的无 root Linux 工具链统一采用运行于可执行 `f2fs` 分区 `/data/local/tmp` 的纯静态 Go 二进制（[`spacepro-sshd`](../cmd/spacepro-sshd/main.go) + `tailcat`，见 §2.6 与 [`WIRELESS_AND_NETWORKING.md`](WIRELESS_AND_NETWORKING.md)）；
+  3. 若发生不明重启，先按上面命令保全 pstore/dropbox/tombstone 与时间线，再决定是否整理为官方反馈（发送链路由 T44 与用户授权流程处理）；
+  4. 本条的 Microdroid 因果为单次现场记录 + 平台能力佐证，复现与取证脚本化（只读 reboot forensics）列入后续设备工程任务，**结论标注待更多样本复核**。
+
+<a id="pit-flv-stream-drop"></a>
+### 3.8 头显 HTTP-FLV 投屏断流 / HTTP 200 但接收端静帧（`flv-check` + `sample-check` 量化）
+
+- **现象（现场实测，详见 [`DEVELOPER_FIELD_NOTES.md`](DEVELOPER_FIELD_NOTES.md)「投屏返回 HTTP 200，OBS 仍然只有静帧」与 [`CAST_SAMPLE_CHECK.md`](CAST_SAMPLE_CHECK.md)）**：从头显「投屏」进入设备 `/cast` 页面并在头显完成当次系统确认后，唤起请求返回 HTTP 200、业务码 0；但 USB/无线转发的同一媒体路径（这版为 `/test.flv?abr_pts=-800`）随后返回 404，收到的 FLV 视频包数为零，OBS 预览停在静帧；另一次状态查询同为 HTTP 200 但业务码为 `−4`（会话忙/错误）。设备编码器曾报 `3840×2160`、约 `29.94 fps`，说明源端编码能力正常，问题在会话生命周期、传输路径或接收端。另有一类断流是流已建立但中途冻结/时间戳长间隔（FLV 源结束、PDC/Connect 互斥抢占、OBS 局域网权限或插帧/光流设置）。
+- **根因分层**：
+  1. `cast flv-start` 只确认设备返回成功业务码，`cast flv-check` 只确认收到**第一个完整编码视频包**——两者都不能证明持续出帧；
+  2. 投屏会话需要头显侧当次确认；播放器出现播放事件后才通知成功，源结束或会话被抢占后媒体路径失效；
+  3. PICO Connect 与 PDC 1.5.1 共用 `ps_server`，同时开启会互斥（见 §3.5 第 3 条）；
+  4. macOS 15+ 上 OBS 可能被系统本地网络隐私拦截，日志连续报 `Failed to open media: 'http://<headset-ip>:3342/...'`（见 [`WIRELESS_AND_NETWORKING.md`](WIRELESS_AND_NETWORKING.md) OBS 段）；
+  5. 「30 fps 编码」不等于有效画面变化：合成/静止源、插帧或选错采集显示器都会让接收端缩图全同（现场曾见源应用约 89.8 次/s 绘制而接收 126 帧缩图全部相同）。
+- **检测命令（按链路顺序）**：
+  ```bash
+  # 1. 唤醒头显 FLV 源（wifi 走 <headset-ip>:3342；usb 环回走 127.0.0.1:13342）
+  spacepro cast flv-start --transport wifi --json
+  # 2. 有界探测空闲 URL，断言拿到第一个完整 coded video tag（失败码 FLV_VIDEO_UNCONFIRMED）
+  spacepro cast flv-check --idle-url 'http://<headset-ip>:3342/test.flv?abr_pts=-800' --json
+  #    USB 环回形态：--idle-url 'http://127.0.0.1:13342/test.flv?abr_pts=-800'
+  # 3. 录一段受控运动样片（画面含持续移动图案与左右标识、持续合成测试音），再量化
+  ffmpeg -y -i 'http://<headset-ip>:3342/test.flv?abr_pts=-800' -t 12 -c copy rec.flv
+  spacepro cast sample-check --sample rec.flv --seconds 10 \
+    --min-size 1920x1080 --min-motion-fps 25 --require-audio --json
+  # 4. 时间戳与逐帧摘要手工复核（长间隔/重复 PTS/整幅静止）
+  ffprobe -v error -select_streams v:0 -show_entries packet=pts_time,flags -of csv=p=0 rec.flv
+  ffmpeg -v error -i rec.flv -map 0:v:0 -an -vf 'scale=160:90:flags=area,format=gray' -fps_mode passthrough -f framemd5 -
+  # 5. 互斥与本机环境
+  spacepro doctor --json
+  spacepro cast obs-doctor --strict
+  ```
+  `sample-check` 的 `picture_changes_per_second`、`longest_pts_gap_seconds`、`longest_unchanged_seconds`、`repeated_pts/backwards_pts` 与 `audio.status` 给出可复现判据；阈值（如 25/55 motion fps）按验收场景调整，口径见 [`CAST_SAMPLE_CHECK.md`](CAST_SAMPLE_CHECK.md)。
+- **恢复**：
+  1. 在头显 `/cast` 页重新「建立投屏」并完成当次确认，再跑 `flv-start`/`flv-check`；媒体路径 404/零包时不要反复刷新 OBS，先重建会话；
+  2. 彻底退出 PDC 或 PICO Connect 之一，避免 `ps_server` 互斥；QA 前用 `spacepro doctor` 确认无冲突；
+  3. OBS 静帧且日志报局域网失败时，在 macOS 系统设置允许 OBS 访问本地网络，或改用 USB 环回 `127.0.0.1:13342`；OBS 关闭光流/插帧，使用原始 FLV 源；
+  4. 需要摄像头画面时改用 `spacepro cast camera`（封装 `scrcpy --no-audio`，避免劫持 `STREAM_MUSIC`，见 §1.2）；
+  5. 源端合格而 OBS 卡顿定位 OBS/上游；OBS 合格而接收端卡顿定位会议上行/对端；接收样片必须经 `sample-check` 与人工看图双重确认。
+- **验收边界**：命令链与判据已在本机样片上验证（历史回执含 1920×1080@60.01fps、画面变化与 20/20 音频块有信号，证据位置见私有笔记）；「头显真实视野 + 佩戴者头部运动 + 第二端接收」的端到端断流回归列入 F 区 T19 八步验收与用户真机窗口，**真机待验**。
+
 ---
 
 ## 延伸阅读与关联指南
@@ -416,4 +535,8 @@ class SpatialVisibleWebView(context: Context) : WebView(context) {
 - 纯离线 AI / 语音 / 无路由 Air-Gap 工作流：[`docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`](OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md)
 - 社区实战与超越 Vision Pro 生态索引：[`docs/COMMUNITY_PLAYBOOK_AND_ECOSYSTEM.md`](COMMUNITY_PLAYBOOK_AND_ECOSYSTEM.md)
 - 打包、16 KB 对齐、Vibe Lab 与商店红线：[`docs/DISTRIBUTION_AND_STORE.md`](DISTRIBUTION_AND_STORE.md)
-- Mac × Apple Watch × 1Password 免摘机无绕过工作流：[`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md)
+- Mac × Apple Watch × 1Password 免摘机无绕过工作流：[`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md)（§5.2 USB 固化与拔线、§5.5 佩戴验收记录）
+- 投屏样片动态画面与声音量化验收：[`docs/CAST_SAMPLE_CHECK.md`](CAST_SAMPLE_CHECK.md)（`cast sample-check` 字段与阈值）
+- 开发现场排查笔记（投屏 HTTP 200 静帧、ADB 映射、APK 升级）：[`docs/DEVELOPER_FIELD_NOTES.md`](DEVELOPER_FIELD_NOTES.md)
+- 虚拟化边界与 Microdroid 实测：[`docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md`](BUILTIN_TOOLS_AND_ARCHITECTURE.md) §4
+- 商店素材库（命名约定 + SHA256 台账 + 校验器）：[`store/README.md`](../store/README.md)

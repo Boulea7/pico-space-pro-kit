@@ -80,7 +80,7 @@ adb connect "${HEADSET_IP}:5555"
 pico-cli device connect "${HEADSET_IP}:5555"
 ```
 
-- **锁机限制说明**：在 `ro.debuggable=0` 的零售固件上，`adb shell setprop persist.adb.tcp.port 5555` 会被 SELinux 拒绝，因此 `5555` 端口在**拔线与休眠唤醒期间保持有效**，但**整机重启后归零**——此时直接切入 Layer 2 免线恢复即可。
+- **锁机限制说明**：在 `ro.debuggable=0` 的零售固件上，`adb shell setprop persist.adb.tcp.port 5555` 会被 SELinux 拒绝，因此 `5555` 端口在**拔线与休眠唤醒期间保持有效**，但**整机重启后归零**——此时直接切入 Layer 2 免线恢复即可。重启后 `/data/local/tmp` 中 `spacepro-sshd`/`tailcat` 进程不自启的完整现象、只读检测命令与恢复顺序，见缺陷库主表 [`PITFALLS_AND_HARDWARE_BUGS.md` §2.6](PITFALLS_AND_HARDWARE_BUGS.md#pit-reboot-tmp-services)。
 
 ---
 
