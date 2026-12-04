@@ -20,6 +20,7 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/mcp"
 	"github.com/Boulea7/pico-space-pro-kit/internal/netdeck"
 	"github.com/Boulea7/pico-space-pro-kit/internal/offline"
+	"github.com/Boulea7/pico-space-pro-kit/internal/repo"
 	"github.com/Boulea7/pico-space-pro-kit/internal/schema"
 	"github.com/Boulea7/pico-space-pro-kit/internal/system"
 	"github.com/Boulea7/pico-space-pro-kit/internal/wireless"
@@ -46,6 +47,9 @@ func buildRoot(app *cli.App) *cobra.Command {
 	netdeck.RegisterNetDeckCommands(root, app)
 	gazedrop.RegisterGazeDropCommands(root, app)
 	offline.RegisterOfflineCommands(root, app)
+
+	// Public-repository zero-leak gate: repo audit/ship planner and the redact filter
+	repo.RegisterRepoCommands(root, app)
 
 	// Agent ergonomics: self-describing schema, SKILL.md export, and thin stdio MCP
 	schema.RegisterSchemaCommands(root, app)

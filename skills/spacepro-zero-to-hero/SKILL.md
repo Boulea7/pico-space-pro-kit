@@ -11,7 +11,7 @@ Use this playbook when a user says **"read this repo and set up my PICO Space Pr
 
 ## Non-Negotiable Safety Rules (Read Before Running Anything)
 
-1. **Zero Secret Leakage**: NEVER print, log, or commit `tailcat.addr` contents, SSH private keys, API keys, pairing tokens, cookies, device serials (`PB3110*`), RFC 1918 LAN IPs, Tailscale CGNAT IPs, or company internal hostnames.
+1. **Zero Secret Leakage**: NEVER print, log, or commit `tailcat.addr` contents, SSH private keys, API keys, pairing tokens, cookies, device serials (`PB3110*`), RFC 1918 LAN IPs, Tailscale CGNAT IPs, or company internal hostnames. Run `spacepro repo audit` (or `./scripts/zero-leak-audit.sh`) before every public push and pipe ad-hoc logs through `spacepro redact`.
 2. **Never Kill `PICO Connect` / `ps_server`**: Never run `pico_connect.stop_streaming` or launch `PDC 1.5.1` cast takeover while PICO Connect is active.
 3. **Never Trigger `UsbFfs` Reverse Overwrite**: NEVER run `adb -s <usb-serial> reverse ...` when wireless parity (`127.0.0.1:15555`) is active — doing so rebinds device-side tunnels to `UsbFfs` and wipes ALL 8 app tunnels the moment USB is unplugged! Always bind reverse ports on `127.0.0.1:15555` or use `spacepro-sshd` `ssh -R`.
 4. **Never Run `scrcpy` Without `--no-audio`**: Always use `spacepro cast camera`.
@@ -225,6 +225,36 @@ Then provision each installed app so the user lands directly into live, real dat
 
 ---
 
+## Phase 7 — Keep the Public Repo Leak-Free (Zero-Leak Gate)
+
+Before any public push or `gh repo create`, run the native gate (the Go successor of `scripts/zero-leak-audit.sh`):
+
+```bash
+# 1. Build once so scripts/zero-leak-audit.sh delegates to the extended Go gate
+make build
+
+# 2. Scan the working tree: file:line + stable rule id + redacted snippet (exit 1 on hits)
+./bin/spacepro repo audit . --allowlist scripts/repo-audit-allowlist.txt --json
+
+# 3. Scan only the staged index right before committing (allowlist applies to staged paths too)
+./bin/spacepro repo audit --staged --allowlist scripts/repo-audit-allowlist.txt --json
+
+# 4. Redact ad-hoc logs / config dumps through the streaming filter
+cat device-log.txt | ./bin/spacepro redact > device-log.redacted.txt
+# Adjacent quoted fragments concatenate in the shell to a value the serial rule matches.
+./bin/spacepro redact --text "serial=PB3110""QAFAKE001" --json
+
+# 5. Preview the whole ship sequence (audit + staged guard + git identity + go vet / bash -n + commit plan).
+#    Ship auto-uses scripts/repo-audit-allowlist.txt when present; pass --allowlist explicitly to override.
+./bin/spacepro repo ship --dry-run -m "feat(repo): your change" --allowlist scripts/repo-audit-allowlist.txt --json
+```
+
+- The gate covers `PB3110*` serials, RFC1918/CGNAT/IPv6 addresses, token prefixes, PEM/SSH keys, Wi-Fi PSK assignments, `/Users/<name>` paths, emails and CN mobile numbers. Snippets are already redacted — never paste raw hit lines into chat, issues, or commit messages.
+- `repo ship` is plan-only in this revision: it prints the exact commit/push/`gh repo create` steps and blockers (staged `bin/`, `authorized_keys`, `ssh_host_*`, `*.apk` paths; company-vs-personal git identity; missing `go`/`bash`) but performs no writes.
+- Wire `./scripts/zero-leak-audit.sh` into a `pre-push` hook; CI runs it in the docs/security job. Full rule table and allowlist semantics: [`docs/REPO_AUDIT_AND_SHIP.md`](../../docs/REPO_AUDIT_AND_SHIP.md).
+
+---
+
 ## Knowledge Deep-Dive Map (Load Only What You Need)
 
 | Problem Domain | Reference Document |
@@ -236,3 +266,4 @@ Then provision each installed app so the user lands directly into live, real dat
 | 4-layer wireless persistence (`adb tcpip`, TLS intents, `spacepro-sshd`, `tailcat` + FlClash) | [`docs/WIRELESS_AND_NETWORKING.md`](../../docs/WIRELESS_AND_NETWORKING.md) |
 | Apple Watch Auto Unlock + 1Password CLI/SSH Agent + `/etc/pam.d/sudo_local` | [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](../../docs/MAC_WATCH_1PASSWORD_UNLOCK.md) |
 | Store 16 KB ELF, `PXRC-Package-R1001`, Vibe Lab, `CE-001`–`CE-016` & spatial UI rules | [`docs/DISTRIBUTION_AND_STORE.md`](../../docs/DISTRIBUTION_AND_STORE.md) · [`docs/VISIONOS_MIGRATION_AND_PITFALLS.md`](../../docs/VISIONOS_MIGRATION_AND_PITFALLS.md) |
+| Public-repo zero-leak gate (`repo audit` / `redact` / `repo ship --dry-run`), rule ids, allowlist, pre-push hook | [`docs/REPO_AUDIT_AND_SHIP.md`](../../docs/REPO_AUDIT_AND_SHIP.md) |
