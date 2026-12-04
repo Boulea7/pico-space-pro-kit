@@ -54,7 +54,7 @@
 | 主要 AI 模型 | 选「自定义」并输入 `Claude 系列` | 9 ≤ 20 ✓（自定义上限 20 字符）；也可在搜索框搜具体 Claude 模型条目，但本项目实际为 haiku/sonnet/opus 混合，伞称最如实 | `vibelab.yaml:72` |
 | 队友 | 不填 | 选填；最多 3 人、每人 ≤20 字符、不可重名 | `vibelab.yaml:76` |
 | 作品名称 | `PhotoSpace 空间相册` | 15 ≤ 50 ✓ | `vibelab.yaml:19` |
-| 一句话简介 | `视线聚焦、捏合即开：照片的空间相册，SBS/JPS/MPO 原生分眼、360° 全景、端侧 2D 转 3D，双窗口同屏、全离线开源。` | **66 ≤ 80** ✓（交叉评审改写：前置眼手钩子；原 53 字技术直陈版仍在 `vibelab.yaml:20`，同步见 §十） | 表单以本格 66 字版粘贴；PICO CLI 读 yaml 的旧 slogan 需下次仓库提交时同步 |
+| 一句话简介 | `视线聚焦、捏合即开：照片的空间相册，SBS/JPS/MPO 原生分眼、360° 全景、端侧 2D 转 3D，双窗口同屏、全离线开源。` | **66 ≤ 80** ✓（交叉评审改写：前置眼手钩子；原 53 字技术直陈版仍在 `vibelab.yaml:20`；yaml slogan 同步属仓库侧改动，随 §五.7 提交日刷新 Commit 时一并处理） | 表单以本格 66 字版粘贴；PICO CLI 读 yaml 的旧 slogan 需下次仓库提交时同步（与 R1/R2 同为仓库侧改动） |
 | 作品简介 | 粘贴 §2.3 全文（首行必须是参赛前缀） | **833 ≤ 1000** ✓；首行精确等于 `【PICO Space Program 参赛作品】` | 据 `vibelab.yaml:23-32` 重写 |
 | 内容标签 | 选「影音娱乐」「实用工具」 | 各 4 字 ≤ 10；共 2 个 ≤ 5 ✓ | 页面默认字典；CONSOLE_MAP §1.3 |
 | 作品图标 | 上传 `/Users/ln/Developer/Personal/_assets/vibelab/photospace-xr/icon/photospace-icon-1024x1024.jpg` | 1024×1024 JPEG，96,183 B（≈94 KiB）≤ 4 MB ✓；备选同名 `.png`（267,678 B） | 仓库 `store/icon-1024.jpg` |
@@ -75,7 +75,7 @@ v0.1.0 参赛快照（2026-12-04 构建）：
 - 360° 全景：equirect 照片拖拽/手柄/键盘改 yaw/pitch，FOV 60–120°，5°/s 自动慢转；纯 Kotlin 球面数学 + GLES2 渲染器，GL 失败自动回退 Compose Canvas。
 - 导入与数据：SAF 多选持久授权、系统分享 ACTION_VIEW/SEND、GazeDrop 目录收件、串行导入队列与坏文件报告；photos.json 等三 JSON 原子写 + .bak + 损坏隔离。
 - 双语与无障碍：中英即时切换、三档字号、实底高对比、减少动效、触觉/音效开关；可点元素热区 ≥60dp；注视捏合、手柄扳机、物理键盘三通道对每个动作等价。
-- 质量：229 项 JVM 测试全绿（含 1800 虚拟秒浸泡模拟与 12 张真实 Compose 截图），spatial-lint strict 0 error，Vibe Lab 校验 FAIL 0；图标、海报与 6 张详情图均由真实界面帧合成。
+- 质量：229 项 JVM 测试全绿（含 1800 虚拟秒浸泡模拟与 12 张真实 Compose 截图），spatial-lint strict 0 error，Vibe Lab 校验 FAIL 0；图标、海报与 7 张详情图均由真实界面帧合成。
 ```
 
 ### 2.3 作品简介（粘贴全文，833 字符 / 上限 1000；首行前缀不可改）
@@ -96,7 +96,7 @@ PhotoSpace 空间相册是为 PICO Space Pro 打造的离线空间照片相册�
 
 ```text
 致审核员（3 分钟体验路径与环境说明）：
-1. 快速体验：安装启动后即见 W1 相册库，随包内置 14 张样片（6 张 CC0 全景 + 8 张原创照片/立体样片），无需导入或登录即可走完全部主流程；默认简体中文，顶栏 English 可即时切换。
+1. 快速体验：安装启动后即见 W1 相册库，随包内置 14 张样片（6 张 CC0 全景 + 8 张原创照片/立体样片；详情图网格是 JVM 截图测试夹具的 6 张，APK 实装为 14 张），无需导入或登录即可走完全部主流程；默认简体中文，顶栏 English 可即时切换；首启顶部有一条「小提示」条，点「知道了」即可关闭，它不遮挡卡片。
 2. 3 分钟核心路径：① 0:00–0:30 在 W1 网格/相册墙浏览样片；② 0:30–1:30 视线聚焦一张卡片（控件高亮）后裸手捏合打开 W2——W1 与 W2 是两个独立窗口，W2 打开后 W1 仍在、可同屏；先看「原创 SBS 立体对」原生左右分眼并交换眼序；③ 1:30–2:15 选普通照片切「快速/MiDaS/深度图」并拖强度、视差滑块；④ 2:15–2:45 打开 360° 全景拖拽转头；⑤ 2:45–3:00 回 W1 进「相册墙」看木框墙与轮播，再开设置子窗试语言、字号、高对比。
 3. 输入方式：PICO 标准控件支持注视 hover 高亮 + 裸手捏合；也支持手柄射线+扳机与物理键盘（键位见详情图 3 底部；眼手/双窗口见详情图 7 标注）。三通道对每个动作等价，任一通道均可走完全流程。
 4. 环境与账号：完全离线，主 Manifest 不声明 INTERNET；无账号、无登录、无测试账号；不需要电脑伴侣或网络。导入自己的照片可选系统文件选择器多选、系统分享或 Downloads/GazeDrop 目录。
@@ -126,7 +126,8 @@ PhotoSpace 空间相册是为 PICO Space Pro 打造的离线空间照片相册�
 | 详情截图 4 | `/Users/ln/Developer/Personal/_assets/vibelab/photospace-xr/details/photospace-detail-4-wall-carousel-2560x1440.jpg` | `store/detail-4.jpg` | 2560×1440 JPEG | 344,931 B（336.8 KiB） | 同上 | PASS |
 | 详情截图 5 | `/Users/ln/Developer/Personal/_assets/vibelab/photospace-xr/details/photospace-detail-5-settings-a11y-2560x1440.jpg` | `store/detail-5.jpg` | 2560×1440 JPEG | 295,594 B（288.7 KiB） | 同上 | PASS |
 | 详情截图 6（**建议用修正版**） | `/Users/ln/Developer/Personal/_assets/vibelab/photospace-xr/details/photospace-detail-6-onboarding-import-FIXED-count-2560x1440.jpg` | 由 `tools/make_store_assets.py` 同管线把文案「14 张 CC0 全景」改为「6 张 CC0 全景」后重渲染（仅暂存副本，未改仓库） | 2560×1440 JPEG | 377,985 B（369.1 KiB） | 同上 | PASS（文案口径修正，见 §六 R2） |
-| 详情截图 6（仓库正本，备选） | `/Users/ln/Developer/Personal/_assets/vibelab/photospace-xr/details/photospace-detail-6-onboarding-import-2560x1440.jpg` | `store/detail-6.jpg` | 2560×1440 JPEG | 377,992 B（369.1 KiB） | 同上 | 规格 PASS；图内「14 张 CC0 全景」措辞与台账不符（R2） |
+| 详情截图 6（仓库正本，备选） | `/Users/ln/Developer/Personal/_assets/vibelab/photospace-xr/details/photospace-detail-6-onboarding-import-2560x1440.jpg` | `store/detail-6.jpg` | 2560×1440 JPEG | 377,992 B（369.1 KiB） | 同上 | 规格 PASS；图内「14 张 CC0 全景」措辞与台账不符（R2），**不上传** |
+| 详情截图 7（**交叉评审新增，建议第 7 张上传**） | `/Users/ln/Developer/Personal/_assets/vibelab/photospace-xr/details/photospace-detail-7-eyehand-multiwindow-2560x1440.jpg` | 窗口底图为仓库 `store/screens/real-w1-grid-zh.png`（2560×1640）与 `real-w2-native-sbs-zh.png`（2360×1720）两张真实 Compose JVM 帧；由 `/tmp/photospace-review/build_detail7.py` 复用仓库 `tools/make_store_assets.py` 的版式/字体/卡片合成，蓝色聚焦光环、注视准星、青碧捏合弧点、手柄 glyph 与虚线射线均为交互标注（图底已注明）；仅暂存副本，未改仓库 | 2560×1440 JPEG | 408,377 B（398.8 KiB） | 16:9 2560×1440，单张 ≤5 MB，1–7 张 | PASS（眼动聚焦+捏合标注、手柄射线、W1/W2 双窗同屏；逐区域目检见 §3.2） |
 | Space Program 方海报备用（Vibe Lab 无方形入口） | `/Users/ln/Developer/Personal/_assets/vibelab/photospace-xr/extra/photospace-square-poster-1024x1024.jpg` | `store/square-poster-1024.jpg` | 1024×1024 JPEG | 90,079 B（88.0 KiB） | 赛事规则 PDF 提到 1:1 方海报；Vibe Lab 现行表单只有横版海报位 | PASS，备用 |
 
 ### 3.2 逐张目检结论（已用 Read 逐张看图）
@@ -138,15 +139,17 @@ PhotoSpace 空间相册是为 PICO Space Pro 打造的离线空间照片相册�
 - **detail-3（03 端侧 2D→3D）**：英文 UI、Quick 60%、键位表整行完整未裁切；MiDaS/LiteRT 为技术名称的描述性使用。
 - **detail-4（04 窗内相册墙与轮播）**：木框墙英雄帧 + 四张说明卡完整。
 - **detail-5（05 设置·中英双语·无障碍）**：设置子窗与四张说明卡完整，开关/滑块/30% 音量可见。
-- **detail-6（06 首启引导·空态·导入）**：双界面帧 + 底部三卡完整；正本第三卡「14 张 CC0 全景 + 原创样片…」计数口径有误（实际随包 catalog 共 14 条 = 6 张 CC0 equirect + 7 张原创 plain + 1 张原创 SBS；CC0 全景为 6 张，见 `ASSET_CREDITS.md:8` 与 `app/src/main/assets/samples/catalog.json`）。FIXED 版已放大裁切对比确认仅数字 14→6、字体/换行/版式完全一致。
+- **detail-6（06 首启引导·空态·导入）**：双界面帧 + 底部三卡完整；正本第三卡「14 张 CC0 全景 + 原创样片…」计数口径有误（实际随包 catalog 共 14 条 = 6 张 CC0 equirect + 7 张原创 plain + 1 张原创 SBS；CC0 全景为 6 张，见 `ASSET_CREDITS.md:8` 与 `app/src/main/assets/samples/catalog.json`）。FIXED 版已放大裁切对比确认仅数字 14→6、字体/换行/版式完全一致（第三卡现文案为「6 张 CC0 全景 + 原创样片随 APK；首屏即有三类内容，飞行模式全流程可用。」）。
+- **detail-7（07 眼动+捏合·双窗口同屏，交叉评审新增；已用原图与 4 张裁切图逐区域目检）**：左侧四张说明卡文字完整无裁切——①视线聚焦即高亮，并如实写明「标准控件自带注视 hover；应用不申请眼动权限、不读取眼动数据」；②捏合/手柄/键盘三通道等价并列出 Enter、方向键、Space、X、V、P、G、Esc；③W1+W2 是两个独立 Spatial 窗口、打开 W2 后 W1 仍在；④3 分钟路径与 14 张样片。舞台区 W1 网格真实帧在后左、W2 原生 SBS 查看真实帧在前右层叠，两个窗口的标题栏/圆角/控制条均可辨，直接体现多窗口同屏；蓝色聚焦光环 + 注视准星 + 青碧捏合弧点落在 W1 首张卡片「明亮摄影棚大厅」，蓝色虚线射线从手柄 glyph 指向 W2 播放键，顶部「两个独立窗口可同屏 · 三种输入通道对每个动作等价」胶囊、「W1 相册库主窗 · 真实渲染」「W2 立体查看窗 · 原生 SBS」标签、底部免责注「蓝色光环 / 射线为交互标注示意，窗口内均为真实 Compose 渲染界面」与页脚均在画布内、无半截文字。Python 复测 2560×1440 JPEG、408,377 B。
+- **截图计数口径（交叉评审核对，避免审核员对照实机产生疑问）**：detail-1 与 detail-7 里的 W1 网格帧显示「共 6 张」，是 Roborazzi/Robolectric 截图测试的确定性夹具（`app/src/test/kotlin/.../screenshot/PhotoScreenFixtures.kt` 的 `fixturePhotos` 6 条 + 程序化位图）；APK 运行时由 `app/src/main/kotlin/.../data/SampleCatalogLoader.kt` 从 `assets/samples/catalog.json` 加载并 upsert **14 张**随包样片（`PhotoApplication.kt:66`、`PhotoSpaceController.kt:208` 注释与实现一致），14 个素材文件均在 `app/src/main/assets/samples/`（6 张 CC0 equirect JPG + 7 张原创 layer PNG + 1 张原创 SBS JPG），中文名经 `PhotoStrings.kt` 逐字映射（如 `sample_orig_sbs` = 「原创 SBS 立体对」、`sample_pano_studio` = 「明亮摄影棚大厅」）。故 §2.4「随包内置 14 张」对云端构建出的真实 APK 准确；截图为同一 Compose 内容树的 JVM 光栅化（R8），不是另一套界面。
 - 全部素材不含 Kiroshi、ctOS、三体/智子/面壁者、Night City/2077、Hogwarts 等第三方 IP 名称或画面；样片为 Poly Haven CC0 全景（台账齐全）与仓内脚本确定性生成的原创位图/矢量。
 - 说明：`store/screens/real-*.png` 是 Roborazzi/Robolectric 在 JVM 上对**真实 Compose 内容树**的光栅化（生产控制器状态 + 确定性夹具位图），不是 Space Pro 真机截图；原始帧多为 2560×1640 或异形尺寸，不满足 2560×1440 16:9，故按任务优先级使用由它们合成的 `store/detail-*.jpg` 商店帧（`store/README.md` 有完整映射）。
 
 ### 3.3 上传操作
 
 1. 图标控件选 `icon/photospace-icon-1024x1024.jpg`；海报控件选 `poster/photospace-poster-2560x1440.jpg`。
-2. 详情截图是 `multiple` 文件控件：在文件选择器中按文件名顺序多选 `details/` 下 `photospace-detail-1-…` 到 `photospace-detail-5-…`，再选 `photospace-detail-6-onboarding-import-FIXED-count-2560x1440.jpg`（共 6 张）；若控件按选择顺序排列，按 1→6 顺序点选。
-3. 所有文件远小于上限，无需压缩或补边；暂存副本均为仓库合规正本的字节拷贝或同管线重渲染，未做拉伸/黑边处理。
+2. 详情截图是 `multiple` 文件控件，**共上传 7 张**，展示顺序即文件名顺序：`photospace-detail-1-w1-library-2560x1440.jpg` → `photospace-detail-2-native-sbs-2560x1440.jpg` → `photospace-detail-3-ondevice-depth-2560x1440.jpg` → `photospace-detail-4-wall-carousel-2560x1440.jpg` → `photospace-detail-5-settings-a11y-2560x1440.jpg` → `photospace-detail-6-onboarding-import-FIXED-count-2560x1440.jpg` → `photospace-detail-7-eyehand-multiwindow-2560x1440.jpg`。在文件选择器中按此顺序点选或框选这 7 个文件；**不要**选 `photospace-detail-6-onboarding-import-2560x1440.jpg`（计数修正前的仓库正本，仅留作备选）。若控件按选择顺序排列，严格按上述 1→7 顺序点选，使表单第 6 格为计数修正版引导图、第 7 格为眼手/双窗口标注图（与 §2.4 第 3 条「详情图 7」的引用一致）。
+3. 所有文件远小于上限，无需压缩或补边；暂存副本均为仓库合规正本的字节拷贝或同管线重渲染/合成，未做拉伸/黑边处理。上传后在表单缩略图里核对 7 格顺序与徽章 01–07。
 
 ---
 

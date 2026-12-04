@@ -3,7 +3,7 @@
 > 批次：idea-tournament `mac-extend` 任务产出
 > 日期：2026-12-05
 > 领域：把 PICO Space Pro 当作 Mac/PC 的空间延伸——多块虚拟显示器、窗口分屏与排布预设、4K60 三屏、延迟与护眼调节、键鼠共享、手势控制 Mac、投屏质量工具。
-> 证据底座：[`MAC_THREE_DISPLAY_FIELD_REPORT.md`](../MAC_THREE_DISPLAY_FIELD_REPORT.md)（2026-12-04 三屏 + 扩展坞现场实测，下称「现场记录」）、[`DOCK_AND_DISPLAY_GUIDE.md`](../DOCK_AND_DISPLAY_GUIDE.md)（接线矩阵 B1–B14 与排障清单，下称「坞指南」）、[`MAC_DISPLAY_CHECK.md`](../MAC_DISPLAY_CHECK.md)、仓内 `spacepro` CLI 现状、本机素材库台账 `pico-asset-library/CATALOG.md`。
+> 证据底座：[`MAC_THREE_DISPLAY_FIELD_REPORT.md`](../../MAC_THREE_DISPLAY_FIELD_REPORT.md)（2026-12-04 三屏 + 扩展坞现场实测，下称「现场记录」）、[`DOCK_AND_DISPLAY_GUIDE.md`](../../DOCK_AND_DISPLAY_GUIDE.md)（接线矩阵 B1–B14 与排障清单，下称「坞指南」）、[`MAC_DISPLAY_CHECK.md`](../../MAC_DISPLAY_CHECK.md)、仓内 `spacepro` CLI 现状、本机素材库台账 `pico-asset-library/CATALOG.md`。
 > 证据标记：**【实测】** 来自 2026-12-04 本机记录；**【官方】** 来自 PICO 官网/发布会口径（坞指南已附链接）；**【开源】** 为公开开源项目的通用事实，许可证以各仓库当前 LICENSE 为准（本次写稿时 GitHub API 限流，未逐个复核）；**【推测】** 是我们的设计判断或待真机验证项，不写成事实。
 > 格式：每个点子按本批统一格式写——名称、对标、核心功能 5 条、为什么 PICO 上缺、眼手输入怎么做、可复用开源件与 CC0 素材、工期（S≤3 天 / M 约 1–2 周 / L>2 周）、12 月 19 日赛期节点前能否出可演示 MVP。每个点子另附「与仓内现有件的边界」，供总评审去重。
 
@@ -47,7 +47,7 @@
 
 ## 点子 2 · 帧诊 CadenceLab：三屏逐帧延迟与卡顿对时取证台
 
-- **对标**：PresentMon / CapFrameX（PC 帧时间与卡顿分析，开源/免费）、FFmpeg `ssim`/`psnr` 滤镜（开源，LGPL/GPL 构建，作外部进程）、Android `SurfaceFlinger` 帧时间与 Perfetto；PICO 互联 SDK 自带的桌面统计（现场只能读到两路编码回调、无第三路样本、无头显逐帧呈现时间戳、无导出面板）；仓内已有的离线三屏测试卡 [`examples/display-cadence/index.html`](../examples/display-cadence/index.html)。
+- **对标**：PresentMon / CapFrameX（PC 帧时间与卡顿分析，开源/免费）、FFmpeg `ssim`/`psnr` 滤镜（开源，LGPL/GPL 构建，作外部进程）、Android `SurfaceFlinger` 帧时间与 Perfetto；PICO 互联 SDK 自带的桌面统计（现场只能读到两路编码回调、无第三路样本、无头显逐帧呈现时间戳、无导出面板）；仓内已有的离线三屏测试卡 [`examples/display-cadence/index.html`](../../../examples/display-cadence/index.html)。
 - **核心功能（5 条）**：
   1. **三屏动态计数卡升级**：在现有测试卡基础上增加帧号、移动标记与本地时间戳的自动上报（卡片页通过 HTTP 把「我这一帧的帧号 + 时间」发给 Mac 采集器），三个窗口分别拖到三块桌面，形成每屏独立的源端帧序列。
   2. **Mac 侧时间线聚合**：扩展 `spacepro mac display-check --stream-status` 的采集，把各屏编码区间、编码帧率、码率、主动丢帧、订阅启停/创建失败事件与测试卡帧时间对齐到同一时钟，输出逐屏时间线。
@@ -85,7 +85,7 @@
 
 ## 点子 4 · 键桥 KeyBridge：戴头显时一套键鼠流转多台 Mac 与 Windows
 
-- **对标**：Logitech Flow（同品牌鼠标跨多机 + 剪贴板）、Apple 通用控制（仅 Apple 生态且需邻近设备）、Synergy / Barrier / Input Leap / Deskflow（开源 KVM，GPL-2.0 系，**只作机制参考，不拷代码**）、ShareMouse（商业）；PICO 互联自带的键鼠跨屏（只连一台 Mac 的虚拟屏）；仓内旧调研 [`research/claude-brainstorm/cross-device.md`](../research/claude-brainstorm/cross-device.md) Top 7「窗舰队·眼神 KVM」——本件是该概念在 12-04 三屏实测后的最小可交付切片。
+- **对标**：Logitech Flow（同品牌鼠标跨多机 + 剪贴板）、Apple 通用控制（仅 Apple 生态且需邻近设备）、Synergy / Barrier / Input Leap / Deskflow（开源 KVM，GPL-2.0 系，**只作机制参考，不拷代码**）、ShareMouse（商业）；PICO 互联自带的键鼠跨屏（只连一台 Mac 的虚拟屏）；仓内旧调研 [`research/claude-brainstorm/cross-device.md`](../../research/claude-brainstorm/cross-device.md) Top 7「窗舰队·眼神 KVM」——本件是该概念在 12-04 三屏实测后的最小可交付切片。
 - **核心功能（5 条）**：
   1. **多主机桥代理**：每台电脑跑一个轻量 `macbridge`/`pcbridge` 代理（macOS 用 CGEventTap 投递键鼠事件，需用户授予辅助功能权限；Windows 用 SendInput），局域网 WebSocket + 一次性配对 Token + 加密；代理同时上报本机显示器清单（Mac 直接复用 `display-check` 数据）。
   2. ** gaze 设备坞**：头显内一个常驻设备条，列出「Mac Studio 三屏工位」「Mac mini 舰队 A/B」「Windows 主机」「头显本机」，每张卡显示在线状态与当前键鼠归属；注视设备卡捏合即把物理键鼠（或头显虚拟输入）的事件流切到该主机。
@@ -123,7 +123,7 @@
 
 ## 点子 6 · DockGuide 坞站向导：把 B1–B14 接线矩阵变成 gaze 可操作的验收剧本
 
-- **对标**：仓内 [`DOCK_AND_DISPLAY_GUIDE.md`](../DOCK_AND_DISPLAY_GUIDE.md) 与现场记录（静态文档 + 待填矩阵）；Windows 侧 MonitorInfoView、跨平台 EDID 读取工具；SwitchResX / BetterDisplay（商业/免费的显示模式与 EDID 管理）；`displayplacer`；PICO 官方客服的人工反馈流程（现场四条问题已发、尚未回复）；旧调研 brainstorm 的 CableWizard 接线巫师（偏 AR 摄像头 + 内核读数的装机医生）。
+- **对标**：仓内 [`DOCK_AND_DISPLAY_GUIDE.md`](../../DOCK_AND_DISPLAY_GUIDE.md) 与现场记录（静态文档 + 待填矩阵）；Windows 侧 MonitorInfoView、跨平台 EDID 读取工具；SwitchResX / BetterDisplay（商业/免费的显示模式与 EDID 管理）；`displayplacer`；PICO 官方客服的人工反馈流程（现场四条问题已发、尚未回复）；旧调研 brainstorm 的 CableWizard 接线巫师（偏 AR 摄像头 + 内核读数的装机医生）。
 - **核心功能（5 条）**：
   1. **目标导向剧本**：用户先选目标——「一个物理 4K60 + 两个互联虚拟屏」「三块 4K90 全虚拟办公」「PS5/Switch 4K 主机大屏」「Windows DP 4K90 HDR」——App 给出对应的接线图（源口 → 线类型/版本 → 坞口丝印 → 坞实体键档位），用自绘空间卡片呈现坞拓扑（基于坞指南 §2.1 文字拓扑重绘为矢量图，不使用厂商图片）。
   2. **实时链路自动判定**：每一步调用 `spacepro mac display-check --json`、`system_profiler SPDisplaysDataType` 的 EDID/TMDS/FRL 读数、USB 协商速率、ADB 头显状态（已连接时），自动判断当前走的是路径 A（坞外部视频输入）还是路径 B（互联虚拟屏）、HDMI 是否锁在 1.4 画像（TMDS 340 MHz/FRL=0）、USB-C 档有无 DP Alt（HPD/lane），并把结果映射到矩阵 B1–B14 的具体行。
@@ -212,7 +212,7 @@
 - **工期**：**M**。PICO 磁贴墙 + 触发/状态动效 4–5 天；编辑模式（排序/图标选择/分页）3 天；Mac action runner + JSON 协议 + 权限/审计 3 天；内置动作库与 spacepro 集成 2 天；音效触觉、空状态/错误态、引导与 CREDITS 1–2 天。
 - **12-19 前能否 MVP**：**能，且完成度可以最高**。MVP 切片：1 页 12 个磁贴，其中 8 个内置安全动作（display-check、导出体检 JSON、打开三屏测试卡、音量、剪贴板片段、启动终端、切 MacStage 两个预设）+ 4 个用户自定义 shell；眼手触发全链路、状态回显、音效触觉齐备；编辑先支持 Mac 端 JSON 配置 + 头显内排序，图标选择器放 P1。路演脚本：戴上头显，凝视「三屏体检」磁贴捏合，墙上磁贴转一圈后显示 `三屏 4K90 · 两路编码正常`——10 秒讲清价值。
 - **与仓内现有件的边界**：不与 spatialterm（终端 App）重复——眼键墙是命令的**触发器与状态面**，终端是命令的**交互界面**，二者互相调用；不与 dev-tools 批次的「AI Agent 看板」重复——那个看 Agent 运行状态，眼键墙是用户自己的动作宏台；它是本文件其他 9 案的统一入口，建议作为套件的首发门面或独立参赛条目（眼手交互 + 商店完成度 + 传播性最强）。
-- **建议仓库名**：`eyekey-xr`。产品中文名均为候选，正式命名前按 [`docs/IP_RENAME_MAP.md`](../IP_RENAME_MAP.md) 流程做商标与商店重名检查，文案中不使用任何第三方产品名作为自家品牌。
+- **建议仓库名**：`eyekey-xr`。产品中文名均为候选，正式命名前按 [`docs/IP_RENAME_MAP.md`](../../IP_RENAME_MAP.md) 流程做商标与商店重名检查，文案中不使用任何第三方产品名作为自家品牌。
 
 ---
 

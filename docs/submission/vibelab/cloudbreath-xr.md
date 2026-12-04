@@ -145,7 +145,7 @@
 - **detail-4 完成闭环**：模态「本次练习完成 / 4-7-8 呼吸 · 5 分钟 / 3 连续天数 / 13 累计分钟 / 3 本月打卡 / 再来一次 / 查看打卡日历 / 返回」与底部医疗提示完整；背景遮罩为浅暖灰而非近黑。
 - **detail-5 无障碍**：语言（简体中文/English）、减少透明度、字号（标准/大/特大，选中「大」）、减少动效、触觉反馈、重新查看首次引导、相位提示音与音量 35% 完整；左侧四条说明完整。
 - **detail-6 伴侣条**：日历窗顶部伴侣条「云点 吸气 2 秒 + 相位进度 + 蓝色暂停按钮」、日历与「最近记录」首条 `12月4日 / 4-7-8 呼吸 · 5 分钟 / 自然完成` 完整；底部第二条记录按设计做柔和渐隐（`store/README.md:204` 明确「next row under the soft bottom fade」），无可见半截文字。
-- **detail-7 眼手+双窗口总览（评审新增）**：标题「眼手交互 · 双窗口空间协同 / Gaze + pinch · two spatial windows sharing one controller」完整。左侧主窗口用 READY 真实帧：默认选中「共振呼吸」（与 F4「默认共振」、`BreathPatterns.kt` `DEFAULT = RESONANT` 一致）、5 分钟档、应用内自带提示「注视云团捏合开始，也可以点『开始』」与蓝色「▶ 开始」按钮，云团上叠加同款注视环；右侧为日历第二窗口真实帧，顶部伴侣条（吸气 2 秒+进度+暂停钮）、四指标 12/137/22/4、近 7 天趋势、2026 年 12 月六周日历、最近记录首条均完整。两窗之间是「同一 Controller / 相位同步 · 跨窗暂停」同步桥（循环箭头图标+连线），窗下蓝色标签分别标注 `主窗口 · 呼吸舞台（1120×680）` 与 `第二窗口 · 打卡日历 + 伴侣条（760×980）`；底部三步图例「1 视线注视云团，悬停高亮 / 2 捏合 / 手柄扳机 / Space 开始暂停 / 3 日历第二窗口：趋势月历、伴侣条跨窗控制」。经像素复测标签居中于各窗、右标签右缘 2440 < 2560，无重叠、无裁切。
+- **detail-7 眼手+双窗口总览（评审新增）**：标题「眼手交互 · 双窗口空间协同 / Gaze + pinch · two spatial windows sharing one controller」完整。左侧主窗口用 READY 真实帧：默认选中「共振呼吸」（与 F4「默认共振」、`BreathPatterns.kt` `DEFAULT = RESONANT` 一致）、5 分钟档、应用内自带提示「注视云团捏合开始，也可以点『开始』」与蓝色「▶ 开始」按钮，云团上叠加同款注视环；右侧为日历第二窗口真实帧，顶部伴侣条（吸气 2 秒+进度+暂停钮）、四指标 12/137/22/4、近 7 天趋势、2026 年 12 月六周日历、最近记录首条均完整。两窗之间是「同一 Controller / 相位同步 · 跨窗暂停」同步桥（循环箭头图标+连线），窗下蓝色标签分别标注 `主窗口 · 呼吸舞台（1120×680）` 与 `第二窗口 · 打卡日历 + 伴侣条（760×980）`；底部三步图例「1 视线注视云团，悬停高亮 / 2 捏合 / 手柄扳机 / Space 开始暂停 / 3 日历第二窗口：趋势月历、伴侣条跨窗控制」。经脚本几何复测（Pillow + 随仓 Noto Sans SC 字体度量，按 `_build_review_assets.py` 同一布局计算）标签居中于各窗、右标签胶囊右缘 **2446 < 2560**（距画布右缘 114 px），底部三步图例与两枚编号胶囊的文字宽度均小于可用区，无重叠、无裁切。真实性口径补充：本图是能力总览合成，左窗 READY 待机帧（含应用自带「注视云团捏合开始」提示与默认共振选中态）与右窗练习中伴侣条帧来自两次独立的 JVM 渲染、**不是同一时刻的截屏**；应用真实行为是会话开始后日历窗顶部伴侣条才出现并与主窗共享同一 `controller.frame`、可跨窗暂停/继续（`JournalWindow.kt` 中伴侣条 `companion?.let` 无会话不渲染）。审核员按 F4 路线先在步骤②开始练习、再在步骤③打开日历，实际看到的即两窗同为练习中、相位一致的状态。
 - 全部素材为原创矢量/Pillow 绘制 + Roborazzi/Robolectric 在 JVM 上渲染的**真实 Compose 界面**（与真机同一套 Compose 树、颜色令牌、圆角与文案），不含任何实拍房间、人物或隐私画面；海报字体为随仓 OFL Noto Sans SC。
 
 ### 4.3 补充素材（本表单不上传，留作 Space Program / 复核 / 后续替换）
@@ -174,7 +174,7 @@
 
 1. **联系邮箱（字段 21）**：本包一律留空。请填入本人有效邮箱（≤50 字符），用于审核结果与平台通知；该邮箱属于个人信息，不写入本稿。
 2. **提交当天复核 Commit ID（字段 4）**：本包 SHA `a132f5a6…b5d9e` 是 2026-12-05 02:33 的 main 头且已推送。正式点提交前，在 `/Users/ln/Developer/Personal/cloudbreath-xr` 执行 `git rev-parse HEAD`：若期间有新提交，改用新的 40 位 SHA 并确认 `git ls-remote origin main` 一致；若新提交改动了 `store/` 素材，需重新运行素材检查并刷新 `_assets/vibelab/cloudbreath-xr/` 暂存副本。
-3. **登录与提交动作**：用已登录 PICO SSO 的浏览器（实测默认 Ego 实例 TaskSpace id=2 已登录）打开新建表单；逐项粘贴 §2/§3 内容、上传 §4.1 的 8 个文件；联系邮箱填好；由用户本人阅读并勾选提交须知复选框、点击「提交审核」（本任务未点击任何提交/保存按钮，未产生草稿）。
+3. **登录与提交动作**：用已登录 PICO SSO 的浏览器（实测默认 Ego 实例 TaskSpace id=2 已登录）打开新建表单；逐项粘贴 §2/§3 内容、上传 §4.1 的 **9 个文件**（图标 1 + 横版海报 1 + 详情截图 7）；联系邮箱填好；由用户本人阅读并勾选提交须知复选框、点击「提交审核」（本任务未点击任何提交/保存按钮，未产生草稿）。
 4. **Space Program 侧关联（截止同为 2026-12-19 09:00 北京时间）**：官网 `https://spaceprogram-cn.picoxr.com/` 的作品提交表需用**报名时的 11 位手机号**匹配报名记录，作品名填 `云息 Cloudbreath`、GitHub 链接填同一仓库 URL，并确认「是否均已提交 Vibe Lab」选是；是否已报名需用户用报名手机号自查（站点无登录态，CONSOLE_MAP §2.1/§3）。报名所需组长姓名、手机号、微信、邮箱、团队人数等由用户本人填写，不在本包范围。
 5. **特性标签追加（可选，需真机证据）**：若用户已在 PICO Space Pro 上实测「视线注视云团悬停 + 捏合」主路径可用（本应用通过 PICO 系统眼手输入链 + `spatialHoverEffect()`/标准 `clickable` 接收，代码不调用专属眼动 API、不申请眼动/手势权限），可在「手柄」之外加勾 `视线追踪`、`手势追踪`；若尚未真机验证，保持只勾 `手柄`（手柄射线扳机可完成全部操作，是已在代码与 JVM 测试中覆盖的兜底路径）。
 6. **队友（可选）**：如有队友，由用户在表单「队友」处添加纯文本姓名（最多 3 人、每个 ≤20 字符、不重名）；`vibelab.yaml` 当前为空。
@@ -190,7 +190,7 @@
 - **R4 AI 模型字段长度**：仓库清单里的 `Claude（haiku 与 opus 混合）` 为 23 字符，超过网页自定义 ≤20 字符（CONSOLE_MAP 实测；仓库 `docs/VIBELAB_RULES.md` 旧记录的网页 ≤10 字符口径已被 2026-12-05 页面实测覆盖，以页面为准）。本包改用 17 字符的 `Claude Haiku/Opus`；若用下拉预设则不受长度限制，但预设的确切名称需在登录表单搜索 `Claude` 后按列表选择（未登录调 `/api/v1/vibe-app/ai-models` 返回 `please login first`，未能离线取列表）。AI IDE 选预设 `Claude Code` 无长度问题。
 - **R5 内容标签不要选 i18n key**：`vibelab.yaml` 的 CLI 路线标签是预设键 `vibelab_server_vibe_app_tag_social_lifestyle`（且语义是「社交生活」，与本应用不符）；网页下拉里会混入未翻译的 `vibelab_server_vibe_app_tag_*` 原始 key（CONSOLE_MAP §1.3/§4）。网页表单务必选中文字典项 `实用工具` 再加三个自定义标签，不要选任何 `vibelab_server_...` 项。
 - **R6 简介前缀与字符**：Space Program 靠简介首行 `【PICO Space Program 参赛作品】` 关联 Vibe Lab 作品与官网提交；该前缀位置在官方赛规 PDF 未逐字证实，但表单实测地图与官方提交说明均要求如此，本包 F3 已把它放在第一行。F3 共 742 字符，距 1000 上限有余量；若在富文本编辑器里额外加格式/链接，注意编辑器可能按富文本长度计数，粘贴后请再看一次字数提示。
-- **R7 素材性质披露**：8 张上传图是真实 Compose 界面的 JVM（Roborazzi/Robolectric + Skia）渲染合成，不是头显实拍；它们与真机同一套 Compose 树和设计令牌，仓库有 18 张截图测试与 163 个测试记录支撑，但不等同真机渲染性能/佩戴可读性。审核备注 F4 已如实写明「由同一套真实 Compose 树经 JVM 渲染合成」，不夸大为真机截图。图片内容已逐张核验无 IP/黑底/裁切/隐私问题。
+- **R7 素材性质披露**：9 张上传图均以真实 Compose 界面的 JVM（Roborazzi/Robolectric + Skia）渲染为底（图标与全部标题/标注层为 Pillow 原创绘制或叠加），不是头显实拍；它们与真机同一套 Compose 树和设计令牌，仓库有 18 张截图测试与 163 个测试记录支撑，但不等同真机渲染性能/佩戴可读性。审核备注 F4 已如实写明「详情图由同一套真实 Compose 树经 JVM 渲染合成，首图与第 7 张的注视环和步骤标注是后期叠加的说明层，不是真机实拍」，不夸大为真机截图。其中第 7 张是把 READY 待机帧与练习中伴侣条帧两张独立渲染合成的能力总览，两窗并非同一时刻截屏，表达的是应用真实的跨窗状态同步（伴侣条无会话时隐藏，会话开始后才出现并镜像同一 `controller.frame`）。图片内容已逐张核验无 IP/黑底/裁切/隐私问题。
 - **R8 云构建兼容性**：仓库满足 CONSOLE_MAP §1.4 的 Android Spatial 口径（Gradle 8.13、AGP 8.13.2、SDK 35、JDK 17 CI、公开 Maven 源、无 Node 构建步骤、无密钥、默认 release 无签名）；校验器还验证了已有本地 release APK（25.52 MiB）的 zipalign -P16 与 16KB ELF 对齐。本任务未重新执行 `./gradlew assembleRelease` 与 163 个测试（耗时且属仓库既有验证边界；README 与 test-results 记录为 0 失败，校验器 PASS）。若云打包失败，按作品列表「拒绝原因」日志在仓库修复后出新 commit 重新提交。
 - **R9 时间窗**：Vibe Lab 审核与 Space Program 报名/提交均于 **2026-12-19 09:00（北京时间）** 截止；Vibe Lab 提交后进入审核中，Android Spatial 先走云端打包校验再人工审核，建议尽早提交以留拒绝重提时间。线下真机调试窗口 12.4–12.18（北京/上海/广州，需预约）。
 - **R10 表单站点小坑**：提交须知两个协议链接的 href 与文案互换（用户协议链到 privacy 文档、反之），是站点自身笔误，不影响勾选；内容标签页面上限 5 个（官方指南写 10 个），本包按页面 5 个准备 4 个；图标页面要求必填且支持 png（旧文档写选填/jpg），以页面为准，本包图标为 jpg 合规。
@@ -200,8 +200,8 @@
 ## 7. 本包的验证记录与边界
 
 - 字段字数：`/tmp/lamp-assets-venv/bin/python -I`（Python 3.13、Pillow 13.0.0）对 §3 全部文案 `len()` 实测，结果见 §2 表与 §3 各标题；所有字段均在限制内。
-- 素材尺寸/体积：同一解释器 + Pillow 实测仓库 `store/*.jpg` 与 `store/screens/*.png` 全部 27 个文件；8 个上传文件全部满足目标规格。
-- 图片内容：8 张上传候选均经 Read 全尺寸目视 + 带文件名联系表 `/tmp/cloudbreath-contact-sheet.jpg` 双重核对。
+- 素材尺寸/体积：同一解释器 + Pillow 实测仓库 `store/*.jpg` 与 `store/screens/*.png` 全部 27 个文件；**9 个上传文件**（图标 1 + 海报 1 + 详情 7）全部满足目标规格，§4.1 表的尺寸/字节数与复测逐值一致（第二轮交叉复审 2026-12-05 03:58 复测：9 张均为目标像素、RGB，体积 49,301–358,241 B；图标、海报、详情 2–6 共 7 张与仓库 `store/` 源逐字节相同，detail-1/detail-7 为评审脚本重导出/新合成）。
+- 图片内容：9 张上传图均经 Read 全尺寸目视；图标、海报与详情 1–6 原始底图另经带文件名联系表 `/tmp/cloudbreath-contact-sheet.jpg` 核对（联系表中 detail-1 为未标注 canonical 底图），评审增强的 detail-1 与新增 detail-7 经全尺寸二次复验 + 脚本几何复测（标注/图例文字宽度均小于可用区；detail-7 右标签胶囊右缘 2446 < 2560，无重叠裁切）。
 - Git/GitHub：SHA、remote、origin 同步、工作树干净、仓库 PUBLIC 均为 2026-12-05 02:33 本机实测。
 - 仓库合规器：`tools/vibelab_check.py` 25 PASS / 0 WARN / 0 FAIL（2026-12-05 02:32）。
 - 未做的事：未打开/操作 Vibe Lab 提交表单（CONSOLE_MAP 调查轮已只读实测表单结构）；未点击保存草稿/提交审核；未上传文件；未填写联系邮箱；未修改 cloudbreath-xr 仓库任何文件；未在头显上执行任何 adb 写操作或真机验证；未重新跑 Gradle 构建与测试。
@@ -209,7 +209,7 @@
 ## 8. 关联文件（绝对路径）
 
 - 本包：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/submission/vibelab/cloudbreath-xr.md`
-- 上传素材暂存目录：`/Users/ln/Developer/Personal/_assets/vibelab/cloudbreath-xr/`（`01-icon-1024x1024.jpg`、`02-poster-2560x1440.jpg`、`03-detail-1..6-2560x1440.jpg`）
+- 上传素材暂存目录：`/Users/ln/Developer/Personal/_assets/vibelab/cloudbreath-xr/`（**9 张上传图**：`01-icon-1024x1024.jpg`、`02-poster-2560x1440.jpg`、`03-detail-1-2560x1440.jpg`（眼手标注增强版）、`03-detail-2-2560x1440.jpg` … `03-detail-6-2560x1440.jpg`、`03-detail-7-eyehand-multiwindow-2560x1440.jpg`；另有可复跑生成脚本 `_build_review_assets.py`）
 - 同项目完整申报稿：`/Users/ln/Developer/Personal/pico-space-pro-kit-claude/docs/submission/cloudbreath-xr.md`
 - 表单实测地图：`/tmp/claude-takeover/vibelab/CONSOLE_MAP.md`（同目录有表单截图 `01-*.png`…`17-*.png` 与官方文档提取文本）
 - 应用仓库关键依据：`/Users/ln/Developer/Personal/cloudbreath-xr/README.md`、`vibelab.yaml`、`PRIVACY.md`、`ASSET_CREDITS.md`、`store/README.md`、`docs/ROADSHOW.md`、`docs/SPEC.md`、`docs/VIBELAB_RULES.md`、`app/build.gradle.kts`、`settings.gradle.kts`
