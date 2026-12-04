@@ -97,6 +97,16 @@
 | W75 | 描图台独立成仓（`tracing-table-xr`，取自套件仓库示例目录的当前提交，Codex 原目录只读不动）：独立构建、LICENSE/PRIVACY/vibelab.yaml/CI、商店素材、SPEC/ROADSHOW/SOAK_CHECKLIST、核验 | haiku | ✅ 13 个提交，27 个测试全绿，检查器 PASS 25 · WARN 1 · FAIL 0，已公开发布 `Boulea7/tracing-table-xr`（含第二窗口 W2 控制台） | `~/Developer/Personal/tracing-table-xr` |
 | W76 | OpenLark XR 实现（6 分区 + 集成）：P0/P1 全部完成（分区 A 11 项、B 8 项、C 7 项、D 2 项含空间 CLI/MCP/TS SDK 与总线 token、E 4 项、F 商店包与证据采集），集成分支 `claude/olk-xr-iterate` 共 64 个提交无联名尾注，Android 171 个测试、lint 0 error，全量 Node 套件失败项逐个归因（环境差异或基线既有）；PR 双语说明在集成分支 `docs/iterate/PR_DESCRIPTION.zh-en.md`。**未推送，PR 待你批准**；真机项（通知深链、首启配对、眼手跟踪、多窗撕离）归 T08 | haiku | ✅ 核验 PASS | `_wt/openlark/integrate` 提交 db8f1048f |
 | W77 | 新应用建造：写好 `build-new-app-from-spec` 工作流（规划→分块实现→商店素材与文档→核验，每仓单一写入者），先建 PhotoSpace（空间相册，Apache-2.0），随后按负载依次建 SpatialPuzzle、FitCounter、MusicSpace、SpatialTerm、OpenStereo v0.1 | haiku | PhotoSpace ✅ 已公开发布（229 个测试，检查器 FAIL 0，已从深画廊改为白色液态玻璃）；FitCounter ✅ 已公开发布（236 个测试，检查器 FAIL 0）；SpatialPuzzle 进行中 | 新仓 `photospace-xr` 等 |
+| W87 | 全应用深度打磨（每应用一个工作流：输入方式/做工与素材/流程/视觉文案/对标 五视角评审 → 规划 → 三段串行实现 → 独立核验）：wordspace、cloudbreath、gaze-repel、lamp-letters、meme-museum、focusspace、tracespace、spatialfiles、tracing-table、photospace、fitcounter、spatialpuzzle、musicspace、openstereo、slidespace（补 S02/S15/S17）、laser-party（补 Spatial 宿主壳）。各仓在 `polish/20261205` 分支提交，不直接动 main | haiku | 🔁 进行中 | 各应用仓 `polish/20261205` 分支 |
+| W88 | 开发者中心全站整理：国内站、国际站、官方开源仓库与 npm 包、面向消费者的官方信息源，写入 `docs/official-docs/`（含一页纸配件清单） | haiku | 🔁 进行中 | `docs/official-docs/` |
+| W89 | 质量标准研究（视觉、手感、音频、触觉、眼手输入、首次引导、AI 味清单等 28 个主题）→ `docs/QUALITY_BAR.md` 分级清单；AVP→PICO 迁移速查（30 个主题） | haiku | 🔁 进行中 | `docs/QUALITY_BAR.md` `docs/research/avp-to-pico/` |
+| W90 | 素材采集二期（CC0 优先，记录署名）与 Neon Coaster 素材锻造（Blender 5.3 建车厢、轨道、站台、三路线场景件，音频与 PBR/HDRI 筛选处理）：`pico-asset-library/harvest-20261205`、`_stage/neon-assets` | haiku/sonnet | 🔁 进行中 | 本机素材库 |
+| W91 | 踩坑转工具：从 Codex/AGY/Claude 会话的坑里提炼 20+ 个脚本工具（`_wt/kit/tools`，含离线自测）；Codex 同步在 `_wt/kit/cli` 把最痛的几个做成 Go 子命令（wake-shot、smoke、soak-report、apk preflight、wireless watch） | haiku + Codex | 🔁 进行中 | `claude/kit-tools`、`claude/kit-cli` |
+| W92 | 套件仓库 README 以中文为首选，并提供英文、繁体中文、日文三个版本；加横幅、Mermaid 图、CONTRIBUTING、Issue 表单、安全策略、多级文档索引、findings 提交模板（`_wt/kit/readme`） | sonnet/haiku | 🔁 进行中（中文稿与社区文件先行，三语翻译随后） | `claude/kit-readme` |
+| W93 | 飞书全量只读扫描（PICO / Vision Pro 相关的全部私聊、群聊、文档）→ 私有完整版 + 脱敏公开版；外部社区与媒体扫描（B 站、知乎、小红书、Reddit、YouTube、科技媒体）；Codex/AGY/Claude 轨迹 242 块复盘 | haiku | 🔁 进行中 | `docs/community/lark-insights/`、`docs/research/community-sweep-20261205/`、`docs/retrospective/` |
+| W94 | nwverse/contribution（奶蛙宇宙贡献度看板）PICO 空间立体版：Blender 建奶蛙、荷叶、池塘星球，WebXR 眼手版 `universe3d.html`，提 PR | haiku/sonnet | 🔁 进行中 | `_wt/contribution/pico3d` |
+| W95 | 七个 Codex 来源应用的输入方式审计（眼手 / 手柄 / 键鼠覆盖矩阵，Neon Coaster 重点）；选题锦标赛（12 个视角各 10 个点子 → 七维加权 → 前 8 名各写 SPEC）；SpatialTerm 建造 | haiku | 🔁 进行中 | `docs/reviews/input/`、`docs/ideas/20261205/`、`spatialterm-xr` |
+| W96 | IP 改名落地：GazeDrop、NetSight、Neon Coaster、HoloVoice、套件仓库代码层命中清零，迁移与测试全过；烤进宣传图里的旧词（GazeDrop 横幅/海报、NetSight 预览动图、Neon 六张宣传图、套件生态预览）要头显重拍后替换 | haiku | ✅ 代码层完成，🔁 素材待重拍 | 五个集成分支已推送，PR 已更新 |
 
 ## 已落库
 
