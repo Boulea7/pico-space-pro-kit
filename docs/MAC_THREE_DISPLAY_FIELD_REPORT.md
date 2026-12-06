@@ -13,9 +13,15 @@
 | 06:06:11 左右 | 头显的本次启动时间与前后两次不同的开机标识一致。Android 此次启动原因记录为 `reboot,shell`。记录没有给出发起者。临时局域网调试端口在这次重启后关闭。 |
 | 06:13 | Mac 内置 HDMI 口的热插拔检测为高电平，下游接收端数为 1，自报 LG TV SSCR2，当前物理输出 3840 × 2160、120 Hz。12 月 4 日选坞 HDMI 时，接收端自报 GBT / AORUS FO32U2P、4K 29.999 Hz。头显视频模块仍列有两路输入能力，实际输入内容和锁定帧率未知。 |
 
+头显的历史充电事件补齐了 USB 断开的另一端。05:10–05:12 电量在 46–47%，外部供电类别反复从 AC 切成无电源，充电状态同步转为放电，之后重新检测到电源。05:32 电量达到 80%，05:46 达到 100%。06:06:33 再次登记无外部电源并放电，06:06:37 恢复 AC、已充满，和 Mac 设备树消失、重现逐秒一致。这证实头显确实经历了外部电源中断，电表归零时充电器输出端的电压及坞内电源状态仍待测量。可在获得授权的设备用 `dumpsys batterystats -c --history` 仅筛电量、供电类型和充电状态，并按时间锚点还原事件。[Android 电池历史字段定义](https://android.googlesource.com/platform/prebuilts/fullsdk/sources/android-29/+/refs/heads/main/android/os/BatteryStats.java)
+
+PICO 互联把 05:10:36 这次记录为 USB 断开并触发回退，4.110 秒后经 USB 重新连上。横跨这段的 5.022 秒内，Mac 编码 117 帧，另记有 107 次未标对端的视频发送失败。05:11:47 的 USB 重连用时 3.624 秒，这段没有桌面输出。05:12:58，客户端随后通过头显已核实的家庭 Wi-Fi 地址建立 TCP 桌面会话，此后收到一块 3840 × 2160 桌面的正帧率与码率统计。两次 USB 重连的具体画面冻结时长仍缺头显逐帧证据。
+
 复现时把供电表、坞的选源指示和头显呈现画面放在同一时间轴。0 W 时若电压仍约 20 V，优先对照电流显示精度、负载取电和 USB 消失时刻。若电压也消失或表重启，优先核对充电器该口和到坞的供电线。固定视频接法和输入档，一次只换一个变量，可用现有原装电源做对照。要判定 USB PD 重新协商，须有同端口的协议或电气记录。PICO 将 4K90 列在 DP 直连一节，现场仍需在头显侧确认信号和实际时序。[USB-IF 按需供电说明](https://usb.org/usb-charger-pd) · [PICO 互联扩展坞说明](https://www.picoxr.com/cn/products/pico-space-pro/) · [Android 开机原因](https://source.android.com/docs/core/architecture/bootloader/boot-reason)
 
 连接已授权的头显后，`spacepro xr dock-status --power` 用一次命令读取头显的视频输入模块、Android 报告的充电状态、电池温度、运行时间和开机原因。多台设备时用全局 `--device` 选择目标。Mac 同时运行两套 ADB 的现场，可用 `spacepro wireless doctor --list-adb-servers` 找到实际服务，再通过 `ADB_SERVER_SOCKET` 选择它。功率表读数仍需从供电线上同步取得。[调试通道与服务选择](WIRELESS_AND_NETWORKING.md)
+
+本次 USB 数据在线、速率 10 Gb/s 时，Android 的充电分类为 `ac=true`、`usb=false`。这里的 `usb` 描述 Android 怎样识别供电来源。检查数据线是否连通应看 Mac 的 USB 设备树和同一头显的应答。
 
 ## 家庭使用体验和实测
 
