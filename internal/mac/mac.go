@@ -194,6 +194,7 @@ func RegisterMacCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Hooks
 		newDisplayCheckCmd(app, hooks),
 		newConnectDoctorCmd(app, hooks),
 		newReplugDrillCmd(app, hooks),
+		newPSServerCheckCmd(app, hooks),
 		newWatchCheckCmd(app, hooks),
 		newKeepAwakeCmd(app, hooks),
 		newAudioGuardCmd(app, hooks),

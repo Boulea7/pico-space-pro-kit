@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	appcmd "github.com/Boulea7/pico-space-pro-kit/internal/app"
+	"github.com/Boulea7/pico-space-pro-kit/internal/apple"
 	"github.com/Boulea7/pico-space-pro-kit/internal/build"
 	"github.com/Boulea7/pico-space-pro-kit/internal/captions"
 	"github.com/Boulea7/pico-space-pro-kit/internal/cast"
@@ -34,6 +35,7 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/schema"
 	"github.com/Boulea7/pico-space-pro-kit/internal/system"
 	"github.com/Boulea7/pico-space-pro-kit/internal/toolchain"
+	"github.com/Boulea7/pico-space-pro-kit/internal/vibelab"
 	"github.com/Boulea7/pico-space-pro-kit/internal/wireless"
 	"github.com/Boulea7/pico-space-pro-kit/internal/xr"
 )
@@ -63,6 +65,7 @@ func buildRoot(app *cli.App) *cobra.Command {
 	cast.RegisterCastCommands(root, app)
 	gaming.RegisterGamingCommands(root, app)
 	mac.RegisterMacCommands(root, app)
+	apple.RegisterAppleCommands(root, app)
 	captions.RegisterCaptionsCommands(root, app)
 	netdeck.RegisterNetDeckCommands(root, app)
 	gazedrop.RegisterGazeDropCommands(root, app)
@@ -77,6 +80,7 @@ func buildRoot(app *cli.App) *cobra.Command {
 	// created by internal/app above (its appGroup helper reuses an existing group).
 	toolchain.RegisterToolchainCommands(root, app)
 	build.RegisterAppCommands(root, app)
+	vibelab.RegisterVibeLabCommands(root, app)
 
 	// Agent discovery & orchestration: embedded offline docs search and the
 	// declarative recipe library (recipe steps reuse the same Cobra tree).

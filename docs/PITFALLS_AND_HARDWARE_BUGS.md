@@ -1,7 +1,7 @@
 # PICO Space Pro 实战缺陷库与硬件/系统/SDK 避坑全集 (Field Defects & Pitfalls Registry)
 
-> **适用设备与基线**：零售量产锁机版 **PICO Space Pro**（机型 `B3110` / 代号 `swan` / Qualcomm `SM8850P` / 16 GB LPDDR5X / Android 16 SDK 36 / Linux `6.12.58` / PICO OS `6.3.0`）配合 macOS / Linux / Windows 开发机与 AI Coding Agent。  
-> **安全与脱敏声明**：本文全部命令、配置与日志均已脱敏，不含真实 Token、私钥、`tailcat.addr`、设备序列号、个人局域网 IP（统一使用 `<headset-ip>` / `<serial>` 占位符）或任何非公开内部信息。
+> **适用设备与基线（2026-12-15 更新）**：零售量产锁机版 **PICO Space Pro**（机型 `B3110` / 代号 `swan` / Qualcomm `SM8850P` / 16 GB LPDDR5X / Android 16 SDK 36 / Linux `6.12.58` / PICO OS `6.3.0`–`6.3.1`，并覆盖 `6.4.0` 公测关键变化）配合 macOS / Linux / Windows 开发机与 AI Coding Agent。机器可读结构化索引见 [`docs/pitfalls/registry.yaml`](pitfalls/registry.yaml)（`PIT-001`–`PIT-040`）。  
+> **安全与脱敏声明**：本文全部命令、配置与日志均已脱敏，不含真实 Token、私钥、`tailcat.addr`、设备序列号、个人局域网 IP（统一使用 `<headset-ip>` / `<serial>` 占位符）或任何非公开内部信息。来源统一标注 `[官方]`、`[社区]` 与 `[真机实测]`。
 
 ---
 
@@ -244,14 +244,28 @@ spacepro wireless doctor
   2. **不插线恢复**：用 Layer 2 已配对的 Android 16 无线调试（TLS + mDNS 动态端口），经 `spacepro wireless probe-settings --launch` 唤起隐藏入口或头显设置重新开启无线调试，再 `spacepro wireless up`；
   3. 若 Phantom 限制复位，重跑 `spacepro system phantom-fix --confirm`（见 §2.3）；
   4. 恢复后以 `spacepro wireless doctor` 全绿与 `spacepro wireless status --wifi-only --json` 的 MLO 链路读数验收。
-- **持久化方向**：设备端 `/data/local/tmp` 服务自启与无线一键冷启动重连由 F 区 T41（`scripts/bootstrap-wireless-kit.sh`、`bootstrap-ssh.sh`、`one-click-setup.sh` 与自启单元）交付脚本与 dry-run；**整机重启后 5555/sshd/隧道自动恢复的真机验收属用户时间窗（U3），本轮只交付文档与命令口径，标注真机待验**。
+- **持久化方向**：设备端 `/data/local/tmp` 服务自启与无线一键冷启动重连由 `scripts/bootstrap-wireless-kit.sh`、`bootstrap-ssh.sh`、`one-click-setup.sh` 交付脚本与 dry-run；**整机重启后 `5555`/sshd/隧道自动恢复仍需在物理在场窗口完成真机复验**。
+
+<a id="pit-wifi-debugging-stripped"></a>
+### 2.6.1 Android 无线调试开关自动弹回关闭（`WifiDebuggingActivity` 裁剪） `[社区]` `[未修复]`
+
+- **现象**：在头显设置或隐藏页面开启「无线调试」，或执行 `adb shell settings put global adb_wifi_enabled 1`（即使返回 `rc=0`），开关在 3 秒内自动跳回 `0`，mDNS 也搜不到 `_adb-tls-connect` 服务。
+- **根因**：量产 PICO OS `6.3.1` 的 `com.picoxr.systemui` 移除了原生 `WifiDebuggingActivity` 授权确认弹窗，系统框架随之将 `adb_wifi_enabled` 复位。
+- **解法**：插 USB 一次执行 `adb tcpip 5555`（或 `spacepro wireless bootstrap`），再通过 `adb connect <headset-ip>:5555` 与 `spacepro-sshd` + `tailcat` 建桥；切勿凭 `settings put` 返回码 `0` 误判无线调试已开启，务必用 `spacepro wireless doctor` 验证真实 Shell 回显。
+
+<a id="pit-lan-ingress-asymmetry"></a>
+### 2.6.2 头显局域网入站非对称阻断（出站通、宿主机反连头显端口不通） `[真机实测]` `[已有绕过]`
+
+- **现象**：头显内应用访问局域网 Mac/手机 HTTP 服务畅通无阻，但多台局域网 Mac/手机主动连接头显端应用监听的 HTTP 端口时全部超时或被拒。
+- **根因**：头显侧防火墙与 Android 局域网策略拦截了外部主机对用户态应用端口的任意入站连接。
+- **工程解法**：伴随应用一律采用**头显主动出站拉取（Outbound Pull）拓扑**——头显经 mDNS 或固定 Mac 中继服务发现宿主并主动拉取数据（实测端到端投递仅 `623 ms`），或统一走 `ssh -R` / 无线 `adb reverse` 隧道。
 
 <a id="pit-usb-pin-wear-guard"></a>
 ### 2.7 长驻佩戴守护的 USB serial 固化与拔线失效（「USB 固化」坑，wear-guard）
 
-佩戴联动守护 `local.spacepro.wear-guard` 的设计正确（`mProximityPositive` 驱动有界 `caffeinate -diu -t 45`，摘下立即释放），但一键安装路径在真实日常 Mac 上曾有三个可复现的静默失效：**表面 `launchctl` 已加载、进程在跑，实际每个 tick 都判 `offline`，永远不持有电源断言**；在标准无线流程拔掉 USB-C 后必然出现或加重。该坑对应 T01 串行轨合并的 PR #7（`claude/cli-wear-guard-fix`，head `dcea377`，修复内容已随 zone A 合入集成分支），修复实现与单测均在树内；本节按合并后代码行为记录根因、检测与已落地修复。
+佩戴联动守护 `local.spacepro.wear-guard` 的设计正确（`mProximityPositive` 驱动有界 `caffeinate -diu -t 45`，摘下立即释放），但一键安装路径在真实日常 Mac 上曾有三个可复现的静默失效：**表面 `launchctl` 已加载、进程在跑，实际每个 tick 都判 `offline`，永远不持有电源断言**；在标准无线流程拔掉 USB-C 后必然出现或加重。当前主干代码已集成对应修复与单测；本节按修复后行为记录根因、检测与升级口径。
 
-- **现象（评审复现，2026-12-04 真机 `adb devices -l`，序列号/IP 已脱敏）**：同一头显同时挂三条 transport —— USB 序列号 `PB3110…`（完整值受 zero-leak 审计约束不入仓）、回环桥 `127.0.0.1:15555`、局域网 Wi-Fi `192.168.<x>.<y>:5555`；`spacepro mac keepawake install` 完成后 `launchctl list | grep spacepro.wear` 显示 Agent 已注册、进程在跑，但 `~/Library/Logs/spacepro-wear-guard.log` 每个 tick 都是 `state=offline`，`caffeinate` 从不持有电源断言；交互终端里 `spacepro mac keepawake --once --dry-run` 却能读到 `mProximityPositive=false`（doffed）。用 `env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME=~ spacepro mac keepawake --once --dry-run` 复现同一命令同样判 `state=offline`。
+- **现象（2026-12-04 真机 `adb devices -l` 复现，序列号/IP 已脱敏）**：同一头显同时挂三条 transport —— USB 序列号 `PB3110****`、回环桥 `127.0.0.1:15555`、局域网 Wi-Fi `<headset-ip>:5555`；`spacepro mac keepawake install` 完成后 `launchctl list | grep spacepro.wear` 显示 Agent 已注册、进程在跑，但 `~/Library/Logs/spacepro-wear-guard.log` 每个 tick 都是 `state=offline`，`caffeinate` 从不持有电源断言；交互终端里 `spacepro mac keepawake --once --dry-run` 却能读到 `mProximityPositive=false`（doffed）。用 `env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME=~ spacepro mac keepawake --once --dry-run` 复现同一命令同样判 `state=offline`。
 - **三个叠加根因**：
   1. **launchd 最小 PATH**：用户 LaunchAgent 继承 launchd 的最小 PATH，旧 `renderLaunchAgentPlist` 不写 `EnvironmentVariables`，子进程解析裸 `adb` 失败（Go adb 客户端固定 argv 名 `"adb"`，`LookPath` 失败即 `ADB_NOT_FOUND`），每个 tick 判 `offline`；
   2. **serial 不透传 + 多 transport**：旧 install 写入的 ProgramArguments 只有 `keepawake --follow-wear --interval ... --hold ...`，既不加 `--device`，plist 也无 `ADB_SERIAL`；同一头显常同时挂 USB、回环桥 `127.0.0.1:15555`、局域网 `<headset-ip>:5555` 三条 transport，不带 `-s` 的裸 `adb shell` 报 `more than one device/emulator`；
@@ -268,13 +282,13 @@ spacepro wireless doctor
   tail -n 40 ~/Library/Logs/spacepro-wear-guard.log
   adb devices -l
   ```
-- **已落地修复（zone A / T01，PR #7 R1+R2）**：
+- **已落地修复**：
   - **缺陷一（PATH）**：`renderLaunchAgentPlist(..., env map[string]string)` 支持渲染 `EnvironmentVariables`（键排序、XML 转义）；wear-guard install 写入 `PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`。`internal/adb` 新增 `ResolveBinary`：PATH 解析到 `adb` 时仍用稳定 argv 名 `"adb"`；否则依次探测 `/opt/homebrew/bin/adb`、`/usr/local/bin/adb`；全部缺失时保留 `"adb"` 并由 `ADB_NOT_FOUND`（exit 3）返回含两个回退路径与 `brew install android-platform-tools`、重装 plist 提示的 remediation/next commands。单测：`TestResolveBinaryFallbackPrecedence`、`TestClientRunsViaFallbackAdbAndNotFoundRemediation`。
   - **缺陷二（serial 固化与确认闸门）**：install 先解析并固化 serial，优先级 `--device/-s`（`app.Options.Device`）→ `ADB_SERIAL`（`app.DeviceSerial()`）→ `adb devices -l` 实时选择（复用 `Client.ResolveDevice`：单在线设备；USB 与 Wi-Fi 同机多 transport 时确定性优先唯一 USB；多台不同设备返回 `MULTIPLE_DEVICES` exit 2 并提示显式 `--device`）。生成的 ProgramArguments 末尾固定追加 `--device <serial>`，plist `EnvironmentVariables` 同时写 `ADB_SERIAL=<serial>`；结果结构新增 `serial/serial_source/environment/program_arguments`，`--dry-run --json` 可完整审计（JSON 默认脱敏 serial）。install 升级为 `AnnotateMutating(cmd, true)` + `app.RequireConfirm` 闸门（非 TTY 无 `--confirm` 立即 exit 4，不写 plist、不调 launchctl），与文档三步路径 `watch-check --json` → `install --dry-run` → `install --confirm` 对齐；MCP 工具 `spacepro_mac_keepawake_install` 自动变为 `high_risk`，需 `--allow-write` + `confirm:true`。单测：`TestResolveWearGuardSerialPrecedenceAndSelection`（含 USB+双 Wi-Fi 优先 USB、双 Wi-Fi 多设备报错）、`TestKeepAwakeInstallDryRunPlanIsRedactedAndWritesNothing`、`TestKeepAwakeInstallWithoutConfirmIsRejectedBeforeWrites`、`TestKeepAwakeInstallWithConfirmWritesPinnedPlistAndLoadsAgent`、`TestRenderLaunchAgentPlistIncludesEnvironmentVariables`。
   - **缺陷三（拔线运行期故障转移，R2）**：新增 `internal/mac/wear_poller.go` 的 `wearPoller`；每个 tick 先用固化 serial 探测，仅当探测失败且重新 `adb devices -l` 确认固化 serial 已不在在线列表时，按耐久优先级重选存活 transport（`127.0.0.1:<port>` 回环桥 > 其他 Wi-Fi `host:port`/mDNS > USB，同级按 serial 字典序确定性选择），用新 serial 重建 client 并重试一次；事件新增 `serial`/`transport`/`rerouted` 字段。serial 仍在但单次探测瞬时失败时不切换，保持 `offline` → 安全释放。`KeepAwakeServiceInstallResult` 新增 `warnings []string`（JSON `warnings,omitempty`，默认脱敏）；USB 形态固化 serial（自动选中 USB 或显式 `--device <usb>`）在 dry-run/正式计划的人类渲染与 JSON 中给出拔线影响说明，并引导免线用户改用 `spacepro mac keepawake install --device 127.0.0.1:15555`（或 `<headset-ip>:5555`）；文档见 [`MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md) 5.2「USB 固化与拔线」与第七节排障表。单测：`TestWearPollerFailsOverToDurableTransportWhenPinnedUSBVanishes`（fake runner 模拟 USB 条目在 tick 间消失、回环/Wi-Fi 仍在，断言重列设备、改用 `127.0.0.1:15555` 探测并恢复 worn）、`TestKeepAwakeServiceSurvivesUSBTransportRemovalAfterInstall`（同一 fake runner 先 `install --confirm` 固化 USB，再模拟拔线跑 `--max-ticks` 循环）、`TestResolveWearGuardSerialTransportWarnings`（USB+网络并存与纯 USB 两种告警）。
 - **升级口径（旧手工 plist 修补已废止）**：修复前安装的旧 Agent 不需要手工编辑 plist；按三步路径重装即可覆盖渲染：`spacepro mac watch-check --json` → `spacepro mac keepawake install --dry-run --json`（核对计划含 `PATH`、`ADB_SERIAL` 与 `--device`，USB 固化时含拔线告警）→ `spacepro mac keepawake install --confirm --json`。想走全免线路径的用户先完成 §2.1/§2.6 的无线回环桥，再以 `--device 127.0.0.1:15555` 重装；`scripts/one-click-setup.sh --with-wear-guard` 在 Stage 5 执行时 Stage 3 回环桥通常已就绪，其 `WEAR_ARGS` 沿用 Stage 1 的 `ACTIVE_SERIAL`（优先无线）。
 - **只读真机核验（2026-12-04）**：修复后二进制在 `env -i` 最小 PATH 下 `install --dry-run --json` 返回 `ok=true / serial_source=adb_devices`，计划含 PATH、ADB_SERIAL 与 `--device`；带 `--device` 的 `keepawake --once --dry-run` 在完整 PATH 与最小 PATH 下均读到 `mProximityPositive=false`（doffed）。
-- **残留边界与真机待验**：安装时若只有 USB transport（无线桥尚未搭建），默认仍固化 USB 并告警；拔线后无网络 transport 可故障转移，Agent 按安全设计保持 offline/释放。`keepawake install` + launchctl 引导 + 佩戴触发 + 拔 USB 复测的完整真机闭环属用户时间窗 U3（T25/#7 验收项），需用户在场，记录模板见 [`MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md) 5.5；本轮所有 Go 行为均以 FakeRunner 单测覆盖，不调用真实 adb。
+- **残留边界与真机待验**：安装时若只有 USB transport（无线桥尚未搭建），默认仍固化 USB 并告警；拔线后无网络 transport 可故障转移，Agent 按安全设计保持 offline/释放。`keepawake install` + launchctl 引导 + 佩戴触发 + 拔 USB 复测的完整真机闭环需在佩戴真机窗口完成，记录模板见 [`MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md) 5.5。
 
 ---
 
@@ -406,9 +420,9 @@ spacepro wireless doctor
 
 #### 1. `SpatialLaunchActivity` `DecorView=INVISIBLE` -> Android `WebView` 陷入 `visibilityState="hidden"` 0 FPS 空白页
 - **症状**：在 Spatial Compose（`AndroidView`）中嵌入标准 Android `WebView` 加载本地或远端页面，日志与无障碍节点树（`pico-cli interact query`）都显示 DOM 已完整加载完毕，但头显画面里整个 WebView 区域是**纯空白/纯色块**。
-- **真机根因（`dumpsys activity top` + Chromium DevTools 实证）**：
+- **真机根因（`dumpsys activity top` + Chromium DevTools + Full Space Logcat 实证）**：
   - PICO OS 6 的 `SpatialLaunchActivity` 通过空间合成器挂载独立窗口容器，同时将宿主 Activity 的根 `DecorView` 维持在 **`View.INVISIBLE`**；
-  - 裸 `WebView(context)`（Chromium `AwContents`）继承了父窗口的 `windowVisibility == View.INVISIBLE`，判定自身处于后台不可见状态（`"visible": false`、`document.visibilityState === "hidden"`），直接把渲染与合成帧率降为 **`0 FPS`**（且若根 CSS 缺少视口高度，页面 `#root` 甚至会塌成 `height: 0`）。
+  - 裸 `WebView(context)`（Chromium `AwContents`）继承了父窗口的 `windowVisibility == View.INVISIBLE`，判定自身处于后台不可见状态（`"visible": false`、`document.visibilityState === "hidden"`），不仅将帧率降为 **`0 FPS`**（且若根 CSS 缺少视口高度，页面 `#root` 甚至塌成 `height: 0`），**在通过语音/浏览器进入 Full Space 时还会直接触发 Android `lowmemorykiller`（LMK）强杀约 308 MB 的渲染进程与网络进程（`privileged_process0`）**，导致网页全屏/沉浸入口黑屏崩溃（`[社区]` 实测：普通用户看视频可改用原生 Bilibili HD APK 规避）。
 - **即插即用 Kotlin 根治模板（`SpatialVisibleWebView`）**：
 
 ```kotlin
@@ -489,8 +503,8 @@ class SpatialVisibleWebView(context: Context) : WebView(context) {
 - **恢复与工程结论**：
   1. 在未解锁量产固件上**不要**用 `vm run-microdroid` 常驻 Linux 容器或做长时间虚拟化实验；比赛/验收窗口尤其避免，以免中断长时 soak 与三屏会话；
   2. 稳定的无 root Linux 工具链统一采用运行于可执行 `f2fs` 分区 `/data/local/tmp` 的纯静态 Go 二进制（[`spacepro-sshd`](../cmd/spacepro-sshd/main.go) + `tailcat`，见 §2.6 与 [`WIRELESS_AND_NETWORKING.md`](WIRELESS_AND_NETWORKING.md)）；
-  3. 若发生不明重启，先按上面命令保全 pstore/dropbox/tombstone 与时间线，再决定是否整理为官方反馈（发送链路由 T44 与用户授权流程处理）；
-  4. 本条的 Microdroid 因果为单次现场记录 + 平台能力佐证，复现与取证脚本化（只读 reboot forensics）列入后续设备工程任务，**结论标注待更多样本复核**。
+  3. 若发生不明重启，先按上面命令保全 pstore/dropbox/tombstone 与时间线，再通过官方反馈渠道上报；
+  4. 本条的 Microdroid 因果为单次现场记录 + 平台能力佐证，复现与取证脚本化（只读 reboot forensics）已列入路线图，**结论标注待更多样本复核**。
 
 <a id="pit-flv-stream-drop"></a>
 ### 3.8 头显 HTTP-FLV 投屏断流 / HTTP 200 但接收端静帧（`flv-check` + `sample-check` 量化）
@@ -527,18 +541,136 @@ class SpatialVisibleWebView(context: Context) : WebView(context) {
   3. OBS 静帧且日志报局域网失败时，在 macOS 系统设置允许 OBS 访问本地网络，或改用 USB 环回 `127.0.0.1:13342`；OBS 关闭光流/插帧，使用原始 FLV 源；
   4. 需要摄像头画面时改用 `spacepro cast camera`（封装 `scrcpy --no-audio`，避免劫持 `STREAM_MUSIC`，见 §1.2）；
   5. 源端合格而 OBS 卡顿定位 OBS/上游；OBS 合格而接收端卡顿定位会议上行/对端；接收样片必须经 `sample-check` 与人工看图双重确认。
-- **验收边界**：命令链与判据已在本机样片上验证（历史回执含 1920×1080@60.01fps、画面变化与 20/20 音频块有信号，证据位置见私有笔记）；「头显真实视野 + 佩戴者头部运动 + 第二端接收」的端到端断流回归列入 F 区 T19 八步验收与用户真机窗口，**真机待验**。
+- **验收边界**：命令链与判据已在本机样片上验证；「头显真实视野 + 佩戴者头部运动 + 第二端接收」的端到端断流回归已列入真机验收清单。
+- **补充关联缺陷（`[真机实测]`）**：
+  1. **OBS 断流遗留无边框黑窗（`saved_projectors`）**：HTTP-FLV 断流后，OBS Studio 33 会在 macOS 桌面上遗留无法正常关闭的无边框黑屏投影窗口（源配置中 `saved_projectors` 残留）；清理配置或重启 OBS 即可消除。
+  2. **未佩戴息屏下 `adb exec-out screencap -p` 返回退出码 `0` 但内容为 ~50 字节报错文本**：距离传感器息屏（`mWakefulness=Asleep`）或窗口设置 `FLAG_SECURE` 时，原始 `screencap` 并不返回非零码！自动化脚本务必改用 **`spacepro xr wake-shot`**（自动唤醒、校验 PNG 魔数与解码尺寸）。
+
+---
+
+## 四、2026-12-04 → 12-15 首发两周新增高发缺陷与工程避坑总集
+
+本节整合首发两周官方答复、社区深挖与本仓库真机实测新增的 15 类高频缺陷（均已同步编入结构化索引 [`docs/pitfalls/registry.yaml`](pitfalls/registry.yaml)）：
+
+### 4.1 光学、显示、VST 透视与佩戴舒适
+
+<a id="pit-72hz-flicker"></a>
+#### 4.1.1 商店老游戏 72 Hz 频闪（类日光灯闪烁） `[官方]` `[已解决 / 绕过]`
+- **症状**：部分老版本 PICO Store VR 游戏在纯白/高光场景下出现肉眼可见的日光灯式闪烁。
+- **根因**：应用为省电默认锁定 72 Hz 刷新率。
+- **解法**：在头显打开「设置 → 开发者选项 → **性能调试工具**」，将该应用刷新率强制覆写为 **90 Hz**。
+
+<a id="pit-lens-adhesive-halo"></a>
+#### 4.1.2 镜片中央散不开的白色光晕（出厂保护膜残胶） `[官方]` `[已解决]`
+- **症状**：哪怕戴上遮光罩在暗房观看，镜片中心仍出现明显雾状白晕，极易被误判为光学模组缺陷。
+- **根因**：出厂镜片保护膜撕除后的残留胶层。
+- **解法**：使用干燥或微湿**纯净水**的超细纤维拭镜布彻底轻拭；**严禁使用酒精或任何有机溶剂**（会损伤 Pancake 镀膜）。
+
+<a id="pit-vst-vac-autofocus"></a>
+#### 4.1.3 VST 透视读手机发糊、VAC 冲突与左眼主对焦机制 `[官方]` `[规划优化]`
+- **症状**：透视看 20–30 cm 处的手机小字明显发糊，但直接对同一画面录屏回放却清晰锐利；闭上左眼测试时画面更糊。
+- **根因**：VST 透视清晰度约为 **35 PPD**（VR 虚拟显示约 45 PPD），近距观物触发 **VAC（辐辏调节冲突）**，且 VST 自动对焦采用**主眼/从眼机制（默认左眼为主眼，可在无障碍中切换）**，闭主眼会直接破坏对焦。
+- **解法**：用**录屏回放对比**判断是否为 VAC（切勿用闭单眼法）；将手机拉远至 **35–50 cm**、在明亮无频闪自然光下查看、佩戴磁吸近视镜片/隐形眼镜（即便 50° 近视/散光也影响清晰度）；同时**切勿打开开发者选项中的「禁用动态显示优化」**（会关闭 ACC/DCC 光学补偿）。
+
+<a id="pit-light-blocker-dry-eye"></a>
+#### 4.1.4 磁吸镜片 + 标配硅胶遮光罩导致风扇直吹眼球干涩 `[社区]` `[未修复]`
+- **症状**：换装磁吸近视镜片替代框架眼镜后，佩戴标配硅胶遮光罩观影 10–15 分钟即感眼球发干酸涩。
+- **根因**：失去眼镜框挡风后，头显散热风扇经遮光罩鼻翼缝隙形成细流直吹角膜。
+- **解法**：办公场景直接**取下磁吸遮光罩**改用开放式佩戴；暗房观影时用少量软纸巾或透气海绵轻堵鼻翼风缝。
+
+<a id="pit-low-battery-throttle"></a>
+#### 4.1.5 电量低于 20% / 10% / 5% 静默降频导致 2D 窗口突发性闪烁与发糊 `[官方]` `[设计策略]`
+- **症状**：办公或验收途中桌面窗口突然变暗、掉帧、文字发糊或出现边缘闪烁。
+- **根因**：OS 6 三档低电量策略——≤20% 亮度 ×0.9 并限 CPU 峰值；≤10% 亮度 ~81%、全空间切 72 Hz 且**关闭 2D 窗口超采与降低分辨率/帧率**；≤5% 进一步锁死 GPU 至 826 MHz。
+- **解法**：重度文字办公与视觉验收前务必保持电量 >20%（搭配 36 W+ PD 12V/3A 供电）。
+
+### 4.2 串流、PICO Connect、显示与外设
+
+<a id="pit-ps-server-vt-deadlock"></a>
+#### 4.2.1 macOS `ps_server` VideoToolbox 编码器永久死锁 `[社区]` `[未修复]`
+- **症状**：macOS 串流在触发调度中心（Mission Control）或偶发丢帧后，头显内桌面画面永久冻结，但键鼠操控 Mac 仍然有效。
+- **根因**：`ps_server 2.5.6.7` 中 `VideoToolboxEncoder::SessionCallback` 丢弃 `nullptr` 帧时未递增 `completed_seq`，导致 `submitted_seq` 奇偶错位永久命中 `proactive_drop`。
+- **解法**：在客户端手动断开并重连 PICO Connect 重建编码器实例；可用 `spacepro mac display-check --stream-status --json` 核查编码帧停滞。
+
+<a id="pit-hpd-phantom-display"></a>
+#### 4.2.2 退出 DP 模式后残留幽灵 `PICO Display`（HPD 电平卡高）阻断串流 `[社区]` `[未修复]`
+- **症状**：退出有线 DP 模式后，Mac 显示设置里仍残留一个 4K90 `PICO Display`，随后 USB 与 Wi-Fi 串流均失效且 DP 入口消失。
+- **根因**：头显关闭 `LT7911` 桥接芯片时未干净退出 USB-C DP Alt Mode 或拉低 HPD 电平。
+- **解法**：物理拔下 USB-C 线强制 HPD 回落，必要时重启 PICO Connect 或头显。
+
+<a id="pit-pc-monitor-restore"></a>
+#### 4.2.3 断开 PICO Connect 后 Windows 物理显示器卡在 `4K@30Hz` 或被禁用 `[官方]` `[规划修复]`
+- **症状**：断开串流后 PC 实体显示器分辨率/刷新率未恢复（锁 4K30Hz）或整个物理屏在系统设置中被禁用。
+- **根因**：PICO Connect 调整物理屏分辨率或调用虚拟屏卸载 API 后，在断连/崩溃时未执行还原。
+- **解法**：串流内对物理显示器一律使用「最小化」而非「关闭」；勿在头显内改物理屏分辨率；遇到异常后在 Windows 显示设置手工恢复并重启 `explorer.exe`（官方已排期下版本修复）。
+
+<a id="pit-hdr-text-shimmer"></a>
+#### 4.2.4 Windows 桌面 HDR 串流过曝发灰 & 密集汉字微闪 `[官方]` `[规划修复]`
+- **症状**：开启 Windows 系统 HDR 时桌面串流发灰/过曝；暗色模式代码与密集汉字存在边缘微闪。
+- **解法**：桌面串流期间关闭 Windows HDR，或使用社区补丁 [`wliked69/PICO-Desktop-HDR-Fix`](https://github.com/wliked69/PICO-Desktop-HDR-Fix)（官方正式 HDR 桌面串流已排期）；字迹微闪可通过将宿主缩放提至 **175%–200%**、拉大虚拟窗并适度调节抗闪烁滑块缓解。
+
+<a id="pit-usb2-launch-order"></a>
+#### 4.2.5 先插 USB-C 线再开 PICO Connect 导致降级 USB 2.0 & 双机安装覆盖 `[社区]` `[已有绕过]`
+- **症状**：明明用 10 Gbps 全功能线却协商成 USB 2.0 高延迟；安装 Space Pro 版 PICO Connect（`v20.6.7`）覆盖了原有 PICO 4 Ultra（`v10.6.7`）客户端。
+- **解法**：**永远先启动电脑端 PICO Connect，再插入 USB-C 数据线**；同时使用 PICO 4 Ultra 与 Space Pro 的双持用户需分开机器/环境维护客户端。
+
+<a id="pit-backpack-wakelock-overheat"></a>
+#### 4.2.6 装包休眠 2.6 W 漏电发热（`eye=1` 唤醒锁）与封闭袋过热 `[社区]` `[未修复]`
+- **症状**：摘下头显装入背包后，计算盒仍持续发热（实测电池 44°C / CPU 51°C）并掉电；运行中塞进封闭腰包触发过热关机。
+- **根因**：休眠态眼动追踪偶发保持 `eye=1` 与 `soc:hmd_power_manager` 唤醒锁，在深度休眠期仍持续消耗约 **2.6 W**。
+- **解法**：**每次装包前务必通过控制中心彻底关机**；移动佩戴时改用透气开放式腰夹或 3D 打印镂空支架。
+
+<a id="pit-switch2-black-screen"></a>
+#### 4.2.7 Switch 2 裸 USB-C 黑屏 & 供电 HDMI 转 C 套装 USB4 线无信号 `[官方]` `[已有绕过]`
+- **症状**：全功能 USB-C 线直连 Nintendo Switch 2 必然黑屏；部分用户购买优籁特（ULT-unite）HDMI 转 C 适配器时加购了商家捆绑的 USB4 套装线，结果 PS5 无信号。
+- **解法**：Switch 2 必须经官方 Switch 2 底座 HDMI + 供电 HDMI 转 C，或经官方验证的 **GUERMOK Switch 2 专用一线通（配 >60 W PD）** / 升级固件后的 **VITURE Pro Mobile Dock**；ULT-unite 适配器勿用捆绑 USB4 线，改配标准 USB-C 3.1 全功能线或雷电 4 线。详见 [`ACCESSORIES_AND_HARDWARE_MATRIX.md`](ACCESSORIES_AND_HARDWARE_MATRIX.md)。
+
+<a id="pit-sensormanager-no-imu"></a>
+#### 4.2.8 Android `SensorManager` 暴露 0 颗 IMU（加速度计/陀螺仪在 PICO Luna 域） `[真机实测]` `[平台架构]`
+- **症状**：标准 Android 应用调用 `SensorManager` 仅枚举到 7 个句柄（4 个设备），**完全没有加速度计、陀螺仪、磁力计与环境光传感器**。
+- **根因**：双 IMU 位于自研 **PICO Luna 协处理器域**（`/dev/copro_sensor`、`/dev/literpcN`），不通过传统 Android `SensorManager` 暴露（标准距离传感器仍可访问）。
+- **解法**：空间姿态与运动感知一律通过 **PICO Spatial SDK** 或 **OpenXR** 位姿接口获取。
+
+<a id="pit-smartype-tracker-conflict"></a>
+#### 4.2.9 Smartype 折叠键盘与体感追踪器互斥 & macOS 修饰键黏连 `[官方]` `[未修复/规划中]`
+- **症状**：PICO Smartype 与 PICO Motion Tracker 无法同时启用；macOS 串流下 `⌥+D` 输出特殊字符并导致 `⌘+Space` 失效、`⌘+Q` 误退出 PICO Connect、切屏重连后输入法错乱。
+- **解法**：勿将 Smartype 与官方体感追踪器同时配对（第三方蓝牙键鼠与手柄无冲突）；macOS 遇修饰键黏连时按一下实体 Mac 对应修饰键解锁；`⌘+Q` / `⌘+W` 优先级修复已排期下一版 Connect。
+
+<a id="pit-cit-ship-mode"></a>
+#### 4.2.10 误触发 `cmd cit device enter-ship-mode` 进入高通运输模式彻底断电 `[真机实测]` `[高危警示]`
+- **症状**：头显瞬间关机（`shutdown,shell`），USB 与 Wi-Fi 完全消失、短按电源键无反应。
+- **根因**：零售 `user` 固件允许 `shell` UID 直接执行 `cmd cit device enter-ship-mode`（且忽略多余参数），向电池驱动写入 `ship_mode_en=1` 并关机。
+- **防护与恢复**：自动化脚本与子 Agent 严禁在真机 ADB 上试探任何 `cit` 命令；误触发后**不丢数据**，插上 USB-C 电源并**长按计算盒电源键 10–20 秒**即可唤醒恢复。
+
+### 4.3 MR 透视开发、GMS 生态与安全/多 Agent 避坑
+
+<a id="pit-mr-vr-intercept"></a>
+#### 4.3.1 MR 应用被截胡进黑屏 VR、2D 面板遮挡透视与可选透视样式报错撕毁透视层 `[真机实测]` `[已有绕过]`
+- **症状**：MR 应用启动落入全黑 VR 模式；或透视已开但居中残留 2D 相册/配对窗完全挡住现实桌面；或默认空间窗口启动时上下倒置。
+- **根因与解法**：(1) 修正 Manifest 与入口 Activity 类型防止 OS 6 按纯 VR 拦截；(2) **任何可选透视显示样式 API 报错都必须捕获降级为非致命**，切勿因此销毁底层透视层；(3) 进入空间 MR 场景时自动收起 2D 列表与配对浮层，并在物理 B3110 真机核验窗口正立朝向（2D 模拟器不可见）；(4) 手机协同优先走局域网自动发现或手机浏览器免装入口，勿在头显内展示让手机难扫的二维码。
+
+#### 4.3.2 国行 Google Play / ChatGPT：`GBox` 死锁，必须用 `GStoreCN` + 补丁 `microG` `[社区]` `[已解决 / 绕过]`
+- **症状**：侧载 `GBox` 卡死在 `SpatialRuntimeService` 无法进入；直接装上游原版 `microG` 签名校验失败；ChatGPT 点 Google 一键登录失败。
+- **解法**：先配通海外网络 → 安装 **`GStoreCN`**（[`CashewTeam/GStore`](https://github.com/CashewTeam/GStore)）→ 在 `GStoreCN` 内安装自带补丁版 `microG` 与 `microG Companion`（将 Companion 固定到系统底栏）→ 经 `GStoreCN` 安装应用；ChatGPT 采用**邮箱 + 密码 + OTP 验证码**登录。竖屏锁死的 2D 安卓应用可在「设置 → 应用 → 兼容应用比例」切为平板横屏。
+
+<a id="pit-security-agent-collisions"></a>
+#### 4.3.3 WebView IPv4 八进制/十进制 Token 泄漏与多 Agent 共享真机碰撞 `[真机实测]` `[已有绕过]`
+- **WebView IPv4 解析分歧（安全红线）**：若伴随客户端仅按十进制校验私有 IP，却放行带前导零的 IPv4（例如 `012.x.x.x`），Android WebView 会按**八进制**将其解析为公网地址并把 URL Fragment 中的 Bearer Token 泄漏出去！所有局域网配对解析器必须**显式拒绝前导零 IPv4** 并规范化 IPv6 后再附加鉴权凭据。
+- **多 Agent 并发操控同一台真机碰撞**：多个终端/Agent 会话同时向一台 B3110 下发 `adb reboot`、刷包或清理任务会互相打断长测甚至触发异常关机；此外，将不同性质的工作区共用同一 Agent 记忆目录也会导致上下文污染。**工程铁律**：真机写入操作保持**单一写入者**，子 Agent 默认只跑离线测试，提交前统一执行 `spacepro repo audit` 与 `make audit`。
 
 ---
 
 ## 延伸阅读与关联指南
 
+- 机器可读结构化坑库（40 条 `PIT-001`–`PIT-040`）：[`docs/pitfalls/registry.yaml`](pitfalls/registry.yaml)
+- 首发两周社区深度情报与 20 条传言辟谣表：[`docs/COMMUNITY_INTELLIGENCE_202612.md`](COMMUNITY_INTELLIGENCE_202612.md)
+- 配件、线材、扩展坞、镜片与外设兼容矩阵：[`docs/ACCESSORIES_AND_HARDWARE_MATRIX.md`](ACCESSORIES_AND_HARDWARE_MATRIX.md)
+- 开源生态工具目录与未实现生态空白：[`docs/ECOSYSTEM_TOOLS_AND_IDEAS.md`](ECOSYSTEM_TOOLS_AND_IDEAS.md)
 - 4 层无线持久化完整教程：[`docs/WIRELESS_AND_NETWORKING.md`](WIRELESS_AND_NETWORKING.md)
 - 纯离线 AI / 语音 / 无路由 Air-Gap 工作流：[`docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`](OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md)
-- 社区实战与超越 Vision Pro 生态索引：[`docs/COMMUNITY_PLAYBOOK_AND_ECOSYSTEM.md`](COMMUNITY_PLAYBOOK_AND_ECOSYSTEM.md)
-- 打包、16 KB 对齐、Vibe Lab 与商店红线：[`docs/DISTRIBUTION_AND_STORE.md`](DISTRIBUTION_AND_STORE.md)
+- 打包、Vibe Lab 云构建红线与商店提审：[`docs/DISTRIBUTION_AND_STORE.md`](DISTRIBUTION_AND_STORE.md)
 - Mac × Apple Watch × 1Password 免摘机无绕过工作流：[`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](MAC_WATCH_1PASSWORD_UNLOCK.md)（§5.2 USB 固化与拔线、§5.5 佩戴验收记录）
-- 投屏样片动态画面与声音量化验收：[`docs/CAST_SAMPLE_CHECK.md`](CAST_SAMPLE_CHECK.md)（`cast sample-check` 字段与阈值）
+- 投屏样片动态画面与声音量化验收：[`docs/CAST_SAMPLE_CHECK.md`](CAST_SAMPLE_CHECK.md)
 - 开发现场排查笔记（投屏 HTTP 200 静帧、ADB 映射、APK 升级）：[`docs/DEVELOPER_FIELD_NOTES.md`](DEVELOPER_FIELD_NOTES.md)
 - 虚拟化边界与 Microdroid 实测：[`docs/BUILTIN_TOOLS_AND_ARCHITECTURE.md`](BUILTIN_TOOLS_AND_ARCHITECTURE.md) §4
 - 商店素材库（命名约定 + SHA256 台账 + 校验器）：[`store/README.md`](../store/README.md)

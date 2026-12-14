@@ -40,6 +40,7 @@ func RegisterDeviceCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Ho
 		newReadyCmd(app),
 		newWaitCmd(app, hooks),
 		newReconnectCmd(app),
+		newLockCmd(app, hooks),
 	)
 
 	root.AddCommand(deviceCmd)

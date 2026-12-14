@@ -15,7 +15,7 @@ PICO Space Pro 的 QA 信息分散在 PICO Developer Center 文档、`pico-cli` 
 - 每条 `claim` 事件在写入时对证据文件计算 **SHA-256 + 字节数**，并标注六类一手证据 tier；
 - `qa reconcile` 重建物化声明，逐条把证据链接重新哈希、检查存在性、tier、路径策略、HEAD 漂移和矩阵覆盖率；
 - `qa report` 只从台账字段和对账结果经固定 Go 模板渲染 Markdown，**不存在字符串补丁改事实的路径**；
-- Agent（Claude Code / Codex / Antigravity 等）在每个 QA 单元结束时，按 [`../skills/qa-ledger-reconcile/SKILL.md`](../skills/qa-ledger-reconcile/SKILL.md) 的结构化 FINAL 格式写台账，让人、Agent 和 CI 看到同一份账。
+- Agent（Claude Code / Codex / Antigravity 等）在每个 QA 单元结束时，按 [`qa/README.md`](qa/README.md) 与 [`../skills/spacepro/SKILL.md`](../skills/spacepro/SKILL.md) 的结构化 FINAL 格式写台账，让人、Agent 和 CI 看到同一份账。
 
 ## 2. 核心概念
 
@@ -215,7 +215,7 @@ spacepro qa note --id QA-KIT-001 --note "下一轮补 receiver-confirm 证据" -
 
 ## 5. 给 Agent 的工作流要求
 
-所有 Agent（Claude Code / Codex / Antigravity / Ego QA worker）在完成一个 QA 单元后，必须把结构化 FINAL 结果落台账，而不是只在对话里宣布完成。完整规则见 [`../skills/qa-ledger-reconcile/SKILL.md`](../skills/qa-ledger-reconcile/SKILL.md)。要点：
+所有 Agent（Claude Code / Codex / Antigravity / Ego QA worker）在完成一个 QA 单元后，必须把结构化 FINAL 结果落台账，而不是只在对话里宣布完成。完整规则见 [`qa/README.md`](qa/README.md) 与 [`../skills/spacepro/SKILL.md`](../skills/spacepro/SKILL.md)。要点：
 
 1. 先产出并保存证据文件到 `docs/qa/evidence/`（仓库相对路径），再运行 `qa claim add`；
 2. `--status` 必须与证据强度一致：没有一手证据只能写 `unverified` 或 `warn`；

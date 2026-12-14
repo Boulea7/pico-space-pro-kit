@@ -1,6 +1,6 @@
 # PICO Space Pro（PICO OS 6）打包、侧载与商店上架指南
 
-> 依据截至 **2026-12-03** 的 PICO 官方文档、`@picoxr/pico-cli@1.0.0`、`PICO Developer Center 1.5.1`、`PICO-Intelligent-Plugins`（设计规范与校验脚本）以及真机验证结果整理。中国大陆消费者商店的创建应用、提审与收款流程核对至 **2026-12-06**。
+> 依据截至 **2026-12-15** 的 PICO 官方文档、`@picoxr/pico-cli@1.0.0`、`PICO Developer Center 1.5.1`、`PICO-Intelligent-Plugins`（设计规范与校验脚本）、Vibe Lab 线上控制台云构建实测以及真机验证结果整理。中国大陆消费者商店的创建应用、提审与收款流程核对至 **2026-12-06**，赛事与 Vibe Lab 规则更新至 **2026-12-15**。
 
 ---
 
@@ -116,20 +116,56 @@ spacepro app build --project ./your-app --variant release --tasks assemble --off
 
 ---
 
-## 五、PICO Vibe Lab 与 PICO Store 上架全流程
+## 五、PICO Vibe Lab 云构建硬红线与 5 星评审标准（2026-12 实测更新）
 
-### 1. PICO Vibe Lab（开源项目与创作者快速发布通道）
+### 1. Vibe Lab 云构建硬红线（线上控制台实测验证） `[官方口径 / Official]` + `[本仓库实测 / Field Verified]`
+
+PICO Vibe Lab（`https://developer-cn.picoxr.com/vibelab/myapp`）面向个人/独立创作者与 AI 辅助开发作品，**免商业 ICP 备案与游戏版号**，审核周期通常约 **24 小时**。但云端自动构建机存在以下 **7 条硬红线**，任意一条不满足都会导致云端构建直接失败或审核驳回：
+
+| # | 硬红线项目 | 云端强制规则与避坑要点 |
+| :---: | :--- | :--- |
+| **1** | **仅接受 GitHub 仓库 + 40 位 Commit SHA** | 控制台**不支持手工上传 `.apk`**；所有包体均由云端按指定 40 位完整 Commit SHA 克隆构建并执行**平台统一签名**（切勿向仓库提交本地签名 Keystore）。私有仓库需配置只读 Deploy Key。 |
+| **2** | **单仓单应用 + 根目录即 Gradle 根** | 云端构建机强制要求 `settings.gradle(.kts)` 与 `gradlew` 位于**仓库根目录**（若把 Android 工程放在 `android/` 子目录会直接构建失败，需导出独立根目录包装仓）。 |
+| **3** | **纯离线构建、严禁 Node / Python 任务** | 云端直接运行 `./gradlew assembleRelease` 且环境隔离——**无外网拉取模型、无 Node.js、无 Python**。任何在 Gradle 阶段调用 `npm`、`python3` 或在线下载 ML 权重的脚本都会直接报错；端侧模型必须合规随仓离线打包且注意许可证（例如勿内置禁止商用/产品开发的模型权重）。 |
+| **4** | **架构、页对齐与体积红线** | 仅允许 **`arm64-v8a`**（严禁残留 32 位 `.so`）、全部原生库强制满足 **16 KB ELF 页对齐（`0x4000`）**、最终 Release APK 体积必须 **`< 100 MiB`**（GitHub 单文件同样 `< 100 MiB`）。 |
+| **5** | **`vibelab.yaml` 元数据与素材契约** | 需对齐 `pico-release` CLI 规范：宣传语（slogan）`≤ 80` 字符、精确选择 **1 个预设分类标签**、据实填写所用 AI IDE 与 AI 模型、`1024×1024` `PXRC-Package-R1001` 2–3 层立体图标、`2560×1440` 宽幅海报 + `1–7` 张实机详情截图，且 APK `aapt2` 读取的 `app_name` 需与展示名称一致。 |
+| **6** | **Spatial SDK `6.3.4` 实验性 API 清单开关** | 若调用了任意实验性空间 API，必须在 `AndroidManifest.xml` 显式添加 `<meta-data android:name="pico.spatial.use_experimental_api" android:value="1" />`，否则真机运行时直接崩溃。 |
+| **7** | **防“陈旧 APK 误过检”** | 本地校验前务必确保 APK 修改时间晚于 `app/src/main`、Gradle 脚本与 `gradle/` 全部源码文件；提交前先用本地门禁复核： |
+
+```bash
+# 本地离线试构建 + APK 预检 + 空间 UI 静态门禁（提交 Vibe Lab 前必跑）
+spacepro app build --project . --variant release --tasks assemble --offline --json
+spacepro apk preflight --apk ./app/build/outputs/apk/release/app-release-unsigned.apk --json
+spacepro system apk-audit ./app/build/outputs/apk/release/app-release-unsigned.apk --json
+node tools/spatial-lint/cli.mjs --strict .
+```
+> 后续版本将提供一站式 `spacepro vibelab preflight` 命令，把根目录 Gradle、无 Node/Python、离线干跑、`vibelab.yaml` 与上述包体校验合并为单一门禁（见 [`TODO_ROADMAP.md`](TODO_ROADMAP.md)）。
+
+### 2. Vibe Lab 5 星评审标准与赛事时间线（截至 2026-12-15） `[官方口径 / Official]`
+
+- **5 星质量准入门槛**：
+  - **1★（直接驳回）**：纯 2D 平面套壳移植，未做空间化适配；
+  - **3★（过审基线）**：要求具备 **≥ 2 个空间窗口/面板** 且融合 **≥ 2 项原生空间特性**（如 3D 实体/模型、空间锚点、眼手自然交互、彩色透视 MR 融合等）；
+  - **4★–5★（重点推荐）**：多窗协作完整、符合 Cloud Crystal 视觉美学与人体工学（`>=60dp` 命中区）、通过连续 **30 分钟无崩溃** 稳定性验证。
+- **2026–2027 关键赛事节点（2026-12-15 状态刷新）**：
+  - **金陀螺奖（2026）**：已于 **`2026-12-06` 截止申报**（已归档，公开展示页请确保仓库主干名称与已提交无侵权名称一致）。
+  - **PICO Space Program 2026 中国区开发者大赛**（[spaceprogram-cn.picoxr.com](https://spaceprogram-cn.picoxr.com/)）：作品提交截止 **`2026-12-19 09:00 UTC+8`**（线下真机测期至 `12-18`，初筛 `12-19`–`12-23`，入围公布 `12-24`，北京线下决赛 **`12-26`**）。通过 Vibe Lab 提交参赛须在简介前缀标注 **`【PICO Space Program 参赛作品】`**（官方亦提示配合 `【PICO开发者大赛参赛作品】` 赛区标签，具体以提交页实时要求为准），硬门槛为**多窗口支持 + 30 分钟无崩溃**，**开源与可二次开发有额外加分**。
+  - **Global "Build with AI" — PICO Space Program（海外 Devpost）**：提交截止 **`2027-02-01 12:00 PM PT`**，支持官方 PICO Emulator 评审。
+
+### 3. Vibe Lab CLI 发布流程与 PICO Store 中国大陆消费者商店提审清单
+
+#### A. PICO Vibe Lab（`pico-release` CLI）
 官方提供 `pico-release` CLI（通过 `pico-cli tool list --format json` 解析当前区域的真实可执行名，中国区为 `pico-release-cli-cn`；注意美国区暂不可用）：
 
 ```bash
 # 1. 初始化 vibelab.yaml（或在已有应用上 --from-app <id>）
 pico-release-cli-cn init --json
 
-# 2. 将源码与 vibelab.yaml 推送到 GitHub（私有仓库需配置 Deploy Key；注意单文件 < 100 MB）
+# 2. 将源码与 vibelab.yaml 推送到 GitHub（仓库根目录含 gradlew；单文件 < 100 MB）
 # 3. 申请云端草稿 app.id 并回写到 vibelab.yaml
 pico-release-cli-cn add --json
 
-# 4. 同步 release.apk、元数据标签与宣传图到草稿并自动区分“资料更新 / 版本更新”
+# 4. 同步元数据标签、Commit SHA 与宣传图到草稿并自动区分“资料更新 / 版本更新”
 pico-release-cli-cn commit --json
 
 # 5. 提交审阅并轮询审核状态
@@ -137,7 +173,9 @@ pico-release-cli-cn push --wait --interval 10s --timeout 30m --json
 pico-release-cli-cn state <APP_ID> --json
 ```
 
-### 2. PICO Store 中国大陆消费者商店提审清单
+#### B. PICO Store 中国大陆消费者商店提审清单
+
+> **补充官方口径（付费 / 版号）**：根据官方生态团队 2026-12 答复，纯**付费买断游戏或付费 DLC（不含应用内购 IAP）**不要求中国大陆游戏版号（ISBN）；若涉及商业内购或平台结算，请按开发者控制台正式合规指引办理。
 
 1. **创建应用。** 用 PICO 账号登录中国大陆开发者控制台，创建或选择发布组织。在「我的应用」点击「创建应用」，填写应用名称并选择发布平台。组织创建后即可建应用，主体资质可随后认证。[创建应用](https://developer-cn.picoxr.com/document/distribute/create-an-app/)
 2. **付费内容。** 发布付费下载或含内购的应用时，需填写收款资料，并按个人或企业身份签署相应分发协议。中国大陆个人开发者在大陆消费者商店结算时填写抖音 UID。完全免费的应用可以跳过这两步。[应用分发概览](https://developer-cn.picoxr.com/document/distribute/app-distribution-overview/) · [填写收款信息](https://developer-cn.picoxr.com/document/distribute/complete-payment-information/)

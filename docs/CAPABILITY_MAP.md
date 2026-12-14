@@ -94,7 +94,7 @@ spacepro mcp tools --json          # 默认只读工具计数（集成树当前 
 
 - **MCP 现状与在途**：工具命名 `spacepro_<group>_<subcmd>`；默认只读目录 70 个，`--allow-write` 全量 132（70 只读 + 62 写）；只读模式写工具返回 `MCP_READONLY_BLOCKED`。生产运行时已具备并发不互阻、每调用超时/取消/子进程回收、并发上限排队、输出截断、进度心跳与图像 content（A 区 T55/T56 与 PR #5）；T05 动态计数门禁 + 黄金台账消除硬编码断言；T37 落地 `mcp status` 挂载审计与 stdio 握手探针。B-T36 的 `internal/picocli` 命令适配已在集成分支装配；A-T37 预留的 `mcp.AgentToolInspector` 官方 agent-tool 挂载接缝尚未由 picocli 实现，`mcp status` 无该段时行为不变，列为后续跨区项。
 - **投屏链路**：PicoCast `:3342` → 回环 `13342` → `cast flv-start` 唤醒 → 4K HTTP-FLV → OBS 媒体源；`cast sample-check` 做画面变化与音频块信号断言；FLV 断流/静帧坑见坑库 §3.8。零依赖 [`tools/spatial-cast/`](../tools/spatial-cast/spatial_cast.swift) 提供 MJPEG 帧广播。
-- **质量工程**：[`tools/spatial-lint/`](../tools/spatial-lint/README.md) 零依赖 30 条规则、34 个 node:test；CI strict 扫 examples 156 文件 0 error/0 warning（2026-12-04 集成树实测）。[`scripts/zero-leak-audit.sh`](../scripts/zero-leak-audit.sh) 为硬门禁（当前唯一 grep 命中是 D 区 `examples/orbit-courier` 负向测试夹具，处置契约见 [`iterate/contracts/E-T01-gate-zero-leak-test-fixture.md`](iterate/contracts/E-T01-gate-zero-leak-test-fixture.md)）；CI 四个作业（Go vet/race/跨构建、spatial-lint、Docs/Script/Zero-Leak+Store 门禁、预留 C/D 视觉作业）定义见 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) 与 [`DOD_QUALITY_GATE.md`](DOD_QUALITY_GATE.md)。通用验收门与阈值见 [`DOD_QUALITY_GATE.md`](DOD_QUALITY_GATE.md)，设备八步验收见 [`DEVICE_ACCEPTANCE_SPEC.md`](DEVICE_ACCEPTANCE_SPEC.md)。
+- **质量工程**：[`tools/spatial-lint/`](../tools/spatial-lint/README.md) 零依赖 30 条规则、34 个 node:test；CI strict 扫 examples 0 error/0 warning。[`scripts/zero-leak-audit.sh`](../scripts/zero-leak-audit.sh) 为硬门禁（`examples/orbit-courier` 负向测试夹具已改用 RFC 5737 测试地址并在 [`scripts/repo-audit-allowlist.txt`](../scripts/repo-audit-allowlist.txt) 登记）；CI 作业定义见 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) 与 [`DOD_QUALITY_GATE.md`](DOD_QUALITY_GATE.md)。通用验收门与阈值见 [`DOD_QUALITY_GATE.md`](DOD_QUALITY_GATE.md)，设备八步验收见 [`DEVICE_ACCEPTANCE_SPEC.md`](DEVICE_ACCEPTANCE_SPEC.md)。
 
 ---
 
@@ -159,4 +159,4 @@ spacepro mcp tools --json          # 默认只读工具计数（集成树当前 
 
 ## 7. 归并来源与维护
 
-本地图由泳道 `claude/takeover-board` 的四层能力地图（2026-12-04 快照）去重、脱敏、按 E 基线重校准后归并：删除了本机绝对路径、私有审计摘要路径、外部兄弟仓行号锚点与泳道协作编号；计数改用 E HEAD 实测；链接全部指向本仓存在的文档/目录。泳道原始 145 篇文档（调研、uiux_r3 评审、克隆 SPEC、营销、创作者故事、看板等）的留存与后续归并建议见 [`iterate/contracts/E-T34-knowledge-merge.md`](iterate/contracts/E-T34-knowledge-merge.md) 与 [`handoff/KIT_GAPS_REGISTER.md`](handoff/KIT_GAPS_REGISTER.md)。
+本地图已完成去重、脱敏与口径重校准：删除了本机绝对路径、私有审计摘要路径与临时批次契约文件；MCP 计数以 [`MCP_TOOL_COUNTS.md`](MCP_TOOL_COUNTS.md) 为准，缺口台账见 [`handoff/KIT_GAPS_REGISTER.md`](handoff/KIT_GAPS_REGISTER.md) 与 [`TODO_ROADMAP.md`](TODO_ROADMAP.md)。

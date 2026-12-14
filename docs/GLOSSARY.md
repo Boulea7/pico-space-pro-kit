@@ -2,7 +2,7 @@
 
 > **核验基线：2026-12-05。** 本表收录 `pico-space-pro-kit` 文档与代码中反复出现的中英术语，按主题分组；每条给出与仓内代码 / 文档一致的定义，必要时链接深度文档。
 > 证据口径分四级：**真机实测**（在 B3110 上通过只读命令或受控测试取得）、**官方公开**（PICO 开发者文档、官网、发布会、公开仓库等可复核来源）、**待复测**（已有现场记录，但需在当前固件 / 网络 / 配件条件下重新验证）、**未验证线索**（社区或第三方说法，尚未独立证实）。
-> 常见问题见 [FAQ.md](FAQ.md)，文档总索引见 [README.md](README.md)；本表共 45 条。
+> 常见问题见 [FAQ.md](FAQ.md)，仓库总入口见 [README.md](../README.md)；本表共 45 条。
 
 ## 一、项目与命令入口
 
@@ -10,10 +10,10 @@
   项目口径为 **13 个命令组**（`wireless`、`mac`、`offline`、`xr`、`system`、`cast`、`gaming`、`netdeck`、`captions`、`gazedrop`、`mcp`、`schema`、`skill`），外加独立的 `doctor` 顶层审计；`--help` 共列 14 个非内置命令。契约见 [`../skills/spacepro/SKILL.md`](../skills/spacepro/SKILL.md)。
 
 - **spacepro-sshd**：仓内自带的纯静态 `linux/arm64` Ed25519 SSH 服务（`cmd/spacepro-sshd`，`CGO_ENABLED=0`），默认监听设备 `0.0.0.0:2222`，主机密钥与 authorized_keys 放在 `/data/local/tmp/.spacepro-ssh/`，默认 shell 为 `/system/bin/sh`。
-  支持 exec、`direct-tcpip` 与 `tcpip-forward`（即 `ssh -R`），是锁机态免 Root 远程 shell 的底座，见 [无线与网络](networking/WIRELESS_AND_NETWORKING.md)。
+  支持 exec、`direct-tcpip` 与 `tcpip-forward`（即 `ssh -R`），是锁机态免 Root 远程 shell 的底座，见 [无线与网络](WIRELESS_AND_NETWORKING.md)。
 
 - **`@picoxr/pico-cli`**：PICO 官方 npm CLI（2026-12-05 npm latest 核验为 `1.0.0`），提供设备连接、项目脚手架、模拟器、`app-function`、scene-inspector、perfetto、capture 等能力。
-  `spacepro` 在其之上做编排、安全分级、脱敏与 MCP 包装；安装与共存规则见 [工具链与工作流](getting-started/TOOLCHAIN_AND_WORKFLOWS.md)。
+  `spacepro` 在其之上做编排、安全分级、脱敏与 MCP 包装；安装与共存规则见 [工具链与工作流](TOOLCHAIN_AND_WORKFLOWS.md)。
 
 - **PICO Connect（PICO 互联）与 PDC**：PICO Connect 是官方 PC 串流 / 互联软件（设备 / PC 侧进程 `ps_server`，官网 `picoxr.com/cn/software/pico-connect`）；PDC（PICO Developer Center）是官方开发者工具，文档基线版本 `1.5.1`（1.5.0 起适配 Space Pro 并移除登录与 Test Plan 门禁）。
   两者串流句柄互斥：不得杀掉 `ps_server`，也不得在 PICO Connect 活跃时用 PDC 投屏接管。
@@ -24,7 +24,7 @@
 ## 二、设备、系统与芯片
 
 - **B3110 / SM8850P / swan / canoe**：同一台 PICO Space Pro 在不同语境的四个标识，引用数字时需注意出处口径。
-  零售型号为 **B3110**；设备构建代号为 **swan**（实测构建指纹含 `..._swan_b19009_user`）；离线基准文档记录主板平台代号为 **canoe** 并配 **PICO Luna** 协处理器；高通 SoC 型号为 **SM8850P**（Oryon CPU / Adreno 840 GPU）。详见 [SM8850P 离线基准](device-field-notes/SM8850P_OFFLINE_BENCHMARKS.md)。
+  零售型号为 **B3110**；设备构建代号为 **swan**（实测构建指纹含 `..._swan_b19009_user`）；离线基准文档记录主板平台代号为 **canoe** 并配 **PICO Luna** 协处理器；高通 SoC 型号为 **SM8850P**（Oryon CPU / Adreno 840 GPU）。详见 [SM8850P 离线基准](SM8850P_OFFLINE_BENCHMARKS.md)。
 
 - **PICO OS 6 / Android 16**：Space Pro 量产机系统基线，实测 PICO OS `6.3.0`、Android 16（SDK 36）、国行 GMS-Free 固件；PICO OS 6 在 Android 之上提供 Spatial Engine、Cloud Crystal 设计语言与 Web App Runtime。
   空间运行分 **Shared Space**（多窗口 / 多立体应用共存，系统统一合成）与 **Full Space**（单应用独占，用于手势骨骼、眼动、场景感知与裸 OpenXR）。
@@ -39,16 +39,16 @@
   `SP-ELF-16K` 用纯 Node ELF 解析器检查，`spacepro offline sideload` 内置同样预检（`--skip-elf-check` 可绕过）。
 
 - **AVB / vbmeta / `verifiedbootstate`**：Android Verified Boot 启动校验链。量产机只读属性为 `ro.boot.flash.locked=1`、`ro.boot.verifiedbootstate=green`、`ro.boot.vbmeta.device_state=locked`，叠加 `ro.debuggable=0` 与 SELinux Enforcing，构成硬件锁定 verdict。
-  `spacepro system root-check` 与 [`../scripts/spacepro-root-helper.sh`](../scripts/spacepro-root-helper.sh) `check` 采集这些属性；结论专题见 [Root 与 Bootloader](root/ROOT_AND_BOOTLOADER.md)。
+  `spacepro system root-check` 与 [`../scripts/spacepro-root-helper.sh`](../scripts/spacepro-root-helper.sh) `check` 采集这些属性；结论专题见 [硬件与缺陷库](PITFALLS_AND_HARDWARE_BUGS.md)。
 
 - **A/B 槽与 `init_boot`**：设备采用 A/B 无缝更新分区，含 `init_boot_a/b`、`boot_a/b`、`vbmeta_a/b`；Android 13+ 的 GKI 把通用 ramdisk 放在 `init_boot`，Magisk 类方案在已解锁设备上针对当前活动槽的 `init_boot` 修补。
   本仓 root-helper 的 `flash` 子命令按槽生成 fastboot 命令、默认 dry-run，且只在 `flash.locked=0` 且状态为 `orange` 时执行。
 
 - **AVF / Gunyah / Microdroid**：AVF（Android Virtualization Framework）是 Android 虚拟化框架，Gunyah 是高通 hypervisor，Microdroid 是其受保护 pVM。
-  Space Pro 虽预装 `com.android.virtualization.terminal`（v16），但出厂禁用 `VmTerminalApp`；经 shell 强拉 `--protected` Microdroid 约数秒会触发看门狗复位重启，因此不能把 AVF 当常驻 Linux 容器，见 [内置工具与架构](spatial-development/BUILTIN_TOOLS_AND_ARCHITECTURE.md)。
+  Space Pro 虽预装 `com.android.virtualization.terminal`（v16），但出厂禁用 `VmTerminalApp`；经 shell 强拉 `--protected` Microdroid 约数秒会触发看门狗复位重启，因此不能把 AVF 当常驻 Linux 容器，见 [内置工具与架构](BUILTIN_TOOLS_AND_ARCHITECTURE.md)。
 
 - **FastRPC**：高通 Hexagon DSP / NPU 的远程调用机制，设备上有 `/dev/fastrpc*` 节点与相关公共库；端侧 LLM / 语音可经 FastRPC 走 Hexagon HTP / NPU。
-  基准文档提醒使用洁净命名空间，切勿把 `/vendor/lib64` 加入 `LD_LIBRARY_PATH`；详见 [离线 AI 与 Air-Gap 工作流](device-field-notes/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md) 与 [SM8850P 基准](device-field-notes/SM8850P_OFFLINE_BENCHMARKS.md)。
+  基准文档提醒使用洁净命名空间，切勿把 `/vendor/lib64` 加入 `LD_LIBRARY_PATH`；详见 [离线 AI 与 Air-Gap 工作流](OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md) 与 [SM8850P 基准](SM8850P_OFFLINE_BENCHMARKS.md)。
 
 - **OpenXR 运行时与 170 扩展**：设备加载链为 `/vendor/etc/openxr/1/active_runtime.json` → `libopenxr_forwardloader.so` → `XRRuntime.apk`（`libpxrruntime.so`）；真机提取运行时导出 **170 个扩展**，关键包括 `XR_FB_passthrough`、`XR_PICO_passthrough`、`XR_PICO_camera_image`、`XR_PICO_eye_tracking`、`XR_EXT_spatial_mesh/plane/anchor` 等。
   `spacepro xr openxr-probe` 与 [`../examples/openxr-native/`](../examples/openxr-native/) 可复跑枚举。
@@ -59,7 +59,7 @@
 ## 三、连接、网络与采集
 
 - **ADB over TCP/TLS 无线调试**：Android 11+ 无线调试在本仓分两层——Layer 1 是插线约 3 秒执行 `adb tcpip 5555` 开明文 TCP ADB（整机重启后复位）；Layer 2 是 Android 16 原生 TLS 无线调试（配对码 + 动态 `service.adb.tls.port` + mDNS，可纯头显 UI 配对）。
-  `spacepro wireless tls-enable` 与 `probe-settings` 负责启用并探测被 OEM 折叠的设置 Intent；完整架构见 [无线与网络](networking/WIRELESS_AND_NETWORKING.md)。
+  `spacepro wireless tls-enable` 与 `probe-settings` 负责启用并探测被 OEM 折叠的设置 Intent；完整架构见 [无线与网络](WIRELESS_AND_NETWORKING.md)。
 
 - **UsbFfs**：USB Function File System，Android 经 USB 暴露 ADB 的传输模式。
   关键陷阱：无线 parity 运行时若对 USB 串口执行 `adb -s <usb-serial> reverse`，反向隧道会被重绑到 UsbFfs 传输，拔掉 USB 时全部反向端口被清空；本仓护栏要求反向隧道只绑无线 `127.0.0.1:15555`，或走 `spacepro-sshd` 的 `ssh -R`。
@@ -83,10 +83,10 @@
   需要加密远程开发通道时改用不占 VPN 权限的 `spacepro-sshd` / tailcat，即可与 FlClash 同时在线。
 
 - **Air-Gap（气隙）工作流**：无路由器 / 无外网的离线开发与出行模式，包括 `offline probe` 硬件基线、`offline tunnel --profile all|openlark|persona|buffin|netsight|holovoice|gazedrop` 的 USB/SSH 端口矩阵、`scripts/offline-llm-pack.sh` 模型包下载（SHA-256 校验后推送）、零路由器传输矩阵与旅行前重启检查。
-  完整流程见 [离线 AI 与 Air-Gap 工作流](device-field-notes/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md)。
+  完整流程见 [离线 AI 与 Air-Gap 工作流](OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md)。
 
 - **MS2130 UVC**：MacroSilicon MS2130 是常见 USB-C UVC HDMI 采集芯片；Space Pro 内核已启用 `CONFIG_USB_VIDEO_CLASS=y` 与 USB host。
-  协商到 USB 3.0 SuperSpeed（`5000M`）时可输出无压缩 `YUY2 1080p60`（延迟最低），退化为 USB 2.0（`480M`）时只有高延迟 MJPEG；避坑规律：关 PS5 HDCP、先供 PD 电再接 HDMI 后插计算盒、USB-C 插头旋转 180° 重插，见 [实战缺陷库](device-field-notes/PITFALLS_AND_HARDWARE_BUGS.md)。
+  协商到 USB 3.0 SuperSpeed（`5000M`）时可输出无压缩 `YUY2 1080p60`（延迟最低），退化为 USB 2.0（`480M`）时只有高延迟 MJPEG；避坑规律：关 PS5 HDCP、先供 PD 电再接 HDMI 后插计算盒、USB-C 插头旋转 180° 重插，见 [实战缺陷库](PITFALLS_AND_HARDWARE_BUGS.md)。
 
 - **CoreAudio AudioGuard（护麦）**：针对 PICO Connect 麦克风缺陷的 macOS 守护——即使头显麦克风关闭（`audio.mic=false`），`PICO Connect TMP/settings.json` 中 `changeDefaultMic=true` 仍会在每次重连时让 `ps_server` 硬件静音外部 USB 麦（`mute=1`）并把默认输入切到“PICO 虚拟麦克风”。
   `spacepro mac audio-guard install --prefer-mic <名称> --fix-pico-settings --confirm` 修复配置并安装零轮询 Swift CoreAudio LaunchAgent 监控恢复。
@@ -106,7 +106,7 @@
   提交前 [`../scripts/zero-leak-audit.sh`](../scripts/zero-leak-audit.sh) 同时扫描工作树（含未跟踪非忽略文件）与 git 暂存区，覆盖序列号、内网 / CGNAT 地址、常见 token 前缀、私钥块与 SSH 公钥材料；命中只报告 `文件:行号`，不回显密钥内容。
 
 - **App Functions（294 项 / 14 包 / safe·modify·high_risk）**：PICO OS 6 系统经 `pico-cli app-function` 暴露的静态自动化函数，真机导出共 **294 项、分布在 14 个系统 / 预装包**（`com.pico.assistant` 104、`com.picoxr.browser` 77、`com.picovr.store` 31 等）。
-  `spacepro xr app-function` 把每项分为 `safe`（只读查询）、`modify`（导航 / 焦点 / 状态修改）、`high_risk`（关机重启、OTA、删云数据 / 文件、卸载、清浏览数据、停止串流、商店购买等，必须人工确认）；全量索引见 [App Functions 目录](spatial-development/APP_FUNCTIONS_CATALOG.md)。
+  `spacepro xr app-function` 把每项分为 `safe`（只读查询）、`modify`（导航 / 焦点 / 状态修改）、`high_risk`（关机重启、OTA、删云数据 / 文件、卸载、清浏览数据、停止串流、商店购买等，必须人工确认）；全量索引见 [App Functions 目录](APP_FUNCTIONS_CATALOG.md)。
 
 ## 五、空间开发与质量门禁
 
@@ -123,10 +123,10 @@
   准入要求 `arm64-v8a` + 16 KB ELF 对齐 + R1001 分层图标 + `1024×1024` 图标、`2560×1440` 宽幅海报、`1024×1024` 方形海报；经 Vibe Lab 提交 PICO Space Program 参赛作品须带前缀 `【PICO Space Program 参赛作品】`。
 
 - **PICO Space Program**：PICO 2026 年底面向 PICO Space Pro 的开发者大赛，双赛区。中国区由 PICO 开发者社区主办（`spaceprogram-cn.picoxr.com`），提交窗口 2026-11-25 至 2026-12-19，线下真机测期 12-04 至 12-18，12-26 北京决赛；海外 “Build with AI” 由 XR Bootcamp 执行、走 Devpost，提交至 2027-02-01，无需实体头显（官方模拟器 + pico-cli 评审）。
-  共同基本要求包括多窗口、30 分钟无崩溃运行，开源可二次开发有加分；详见 [竞赛与奖励指南](ecosystem/CONTESTS_AND_AWARDS.md)。
+  共同基本要求包括多窗口、30 分钟无崩溃运行，开源可二次开发有加分；详见 [竞赛与奖励指南](CONTESTS_AND_AWARDS.md)。
 
 - **WebSpatial（`@webspatial/react-sdk` 2.0.0 / Chromium M138）**：PICO OS 6 内置三套均基于 Chromium M138 的内核（Web App Runtime / PICO Browser / WebView），其中仅 Web App Runtime 完整支持 WebSpatial API；技术栈为 `@webspatial/react-sdk@2.0.0` + `@webspatial/core-sdk@2.0.0`，配合空间 CSS（`enable-xr`、`--xr-back`、`--xr-background-material`、`--xr-depth`）与 `<Model>` / `<Reality>` 组件。
-  网页经 `app.webmanifest` 的 snake_case `xr_main_scene` 配置即可被 `pico-cli url launch --manifest-url ...` 直接升级为多窗 3D 空间应用，无需原生打包壳；路线对比见 [空间开发路线](spatial-development/SPATIAL_DEV_ROUTES.md)。
+  网页经 `app.webmanifest` 的 snake_case `xr_main_scene` 配置即可被 `pico-cli url launch --manifest-url ...` 直接升级为多窗 3D 空间应用，无需原生打包壳；路线对比见 [空间开发路线](SPATIAL_DEV_ROUTES.md)。
 
 - **Spatial Compose 6.3.4**：PICO 原生 Kotlin / Jetpack Compose 空间应用主力栈，BOM 为 `com.pico.spatial:bom:6.3.4`（compileSdk / targetSdk 35，模板 AGP 8.13.2、Kotlin 2.1.20）；模块包括 Foundation/Core ECS、Spatial UI（`PicoTheme`、`TitleBar`、`SideNavigation`、`Subwindow`、`Modifier.backgroundMaterial`）、Sense Pack 与 Tracking Pack（HMD / 手柄 / 26 关节手 / 眼动）。
   三种容器入口为 `Planar`（平面窗）、`Volumetric`（体积盒）、`Stage`（Full Space）；6.3.4 起实验 API 还须在 manifest 加 `pico.spatial.use_experimental_api=1`。
@@ -138,15 +138,15 @@
   SDK 6.3.2 已明确弃用离线 QNN context binary 流程；仓库 [`../examples/spatialml-litert/`](../examples/spatialml-litert/) 提供 `inspect_litert_pipeline.py` 与 Kotlin 回读片段。
 
 - **sherpa-onnx**：k2-fsa 开源的端侧语音识别 / 语音活动检测 / 说话人工具包；HoloVoice XR 离线字幕栈使用 `sherpa-onnx v2.0.3` 的 ARM64 自包含模型（ten-vad、SenseVoiceSmall 480ms 流式中英双语、3dspeaker CAM++ 声纹等），目标 RTF `< 0.3`，不依赖 GMS。
-  部分设备 / 模型组合曾遇到 `SIGILL`（缺陷库编号 #3490），需按 [离线 AI 文档](device-field-notes/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md) 选择模型与线程数。
+  部分设备 / 模型组合曾遇到 `SIGILL`（缺陷库编号 #3490），需按 [离线 AI 文档](OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md) 选择模型与线程数。
 
 - **Roborazzi 渲染帧 vs 真机截图口径**：Roborazzi 是 Android JVM / Robolectric 截图测试库，用于在 CI 中渲染 Compose 帧并做回归对比；公开伴随应用 `store/screens/real-*.png` 多为 Roborazzi 在 JVM 渲染的真实 Compose 帧（常见 2240×1360 / 2240×1640 等分辨率），**不是头显实拍**，引用展示素材时必须标注该口径。
-  真正的机捕获素材是各应用仓 `docs/media/*-headset.png` 与 kit 的 v0.3.0 集锦 WebP / MP4；两类素材不能混作“真机验收”证据，台账见 [伴随应用目录](ecosystem/COMPANION_APPS_CATALOG.md)。
+  真正的机捕获素材是各应用仓 `docs/media/*-headset.png` 与 kit 的集锦 WebP / MP4；两类素材不能混作“真机验收”证据，生态目录见 [ECOSYSTEM_TOOLS_AND_IDEAS.md](ECOSYSTEM_TOOLS_AND_IDEAS.md)。
 
 ## 六、生态与社区
 
 - **伴随应用台账（20 公开仓 + 3 私有项目）**：公开生态为 `netsight-mr` 加 19 个 `*-xr` 仓库，共 **20 个公开伴随仓**；套件 CLI 直接托管的 4 个基础设施仓为 NetSight MR（`:9477`）、HoloVoice XR（`:9488`）、GazeDrop XR（`:9499`）与 Neon Coaster XR（无隧道端口），2026-12-04 批量发布的 16 款包括 WordSpace、FocusSpace、GazeRepel、CloudBreath、LampLetters、SpatialFiles、MemeMuseum、TraceSpace、LaserParty、TracingTable、PhotoSpace、FitCounter、SpatialPuzzle、MusicSpace、OpenStereo、SlideSpace。
-  OpenLark、Persona、Buffin 是私有 / 本地伴随项目（GitHub 地址 404 属预期），kit 全新 clone 可独立使用；唯一权威台账是 [COMPANION_APPS_CATALOG.md](ecosystem/COMPANION_APPS_CATALOG.md)。
+  OpenLark、Persona、Buffin 是私有 / 本地伴随项目（GitHub 地址 404 属预期），kit 全新 clone 可独立使用；公开生态与工具目录见 [ECOSYSTEM_TOOLS_AND_IDEAS.md](ECOSYSTEM_TOOLS_AND_IDEAS.md)。
 
 - **contrib.rocks / star-history**：两个免 token 的公开 README 嵌入服务；`contrib.rocks/image?repo=Boulea7/pico-space-pro-kit&max=400&columns=20` 生成贡献者头像网格并链接到 `/graphs/contributors`，`api.star-history.com/svg?repos=Boulea7/pico-space-pro-kit&type=Date` 生成 Star 历史曲线（官方片段提供 dark / light 两套 source）。
   根 README 的「贡献者」与「Star History」章节使用这两个服务，入口见 [`../README.md`](../README.md)。

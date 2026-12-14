@@ -45,6 +45,8 @@ func RegisterXRCommands(root *cobra.Command, app *cli.App) {
 		newSpatialMLCmd(app),
 		newScaffoldCmd(app),
 		newEmulatorCmd(app),
+		newOTAForensicsCmd(app),
+		newSpatialTreeCmd(app),
 	)
 
 	root.AddCommand(xrCmd)

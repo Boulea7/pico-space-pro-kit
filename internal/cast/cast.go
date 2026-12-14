@@ -109,6 +109,7 @@ func RegisterCastCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Hook
 		newCameraCmd(app),
 		newSpatialShotCmd(app),
 		newOBSDoctorCmd(app, hooks),
+		newOBSCleanProjectorsCmd(app, hooks),
 		newMeasureCmd(app, hooks),
 		newDiagnoseCmd(app, hooks),
 		newAcceptCmd(app, hooks),

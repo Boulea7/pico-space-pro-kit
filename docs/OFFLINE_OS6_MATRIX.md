@@ -130,7 +130,7 @@ spacepro mcp tools --json | head        # 计数真值（与 docs/MCP_TOOL_COUNT
 
 ### 2.5 可选自动化采集器（跨区交接）
 
-矩阵的只读采集可由 F 区在 `scripts/` 下提供 `scripts/offline-system-check.sh`（默认 dry-run、FakeRunner 夹具测试、输出 JSON+Markdown，字段对齐本矩阵的场景/能力/状态/证据）；E 区已在 [`docs/iterate/contracts/E-T54-offline-matrix-cold-test.md`](iterate/contracts/E-T54-offline-matrix-cold-test.md) 写明接口约定。该脚本不阻塞 T54 文档交付；三场景真机执行仍属用户时间窗。
+矩阵的只读采集可在 `scripts/` 下提供 `scripts/offline-system-check.sh`（默认 dry-run、FakeRunner 夹具测试、输出 JSON+Markdown，字段对齐本矩阵的场景/能力/状态/证据），相关排障命令已集成在 `spacepro offline probe` 与 `spacepro device snapshot`。三场景真机执行仍属用户时间窗。
 
 ## 3. 结论口径（当前可对外说什么）
 

@@ -43,6 +43,7 @@ func RegisterWirelessCommandsWithHooks(root *cobra.Command, app *cli.App, hooks 
 		newDoctorCmd(app, hooks),
 		newTLSEnableCmd(app),
 		newStatusCmd(app),
+		newLANCheckCmd(app),
 		newWatchCmd(app),
 		newSSHCmd(app),
 		newTailcatShellCmd(app),
