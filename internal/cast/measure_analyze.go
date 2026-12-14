@@ -242,10 +242,18 @@ func (a *streamAnalyzer) closeFreeze(lastFrameIdx int) {
 	endPTS := a.ptsAt(lastFrameIdx) + a.frameDur
 	a.inFreeze = false
 	if endPTS-startPTS >= segmentMinSec {
-		a.freezeSegments = append(a.freezeSegments, TimeSegment{
+		seg := TimeSegment{
 			Start: roundTo(startPTS, 3),
 			End:   roundTo(endPTS, 3),
-		})
+		}
+		// Merge adjacent freeze segments separated only by a single keyframe
+		// quantization edge (<= 1.5 frame durations) so different ffmpeg/x264
+		// builds report one contiguous static run instead of splitting at IDR.
+		if n := len(a.freezeSegments); n > 0 && seg.Start-a.freezeSegments[n-1].End <= a.frameDur*1.5 {
+			a.freezeSegments[n-1].End = seg.End
+			return
+		}
+		a.freezeSegments = append(a.freezeSegments, seg)
 	}
 }
 
