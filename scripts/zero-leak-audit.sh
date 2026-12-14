@@ -6,6 +6,12 @@ set -euo pipefail
 # entries for device serials, private/Tailscale IPs, private keys, API tokens, or
 # hardcoded personal SSH public keys.
 # Security: reports ONLY file:line locations (never echoes raw secret contents to logs).
+#
+# The extended native gate is `spacepro repo audit` (same rule set as the Envelope
+# redactor plus email/phone/home-path/Wi-Fi/IPv6 rules, stable rule ids and redacted
+# snippets). When a built binary exists (e.g. after `make build`) it runs AFTER the
+# grep checks below as a second, superset gate; the grep checks stay as a
+# dependency-free fallback for checkouts without a built binary (e.g. the CI docs job).
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
@@ -50,7 +56,16 @@ check_pattern "PICO Space Pro serial number" 'PB3110[A-Z0-9]{6,}'
 check_pattern "Tailscale CGNAT IP (100.64.0.0/10)" '\b100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b'
 check_pattern "RFC1918 private IPv4" '\b(192\.168\.[0-9]{1,3}\.[0-9]{1,3}|10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3})\b'
 check_pattern "Tokens or API keys" '(ghp_|gho_|github_pat_|tskey-|sk-[A-Za-z0-9]{16,})'
-check_pattern "Private or SSH key material" 'BEGIN (RSA |OPENSSH |EC |DSA )?PRIVATE KEY|ssh-(ed25519|rsa) AAAA'
+check_pattern "Private or SSH key material" 'BEGIN (RSA |OPENSSH |EC |DSA |ENCRYPTED )?PRIVATE KEY|ssh-(ed25519|rsa) AAAA'
+
+# Extended native gate (superset rules with file:line, rule ids and redacted
+# snippets). Optional: only when a built binary is present.
+if [[ -x "${ROOT_DIR}/bin/spacepro" ]]; then
+  if ! "${ROOT_DIR}/bin/spacepro" repo audit \
+      --allowlist "${ROOT_DIR}/scripts/repo-audit-allowlist.txt"; then
+    FAIL=1
+  fi
+fi
 
 if [[ "$FAIL" -ne 0 ]]; then
   exit 1

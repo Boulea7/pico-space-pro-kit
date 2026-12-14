@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">引力邮差</string>
+    <string name="no_browser">空间浏览器暂不可用，可以继续在当前窗口投递。</string>
+</resources>

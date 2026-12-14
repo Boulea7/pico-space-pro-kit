@@ -1,0 +1,23 @@
+# Built-in read-only recipe: first-run / new-device health check.
+#
+# Every step invokes an existing, read-only spacepro subcommand. The recipe
+# declares tier: safe for each step, so `spacepro recipe run` executes it
+# without a confirmation prompt and it is safe for agents and MCP read mode.
+id: device-health-check
+title: New device health check
+description: >-
+  Run the comprehensive doctor diagnostics and the read-only boot/device
+  identity audit for a freshly connected PICO Space Pro (B3110 / SM8850P).
+tags: [onboarding, health, device]
+requires_device: true
+source_doc: docs/RECIPES.md
+verified_at: "2026-12-04"
+steps:
+  - name: Comprehensive connectivity and conflict diagnostics
+    command: ["doctor"]
+    tier: safe
+    expect: "Envelope ok=true; the doctor check table is returned"
+  - name: Device identity, build and boot-state audit
+    command: ["system", "root-check"]
+    tier: safe
+    expect: "Model, build type, debuggable flag, kernel and bootloader verdict are returned"

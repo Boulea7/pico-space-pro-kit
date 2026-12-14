@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "schema_version": "1.0.0",
+  "command": "mac display-check",
+  "data": {
+    "platform": "darwin",
+    "status": "partial",
+    "read_only": true,
+    "displays": [
+      {"number": 1, "kind": "pico_virtual", "main": false, "pixels": [3840, 2160], "looks_like": [1920, 1080], "refresh_hz": 90},
+      {"number": 2, "kind": "pico_virtual", "main": true, "pixels": [3840, 2160], "looks_like": [1920, 1080], "refresh_hz": 90}
+    ],
+    "note": "One or more displays lack a confirmed current mode."
+  }
+}

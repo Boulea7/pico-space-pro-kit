@@ -1,0 +1,122 @@
+name: "踩坑记录 / Pitfall"
+description: "记录一个真实遇到的故障、反直觉行为或环境坑，以及症状、根因线索和绕过办法"
+title: "[踩坑] "
+labels: ["pitfall", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        踩坑记录是本仓库最有价值的社区资产之一。请按「症状 -> 复现 -> 根因线索 -> 绕过 / 修复」填写；成熟条目会被整理进 [`docs/PITFALLS_AND_HARDWARE_BUGS.md`](https://github.com/Boulea7/pico-space-pro-kit/blob/main/docs/PITFALLS_AND_HARDWARE_BUGS.md)。
+
+        > **隐私红线**：不要填写设备序列号、IP 地址、手机号、邮箱、令牌/密码、公司内部信息或含系统用户名的本机绝对路径。日志请先脱敏（可运行 `spacepro redact` 或 `./scripts/zero-leak-audit.sh` 自查）。
+
+  - type: input
+    id: device-model
+    attributes:
+      label: 设备型号
+      description: 出问题的设备 / 外设型号；不要填序列号
+      placeholder: "PICO Space Pro（B3110）+ MS2130 采集卡"
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: OS / 固件版本与宿主环境
+      description: PICO OS / Android 版本、宿主操作系统（macOS / Windows / Linux 及架构）、`spacepro --version`、相关组件版本（adb / pico-cli / Node 等）
+      placeholder: "PICO OS 6.3 / Android 16；macOS 15 arm64；spacepro v0.3.0；adb 35.x"
+    validations:
+      required: true
+
+  - type: input
+    id: scenario
+    attributes:
+      label: 场景 / 症状一句话
+      description: 什么操作下出现什么问题，例如「重连 PICO Connect 后 USB 麦克风被静音」
+      placeholder: "无线桥接重启后 adb reverse 端口全部失效"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 编号列出完整操作步骤，包含连接方式（USB / Wi-Fi 无线调试 / tailcat 回环 / ssh 隧道）
+      placeholder: |
+        1. 通过 USB 连接头显并执行 `adb reverse tcp:9477 tcp:9477`
+        2. 拔掉 USB 线
+        3. 从宿主访问 127.0.0.1:9477 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      description: 你认为应该发生什么
+      placeholder: "拔线后无线回环端口仍应可用，或至少给出明确报错"
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为 / 报错
+      description: 实际症状、错误信息、退出码、日志关键行（脱敏后粘贴）
+      placeholder: |
+        ```text
+        <redacted error / log excerpt>
+        ```
+    validations:
+      required: true
+
+  - type: textarea
+    id: root-cause
+    attributes:
+      label: 根因线索（可选）
+      description: 你做过哪些定位（dumpsys、日志、配置文件对比等）？区分已确认根因与猜测
+      placeholder: "已确认：...；猜测：...（未验证）"
+    validations:
+      required: false
+
+  - type: textarea
+    id: workaround
+    attributes:
+      label: 绕过办法 / 临时修复
+      description: 你是怎么解决或绕开的？命令、配置改动、操作顺序都写清楚，方便其他人复用
+      placeholder: "改为只在无线 TCP 通道绑定 reverse，或使用 `spacepro wireless up --confirm` 重建"
+    validations:
+      required: false
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 证据（脱敏）
+      description: 脱敏日志、命令输出、截图 / 录屏链接；不要包含序列号和 IP
+      placeholder: "附 `spacepro doctor --json` 脱敏要点 / 截图链接"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: 出现频率
+      options:
+        - 必现
+        - 经常出现
+        - 偶发
+        - 只出现过一次
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: inclusion
+    attributes:
+      label: 收录与脱敏
+      options:
+        - label: 我同意维护者把脱敏后的条目整理进 docs/PITFALLS_AND_HARDWARE_BUGS.md（可署名 GitHub 用户名或匿名）
+          required: false
+        - label: 我已移除设备序列号、IP、手机号、邮箱、令牌 / 密码、私钥与公司内部信息
+          required: true
+        - label: 我已移除含系统用户名的本机绝对路径，截图 / 录屏也已检查隐私
+          required: true

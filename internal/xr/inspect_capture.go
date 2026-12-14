@@ -348,7 +348,10 @@ func newCaptureShotCmd(app *cli.App) *cobra.Command {
 	cmd.Flags().BoolVar(&launch, "launch", false, "Launch --package before capturing")
 	cmd.Flags().BoolVar(&replace, "replace", true, "Replace existing screenshot file")
 	cmd.Flags().BoolVar(&fallbackADB, "fallback-adb", true, "Fall back to `adb exec-out screencap -p` if pico-cli fails")
-	cli.AnnotateReadOnly(cmd)
+	// T38: capture-shot can launch a package (--launch) and writes host files;
+	// classify the whole leaf as mutating so MCP --readonly blocks it. The
+	// read-only first-class capture path is `spacepro xr screenshot`.
+	cli.AnnotateMutating(cmd, false)
 	return cmd
 }
 
@@ -504,12 +507,12 @@ func newCaptureVideoCmd(app *cli.App) *cobra.Command {
 
 // InputProbeResult summarizes 6DoF Space Controller + 3-point waist/ankle motion tracker hardware readiness.
 type InputProbeResult struct {
-	TrackingStatus     string          `json:"tracking_status,omitempty"`
-	ControllerSnapshot string          `json:"controller_snapshot,omitempty"`
-	CoproTransferSize  string          `json:"copro_transfer_size,omitempty"`
-	OpenXRExtensions   map[string]bool `json:"openxr_extensions"`
-	ReadyForControllers bool           `json:"ready_for_controllers"`
-	ReadyForTrackers    bool           `json:"ready_for_trackers"`
+	TrackingStatus      string          `json:"tracking_status,omitempty"`
+	ControllerSnapshot  string          `json:"controller_snapshot,omitempty"`
+	CoproTransferSize   string          `json:"copro_transfer_size,omitempty"`
+	OpenXRExtensions    map[string]bool `json:"openxr_extensions"`
+	ReadyForControllers bool            `json:"ready_for_controllers"`
+	ReadyForTrackers    bool            `json:"ready_for_trackers"`
 }
 
 func newInputProbeCmd(app *cli.App) *cobra.Command {
@@ -575,13 +578,18 @@ func resHasContent(s string) bool {
 
 // SoakSample records one point-in-time health check during `spacepro xr soak-test`.
 type SoakSample struct {
-	SampleIndex int    `json:"sample_index"`
-	Timestamp   string `json:"timestamp"`
-	PID         string `json:"pid"`
-	Alive       bool   `json:"alive"`
-	TotalPSSKB  int64  `json:"total_pss_kb"`
-	FatalHits   int    `json:"fatal_hits"`
-	ANRHits     int    `json:"anr_hits"`
+	SampleIndex    int      `json:"sample_index"`
+	Timestamp      string   `json:"timestamp"`
+	PID            string   `json:"pid"`
+	Alive          bool     `json:"alive"`
+	TotalPSSKB     int64    `json:"total_pss_kb"`
+	FatalHits      int      `json:"fatal_hits"`
+	ANRHits        int      `json:"anr_hits"`
+	BatteryC       *float64 `json:"battery_c,omitempty"`
+	EventsChecked  *bool    `json:"events_checked,omitempty"`
+	FramesRendered int64    `json:"frames_rendered,omitempty"`
+	JankyFrames    int64    `json:"janky_frames,omitempty"`
+	FPS            float64  `json:"fps,omitempty"`
 }
 
 // SoakTestResult summarizes the contest 30-min crash-free soak test.
@@ -597,39 +605,50 @@ type SoakTestResult struct {
 	StartPSSKB     int64        `json:"start_pss_kb"`
 	EndPSSKB       int64        `json:"end_pss_kb"`
 	PSSGrowthPct   float64      `json:"pss_growth_pct"`
+	AvgFPS         float64      `json:"avg_fps,omitempty"`
+	MinFPS         float64      `json:"min_fps,omitempty"`
+	ReportPath     string       `json:"report_path,omitempty"`
 	Samples        []SoakSample `json:"samples"`
 	FailureReasons []string     `json:"failure_reasons,omitempty"`
+	Warnings       []string     `json:"warnings,omitempty"`
 }
 
-var reTotalPSS = regexp.MustCompile(`TOTAL\s+PSS:\s+(\d+)|TOTAL\s+(\d+)\s+\d+`)
+var batteryTemperature = regexp.MustCompile(`(?m)^\s*temperature:\s*(-?\d+)\s*$`)
 
-func parseTotalPSSKB(meminfo string) int64 {
-	if m := reTotalPSS.FindStringSubmatch(meminfo); len(m) >= 3 {
-		val := m[1]
-		if val == "" {
-			val = m[2]
-		}
-		if n, err := strconv.ParseInt(val, 10, 64); err == nil {
-			return n
-		}
+func parseBatteryC(raw string) *float64 {
+	m := batteryTemperature.FindStringSubmatch(raw)
+	if m == nil {
+		return nil
 	}
-	return 0
+	n, err := strconv.ParseFloat(m[1], 64)
+	if err != nil {
+		return nil
+	}
+	n /= 10
+	return &n
 }
 
 func newSoakTestCmd(app *cli.App) *cobra.Command {
 	var (
-		pkg         string
-		durationSec int
-		intervalSec int
-		maxSamples  int
+		pkg             string
+		durationSec     int
+		intervalSec     int
+		maxSamples      int
+		reportPath      string
+		minFPS          float64
+		maxPSSGrowthPct float64
 	)
 	cmd := &cobra.Command{
 		Use:   "soak-test",
-		Short: "Contest crash-free soak test polling PID survival, dumpsys meminfo PSS trend, and logcat FATAL/ANR over wireless/USB ADB",
+		Short: "Contest crash-free soak test polling PID survival, dumpsys meminfo PSS trend, gfxinfo FPS, and logcat FATAL/ANR over wireless/USB ADB; writes a versioned JSON acceptance report",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
-			if strings.TrimSpace(pkg) == "" {
+			pkg = strings.TrimSpace(pkg)
+			if pkg == "" {
 				return cli.ValidationError("MISSING_PACKAGE", "Pass --package <android.package.name>.")
+			}
+			if !validAndroidPackage(pkg) {
+				return cli.ValidationError("INVALID_PACKAGE", fmt.Sprintf("Invalid --package %q (expected a dotted Android package name).", pkg))
 			}
 			if durationSec < 1 {
 				return cli.ValidationError("INVALID_DURATION", "--duration must be >= 1 second.")
@@ -637,13 +656,17 @@ func newSoakTestCmd(app *cli.App) *cobra.Command {
 			if intervalSec < 1 {
 				return cli.ValidationError("INVALID_INTERVAL", "--interval must be >= 1 second.")
 			}
+			if minFPS < 0 {
+				return cli.ValidationError("INVALID_MIN_FPS", "--min-fps must be >= 0.")
+			}
+			if maxPSSGrowthPct < 0 {
+				return cli.ValidationError("INVALID_PSS_GATE", "--max-pss-growth-pct must be >= 0.")
+			}
+			criteria := SoakCriteria{MaxPSSGrowthPct: maxPSSGrowthPct, MinFPS: minFPS}
 
 			totalSamples := maxSamples
 			if totalSamples <= 0 {
-				totalSamples = durationSec / intervalSec
-				if totalSamples < 1 {
-					totalSamples = 1
-				}
+				totalSamples = 2 + (durationSec-1)/intervalSec
 			}
 
 			res := SoakTestResult{
@@ -657,10 +680,20 @@ func newSoakTestCmd(app *cli.App) *cobra.Command {
 			}
 
 			if app.Options.DryRun {
+				if reportPath != "" {
+					report := buildSoakReport(res, criteria, nil, "planned")
+					if err := writeSoakReport(reportPath, report, app.Options.NoRedact); err != nil {
+						return cli.RuntimeError("SOAK_REPORT_WRITE_FAILED", err.Error(), err)
+					}
+					res.ReportPath = reportPath
+				}
 				return app.WriteResult(cmd, nil, res, func(w io.Writer, color bool) {
 					cli.PrintHeader(w, "Contest Soak Test Plan (Dry Run)", color)
 					cli.PrintKV(w, "Package", res.Package)
 					cli.PrintKV(w, "Duration / Interval", fmt.Sprintf("%ds every %ds (%d samples)", res.DurationSec, res.IntervalSec, totalSamples))
+					if reportPath != "" {
+						cli.PrintKV(w, "Report", reportPath+" (planned template)")
+					}
 				})
 			}
 
@@ -671,6 +704,7 @@ func newSoakTestCmd(app *cli.App) *cobra.Command {
 			devInfo := adb.ToDeviceInfo(dev, "")
 			app.SetLastDevice(devInfo)
 
+			logStart, _ := client.LogTime(ctx)
 			var initialPID string
 			for i := 1; i <= totalSamples; i++ {
 				pidOut, _ := client.Shell(ctx, fmt.Sprintf("pidof %s 2>/dev/null || true", pkg))
@@ -680,18 +714,29 @@ func newSoakTestCmd(app *cli.App) *cobra.Command {
 					curPID = pid[0]
 				}
 				memOut, _ := client.Shell(ctx, fmt.Sprintf("dumpsys meminfo %s 2>/dev/null | grep -E 'TOTAL\\s+(PSS:|[0-9]+)' | head -n 2 || true", pkg))
-				logOut, _ := client.Shell(ctx, fmt.Sprintf("logcat -d -t 200 2>/dev/null | grep -E 'FATAL EXCEPTION|ANR in %s' || true", pkg))
-
-				fatalCnt := strings.Count(logOut, "FATAL EXCEPTION")
-				anrCnt := strings.Count(logOut, "ANR in "+pkg)
+				gfxOut, _ := client.Shell(ctx, fmt.Sprintf("dumpsys gfxinfo %s 2>/dev/null | grep -E 'Total frames rendered|Janky frames' | head -n 4 || true", pkg))
+				logEnd, clockErr := client.LogTime(ctx)
+				fatalCnt, anrCnt, logErr := client.AppEvents(ctx, pkg, logStart, logEnd)
+				logStart = logEnd
+				checked := clockErr == nil && logErr == nil
+				if !checked {
+					res.Passed = false
+					res.FailureReasons = append(res.FailureReasons, fmt.Sprintf("sample %d: crash/ANR log interval unavailable", i))
+				}
+				battery, _ := client.Shell(ctx, "dumpsys battery")
+				totalFrames, jankyFrames := parseGfxInfoCounters(gfxOut)
 				sample := SoakSample{
-					SampleIndex: i,
-					Timestamp:   time.Now().UTC().Format(time.RFC3339),
-					PID:         curPID,
-					Alive:       curPID != "",
-					TotalPSSKB:  parseTotalPSSKB(memOut),
-					FatalHits:   fatalCnt,
-					ANRHits:     anrCnt,
+					SampleIndex:    i,
+					Timestamp:      time.Now().UTC().Format(time.RFC3339Nano),
+					PID:            curPID,
+					Alive:          curPID != "",
+					TotalPSSKB:     adb.TotalPSSKB(memOut),
+					FatalHits:      fatalCnt,
+					ANRHits:        anrCnt,
+					EventsChecked:  &checked,
+					BatteryC:       parseBatteryC(battery),
+					FramesRendered: totalFrames,
+					JankyFrames:    jankyFrames,
 				}
 				res.Samples = append(res.Samples, sample)
 
@@ -715,23 +760,29 @@ func newSoakTestCmd(app *cli.App) *cobra.Command {
 					res.Passed = false
 				}
 
-				if i < totalSamples {
-					timer := time.NewTimer(time.Duration(intervalSec) * time.Second)
-					select {
-					case <-ctx.Done():
-						timer.Stop()
-						return nil
-					case <-timer.C:
-					}
+				delay := intervalSec
+				if maxSamples <= 0 && i == totalSamples-1 && durationSec%intervalSec != 0 {
+					delay = durationSec % intervalSec
+				}
+				if i < totalSamples && !waitSoakInterval(ctx, time.Duration(delay)*time.Second) {
+					res.Passed = false
+					res.FailureReasons = append(res.FailureReasons, "sampling interrupted")
+					break
 				}
 			}
 
-			if len(res.Samples) > 0 {
-				res.StartPSSKB = res.Samples[0].TotalPSSKB
-				res.EndPSSKB = res.Samples[len(res.Samples)-1].TotalPSSKB
-				if res.StartPSSKB > 0 {
-					res.PSSGrowthPct = float64(res.EndPSSKB-res.StartPSSKB) / float64(res.StartPSSKB) * 100.0
+			finalizeSoakResult(&res, criteria)
+
+			verdict := "pass"
+			if !res.Passed {
+				verdict = "fail"
+			}
+			if reportPath != "" {
+				report := buildSoakReport(res, criteria, devInfo, verdict)
+				if err := writeSoakReport(reportPath, report, app.Options.NoRedact); err != nil {
+					return cli.RuntimeError("SOAK_REPORT_WRITE_FAILED", err.Error(), err)
 				}
+				res.ReportPath = reportPath
 			}
 
 			return app.WriteResult(cmd, devInfo, res, func(w io.Writer, color bool) {
@@ -744,6 +795,18 @@ func newSoakTestCmd(app *cli.App) *cobra.Command {
 				cli.PrintKV(w, "Package", res.Package)
 				cli.PrintKV(w, "Samples / PID Stable", fmt.Sprintf("%d (stable=%t)", len(res.Samples), res.PIDStable))
 				cli.PrintKV(w, "PSS Trend", fmt.Sprintf("%d KB -> %d KB (%.1f%%)", res.StartPSSKB, res.EndPSSKB, res.PSSGrowthPct))
+				if res.AvgFPS > 0 || res.MinFPS > 0 {
+					cli.PrintKV(w, "FPS", fmt.Sprintf("avg %.1f / min %.1f", res.AvgFPS, res.MinFPS))
+				}
+				if res.ReportPath != "" {
+					cli.PrintKV(w, "Acceptance Report", res.ReportPath+" ("+SoakReportSchemaVersion+")")
+				}
+				for _, reason := range res.FailureReasons {
+					cli.PrintWarning(w, reason, color)
+				}
+				for _, warn := range res.Warnings {
+					cli.PrintHint(w, warn, color)
+				}
 			})
 		},
 	}
@@ -752,6 +815,9 @@ func newSoakTestCmd(app *cli.App) *cobra.Command {
 	cmd.Flags().IntVar(&durationSec, "duration", 1800, "Total soak test duration in seconds (default 1800s = 30 min contest gate)")
 	cmd.Flags().IntVar(&intervalSec, "interval", 30, "Polling interval in seconds")
 	cmd.Flags().IntVar(&maxSamples, "max-samples", 0, "Optional explicit sample count cap (overrides duration/interval)")
+	cmd.Flags().StringVar(&reportPath, "report", "", "Write a versioned JSON acceptance report to this path (consumed by the acceptance runbook)")
+	cmd.Flags().Float64Var(&minFPS, "min-fps", 0, "Optional average FPS gate from gfxinfo counters (0 = disabled)")
+	cmd.Flags().Float64Var(&maxPSSGrowthPct, "max-pss-growth-pct", 0, "Optional PSS growth gate percent across the run (0 = disabled)")
 	cli.AnnotateReadOnly(cmd)
 	return cmd
 }
@@ -842,7 +908,11 @@ func newInteractCmd(app *cli.App) *cobra.Command {
 	cmd.Flags().StringVar(&node, "node", "", "Explicit semantic node ID (for --mode perform)")
 	cmd.Flags().IntVar(&actionID, "action-id", 0, "Android accessibility action ID (for --mode perform)")
 	cmd.Flags().StringVar(&format, "format", "json", "Output format (json | plain)")
-	cli.AnnotateReadOnly(cmd)
+	// T38: the same leaf serves read-only `query` and write `act`/`perform`;
+	// fail closed as mutating so MCP --readonly blocks the write actions.
+	// Read-only semantic inspection remains available via `xr app-function
+	// list` and the dedicated read probes.
+	cli.AnnotateMutating(cmd, false)
 	return cmd
 }
 
@@ -873,7 +943,9 @@ func newSpatialMLCmd(app *cli.App) *cobra.Command {
 	cmd.Flags().StringVar(&subcmd, "action", "doctor", "SpatialML action: doctor | model | pipeline | onboard | setup")
 	cmd.Flags().StringVar(&modelPath, "model", "", "Path to .tflite model file (for --action model)")
 	cmd.Flags().StringSliceVar(&extraArgs, "arg", nil, "Additional arguments forwarded to pico-cli spatialml")
-	cli.AnnotateReadOnly(cmd)
+	// T38: doctor/model/pipeline are inspection-oriented but onboard/setup
+	// mutate the device; classify the mixed leaf as mutating for the MCP gate.
+	cli.AnnotateMutating(cmd, false)
 	return cmd
 }
 
@@ -937,6 +1009,8 @@ func newEmulatorCmd(app *cli.App) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&subcmd, "action", "status", "Emulator action: status | list | doctor | setup | start | stop")
 	cmd.Flags().StringVar(&avd, "avd", "", "Optional emulator AVD target name (for start/stop)")
-	cli.AnnotateReadOnly(cmd)
+	// T38: status/list/doctor are read-only but setup/start/stop change the
+	// emulator state; classify the mixed leaf as mutating for the MCP gate.
+	cli.AnnotateMutating(cmd, false)
 	return cmd
 }

@@ -288,13 +288,16 @@ type WorkspaceResult struct {
 	Description string            `json:"description"`
 	DryRun      bool              `json:"dry_run,omitempty"`
 	Actions     []WorkspaceAction `json:"actions"`
+	// Windows is populated for the multi-window contest preset (and any future
+	// layout presets) so callers can correlate per-window plans.
+	Windows []LayoutWindow `json:"windows,omitempty"`
 }
 
 func newWorkspaceCmd(app *cli.App) *cobra.Command {
 	var windowID string
 	cmd := &cobra.Command{
-		Use:   "workspace <coding|meeting|focus|recall>",
-		Short: "Apply ergonomic spatial window presets via PICO OS 6 worldspace.set_window_* App Functions",
+		Use:   "workspace <coding|meeting|focus|recall|contest>",
+		Short: "Apply ergonomic spatial window presets via PICO OS 6 worldspace.set_window_* App Functions (contest = fixed 3-window H1 layout)",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -303,11 +306,11 @@ func newWorkspaceCmd(app *cli.App) *cobra.Command {
 				windowID = "active"
 			}
 
-			desc, actions, ok := buildWorkspacePreset(preset, windowID)
+			desc, actions, windows, ok := buildWorkspacePlan(preset, windowID)
 			if !ok {
 				return cli.ValidationError(
 					"INVALID_WORKSPACE_PRESET",
-					fmt.Sprintf("Unknown workspace preset %q (expected coding | meeting | focus | recall).", preset),
+					fmt.Sprintf("Unknown workspace preset %q (expected coding | meeting | focus | recall | contest).", preset),
 				)
 			}
 
@@ -316,6 +319,7 @@ func newWorkspaceCmd(app *cli.App) *cobra.Command {
 				Description: desc,
 				DryRun:      app.Options.DryRun,
 				Actions:     actions,
+				Windows:     windows,
 			}
 
 			if !app.Options.DryRun {
@@ -355,39 +359,51 @@ func newWorkspaceCmd(app *cli.App) *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&windowID, "window-id", "active", "Target window ID for worldspace.set_window_* actions")
+	cmd.Flags().StringVar(&windowID, "window-id", "active", "Target window ID for worldspace.set_window_* actions (ignored by the fixed multi-window contest preset)")
 	cli.AnnotateMutating(cmd, false)
 	return cmd
 }
 
+// buildWorkspacePreset keeps the original three-value builder for callers that
+// only need the flat action list.
 func buildWorkspacePreset(preset, windowID string) (string, []WorkspaceAction, bool) {
+	desc, actions, _, ok := buildWorkspacePlan(preset, windowID)
+	return desc, actions, ok
+}
+
+// buildWorkspacePlan resolves a preset into its description, ordered actions,
+// and optional per-window layout (only the contest preset today).
+func buildWorkspacePlan(preset, windowID string) (string, []WorkspaceAction, []LayoutWindow, bool) {
 	switch preset {
+	case ContestLayoutName:
+		plan := BuildContestWindowLayout()
+		return contestPresetDescription, plan.Actions, plan.Windows, true
 	case "coding":
 		return "Wide centered workstation (1.8m distance, large scale, passthrough aware)", []WorkspaceAction{
 			{Function: "worldspace.set_window_position_in_fov", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "position": "center"}, Status: "planned"},
 			{Function: "worldspace.set_window_distance", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "direction": "farther", "level": 1}, Status: "planned"},
 			{Function: "worldspace.resize_window", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "direction": "larger", "level": 2}, Status: "planned"},
-		}, true
+		}, nil, true
 	case "meeting":
 		return "Eye-level collaboration layout with unobstructed bottom-arc space for live captions", []WorkspaceAction{
 			{Function: "view.recenter", Package: "com.pico.assistant", Params: map[string]any{}, Status: "planned"},
 			{Function: "worldspace.set_window_position_in_fov", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "position": "center"}, Status: "planned"},
 			{Function: "worldspace.set_window_distance", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "direction": "farther", "level": 2}, Status: "planned"},
-		}, true
+		}, nil, true
 	case "focus":
 		return "Single-window deep focus with calm immersive environment and DND", []WorkspaceAction{
 			{Function: "worldspace.set_window_position_in_fov", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "position": "center"}, Status: "planned"},
 			{Function: "worldspace.resize_window", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "direction": "larger", "level": 1}, Status: "planned"},
 			{Function: "worldspace.switch_system_scene", Package: "com.picoxr.worldspace", Params: map[string]any{"scene": "focus"}, Status: "planned"},
 			{Function: "system_control.open_no_disturb_mode", Package: "com.pico.assistant", Params: map[string]any{"mode": "on"}, Status: "planned"},
-		}, true
+		}, nil, true
 	case "recall":
 		return "Recenter viewpoint and pull workspace back into the ±33.5° ergonomic FOV arc", []WorkspaceAction{
 			{Function: "view.recenter", Package: "com.pico.assistant", Params: map[string]any{}, Status: "planned"},
 			{Function: "worldspace.set_window_position_in_fov", Package: "com.picoxr.worldspace", Params: map[string]any{"window_id": windowID, "position": "center"}, Status: "planned"},
-		}, true
+		}, nil, true
 	default:
-		return "", nil, false
+		return "", nil, nil, false
 	}
 }
 
@@ -401,16 +417,21 @@ type DockChannel struct {
 
 // DockStatusResult is the read-only payload returned by `spacepro xr dock-status`.
 type DockStatusResult struct {
-	Channels          []DockChannel `json:"channels"`
-	TypeCStatus       string        `json:"typec_status,omitempty"`
-	ExternalDisplays  []string      `json:"external_displays"`
-	SubscriberActive  bool          `json:"pico_connect_subscriber_active"`
-	ReadyForWiredDock bool          `json:"ready_for_wired_dock"`
+	Channels            []DockChannel     `json:"channels"`
+	HALListingAvailable bool              `json:"hal_listing_available"`
+	TypeCStatus         string            `json:"typec_status,omitempty"`
+	ExternalDisplays    []string          `json:"external_displays"`
+	SubscriberActive    bool              `json:"pico_connect_subscriber_active"`
+	ReadyForWiredDock   bool              `json:"ready_for_wired_dock"`
+	SourceSignal        string            `json:"source_signal"`
+	HeadsetPower        *DockHeadsetPower `json:"headset_power,omitempty"`
 }
 
-var reCamInfoLine = regexp.MustCompile(`info:\s*(\d+),\s*([^,]+),\s*(\d+),\s*(\d+),\s*(\d+),\s*([^,\s]+)`)
+var reCamInfoLine = regexp.MustCompile(`info:\s*(\d+),\s*([^,]+),\s*(\d+),\s*(\d+),\s*(\d+),\s*([^,]*)`)
+var reExternalDisplayType = regexp.MustCompile(`,\s*type\s+(EXTERNAL|HDMI|WIFI)\s*[,}]`)
 
 func newDockStatusCmd(app *cli.App) *cobra.Command {
+	var power bool
 	cmd := &cobra.Command{
 		Use:   "dock-status",
 		Short: "Inspect DP/HDMI/USB-C external video dock channels (DP_IN0 / DP_IN1)",
@@ -423,21 +444,26 @@ func newDockStatusCmd(app *cli.App) *cobra.Command {
 			devInfo := adb.ToDeviceInfo(dev, "")
 			app.SetLastDevice(devInfo)
 
-			camInfo, _ := client.Shell(ctx, `/system_ext/bin/SensorTest getcaminfo 2>/dev/null || true`)
+			camInfo, camErr := client.Shell(ctx, `/system_ext/bin/SensorTest getcaminfo`)
+			if camErr != nil {
+				camInfo = ""
+			}
 			typecOut, _ := client.Shell(ctx, `for f in /sys/class/typec/port*/data_role /sys/class/typec/port*/power_role /sys/class/typec/port*/mode; do [ -r "$f" ] && printf '%s=%s ' "$f" "$(cat "$f" 2>/dev/null)"; done; echo`)
-			dispOut, _ := client.Shell(ctx, `dumpsys display 2>/dev/null | grep -E 'DisplayDeviceInfo\{' | grep -vi '内置屏幕' || true`)
+			dispOut, _ := client.Shell(ctx, `dumpsys display 2>/dev/null | grep -F 'DisplayDeviceInfo{' || true`)
 			psOut, _ := client.Shell(ctx, `ps -A -o name 2>/dev/null | grep -E 'picostreamassistant|ps_server' || true`)
 
 			dp0 := DockChannel{Name: "DP_IN0", ModuleID: "2097152"}
 			dp1 := DockChannel{Name: "DP_IN1", ModuleID: "4194304"}
 			seen0 := map[string]bool{}
 			seen1 := map[string]bool{}
+			halListingAvailable := false
 
 			for _, line := range strings.Split(camInfo, "\n") {
 				m := reCamInfoLine.FindStringSubmatch(line)
 				if len(m) < 7 {
 					continue
 				}
+				halListingAvailable = true
 				modID, w, h, sensor := m[1], m[3], m[4], strings.TrimSpace(m[6])
 				resStr := w + "x" + h
 				if modID == "2097152" || strings.EqualFold(sensor, "DP_IN0") {
@@ -458,37 +484,52 @@ func newDockStatusCmd(app *cli.App) *cobra.Command {
 
 			var extDisps []string
 			for _, line := range strings.Split(dispOut, "\n") {
-				if t := strings.TrimSpace(line); t != "" {
-					extDisps = append(extDisps, t)
+				_, fields, ok := strings.Cut(line, `":`)
+				if ok && reExternalDisplayType.MatchString(fields) {
+					extDisps = append(extDisps, strings.TrimSpace(line))
 				}
 			}
 
 			res := DockStatusResult{
-				Channels:          []DockChannel{dp0, dp1},
-				TypeCStatus:       strings.TrimSpace(typecOut),
-				ExternalDisplays:  extDisps,
-				SubscriberActive:  strings.Contains(psOut, "picostreamassistant") || strings.Contains(psOut, "ps_server"),
-				ReadyForWiredDock: dp0.Detected || dp1.Detected,
+				Channels:            []DockChannel{dp0, dp1},
+				HALListingAvailable: halListingAvailable,
+				TypeCStatus:         strings.TrimSpace(typecOut),
+				ExternalDisplays:    extDisps,
+				SubscriberActive:    strings.Contains(psOut, "picostreamassistant") || strings.Contains(psOut, "ps_server"),
+				ReadyForWiredDock:   dp0.Detected || dp1.Detected,
+				SourceSignal:        "unmeasured",
+			}
+			if power {
+				sample := readDockHeadsetPower(ctx, client)
+				res.HeadsetPower = &sample
 			}
 
 			return app.WriteResult(cmd, devInfo, res, func(w io.Writer, color bool) {
 				cli.PrintHeader(w, "DP / HDMI / USB-C Dock Status", color)
 				rows := make([][]string, 0, len(res.Channels))
 				for _, ch := range res.Channels {
-					st := "OFFLINE"
-					if ch.Detected {
-						st = "READY"
+					st := "NOT LISTED"
+					if !res.HALListingAvailable {
+						st = "UNKNOWN"
+					} else if ch.Detected {
+						st = "LISTED"
 					}
 					rows = append(rows, []string{cli.Badge(st, color), ch.Name, ch.ModuleID, strings.Join(ch.Resolutions, ", ")})
 				}
-				cli.PrintTable(w, []string{"STATE", "CHANNEL", "MODULE_ID", "SUPPORTED MODES"}, rows)
-				cli.PrintKV(w, "PICO Connect Subscriber", fmt.Sprintf("%t", res.SubscriberActive))
+				cli.PrintTable(w, []string{"HAL ENUMERATION", "CHANNEL", "MODULE_ID", "SUPPORTED MODES"}, rows)
+				cli.PrintKV(w, "Incoming video signal", res.SourceSignal)
+				cli.PrintKV(w, "Android external display outputs", fmt.Sprint(len(res.ExternalDisplays)))
+				cli.PrintKV(w, "PICO Connect process running", fmt.Sprintf("%t", res.SubscriberActive))
 				if res.TypeCStatus != "" {
 					cli.PrintKV(w, "USB-C Roles", res.TypeCStatus)
+				}
+				if res.HeadsetPower != nil {
+					res.HeadsetPower.print(w)
 				}
 			})
 		},
 	}
+	cmd.Flags().BoolVar(&power, "power", false, "Include headset battery, charging sources, temperature, uptime and boot reason")
 	cli.AnnotateReadOnly(cmd)
 	return cmd
 }

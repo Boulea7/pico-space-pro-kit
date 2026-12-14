@@ -1,0 +1,4 @@
+local.properties
+.kotlin/
+!app/src/main/res/drawable/icon_3d_*.png
+!app/src/main/res/mipmap-xxxhdpi/ic_spatial_launcher.png

@@ -1,0 +1,132 @@
+{
+  "read_only": 93,
+  "write": 79,
+  "total": 172,
+  "groups": {
+    "apk": {
+      "read_only": 1,
+      "write": 0,
+      "total": 1
+    },
+    "app": {
+      "read_only": 2,
+      "write": 8,
+      "total": 10
+    },
+    "apple": {
+      "read_only": 2,
+      "write": 3,
+      "total": 5
+    },
+    "captions": {
+      "read_only": 2,
+      "write": 2,
+      "total": 4
+    },
+    "cast": {
+      "read_only": 5,
+      "write": 4,
+      "total": 9
+    },
+    "device": {
+      "read_only": 5,
+      "write": 3,
+      "total": 8
+    },
+    "docs": {
+      "read_only": 2,
+      "write": 0,
+      "total": 2
+    },
+    "doctor": {
+      "read_only": 1,
+      "write": 0,
+      "total": 1
+    },
+    "feedback": {
+      "read_only": 1,
+      "write": 1,
+      "total": 2
+    },
+    "gaming": {
+      "read_only": 3,
+      "write": 1,
+      "total": 4
+    },
+    "gazedrop": {
+      "read_only": 2,
+      "write": 3,
+      "total": 5
+    },
+    "mac": {
+      "read_only": 8,
+      "write": 4,
+      "total": 12
+    },
+    "media": {
+      "read_only": 6,
+      "write": 1,
+      "total": 7
+    },
+    "netdeck": {
+      "read_only": 2,
+      "write": 2,
+      "total": 4
+    },
+    "offline": {
+      "read_only": 1,
+      "write": 2,
+      "total": 3
+    },
+    "pico-cli": {
+      "read_only": 3,
+      "write": 1,
+      "total": 4
+    },
+    "qa": {
+      "read_only": 1,
+      "write": 7,
+      "total": 8
+    },
+    "recipe": {
+      "read_only": 2,
+      "write": 1,
+      "total": 3
+    },
+    "redact": {
+      "read_only": 1,
+      "write": 0,
+      "total": 1
+    },
+    "repo": {
+      "read_only": 1,
+      "write": 0,
+      "total": 1
+    },
+    "system": {
+      "read_only": 7,
+      "write": 3,
+      "total": 10
+    },
+    "toolchain": {
+      "read_only": 1,
+      "write": 0,
+      "total": 1
+    },
+    "vibelab": {
+      "read_only": 1,
+      "write": 0,
+      "total": 1
+    },
+    "wireless": {
+      "read_only": 5,
+      "write": 6,
+      "total": 11
+    },
+    "xr": {
+      "read_only": 28,
+      "write": 27,
+      "total": 55
+    }
+  }
+}

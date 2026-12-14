@@ -1,0 +1,54 @@
++-o Root  <class IORegistryEntry, id 0x100000100, retain 52>
+  +-o AppleT8142USBXHCI@01000000  <class AppleT8142USBXHCI, id 0x1000004e3, registered, matched, active, busy 0 (2565 ms), retain 57>
+    +-o PICO Space Pro@01100000  <class IOUSBHostDevice, id 0x100021848, registered, matched, active, busy 0 (1883 ms), retain 1584>
+      | {
+      |   "USB Serial Number" = "PB3110****"
+      |   "bDeviceClass" = 0
+      |   "UsbLinkSpeed" = 10000000000
+      |   "bDeviceSubClass" = 0
+      |   "USB Vendor Name" = "Pico"
+      |   "USBSpeed" = 4
+      |   "USB Product Name" = "PICO Space Pro"
+      |   "idVendor" = 11584
+      |   "Device Speed" = 4
+      |   "idProduct" = 197
+      |   "bcdDevice" = 256
+      |   "locationID" = 17825792
+      |   "bcdUSB" = 768
+      | }
+      +-o PICO CSP Channel@01100000  <class IOUSBHostInterface, id 0x100021849, registered, matched, active>
+      |   {
+      |     "bInterfaceClass" = 255
+      |     "bInterfaceSubClass" = 255
+      |     "bInterfaceProtocol" = 0
+      |     "USB Interface Name" = "PICO CSP Channel"
+      |   }
+      +-o MTP@01100001  <class IOUSBHostInterface, id 0x100021850, registered, matched, active>
+      |   {
+      |     "bInterfaceClass" = 6
+      |     "bInterfaceSubClass" = 1
+      |     "bInterfaceProtocol" = 1
+      |   }
+      +-o ADB Interface@01100002  <class IOUSBHostInterface, id 0x100021851, registered, matched, active>
+          {
+            "bInterfaceClass" = 255
+            "bInterfaceSubClass" = 66
+            "bInterfaceProtocol" = 1
+            "USB Interface Name" = "ADB Interface"
+          }
+  +-o AppleT8142USBXHCI@03000000  <class AppleT8142USBXHCI, id 0x10000080f, registered, matched, active, busy 0 (4069 ms), retain 25>
+    +-o USB3.1 Hub@03100000  <class IOUSBHostDevice, id 0x100000f82, registered, matched, active, busy 0 (1892 ms), retain 49>
+      +-o USB2.0 Hub@03300000  <class IOUSBHostDevice, id 0x100000f90, registered, matched, active, busy 0 (5788 ms), retain 50>
+        +-o BOYA CastMic S60@03330000  <class IOUSBHostDevice, id 0x10004a5d7, registered, matched, active, busy 0 (4175 ms), retain 1584>
+          {
+            "USB Serial Number" = "20230913000001"
+            "UsbLinkSpeed" = 12000000
+            "USB Vendor Name" = "SmartlinkTechnology"
+            "USBSpeed" = 1
+            "USB Product Name" = "BOYA CastMic S60"
+            "idVendor" = 12037
+            "Device Speed" = 1
+            "idProduct" = 5015
+            "locationID" = 52428800
+            "bcdUSB" = 272
+          }

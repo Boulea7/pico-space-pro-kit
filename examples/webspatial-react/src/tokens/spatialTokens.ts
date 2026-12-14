@@ -34,10 +34,10 @@ export const SPATIAL_TOKENS = Object.freeze({
     pillPx: 999,
   },
   typography: {
-    displayPx: 26,
-    titlePx: 20,
+    displayPx: 40,
+    titlePx: 22,
     bodyPx: 17,
-    metaPx: 14,
+    metaPx: 15,
     bodyWeight: 500,
     strongWeight: 600,
   },
@@ -49,9 +49,9 @@ export const SPATIAL_TOKENS = Object.freeze({
     modal: 56,
   },
   spring: {
-    enter: '340ms cubic-bezier(0.22, 1.18, 0.36, 1)',
-    snappy: '240ms cubic-bezier(0.2, 1.12, 0.32, 1)',
-    settle: '280ms cubic-bezier(0.16, 1, 0.3, 1)',
+    enter: '180ms ease-out',
+    snappy: '120ms ease-out',
+    settle: '180ms ease-out',
   },
   cssVars: {
     hitMin: 'var(--sp-hit-min)',

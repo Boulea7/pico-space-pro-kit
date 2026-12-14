@@ -285,7 +285,6 @@ fun TrackerHarnessStageScreen(
                 .spatialGlassSurface(
                     shape = RoundedCornerShape(SpatialTokens.RadiusWindow),
                     fill = SpatialTokens.GlassWindow,
-                    border = SpatialTokens.CyanAccent.copy(alpha = 0.72f),
                     borderWidth = 1.5.dp,
                 )
                 .padding(SpatialTokens.WindowPadding),
@@ -481,7 +480,6 @@ private fun BackVerificationModal(
             .spatialGlassSurface(
                 shape = RoundedCornerShape(SpatialTokens.RadiusWindow),
                 fill = SpatialTokens.GlassElevated,
-                border = SpatialTokens.CyanAccent,
                 borderWidth = 1.5.dp,
             )
             .padding(SpatialTokens.WindowPadding),
@@ -530,7 +528,6 @@ private fun DayOneInspectorModal(
             .spatialGlassSurface(
                 shape = RoundedCornerShape(SpatialTokens.RadiusWindow),
                 fill = SpatialTokens.GlassElevated,
-                border = SpatialTokens.GlassBorderFocus,
                 borderWidth = 1.5.dp,
             )
             .padding(SpatialTokens.WindowPadding),

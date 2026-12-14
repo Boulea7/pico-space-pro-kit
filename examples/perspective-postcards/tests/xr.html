@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Postcard gaze input</title>
+<pre id="result" role="status">Running…</pre>
+<script type="module">
+import {runXR} from '../web/xr.mjs';
+import {levels, solved} from '../web/model.mjs';
+import {metrics} from '../web/scenery.mjs';
+const output=document.querySelector('#result');
+try {
+  const session=new EventTarget(), ref=new EventTarget(), source={targetRayMode:'transient-pointer',targetRaySpace:{}};
+  let frameCallback, poseValid=true, ray, saved=null, ended=null, cues=0, eyes=0;
+  const identity=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+  const pose={matrix:identity(),position:{x:0,y:0,z:0}};
+  const views=[-.032,.032].map((x,i)=>({eye:i?'right':'left',transform:{position:{x,y:0,z:0},inverse:{matrix:identity()}},projectionMatrix:identity()}));
+  const frame={getViewerPose:()=>poseValid?{transform:pose,views}:null,getPose:()=>poseValid?{transform:{matrix:ray}}:null};
+  const send=type=>session.dispatchEvent(Object.assign(new Event(type),{inputSource:source,frame}));
+  const draw=()=>frameCallback(performance.now(),frame);
+  Object.assign(session,{inputSources:[source],visibilityState:'visible',requestReferenceSpace:async()=>ref,requestAnimationFrame:cb=>{frameCallback=cb;},updateRenderState(){},end:async()=>send('end')});
+  WebGLRenderingContext.prototype.makeXRCompatible=async()=>{};
+  window.XRWebGLLayer=class {constructor(){this.framebuffer=null;}getViewport(view){eyes++;return {x:view.eye==='left'?0:150,y:0,width:150,height:150};}};
+  const m=metrics(840,480);
+  function point(column) {
+    const x=(column*140+70-m.x)*.205/m.k,y=(m.y-440)*.205/m.k;
+    const length=Math.hypot(x,y,.82);ray=identity();ray[8]=-x/length;ray[9]=-y/length;ray[10]=.82/length;
+  }
+  function pinch(column,release=column){point(column);send('selectstart');point(release);send('select');send('selectend');draw();}
+  await runXR(session,{level:()=>levels[0],eye:()=>[...levels[0].start],captured:()=>Boolean(saved),turn:()=>0,
+    cue:()=>cues++,hint:()=>'',act:p=>{if(solved(levels[0],p)){saved=p;return 'saved';}return 'miss';},end:(p,album)=>ended={p,album}});
+  point(1);draw();
+  send('selectstart');send('selectend');send('select');
+  send('selectstart');poseValid=false;draw();poseValid=true;draw();send('select');
+  if(cues!==0)throw Error('Cancelled or untracked pinch fired');
+  for(let i=0;i<16;i++)pinch(1,-4);
+  for(let i=0;i<6;i++)pinch(2);
+  pinch(4);
+  if(!saved || Math.abs(saved[0]-.82)>1e-6 || Math.abs(saved[1]-.36)>1e-6)throw Error('Stationary viewer could not align and capture');
+  pinch(5);
+  if(!ended?.album || eyes<4 || cues!==24)throw Error('Album, stereo rendering or single activation failed');
+  output.textContent='PASS · stationary gaze moves, drift, cancel, tracking loss, capture and album · '+eyes+' eye draws';output.dataset.status='pass';
+} catch(error) {output.dataset.status='fail';output.textContent='FAIL '+error.stack;}
+</script></html>

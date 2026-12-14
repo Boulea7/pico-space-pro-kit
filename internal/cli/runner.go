@@ -17,13 +17,78 @@ type CmdResult struct {
 	Stdout   string
 	Stderr   string
 	ExitCode int
+
+	// StdoutTruncated/StderrTruncated report that the buffered capture hit the
+	// per-stream head cap (DefaultCapturedOutputLimit unless a bounded runner
+	// method supplied another limit). Output past the cap was drained from the
+	// child pipe and discarded, so the child always runs to completion; the
+	// retained string is the intact head (never a mid-line marker).
+	StdoutTruncated bool
+	StderrTruncated bool
+	// StdoutBytes/StderrBytes are the total number of bytes the child wrote
+	// to each stream, including bytes discarded after the cap.
+	StdoutBytes int64
+	StderrBytes int64
 }
+
+// DefaultCapturedOutputLimit bounds the in-memory head retained for each of
+// stdout and stderr by the buffered CommandRunner path. It is a safety net for
+// the generic Run/RunWithEnv used by every domain package (including adb shell
+// wrappers); commands that stream very long output (perfetto traces, full
+// logcat dumps, build logs) should use StreamingRunner.RunWithEnvStream with a
+// file writer instead of relying on the returned string.
+const DefaultCapturedOutputLimit = 4 * 1024 * 1024 // 4 MiB per stream
+
+// cappedBuffer retains only the first limit bytes written (the head) while
+// counting and consuming every byte. Consuming discarded bytes is essential:
+// os/exec copies child output through a pipe, and a writer that stopped
+// reading would block the child once the pipe buffer fills.
+type cappedBuffer struct {
+	buf       bytes.Buffer
+	limit     int
+	total     int64
+	truncated bool
+}
+
+func newCappedBuffer(limit int) *cappedBuffer {
+	if limit <= 0 {
+		limit = DefaultCapturedOutputLimit
+	}
+	return &cappedBuffer{limit: limit}
+}
+
+func (b *cappedBuffer) Write(p []byte) (int, error) {
+	b.total += int64(len(p))
+	if b.buf.Len() >= b.limit {
+		b.truncated = true
+		return len(p), nil
+	}
+	remaining := b.limit - b.buf.Len()
+	if len(p) > remaining {
+		_, _ = b.buf.Write(p[:remaining])
+		b.truncated = true
+		return len(p), nil // all input consumed; the tail is intentionally discarded
+	}
+	_, _ = b.buf.Write(p)
+	return len(p), nil
+}
+
+func (b *cappedBuffer) String() string { return b.buf.String() }
 
 // CommandRunner abstracts subprocess execution so all CLI modules are 100% testable offline.
 type CommandRunner interface {
 	Run(ctx context.Context, name string, args ...string) (CmdResult, error)
 	RunWithEnv(ctx context.Context, env []string, name string, args ...string) (CmdResult, error)
 	LookPath(file string) (string, error)
+}
+
+// StreamingRunner is an optional CommandRunner capability for long-running
+// stages whose output should be teed to a live log file and/or the user's
+// terminal while the process runs. Implementations deliver stdout/stderr
+// chunks to the supplied writers; the returned CmdResult carries the exit
+// code (output itself is owned by the writers' buffers).
+type StreamingRunner interface {
+	RunWithEnvStream(ctx context.Context, env []string, stdout, stderr io.Writer, name string, args ...string) (CmdResult, error)
 }
 
 // InteractiveRunner runs subprocesses attached directly to user streams (e.g., ssh, tailcat-shell).
@@ -34,22 +99,39 @@ type InteractiveRunner interface {
 // OSRunner is the production CommandRunner and InteractiveRunner backed by os/exec.
 type OSRunner struct{}
 
-func (OSRunner) Run(ctx context.Context, name string, args ...string) (CmdResult, error) {
-	return (OSRunner{}).RunWithEnv(ctx, nil, name, args...)
+func (r OSRunner) Run(ctx context.Context, name string, args ...string) (CmdResult, error) {
+	return r.RunWithEnv(ctx, nil, name, args...)
 }
 
-func (OSRunner) RunWithEnv(ctx context.Context, env []string, name string, args ...string) (CmdResult, error) {
+func (r OSRunner) RunWithEnv(ctx context.Context, env []string, name string, args ...string) (CmdResult, error) {
+	// T56: the default buffered path is memory-guarded. Callers that need the
+	// full stream must opt into RunWithEnvStream (file/terminal writers) or
+	// RunWithEnvBounded with an explicit larger cap.
+	return r.RunWithEnvBounded(ctx, env, DefaultCapturedOutputLimit, name, args...)
+}
+
+// RunWithEnvBounded runs the command with stdout/stderr captured into head
+// buffers capped at captureLimit bytes each. The child output is always fully
+// drained; only the retained prefix is bounded. The returned CmdResult carries
+// truncation flags and total byte counts so callers can detect that output was
+// cut. A non-positive limit falls back to DefaultCapturedOutputLimit.
+func (OSRunner) RunWithEnvBounded(ctx context.Context, env []string, captureLimit int, name string, args ...string) (CmdResult, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	if len(env) > 0 {
 		cmd.Env = append(os.Environ(), env...)
 	}
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	stdout := newCappedBuffer(captureLimit)
+	stderr := newCappedBuffer(captureLimit)
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
 	err := cmd.Run()
 	res := CmdResult{
-		Stdout: stdout.String(),
-		Stderr: stderr.String(),
+		Stdout:          stdout.String(),
+		Stderr:          stderr.String(),
+		StdoutTruncated: stdout.truncated,
+		StderrTruncated: stderr.truncated,
+		StdoutBytes:     stdout.total,
+		StderrBytes:     stderr.total,
 	}
 	if err != nil {
 		var ee *exec.ExitError
@@ -64,6 +146,29 @@ func (OSRunner) RunWithEnv(ctx context.Context, env []string, name string, args 
 
 func (OSRunner) LookPath(file string) (string, error) {
 	return exec.LookPath(file)
+}
+
+// RunWithEnvStream executes the command with stdout/stderr streamed directly
+// to the provided writers (typically io.MultiWriter of a capture buffer, the
+// build log and the human terminal). Exit status is reported in CmdResult.
+func (OSRunner) RunWithEnvStream(ctx context.Context, env []string, stdout, stderr io.Writer, name string, args ...string) (CmdResult, error) {
+	cmd := exec.CommandContext(ctx, name, args...)
+	if len(env) > 0 {
+		cmd.Env = append(os.Environ(), env...)
+	}
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
+	err := cmd.Run()
+	res := CmdResult{}
+	if err != nil {
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
+			res.ExitCode = ee.ExitCode()
+		} else {
+			res.ExitCode = 1
+		}
+	}
+	return res, err
 }
 
 func (OSRunner) RunAttached(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, name string, args ...string) error {

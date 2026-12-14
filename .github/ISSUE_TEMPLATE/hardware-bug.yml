@@ -1,0 +1,105 @@
+name: "硬件问题 / Hardware Bug"
+description: "报告 PICO Space Pro 头显、计算盒、USB-C 外设、线材、采集卡、麦克风等硬件或固件相关缺陷"
+title: "[硬件] "
+labels: ["hardware-bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        硬件问题请尽量提供**型号、连接方式、供电与线材信息**和可观察证据。序列号、设备标签照片中的 SN 必须打码或不要提供。
+
+        > **隐私红线**：不要填写设备序列号（`PB3110...` 等）、IP 地址、手机号、邮箱、令牌/密码或公司内部信息。日志中的序列号可用 `spacepro redact` 处理。
+
+  - type: input
+    id: device-model
+    attributes:
+      label: 设备型号
+      description: 头显 / 计算盒机型与外设品牌型号；例如 PICO Space Pro B3110、MS2130 采集卡、某品牌 USB-C 麦克风
+      placeholder: "PICO Space Pro（B3110）+ 计算盒 + MS2130 UVC 采集卡"
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: OS / 固件版本
+      description: PICO OS 版本、Android 版本、内核版本（如能获取）；外设固件版本（如适用）
+      placeholder: "PICO OS 6.3.x / Android 16 / Linux 6.12.x"
+    validations:
+      required: true
+
+  - type: input
+    id: host-setup
+    attributes:
+      label: 宿主与连接环境
+      description: 宿主系统及版本、连接方式（USB-C 直连 / USB  Hub / Wi-Fi / tailcat / 串流软件）、供电方式、线材规格
+      placeholder: "macOS 15 arm64；USB-C 全功能线直连计算盒；PD 供电 65W；5GHz Wi-Fi 信道 149"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 按操作顺序描述，包括插拔顺序、开关设置、是否重启过头显 / 宿主
+      placeholder: |
+        1. 先接 PD 电源，再接 MS2130 的 HDMI 输入（PS5 已关 HDCP）
+        2. 最后把采集卡插入计算盒 USB-C
+        3. 打开 `spacepro cast ...` / 相机应用 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望表现
+      description: 正常情况下应该看到 / 听到什么（分辨率、帧率、音频、识别结果等）
+      placeholder: "应识别为 USB 3.0 UVC 设备并输出 1080p60 画面"
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际表现
+      description: 实际症状：黑屏、花屏、掉速、无声、断连、发热、无法识别等；附上关键日志（脱敏）
+      placeholder: |
+        采集卡退化为 USB 2.0（480M），画面 MJPEG 延迟高；
+        ```text
+        <redacted dmesg / logcat / system_profiler excerpt>
+        ```
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 证据（脱敏）
+      description: 照片 / 视频（设备标签、接线、现象）、`adb` / `logcat` / 内核日志、`spacepro` 诊断输出；照片请遮挡序列号和个人信息
+      placeholder: "附接线照片与脱敏日志链接；截图中 SN 已打码"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: 出现频率
+      options:
+        - 必现
+        - 多数时候出现
+        - 偶发（与温度 / 插拔 / 时长相关）
+        - 仅一次
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 已尝试的排查与脱敏确认
+      options:
+        - label: 已尝试重新插拔 / 更换线材或接口 / 重启设备
+          required: false
+        - label: 已在另一台宿主或另一同类设备上对比（如适用）
+          required: false
+        - label: 我已移除设备序列号、IP、联系方式、凭据与公司内部信息，照片中的 SN 已遮挡
+          required: true

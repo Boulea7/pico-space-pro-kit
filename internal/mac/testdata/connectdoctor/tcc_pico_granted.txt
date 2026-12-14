@@ -1,0 +1,4 @@
+kTCCServiceScreenCapture|com.bytedance.picoconnectpcswan.desktop|2
+kTCCServiceMicrophone|com.bytedance.picoconnectpcswan.desktop|2
+kTCCServiceAccessibility|com.bytedance.picoconnectpcswan.desktop|2
+kTCCServiceLocalNetwork|com.bytedance.picoconnectpcswan.desktop|2

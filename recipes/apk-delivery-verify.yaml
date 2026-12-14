@@ -1,0 +1,39 @@
+# Built-in read-only recipe: APK delivery verification.
+#
+# Wraps `spacepro system verify-apk`, which hashes the local APK on the host
+# and the installed base APK on the headset and compares SHA-256 digests.
+# The recipe itself performs no install or device mutation.
+#
+# Required parameters are supplied at run time:
+#   spacepro recipe run apk-delivery-verify \
+#     --set package=com.example.app --set apk=./build/app/outputs/apk/release/app.apk \
+#     --dry-run --json
+# A digest mismatch makes verify-apk exit 5 (APK_HASH_MISMATCH); the recipe
+# run propagates that exit code and reports the failed step.
+id: apk-delivery-verify
+title: APK delivery verification
+description: >-
+  Compare a local delivery APK's SHA-256 with the installed base APK of the
+  matching package on the selected headset.
+tags: [apk, delivery, verification]
+requires_device: true
+source_doc: docs/RECIPES.md
+verified_at: "2026-12-04"
+params:
+  - name: package
+    description: Installed Android package ID, for example com.example.app
+    required: true
+  - name: apk
+    description: Path to the local standalone or base APK build to compare
+    required: true
+steps:
+  - name: Compare local and installed base APK digests
+    command:
+      - system
+      - verify-apk
+      - --package
+      - "{{package}}"
+      - --apk
+      - "{{apk}}"
+    tier: safe
+    expect: "packages[0].status is base_match; exit 5 on base_mismatch"

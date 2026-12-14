@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="Echo Garden Background Test" android:allowBackup="false" />
+    <instrumentation android:name=".EchoGardenSmoke" android:targetPackage="dev.picospace.echogarden"
+        android:label="Echo Garden offline WebView" android:functionalTest="true"/>
+</manifest>

@@ -8,6 +8,7 @@ import (
 	"io"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -493,7 +494,7 @@ func newAudioGuardInstallCmd(app *cli.App, hooks Hooks) *cobra.Command {
 			if len(patterns) > 0 {
 				progArgs = append(progArgs, "--deny-mic", strings.Join(patterns, ","))
 			}
-			plistContent := renderLaunchAgentPlist(label, progArgs, logPath, 3)
+			plistContent := renderLaunchAgentPlist(label, progArgs, logPath, 3, nil)
 			if err := hooks.writeFile(plistPath, []byte(plistContent), 0o644); err != nil {
 				return cli.RuntimeError("WRITE_PLIST_FAILED", fmt.Sprintf("Failed to write LaunchAgent plist %s: %v", plistPath, err), err)
 			}
@@ -884,7 +885,10 @@ func xmlEscape(s string) string {
 	return b.String()
 }
 
-func renderLaunchAgentPlist(label string, programArgs []string, logPath string, throttleSec int) string {
+// renderLaunchAgentPlist renders a user LaunchAgent plist. When env is non-empty it is
+// emitted as an EnvironmentVariables dict (keys sorted for deterministic output); this is
+// how the wear-guard agent pins PATH (launchd's default PATH is minimal) and ADB_SERIAL.
+func renderLaunchAgentPlist(label string, programArgs []string, logPath string, throttleSec int, env map[string]string) string {
 	var b strings.Builder
 	b.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
 	b.WriteString("<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n")
@@ -895,6 +899,18 @@ func renderLaunchAgentPlist(label string, programArgs []string, logPath string, 
 		fmt.Fprintf(&b, "        <string>%s</string>\n", xmlEscape(arg))
 	}
 	b.WriteString("    </array>\n")
+	if len(env) > 0 {
+		keys := make([]string, 0, len(env))
+		for k := range env {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		b.WriteString("    <key>EnvironmentVariables</key>\n    <dict>\n")
+		for _, k := range keys {
+			fmt.Fprintf(&b, "        <key>%s</key>\n        <string>%s</string>\n", xmlEscape(k), xmlEscape(env[k]))
+		}
+		b.WriteString("    </dict>\n")
+	}
 	b.WriteString("    <key>RunAtLoad</key>\n    <true/>\n")
 	b.WriteString("    <key>KeepAlive</key>\n    <true/>\n")
 	fmt.Fprintf(&b, "    <key>ThrottleInterval</key>\n    <integer>%d</integer>\n", throttleSec)

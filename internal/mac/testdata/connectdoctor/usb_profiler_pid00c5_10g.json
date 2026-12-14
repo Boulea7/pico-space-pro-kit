@@ -1,0 +1,41 @@
+{
+  "SPUSBDataType" : [
+    {
+      "_name" : "AppleT8142USBXHCI@01000000",
+      "host_controller" : "AppleT8142USBXHCI",
+      "devices" : [
+        {
+          "_name" : "PICO Space Pro@01100000",
+          "USB Vendor Name" : "Pico",
+          "USB Product Name" : "PICO Space Pro",
+          "vendor_id" : "0x2d40",
+          "product_id" : "0x00c5",
+          "speed" : 10000000000,
+          "location_id" : "0x01100000",
+          "USB Serial Number" : "PB3110****",
+          "bcdUSB" : "0x0320",
+          "interface" : [
+            {
+              "_name" : "PICO CSP Channel",
+              "bInterfaceClass" : "255",
+              "bInterfaceSubClass" : "255",
+              "bInterfaceProtocol" : "0"
+            },
+            {
+              "_name" : "MTP",
+              "bInterfaceClass" : "6",
+              "bInterfaceSubClass" : "1",
+              "bInterfaceProtocol" : "1"
+            },
+            {
+              "_name" : "ADB Interface",
+              "bInterfaceClass" : "255",
+              "bInterfaceSubClass" : "66",
+              "bInterfaceProtocol" : "1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

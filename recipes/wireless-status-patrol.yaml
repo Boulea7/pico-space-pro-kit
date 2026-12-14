@@ -1,0 +1,19 @@
+# Built-in read-only recipe: wireless status patrol.
+#
+# Wraps `spacepro wireless status`, a single read-only pass over headset Wi-Fi
+# and MLO link rates, ADB TCP/TLS ports, rootless spacepro-sshd/tailcat
+# listeners, listening ports and mDNS services.
+id: wireless-status-patrol
+title: Wireless status patrol
+description: >-
+  Inspect headset Wi-Fi band and MLO PHY rates, ADB TCP/TLS ports, rootless
+  SSH/tailcat listeners, listening ports and mDNS services in one read-only pass.
+tags: [wireless, network, status]
+requires_device: true
+source_doc: docs/RECIPES.md
+verified_at: "2026-12-04"
+steps:
+  - name: Wireless and transport status snapshot
+    command: ["wireless", "status"]
+    tier: safe
+    expect: "Wi-Fi/MLO section, ADB ports, sshd/tailcat state and mDNS services are returned"

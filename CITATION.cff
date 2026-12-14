@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: >-
+  If you use pico-space-pro-kit in your research, documentation, or
+  derivative work, please cite it using the metadata below.
+title: "pico-space-pro-kit: Agent-first developer CLI, wireless parity kit and field guide for the PICO Space Pro"
+version: 0.3.0
+date-released: 2026-12-03
+authors:
+  - name: Boulea7
+repository-code: "https://github.com/Boulea7/pico-space-pro-kit"
+url: "https://github.com/Boulea7/pico-space-pro-kit"
+license: MIT
+abstract: >-
+  pico-space-pro-kit is an open-source engineering toolkit and field manual
+  for the retail PICO Space Pro headset (model B3110, Qualcomm SM8850P,
+  PICO OS 6, Android 16). It provides a Go static CLI with a Cobra command
+  tree and a JSON/MCP server for AI coding agents, a rootless four-layer
+  wireless bridge that preserves the USB transport (static spacepro-sshd over
+  ssh -R plus a mutual-authentication WireGuard loopback), a zero-polling
+  macOS CoreAudio microphone guard, a 30-rule spatial UI linter for WebSpatial
+  and Spatial Compose, reproducible spatial examples, and a continuously
+  maintained registry of verified findings, pitfalls and hardware bugs.
+keywords:
+  - PICO Space Pro
+  - B3110
+  - PICO OS 6
+  - Android 16
+  - XR
+  - OpenXR
+  - spatial computing
+  - mixed reality
+  - adb
+  - MCP
+  - Model Context Protocol
+  - Go
+  - spatial-lint
+  - field guide

@@ -1,0 +1,443 @@
+schema_version: 1
+updated_at: "2026-12-15"
+device_baseline: "PICO Space Pro (B3110 / SM8850P / PICO OS 6.3.0-6.3.1 / Android 16)"
+pitfalls:
+  - id: PIT-001
+    title: "macOS PICO Connect ps_server mutes external USB mic and hijacks default input"
+    category: streaming-audio
+    authority: field-verified
+    status: workaround
+    symptoms: "Even with PICO Connect headset mic disabled (audio.mic=false), every reconnect switches macOS Default Input to PICO Virtual Microphone and writes hardware mute=1 on external USB mics."
+    root_cause: "Disabling headset mic in PICO Connect TMP/settings.json leaves stale audio.changeDefaultMic=true; ps_server executes input switch and CoreAudio kAudioDevicePropertyMute=1 on reconnect."
+    fix: "Set changeDefaultMic=false in PICO Connect settings and install zero-polling CoreAudio event guard: spacepro mac audio-guard install --prefer-mic <mic> --fix-pico-settings --confirm."
+    cli_check: "spacepro mac audio-guard audit --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#11-官方级缺陷报告ps_server-在麦克风关闭时仍硬件静音外部-usb-麦克风并劫持默认输入"
+
+  - id: PIT-002
+    title: "PICO Connect PCVR microphone latency accumulates to 1-5 seconds across scene loads"
+    category: streaming-audio
+    authority: community
+    status: workaround
+    symptoms: "In VRChat or SteamVR streaming, headset mic delay grows step-by-step from tens of ms to 1-5 seconds after world transitions."
+    root_cause: "Audio sink buffer queue is not flushed cleanly when applications close and reopen PicoStreamingMicrophone across loading screens."
+    fix: "Use community keep-alive tool Kill11/PicoStreamingMicrophoneKeeper, reconnect audio session to flush buffer, or use an independent desktop USB mic with spacepro mac audio-guard."
+    cli_check: "spacepro system audio-doctor --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#12-社区高频音频陷阱pico-connect-麦延迟累积--airpods-hfp-单声道塌陷--scrcpy-劫持"
+
+  - id: PIT-003
+    title: "AirPods HFP mono degradation and scrcpy without --no-audio hijacking STREAM_MUSIC"
+    category: streaming-audio
+    authority: field-verified
+    status: workaround
+    symptoms: "Bluetooth headphones collapse to 16 kHz mono HFP whenever a mic opens; exiting scrcpy without --no-audio leaves headset speakers permanently muted."
+    root_cause: "Opening Bluetooth mic switches profile from A2DP to HFP/SCO; scrcpy audio forwarding routes STREAM_MUSIC to remote_submix and fails to release on abrupt disconnect."
+    fix: "Lock macOS input to a wired/built-in mic so AirPods stay A2DP output-only; never run scrcpy without --no-audio (use spacepro cast camera instead)."
+    cli_check: "spacepro system audio-doctor --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#12-社区高频音频陷阱pico-connect-麦延迟累积--airpods-hfp-单声道塌陷--scrcpy-劫持"
+
+  - id: PIT-004
+    title: "macOS ps_server VideoToolbox encoder permanently deadlocks VR display after dropped frames"
+    category: streaming-audio
+    authority: community
+    status: open
+    symptoms: "macOS PICO Connect VR display freezes permanently after Mission Control or transient frame drops while keyboard and mouse input keep working."
+    root_cause: "ps_server 2.5.6.7 VideoToolboxEncoder::SessionCallback drops nullptr frames without incrementing completed_seq, causing odd submitted_seq parity to trigger proactive_drop indefinitely."
+    fix: "Disconnect and reconnect PICO Connect to recreate the VideoToolbox encoder instance; inspect stream stalls via spacepro mac display-check --stream-status."
+    cli_check: "spacepro mac display-check --stream-status --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-ps-server-vt-deadlock"
+
+  - id: PIT-005
+    title: "Exiting DP mode leaves phantom PICO Display (HPD stuck high) and breaks USB/Wi-Fi streaming"
+    category: streaming-audio
+    authority: community
+    status: open
+    symptoms: "After leaving DP input mode, Mac retains a stuck 4K90 PICO Display, USB/Wi-Fi streaming stops working, and the DP option disappears."
+    root_cause: "Headset powers down the LT7911 video bridge without cleanly exiting USB-C DP Alt Mode or deasserting Hot Plug Detect (HPD stays high)."
+    fix: "Physically unplug the USB-C cable to force HPD deassertion; restart PICO Connect or reboot the headset if the desktop display list stays stale."
+    cli_check: "spacepro mac connect-doctor --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-hpd-phantom-display"
+
+  - id: PIT-006
+    title: "Disconnecting PICO Connect leaves Windows physical monitor at 4K@30Hz or disabled"
+    category: streaming-audio
+    authority: official
+    status: planned
+    symptoms: "Windows physical monitor remains stuck at 4K@30Hz with broken scaling or disabled after disconnecting PICO Connect."
+    root_cause: "PICO Connect modifies physical monitor resolution via SetMonitorResolutionAccordingToSize or detaches monitors using virtual-display APIs and skips restore on disconnect/crash."
+    fix: "Minimize rather than close physical monitors inside PICO Connect; avoid changing physical monitor resolution from headset; manually restore Display Settings and restart explorer.exe until next Connect release."
+    cli_check: "spacepro mac display-check --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-pc-monitor-restore"
+
+  - id: PIT-007
+    title: "Windows HDR desktop streaming overexposure and dense CJK text shimmer"
+    category: streaming-audio
+    authority: official
+    status: planned
+    symptoms: "Streaming a Windows HDR desktop looks washed out or overbright; dense Chinese/small code fonts shimmer slightly."
+    root_cause: "Current desktop streaming lacks native HDR tone-mapping compatibility; low effective pixel density or subpixel aliasing causes high-contrast stroke shimmer."
+    fix: "Disable Windows HDR during desktop streaming or apply community patch wliked69/PICO-Desktop-HDR-Fix; raise OS scaling to 175%-200%, enlarge virtual window, and tune Anti-Flicker."
+    cli_check: "spacepro mac display-check --stream-status --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-hdr-text-shimmer"
+
+  - id: PIT-008
+    title: "DP-PCVR startup failures across NVIDIA/AMD drivers, dual GPUs, USB hubs, and plug order"
+    category: streaming-audio
+    authority: official
+    status: workaround
+    symptoms: "DP-PCVR fails to enter SteamVR, stays in standby, or drops USB channel during 3-in-1 cable setup."
+    root_cause: "Requires OS 6.4.0 beta+, official NVIDIA release driver >=621.40 (Insider 630.20 fails; GTX 10-series excluded by DP bandwidth), single active GPU (dual-GPU breaks nvidia-smi parsing), CPU-native USB root hub (ASMedia/Realtek hubs fail), and USB-first plug order; AMD RX 7900 XT standby fixed in Connect 20.7.5."
+    fix: "Install official NVIDIA driver >=621.40 or Connect 20.7.5+ for AMD RX 6000/7000/9000; disable secondary GPU; connect USB-A to CPU native root hub and USB+PD power before plugging DP."
+    cli_check: "spacepro xr dock-status --json"
+    doc_ref: "docs/ACCESSORIES_AND_HARDWARE_MATRIX.md#22-官方扩展坞-vs-第三方-dp-pcvr-线主机转接器与雷电-5-坞"
+
+  - id: PIT-009
+    title: "macOS 3rd virtual desktop hits 3-display SDK ceiling and idle ps_server logs 9.0 MB/s"
+    category: streaming-audio
+    authority: field-verified
+    status: open
+    symptoms: "Only 2 virtual desktops appear after reconnecting and clicking Add Screen fails; idle ps_server writes ~9.0 MB/s of broadcast discovery logs."
+    root_cause: "PICO Connect allocates Display 0/1/2, stops Display 0, reconnects 1 & 2, and Add Screen requests a 4th virtual display hitting the 3-display cap; idle discovery loop logs continuously."
+    fix: "Diagnose display allocation and log write rates with spacepro mac display-check --stream-status --sample-log-writes 5s --json; restart Connect session to reclaim Display 0."
+    cli_check: "spacepro mac display-check --stream-status --json"
+    doc_ref: "docs/MAC_THREE_DISPLAY_FIELD_REPORT.md"
+
+  - id: PIT-010
+    title: "USB-C plug-before-launch causes USB 2.0 downgrade; Swan Connect overwrites PICO 4 Ultra client"
+    category: streaming-audio
+    authority: community
+    status: workaround
+    symptoms: "Wired PICO Connect drops to high-latency USB 2.0 mode; installing Space Pro Connect v20.6.7 breaks existing PICO 4 Ultra v10.6.7 installation."
+    root_cause: "Plugging USB-C before desktop PICO Connect initializes often enumerates USB 2.0; Swan v20.x installer shares install state with legacy v10.x."
+    fix: "Always launch desktop PICO Connect BEFORE plugging in the USB-C cable; dual-headset owners should maintain separate machines/profiles or reinstall legacy v10.6.7 separately."
+    cli_check: "spacepro mac connect-doctor --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-usb2-launch-order"
+
+  - id: PIT-011
+    title: "Legacy PICO Store apps locked to 72Hz cause fluorescent-like screen flicker"
+    category: optics-comfort
+    authority: official
+    status: resolved
+    symptoms: "White or bright scenes in older PICO Store VR games exhibit noticeable fluorescent-lamp-like flicker."
+    root_cause: "Legacy apps default to 72Hz refresh rate for power savings, which is perceptually flickery on bright Micro-OLED panels."
+    fix: "Open Developer Options -> Performance Tuning Tool on the headset and override the app refresh rate to 90Hz."
+    cli_check: "spacepro xr display status --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-72hz-flicker"
+
+  - id: PIT-012
+    title: "Persistent white center halo caused by factory lens film adhesive residue"
+    category: optics-comfort
+    authority: official
+    status: resolved
+    symptoms: "Hazy white glare or halo persists in the center of lenses even in dark rooms with the light blocker attached."
+    root_cause: "Adhesive residue left behind after peeling the factory protective lens film."
+    fix: "Wipe lenses thoroughly with a dry or lightly pure-water-dampened microfiber lens cloth. NEVER use alcohol or chemical solvents on Pancake optical coatings."
+    cli_check: "spacepro doctor --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-lens-adhesive-halo"
+
+  - id: PIT-013
+    title: "Near-phone VST text blur due to ~35 PPD, VAC, and left-eye primary autofocus"
+    category: optics-comfort
+    authority: official
+    status: planned
+    symptoms: "Smartphone text held at 20-30 cm looks blurry in passthrough even though screen recordings of the same phone look sharp; closing the left eye makes blur worse."
+    root_cause: "VST passthrough is ~35 PPD (vs 45 PPD VR display), fixed virtual focal plane triggers Vergence-Accommodation Conflict (VAC) at near distances, and VST autofocus tracks the primary eye (default left)."
+    fix: "Verify via screen-recording comparison (NOT a 1-eye close test); hold phones at 35-50 cm in bright non-flickering light, wear ZEISS inserts or contacts, and await official VAC-mitigation VST projection."
+    cli_check: "spacepro xr system status --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-vst-vac-autofocus"
+
+  - id: PIT-014
+    title: "Enabling 'Disable Dynamic Display Optimization' worsens edge yellowing and uniformity"
+    category: optics-comfort
+    authority: official
+    status: open
+    symptoms: "Color shift, edge yellowing, and optical distortion noticeably worsen after toggling Developer Options display optimization off."
+    root_cause: "Enabling 'Disable Dynamic Display Optimization' turns OFF factory per-unit ACC/DCC optical calibration and foveated compensation."
+    fix: "Keep 'Disable Dynamic Display Optimization' strictly OFF at all times."
+    cli_check: "spacepro xr display status --json"
+    doc_ref: "docs/COMMUNITY_INTELLIGENCE_202612.md#五20-条高频传言误区与过时信息权威核查表fact-check"
+
+  - id: PIT-015
+    title: "Magnetic Rx inserts + stock light blocker channel warm fan airflow into eyeballs"
+    category: optics-comfort
+    authority: community
+    status: open
+    symptoms: "Severe dry eyes and eye fatigue within 10-15 minutes of watching movies with the silicone light blocker installed, especially after switching from framed glasses to magnetic inserts."
+    root_cause: "Without eyeglass frames deflecting air, headset cooling fan intake/exhaust channels a warm airstream through the nose gap of the silicone light blocker directly onto the corneas."
+    fix: "Remove the magnetic light blocker for open-face visor mode during office work, or lightly seal the nose gap with soft tissue/foam when dark-room immersion is required."
+    cli_check: "spacepro device snapshot --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-light-blocker-dry-eye"
+
+  - id: PIT-016
+    title: "Low-battery 3-stage silent throttling (20% / 10% / 5%) triggers brightness drops and 2D shimmer"
+    category: optics-comfort
+    authority: official
+    status: open
+    symptoms: "Desktop 2D windows suddenly lose sharpness, shimmer, dim, or drop to 72Hz when compute box battery falls below 20% or 10%."
+    root_cause: "OS 6 low-battery policy scales brightness (0.9x/0.81x/0.73x), caps CPU/GPU clocks, drops Full Space to 72Hz at <=10%, and disables 2D window supersampling."
+    fix: "Plug in a PD 12V/3A (36W+) charger before battery drops below 20% during text-heavy work or visual QA."
+    cli_check: "spacepro device snapshot --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-low-battery-throttle"
+
+  - id: PIT-017
+    title: "HDR movies look identical to SDR at 100% brightness and DV Profile 5 throws Error 4001"
+    category: optics-comfort
+    authority: official
+    status: workaround
+    symptoms: "HDR video shows no highlight pop over SDR; Dolby Vision Profile 5 single-layer files fail with Error 4001 or AV1 8K stutters in the stock player."
+    root_cause: "SDR and HDR share the 0-150 nit to-eye ceiling (100% brightness leaves zero HDR headroom); stock player lacks robust DV Profile 5 and high-bitrate AV1 decode."
+    fix: "Set system brightness to medium so HDR peaks have headroom to 150 nits; use Astra Player or Reality NAS Player for DV/AV1/NAS libraries."
+    cli_check: "spacepro xr display status --json"
+    doc_ref: "docs/COMMUNITY_INTELLIGENCE_202612.md#32-光学清晰度vst-透视vac眼动注视点渲染etfr与-hdr"
+
+  - id: PIT-018
+    title: "Compute box overheats in enclosed bags and drains 2.6W while stowed due to eye=1 wakelock"
+    category: hardware-power
+    authority: community
+    status: open
+    symptoms: "Compute box reaches 44C battery / 51C CPU inside a backpack after taking off the headset, or triggers overheat shutdown inside an enclosed waist pouch."
+    root_cause: "Active fans (1 HMD + 2 box) suffocate in closed bags; in sleep mode eye-tracking can hold eye=1 and soc:hmd_power_manager wakelock drawing ~2.6W continuously."
+    fix: "Always power off completely via Control Center before packing in any bag; use breathable open waist clips or 3D-printed mounts during mobile operation."
+    cli_check: "spacepro device snapshot --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-backpack-wakelock-overheat"
+
+  - id: PIT-019
+    title: "Official EVT Dock HDMI caps Mac at 4K@30Hz and intermittent 65W-to-0W power drops disconnect USB"
+    category: hardware-power
+    authority: field-verified
+    status: workaround
+    symptoms: "Mac Studio over EVT Dock HDMI maxes out at 3840x2160@29.999Hz; intermittent dock AC drops (65W->33W->11W->0W) disconnect USB streaming and force a ~4s Wi-Fi fallback."
+    root_cause: "EVT Dock HDMI EDID advertises CTA VIC 94/95 (4K 25/30Hz) with 340 MHz TMDS max; AC power drop correlates 1:1 with Mac IOUSB loss in dumpsys batterystats."
+    fix: "Switch Dock button to USB-C for 3x 4K@90Hz streaming or bypass dock with direct Mac rear USB-C 10Gbps during critical QA; monitor via spacepro xr dock-status --power."
+    cli_check: "spacepro xr dock-status --power --json"
+    doc_ref: "docs/MAC_THREE_DISPLAY_FIELD_REPORT.md"
+
+  - id: PIT-020
+    title: "Stock 60W cable is USB 2.0 only; >9V bidirectional cables trigger PC reverse voltage backfeed"
+    category: hardware-power
+    authority: official
+    status: open
+    symptoms: "Using the in-box 60W USB-C cable for PCVR causes severe lag or black screen; >9V bidirectional charge-and-play cables fail USB enumeration; screen-on charging caps at ~36W."
+    root_cause: "In-box 60W cable wires USB 2.0 data only; >9V bidirectional splitters backfeed power into PC USB ports triggering protection; screen-on thermal limit caps PD at 12V/3A (36W) while screen-off allows 90-100W."
+    fix: "Use a verified 10Gbps USB3/USB4 cable (Ugreen L701 / Baseus USB4) or AMVR LC6 (36W USB-only) with a 65W PD 3.0 charger; avoid >9V bidirectional splitters."
+    cli_check: "spacepro mac connect-doctor --json"
+    doc_ref: "docs/ACCESSORIES_AND_HARDWARE_MATRIX.md#一核心供电与接口物理铁律先读这四条少花冤枉钱"
+
+  - id: PIT-021
+    title: "Nintendo Switch 2 outputs black screen on bare USB-C cables; ULT-unite bundled USB4 cable has no signal"
+    category: hardware-power
+    authority: official
+    status: workaround
+    symptoms: "Connecting Switch 2 directly with a full-featured USB-C cable yields a black screen; PS5 via ULT-unite HDMI-to-C adapter fails when paired with the seller's bundled USB4 cable."
+    root_cause: "Switch 2 enforces a proprietary vendor USB-C dock handshake; ULT-unite adapter has known signal incompatibility with its bundled USB4 cable."
+    fix: "For Switch 2, use the verified GUERMOK Switch 2 cable + >60W PD charger, official Switch 2 Dock + powered HDMI-to-C, or VITURE Pro Mobile Dock. For ULT-unite HDMI-to-C, pair with a standard USB-C 3.1 full-featured or TB4 cable instead of the bundle."
+    cli_check: "spacepro xr dock-status --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-switch2-black-screen"
+
+  - id: PIT-022
+    title: "MS2130 UVC capture card shows HDCP black screen or downgrades to USB 2.0 MJPEG"
+    category: hardware-power
+    authority: field-verified
+    status: workaround
+    symptoms: "PS5 UVC capture is black or drops to blurry 480M USB 2.0 MJPEG instead of sharp 5000M USB 3.0 YUY2."
+    root_cause: "PS5 HDCP blocks UVC capture; budget MS2130 dongles often wire SuperSpeed differential pairs on only one USB-C CC orientation."
+    fix: "Disable HDCP on PS5; plug PD power -> HDMI -> compute box in order; unplug and flip the USB-C plug 180 degrees to restore USB 3.0 YUY2."
+    cli_check: "spacepro gaming uvc-check --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#2-ms2130-usb-c-uvc-采集卡避坑yuy2-vs-mjpeg海备思插拔顺序180-翻转与-hdcp"
+
+  - id: PIT-023
+    title: "Android SensorManager exposes zero IMU sensors (accelerometer/gyro live in PICO Luna)"
+    category: hardware-power
+    authority: field-verified
+    status: open
+    symptoms: "Standard Android SensorManager returns only 7 handles (4 devices) with NO accelerometer, gyroscope, magnetometer, or ambient light sensor."
+    root_cause: "Dual IMUs are owned by the PICO Luna coprocessor (/dev/copro_sensor, /dev/literpcN) and intentionally not bridged to generic Android SensorManager."
+    fix: "Use PICO Spatial SDK or OpenXR head/pose APIs for 6DoF orientation and motion; standard proximity sensor remains available via Android APIs."
+    cli_check: "spacepro system sensors --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-sensormanager-no-imu"
+
+  - id: PIT-024
+    title: "Smartype folding keyboard conflicts with PICO Motion Trackers and sticks macOS modifiers"
+    category: hardware-power
+    authority: official
+    status: open
+    symptoms: "PICO Smartype cannot operate simultaneously with PICO Motion Trackers; macOS streaming shows stuck Command/Option modifiers (Option+D prints symbol and breaks Cmd+Space) and Cmd+Q quits Connect."
+    root_cause: "First-party RF/protocol conflict between Smartype and Motion Trackers; macOS BLE lacks native multi-touch and virtual event injection can desync CGEventSourceFlagsState."
+    fix: "Do not pair Smartype alongside Motion Trackers (3rd-party BLE keyboards do not conflict); tap the stuck modifier on physical Mac keyboard to clear state; Cmd+Q/Cmd+W priority fixes are slated for next Connect update."
+    cli_check: "spacepro xr tracker status --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-smartype-tracker-conflict"
+
+  - id: PIT-025
+    title: "Unguarded adb shell execution of 'cmd cit device enter-ship-mode' forces Qualcomm Ship Mode shutdown"
+    category: hardware-power
+    authority: field-verified
+    status: open
+    symptoms: "Headset shuts down immediately (shutdown,shell), losing both USB enumeration and Wi-Fi completely until physically recovered."
+    root_cause: "Retail user firmware permits shell UID to invoke cmd cit device enter-ship-mode (even with extra args), writing ship_mode_en=1 and powering off."
+    fix: "Never allow unguarded subagents or diagnostic scripts to invoke cit commands on live ADB; recover by plugging USB-C power and holding power button for 10-20 seconds (no user data wiped)."
+    cli_check: "spacepro device ready --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-cit-ship-mode"
+
+  - id: PIT-026
+    title: "Running adb reverse over USB serial overwrites wireless TCP tunnels with UsbFfs"
+    category: wireless-network
+    authority: field-verified
+    status: workaround
+    symptoms: "All wireless reverse ports (:3333/:8081/:18660/:19514/:9477/:9488/:9499) vanish instantly when unplugging the USB-C cable."
+    root_cause: "Headset adbd indexes reverse listeners globally by remote port; issuing reverse on USB serial overwrites transport to UsbFfs, which closes upon unplug."
+    fix: "Never run adb reverse on a USB serial during wireless operation; target 127.0.0.1:15555 only, or switch to RFC 4254 ssh -R via spacepro-sshd."
+    cli_check: "spacepro wireless doctor --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#21-usbffs-reverse-覆盖-bug拔掉-usb-线后所有反向隧道瞬间蒸发"
+
+  - id: PIT-027
+    title: "macOS Local Network privacy wall causes No route to host and 1Password IdentityAgent stalls SSH"
+    category: wireless-network
+    authority: field-verified
+    status: workaround
+    symptoms: "Unsigned CLI/IDE/agent processes get EHOSTUNREACH connecting to headset LAN IP without appearing in macOS Privacy settings; ssh spacepro hangs waiting for GUI approval."
+    root_cause: "macOS blocks LAN access for binaries lacking NSLocalNetworkUsageDescription; global 1Password IdentityAgent intercepts non-interactive SSH."
+    fix: "Route ADB/SSH/FLV through tailcat loopback 127.0.0.1:{15555,12222,13342} and pin IdentityAgent none in ~/.ssh/config.d/spacepro.conf via spacepro wireless bridge-install --confirm."
+    cli_check: "spacepro wireless doctor --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#22-macos-local-network-隐私墙静默拦截no-route-to-host与-tailcat-回环架构"
+
+  - id: PIT-028
+    title: "Android 16 Phantom Process Killer and reboots/silent A-B OTAs kill background daemons"
+    category: wireless-network
+    authority: field-verified
+    status: workaround
+    symptoms: "tailcat, spacepro-sshd, or Termux receive SIGKILL after minutes; after a reboot or silent OTA (e.g. 6.3.0->6.3.1), :5555 refuses connections while /data/local/tmp binaries remain stopped."
+    root_cause: "Android 16 caps phantom child processes at 32; retail locked builds (ro.debuggable=0) reject persist.adb.tcp.port and have no boot auto-start for /data/local/tmp binaries."
+    fix: "Run spacepro system phantom-fix --confirm (max_phantom_processes=2147483647); after reboot/OTA, plug USB for 3 seconds and run spacepro wireless up --confirm."
+    cli_check: "spacepro wireless status --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-reboot-tmp-services"
+
+  - id: PIT-029
+    title: "Android Wireless Debugging toggle snaps OFF because WifiDebuggingActivity is stripped"
+    category: wireless-network
+    authority: community
+    status: open
+    symptoms: "Enabling Wireless Debugging in Settings or running settings put global adb_wifi_enabled 1 immediately reverts to 0 within 3 seconds with zero _adb-tls-connect mDNS services."
+    root_cause: "Retail OS 6.3.1 com.picoxr.systemui stripped WifiDebuggingActivity confirmation dialog and framework resets adb_wifi_enabled."
+    fix: "Bootstrap once over USB using adb tcpip 5555 (or spacepro wireless bootstrap) and verify live shell echo rather than trusting settings put exit code 0."
+    cli_check: "spacepro wireless probe-settings --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-wifi-debugging-stripped"
+
+  - id: PIT-030
+    title: "Dual local ADB servers (5037 vs 5038) hide USB device and stale loopback bridge fakes online status"
+    category: wireless-network
+    authority: field-verified
+    status: workaround
+    symptoms: "macOS IOUSB shows VID 0x2D40 yet default adb devices is empty; or 127.0.0.1:15555 prints device yet every shell command hangs."
+    root_cause: "A secondary ADB daemon on port 5038 claimed the USB interface; local tailcat forward socket stays open after headset daemon dies."
+    fix: "Run spacepro wireless doctor --list-adb-servers and pass --adb-server-port 5038 if needed; always verify live headset_shell_status echo rather than TCP connect."
+    cli_check: "spacepro wireless doctor --list-adb-servers --json"
+    doc_ref: "docs/WIRELESS_AND_NETWORKING.md"
+
+  - id: PIT-031
+    title: "Headset LAN ingress asymmetry blocks host-initiated HTTP connections to headset app ports"
+    category: wireless-network
+    authority: field-verified
+    status: workaround
+    symptoms: "Headset reaches LAN Mac/phone services cleanly outbound, but Macs/phones fail to connect inbound to HTTP ports hosted by companion apps on the headset."
+    root_cause: "Headset Wi-Fi/firewall policy restricts arbitrary inbound connections to user-space app ports."
+    fix: "Design companion apps with headset-outbound pull topology (headset discovers Mac/phone via mDNS or relay and pulls payloads outbound), or expose host ports via ssh -R / adb reverse."
+    cli_check: "spacepro wireless status --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-lan-ingress-asymmetry"
+
+  - id: PIT-032
+    title: "Router band steering/DFS/AWDL 60s stutter, single VpnService preemption, and APP_BACKGROUND DNS EPERM"
+    category: wireless-network
+    authority: field-verified
+    status: workaround
+    symptoms: "Streaming stutters every ~60s or drops to 2.4GHz; FlClash VPN dies entering immersive VR or when another VPN launches; background apps fail UDP DNS with EPERM."
+    root_cause: "Dual-band SSIDs downgrade to 2.4GHz and macOS AWDL scans Ch.149 every 60s; Android allows only one VpnService; closing FlClash main window triggers STOP APP; OS 6 applies APP_BACKGROUND netpolicy to background UIDs."
+    fix: "Split dedicated 5GHz non-DFS SSID (align Ch.149 where legal); use userspace tailcat instead of second VpnService; start FlClash headless via com.follow.clash.action.START; inspect dumpsys netpolicy."
+    cli_check: "spacepro wireless flclash status --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#25-路由器双频合一降级dfs-雷达断流与-macos-awdl-信道-149-的-60-秒周期卡顿"
+
+  - id: PIT-033
+    title: "wear-guard LaunchAgent stays offline under minimal launchd PATH or after unplugging USB"
+    category: wireless-network
+    authority: field-verified
+    status: resolved
+    symptoms: "local.spacepro.wear-guard is running in launchctl yet logs state=offline forever and never holds caffeinate, especially after unplugging USB-C."
+    root_cause: "Minimal launchd PATH hid /opt/homebrew/bin/adb, plist lacked --device/ADB_SERIAL on multi-transport hosts, and older loop pinned USB serial without transport failover."
+    fix: "Reinstall with updated spacepro mac keepawake install --device 127.0.0.1:15555 --dry-run --json then --confirm (injects PATH/ADB_SERIAL and enables automatic loopback/Wi-Fi failover)."
+    cli_check: "spacepro mac keepawake status --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-usb-pin-wear-guard"
+
+  - id: PIT-034
+    title: "OS 6 SpatialLaunchActivity DecorView=INVISIBLE causes WebView 0 FPS blank / Full Space LMK kill"
+    category: os6-sdk-cast
+    authority: field-verified
+    status: workaround
+    symptoms: "Embedded Android WebView shows blank 0 FPS pane despite loaded DOM; built-in PICO Browser black-screens or crashes entering Full Space; missing NoTitleBar draws a black bar clipping top UI."
+    root_cause: "SpatialLaunchActivity keeps host DecorView at View.INVISIBLE, pushing Chromium into visibilityState=hidden (0 FPS and immediate Android LMK eviction of the ~308MB renderer process)."
+    fix: "Subclass WebView as SpatialVisibleWebView forcing View.VISIBLE + LAYER_TYPE_HARDWARE + onResume(), and declare Theme.Translucent.NoTitleBar.Fullscreen on both application and launch activity; users can use native Bilibili HD APKs."
+    cli_check: "node tools/spatial-lint/cli.mjs --strict examples/"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#36-spatial-compose-真机独家深坑decorviewinvisible-导致-webview-0-fps-空白与-notitlebar-顶栏裁切"
+
+  - id: PIT-035
+    title: "MR app intercepted into black VR mode, 2D overlay occludes passthrough, or optional style call tears down VST"
+    category: os6-sdk-cast
+    authority: field-verified
+    status: workaround
+    symptoms: "MR app launches into pitch-black VR, or passthrough activates behind an opaque 2D gallery blocking view of the real room/phone, or default spatial window launches inverted."
+    root_cause: "Manifest/activity classification triggered VR intercept; failing an optional passthrough display-style API tore down the whole passthrough layer; 2D pairing/gallery UI stayed centered in FOV."
+    fix: "Configure MR manifest entry cleanly, make optional passthrough style calls non-fatal, auto-hide 2D gallery/pairing overlays upon entering spatial scene, and verify upright transform on physical B3110."
+    cli_check: "spacepro app accept <apk> --dry-run --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-mr-vr-intercept"
+
+  - id: PIT-036
+    title: "GBox deadlocks at SpatialRuntimeService; GMS-Free retail firmware and sherpa-onnx SM8850P SIGILL"
+    category: os6-sdk-cast
+    authority: field-verified
+    status: workaround
+    symptoms: "GBox Play Store hangs infinitely; Google ML Kit Translate hangs offline; sherpa-onnx crashes with SIGILL (Signal 4) on SM8850P + Android 16."
+    root_cause: "GBox blocks on SpatialRuntimeService; China retail firmware has no GMS; ONNX Runtime <=1.23.2 triggers illegal SME instruction probe on Snapdragon 8 Elite + Android 16 (sherpa-onnx#3490)."
+    fix: "For Google apps/ChatGPT, install GStoreCN + its bundled patched microG + microG Companion (log into ChatGPT via email+password+OTP, not Google SSO). For offline AI apps, use GMS-free stack with sherpa-onnx >=2.0.3 (ORT >=1.24.4)."
+    cli_check: "spacepro offline probe --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#32-snapdragon-8-elite-sm8850p--android-16sherpa-onnx-sigill-崩溃3490"
+
+  - id: PIT-037
+    title: "Unworn screencap exits 0 with ~50-byte error text; FLV HTTP 200 static frames & OBS orphaned projectors"
+    category: os6-sdk-cast
+    authority: field-verified
+    status: workaround
+    symptoms: "adb exec-out screencap -p writes a ~50-byte text error while returning exit code 0; /cast HTTP 200 yields 0 video packets or static frames; OBS leaves borderless black windows after FLV drop."
+    root_cause: "Unworn proximity sleep or FLAG_SECURE breaks screencap silently; FLV disconnect leaves OBS saved_projectors active; macOS OBS 33.0.3 SetVideoSettings crashes Qt thread."
+    fix: "Use spacepro xr wake-shot (validates PNG magic & decode) and spacepro cast flv-check / sample-check / measure; clean orphaned saved_projectors and edit basic.ini while OBS is closed."
+    cli_check: "spacepro cast obs-doctor --strict --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-flv-stream-drop"
+
+  - id: PIT-038
+    title: "Protected Microdroid VM (vm run-microdroid --protected) triggers watchdog reboot on retail firmware"
+    category: os6-sdk-cast
+    authority: field-verified
+    status: open
+    symptoms: "Launching protected Microdroid succeeds briefly then triggers a full hardware watchdog reboot (autoboot,charger)."
+    root_cause: "Gunyah protected VM on locked retail B3110 firmware runs with debug policy disabled and trips hardware watchdog."
+    fix: "Do not run Microdroid containers on retail units; use static Go binaries under /data/local/tmp (spacepro-sshd + tailcat) for rootless Linux workflows."
+    cli_check: "spacepro system root-check --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-microdroid-watchdog"
+
+  - id: PIT-039
+    title: "Vibe Lab cloud-build rejections, SDK 6.3.4 experimental API crash, and stale APK false passes"
+    category: vibelab-store
+    authority: official
+    status: workaround
+    symptoms: "Vibe Lab cloud build rejects android/ subdirectory projects, Gradle tasks invoking Node/Python/network, APKs >100 MiB, or unaligned .so; Spatial SDK 6.3.4 apps crash at runtime on experimental APIs."
+    root_cause: "Vibe Lab takes GitHub repo + 40-char SHA only and runs offline ./gradlew assembleRelease at repo root with strict 16KB ELF/arm64-v8a/R1001/vibelab.yaml checks; SDK 6.3.4 requires explicit manifest opt-in."
+    fix: "Keep Gradle at repo root, vendor models offline, strip Node/Python Gradle hooks, declare pico.spatial.use_experimental_api=1 in AndroidManifest.xml, and validate fresh builds with spacepro apk preflight and system apk-audit."
+    cli_check: "spacepro apk preflight --apk <app.apk> --json"
+    doc_ref: "docs/DISTRIBUTION_AND_STORE.md#五pico-vibe-lab-云构建硬红线与-5-星评审标准2026-12-实测更新"
+
+  - id: PIT-040
+    title: "WebView IPv4 octal-vs-decimal bearer token leak and multi-agent shared-device collisions"
+    category: security-agent
+    authority: field-verified
+    status: workaround
+    symptoms: "Leading-zero IPv4 strings pass decimal private-IP validation while Android WebView resolves them as octal public IPs leaking tokens; concurrent agent sessions collide on one headset causing surprise reboots."
+    root_cause: "Inconsistent IPv4 parser vs WebView URL resolution; multiple agent sessions issuing mutating ADB commands or sharing one project memory directory without isolation."
+    fix: "Reject leading zeros in IPv4 validators and canonicalize hostnames before attaching auth tokens; isolate agent workspaces/memory, keep subagents offline-only on live hardware, and run spacepro repo audit before commits."
+    cli_check: "spacepro repo audit --json"
+    doc_ref: "docs/PITFALLS_AND_HARDWARE_BUGS.md#pit-security-agent-collisions"

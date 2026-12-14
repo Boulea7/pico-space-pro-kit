@@ -7,11 +7,13 @@ description: Turnkey zero-to-hero setup playbook enabling any AI coding agent (C
 
 Use this playbook when a user says **"read this repo and set up my PICO Space Pro"** (even if they have never used `adb`, SSH, or Android developer tools). Execute read-only probes first, preview mutating steps with `--dry-run`, and ask the user for one clear confirmation before running `--confirm` mutations or host LaunchAgent installs.
 
+> **Install route for the agent.** Phase 0 builds from the cloned checkout because later phases also drive `scripts/` and the bundled skills. If the user only wants the CLI without a Go toolchain, the human-facing four-path entry is README [Quick Start](../../README.md#quick-start): Path A verifies a Release binary against `SHA256SUMS.txt` (walked through on `v0.3.0`), Path B is the forthcoming root `install.sh` (iteration task T16, not merged yet), Path C is the `make build` below, and Path D is this 3-line prompt. When using Path A or B, invoke `spacepro` instead of `./bin/spacepro` throughout. Data stays on the host/device, output is redacted by default, and `make audit` is the pre-share gate; see README [Data & Privacy](../../README.md#data-and-privacy).
+
 ---
 
 ## Non-Negotiable Safety Rules (Read Before Running Anything)
 
-1. **Zero Secret Leakage**: NEVER print, log, or commit `tailcat.addr` contents, SSH private keys, API keys, pairing tokens, cookies, device serials (`PB3110*`), RFC 1918 LAN IPs, Tailscale CGNAT IPs, or company internal hostnames.
+1. **Zero Secret Leakage**: NEVER print, log, or commit `tailcat.addr` contents, SSH private keys, API keys, pairing tokens, cookies, device serials (`PB3110*`), RFC 1918 LAN IPs, Tailscale CGNAT IPs, or company internal hostnames. Run `spacepro repo audit` (or `./scripts/zero-leak-audit.sh`) before every public push and pipe ad-hoc logs through `spacepro redact`.
 2. **Never Kill `PICO Connect` / `ps_server`**: Never run `pico_connect.stop_streaming` or launch `PDC 1.5.1` cast takeover while PICO Connect is active.
 3. **Never Trigger `UsbFfs` Reverse Overwrite**: NEVER run `adb -s <usb-serial> reverse ...` when wireless parity (`127.0.0.1:15555`) is active — doing so rebinds device-side tunnels to `UsbFfs` and wipes ALL 8 app tunnels the moment USB is unplugged! Always bind reverse ports on `127.0.0.1:15555` or use `spacepro-sshd` `ssh -R`.
 4. **Never Run `scrcpy` Without `--no-audio`**: Always use `spacepro cast camera`.
@@ -37,6 +39,24 @@ command -v adb tailcat pico-cli ffmpeg go node || true
 ```
 
 Verify `./bin/spacepro doctor --json` and check whether a Space Pro is already connected over USB or wireless `127.0.0.1:15555`.
+
+### Discover Commands and Run Verified Recipes
+
+Before hand-writing `adb` or reading 20+ docs, use the built-in discovery entry points (all offline):
+
+```bash
+# Full-text search over the embedded docs/ and skills/ Markdown
+./bin/spacepro docs search "UsbFfs reverse" --limit 10 --json
+
+# List, inspect and preview the built-in recipe library
+./bin/spacepro recipe list --json
+./bin/spacepro recipe show device-health-check
+./bin/spacepro recipe run device-health-check --dry-run --json
+./bin/spacepro recipe run device-health-check --json   # doctor + system root-check
+./bin/spacepro recipe run wireless-status-patrol --json
+```
+
+The three shipped recipes are read-only: `device-health-check`, `apk-delivery-verify` (pass `--set package=<id> --set apk=<path>`), and `wireless-status-patrol`. Recipes containing `modify`/`high_risk` steps print a plan with `--dry-run` and require `--confirm` (or a TTY `y`) otherwise exit `4`. Format and tier rules: [`docs/RECIPES.md`](../../docs/RECIPES.md).
 
 ---
 
@@ -89,6 +109,16 @@ Inspect `./bin/spacepro doctor --json`:
 - If Space Pro is on **2.4 GHz** (`137–258 Mbps`), advise splitting router SSIDs to lock the headset onto **5 GHz (non-DFS channel 36–48 or 149–161) / 6 GHz**.
 - If the user streams on macOS and sees periodic **60-second micro-stutters**, explain the **macOS AWDL Channel 149** cause and recommend pinning the 5 GHz router to Channel `149` (zero disruption to Apple Watch Unlock / AirDrop).
 
+### Device Baseline Snapshot (Read-Only)
+Capture a versioned health baseline before provisioning or a device queue; the command only runs `getprop`/`pm list`/`dumpsys`/`ls` and is safe while the user wears the headset:
+```bash
+./bin/spacepro device snapshot --dry-run --json          # review the 14-step read-only recipe
+./bin/spacepro device snapshot --out ./device-snap.json --markdown-out ./device-snap.md --json
+# Later, attribute changes between two baselines:
+./bin/spacepro device diff ./device-snap-old.json ./device-snap.json --json
+```
+A `critical` ANR finding in `data.health` (e.g. a watched package ANR within `--anr-window`) is a real signal to fix before acceptance; use `--fail-on-unhealthy` in queue scripts (exit 1). See [`docs/DEVICE_SNAPSHOT.md`](../../docs/DEVICE_SNAPSHOT.md).
+
 ---
 
 ## Phase 3 — Protect macOS External Microphones (`PICO Connect` Defect Guard)
@@ -110,10 +140,49 @@ Even when PICO mic is OFF (`audio.mic=false`), `PICO Connect TMP/settings.json` 
 ./bin/spacepro mac audio-guard status --json
 ```
 
-Optional macOS comfort upgrades (always read-only check first):
-- `./bin/spacepro mac watch-check --json` (verifies Apple Watch Auto Unlock + 1Password Watch + `/etc/pam.d/sudo_local` without any bypasses).
-- `./bin/spacepro mac keepawake --follow-wear` (prevents Mac sleep only while headset `mProximityPositive=true`).
+### B7 — Wear-Linked Mac KeepAwake + Apple Watch / 1Password Delivery (standard on macOS)
+
+When the user wears the PICO Space Pro for long virtual-screen sessions, deliver the zero-bypass chain documented in [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](../../docs/MAC_WATCH_1PASSWORD_UNLOCK.md) section 5: Apple Watch Auto Unlock + 1Password Watch/CLI/SSH Agent + `/etc/pam.d/sudo_local`, with Mac `caffeinate` held ONLY while `mProximityPositive=true` and released immediately on doff/offline/exit. The CLI install path fixes the historical silent failures (launchd minimal PATH hiding adb; USB + multiple network transports without a pinned serial; a pinned USB serial vanishing after the documented USB unplug — the poll loop re-lists `adb devices -l` and fails over to a surviving loopback/Wi-Fi transport, and the dry-run plan emits `data.warnings` for USB-pinned targets).
+
+```bash
+# Step 1 — read-only baseline (sharingd Watch list/last-seen, 1Password op/SSH agent, sudo_local)
+./bin/spacepro mac watch-check --json
+#   apple_watch_auto_unlock: enabled | pairing_present_needs_toggle_confirm |
+#     bluetooth_off | check_system_settings | unavailable
+#   pairing_present_needs_toggle_confirm = Watch is paired in sharingd but the master toggle
+#   is not readable via defaults: ask the user to visually confirm System Settings ->
+#   Touch ID & Password -> Apple Watch and complete one real Watch unlock.
+#   bluetooth_off = ControllerPowerState=0 with no pairing evidence: follow the
+#   apple_watch_auto_unlock check item's remediation (enable Bluetooth first).
+
+# Step 2 — preview the LaunchAgent plan (writes nothing; no confirmation needed)
+./bin/spacepro mac keepawake install --dry-run --json
+#   Check data.serial_source (device_flag|adb_serial_env|adb_devices), data.environment
+#   (PATH pinned to /opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin +
+#   ADB_SERIAL), data.program_arguments ending in --device <serial>, and data.warnings.
+#   A USB-pinned serial is the least durable transport: after unplugging USB the pinned
+#   entry disappears; the running loop re-resolves and fails over to a surviving
+#   127.0.0.1:15555 loopback / <headset-ip>:5555 Wi-Fi transport within one interval,
+#   and releases caffeinate (safe lock) if no transport remains. For a fully untethered
+#   install pin the durable target explicitly:
+#     ./bin/spacepro mac keepawake install --device 127.0.0.1:15555 --dry-run --json
+#   Multiple distinct devices -> exit 2 MULTIPLE_DEVICES: re-run with --device <serial>.
+#   Minimal-PATH adb resolution falls back to /opt/homebrew/bin/adb and /usr/local/bin/adb.
+
+# Step 3 — install only after showing the plan and getting explicit user approval
+./bin/spacepro mac keepawake install --confirm --json
+launchctl list | grep spacepro.wear
+./bin/spacepro mac keepawake status --json
+tail -f ~/Library/Logs/spacepro-wear-guard.log
+```
+
+The install is a `high_risk` write (annotation `AnnotateMutating(cmd, true)`; MCP tool `spacepro_mac_keepawake_install` requires `--allow-write` and `confirm:true`). The live acceptance loop — put the headset on, confirm `pmset -g assertions` shows the bounded `caffeinate -diu -t 45` assertion within 45s and it clears after doffing, the user confirms the Watch unlock toggle and does one real unlock, and approves one non-sensitive `op` read with Watch double-click — **requires the user present (R3)**. Use the acceptance record table in the doc's section 5.5 and archive sanitized evidence under `docs/media/mac-watch-unlock/`; never run the install or LaunchAgent changes as an unattended agent step.
+
+Agent secret handling for this chain is mandatory: fetch credentials only via `op read op://...` or `op run -- <cmd>` (env injection), never print/log/screenshot/commit secret values; unattended automation uses a least-privilege read-only 1Password Service Account; SSH keys stay behind the 1Password agent socket. Details: doc section 5.6.
+
+Other optional macOS comfort upgrades (always read-only check first):
 - `./bin/spacepro cast obs-doctor --strict --json` (if user records/shares 4K HTTP-FLV in OBS).
+- The shell prototype `scripts/spacepro-stay-awake.sh` remains as a no-CLI fallback with the same serial/PATH handling; the CLI install path is the supported mainline.
 
 ---
 
@@ -125,7 +194,19 @@ Verify available MCP tools:
 ./bin/spacepro mcp tools --allow-write --json
 ```
 
-Add the `spacepro` stdio MCP server to the user's client config (replace `/path/to/pico-space-pro-kit/bin/spacepro` with the absolute built binary path; start with `--readonly` and switch to `--allow-write` only when the user wants autonomous mutations):
+Add the `spacepro` stdio MCP server to the user's client config. The supported one-click path is `spacepro mcp install`, which merges the entry into the right file for Claude Code (`~/.claude.json`), a project (`.mcp.json`), Cursor (`~/.cursor/mcp.json`), Claude Desktop, Codex (`~/.codex/config.toml`), Antigravity, or Gemini; it preserves existing servers/keys and keeps timestamped backups. Always preview first and gate writes with `--confirm` (non-TTY exits 4 otherwise):
+
+```bash
+make build   # produces a stable bin/spacepro path
+./bin/spacepro mcp install --target claude-code --binary "$(pwd)/bin/spacepro" --dry-run --json
+./bin/spacepro mcp install --target claude-code --binary "$(pwd)/bin/spacepro" --confirm
+# Or all mainstream clients, or an arbitrary config file:
+./bin/spacepro mcp install --target all --binary "$(pwd)/bin/spacepro" --confirm
+./bin/spacepro mcp install --config ~/.gemini/antigravity/mcp_config.json --confirm
+# Start with --readonly; register --mode allow-write only when the user wants autonomous mutations.
+```
+
+Restart the agent after install. Manual fallback (replace `/path/to/pico-space-pro-kit/bin/spacepro` with the absolute built binary path; start with `--readonly` and switch to `--allow-write` only when the user wants autonomous mutations):
 
 ```json
 {
@@ -190,7 +271,7 @@ Then provision each installed app so the user lands directly into live, real dat
 - Remind the user to grant `RECORD_AUDIO` and `CAMERA` on first launch and record `>=2.5s` of voice for `"ME"` CAM++ voiceprint enrollment.
 
 ### 6. GazeDrop XR (`:9499`, `Boulea7/gazedrop-xr`)
-- Start `gazedropd` for Kiroshi Gaze-Lock LAN AirDrop & Trisolaran Agent Context Capsules (`.agctx.json`):
+- Start `gazedropd` for OptiScan Gaze-Lock LAN AirDrop and the Agent Context Capsule Relay (`.agctx.json`):
   ```bash
   ./bin/spacepro gazedrop run --detach --json
   ./bin/spacepro gazedrop tunnel --mode adb --json
@@ -209,7 +290,34 @@ Then provision each installed app so the user lands directly into live, real dat
    # For offline single or split-APK installs (runs 16 KB ELF pre-check):
    ./bin/spacepro offline sideload /path/to/app.apk --grant-permissions --json
    ```
+   After provisioning, verify the installed package and run the guarded lifecycle/acceptance flow
+   (read-only `app list/info` are always safe; writes require `--dry-run` then `--confirm`):
+   ```bash
+   ./bin/spacepro app list --third-party --filter <package-substr> --json
+   ./bin/spacepro app info <pkg> --json
+   # One-click acceptance: install -r -> launch -W -> wait -> screenshot -> FATAL/ANR report
+   ./bin/spacepro app accept /path/to/app.apk --wait 8s --shot ./accept.png --dry-run --json
+   ./bin/spacepro app accept /path/to/app.apk --wait 8s --shot ./accept.png --confirm --json
+   ```
+   See [`docs/APP_LIFECYCLE.md`](../../docs/APP_LIFECYCLE.md) for the verified `pm`/`dumpsys` formats and safety tiers.
    Follow the **Pre-Flight Offline Reboot Check** in `docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`.
+
+   **APK delivery verification (every build round, read-only):**
+   ```bash
+   # Full audit: badging, signer cert SHA-256, zipalign -P 16, ELF PT_LOAD 0x4000, ZIP CRC
+   ./bin/spacepro system apk-audit /path/to/app-release.apk --check-signer --json
+   # Delivery ZIP: entry hashes + packages.json/SHA256SUMS reconciliation;
+   # --expect-package is asserted against the package IDs in packages.json (fail-closed)
+   ./bin/spacepro system apk-audit /path/to/delivery.zip --expect-package <pkg> --json
+   # Base + split APKs against the installed package (pm path once per package;
+   # base/split digests matched role-by-role; unmapped splits are skip, not fail)
+   ./bin/spacepro system apk-audit --apk /path/to/app.apk --apk /path/to/split_config.arm64_v8a.apk \
+     --match-installed -s <serial> --json
+   # Prove the shared web assets + native libs are identical across two builds
+   ./bin/spacepro system apk-compare app-7.apk app-32.apk \
+     --prefix assets/spatial-web --prefix lib --json
+   ```
+   `apk-audit` exits `2` with `APK_AUDIT_FAILED` when any check fails (missing build-tools mark checks `skipped`; a per-file hash failure is a receipt error that still gates via `APK_AUDIT_FAILED`; `--out` is written even when device matching aborts with exit 3/4/5). `apk-compare` exits `1` with `APK_CONTENT_MISMATCH`; a `--prefix` that matches nothing exits `2` with `APK_COMPARE_NO_MATCHED_ENTRIES` (check prefix spelling; do not pass a leading `/`). See [`docs/APK_AUDIT.md`](../../docs/APK_AUDIT.md).
 2. **Real Spatial Visual Acceptance & Demo Recording**:
    ```bash
    # Capture a real spatial FOV screenshot and inspect it!
@@ -225,14 +333,47 @@ Then provision each installed app so the user lands directly into live, real dat
 
 ---
 
+## Phase 7 — Keep the Public Repo Leak-Free (Zero-Leak Gate)
+
+Before any public push or `gh repo create`, run the native gate (the Go successor of `scripts/zero-leak-audit.sh`):
+
+```bash
+# 1. Build once so scripts/zero-leak-audit.sh delegates to the extended Go gate
+make build
+
+# 2. Scan the working tree: file:line + stable rule id + redacted snippet (exit 1 on hits)
+./bin/spacepro repo audit . --allowlist scripts/repo-audit-allowlist.txt --json
+
+# 3. Scan only the staged index right before committing (allowlist applies to staged paths too)
+./bin/spacepro repo audit --staged --allowlist scripts/repo-audit-allowlist.txt --json
+
+# 4. Redact ad-hoc logs / config dumps through the streaming filter
+cat device-log.txt | ./bin/spacepro redact > device-log.redacted.txt
+# Adjacent quoted fragments concatenate in the shell to a value the serial rule matches.
+./bin/spacepro redact --text "serial=PB3110""QAFAKE001" --json
+
+# 5. Preview the whole ship sequence (audit + staged guard + git identity + go vet / bash -n + commit plan).
+#    Ship auto-uses scripts/repo-audit-allowlist.txt when present; pass --allowlist explicitly to override.
+./bin/spacepro repo ship --dry-run -m "feat(repo): your change" --allowlist scripts/repo-audit-allowlist.txt --json
+```
+
+- The gate covers `PB3110*` serials, RFC1918/CGNAT/IPv6 addresses, token prefixes, PEM/SSH keys, Wi-Fi PSK assignments, `/Users/<name>` paths, emails and CN mobile numbers. Snippets are already redacted — never paste raw hit lines into chat, issues, or commit messages.
+- `repo ship` is plan-only in this revision: it prints the exact commit/push/`gh repo create` steps and blockers (staged `bin/`, `authorized_keys`, `ssh_host_*`, `*.apk` paths; company-vs-personal git identity; missing `go`/`bash`) but performs no writes.
+- Wire `./scripts/zero-leak-audit.sh` into a `pre-push` hook; CI runs it in the docs/security job. Full rule table and allowlist semantics: [`docs/REPO_AUDIT_AND_SHIP.md`](../../docs/REPO_AUDIT_AND_SHIP.md).
+
+---
+
 ## Knowledge Deep-Dive Map (Load Only What You Need)
 
 | Problem Domain | Reference Document |
 | :--- | :--- |
+| Recipe library (`recipe list/show/run`, YAML sequences, safe/modify/high_risk layering, `--dry-run`/`--confirm`, `--set`) and offline `docs search` | [`docs/RECIPES.md`](../../docs/RECIPES.md) |
 | Zero-tech 3-line prompt & turnkey `./scripts/one-click-setup.sh` / `./scripts/verify-all-repos.sh` | [`docs/AGENT_ONBOARDING_PLAYBOOK.md`](../../docs/AGENT_ONBOARDING_PLAYBOOK.md) |
 | PICO Connect mic mute/hijack, `UsbFfs` reverse wipe, macOS Local Network, `sherpa-onnx` `SIGILL`, MS2130 UVC, DP-In vs laptop hub, OBS 33.0.3, WebSpatial issues (`#1340`/`#1325`/`#1286`/`#1209`) | [`docs/PITFALLS_AND_HARDWARE_BUGS.md`](../../docs/PITFALLS_AND_HARDWARE_BUGS.md) |
 | Local `llama.cpp` / `LiteRT-LM` / `HY-MT1.5-1.8B` RAM limits (`4.25 GB` Shared Space), `sherpa-onnx v2.0.3` stack, zero-router links, Travel Mode, `./scripts/offline-llm-pack.sh` | [`docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md`](../../docs/OFFLINE_AI_AND_AIRGAP_WORKFLOWS.md) · [`docs/SM8850P_OFFLINE_BENCHMARKS.md`](../../docs/SM8850P_OFFLINE_BENCHMARKS.md) |
 | Sticky Beyond-Vision-Pro workflows, Geekerwan breakdown, `Apollo`/`Artemis`/`moonlight-android-xr`, `XRoboToolkit`/`GR00T`/`LeRobot`, OSS index, Top 15 blueprints | [`docs/COMMUNITY_PLAYBOOK_AND_ECOSYSTEM.md`](../../docs/COMMUNITY_PLAYBOOK_AND_ECOSYSTEM.md) · [`docs/TOP_COMMUNITY_IDEAS_AND_BLUEPRINTS.md`](../../docs/TOP_COMMUNITY_IDEAS_AND_BLUEPRINTS.md) |
 | 4-layer wireless persistence (`adb tcpip`, TLS intents, `spacepro-sshd`, `tailcat` + FlClash) | [`docs/WIRELESS_AND_NETWORKING.md`](../../docs/WIRELESS_AND_NETWORKING.md) |
-| Apple Watch Auto Unlock + 1Password CLI/SSH Agent + `/etc/pam.d/sudo_local` | [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](../../docs/MAC_WATCH_1PASSWORD_UNLOCK.md) |
+| Apple Watch Auto Unlock + 1Password CLI/SSH Agent + `/etc/pam.d/sudo_local` + wear-pinned `keepawake install` 3-step CLI path, R3 acceptance table, Agent `op` secret rules | [`docs/MAC_WATCH_1PASSWORD_UNLOCK.md`](../../docs/MAC_WATCH_1PASSWORD_UNLOCK.md) · defect 2.6 in [`docs/PITFALLS_AND_HARDWARE_BUGS.md`](../../docs/PITFALLS_AND_HARDWARE_BUGS.md) |
 | Store 16 KB ELF, `PXRC-Package-R1001`, Vibe Lab, `CE-001`–`CE-016` & spatial UI rules | [`docs/DISTRIBUTION_AND_STORE.md`](../../docs/DISTRIBUTION_AND_STORE.md) · [`docs/VISIONOS_MIGRATION_AND_PITFALLS.md`](../../docs/VISIONOS_MIGRATION_AND_PITFALLS.md) |
+| Per-build APK/delivery audit (badging, signer cert, `zipalign -P 16`, ELF `0x4000`, ZIP/manifest reconciliation, device match) and prefix hash compare | [`docs/APK_AUDIT.md`](../../docs/APK_AUDIT.md) |
+| Public-repo zero-leak gate (`repo audit` / `redact` / `repo ship --dry-run`), rule ids, allowlist, pre-push hook | [`docs/REPO_AUDIT_AND_SHIP.md`](../../docs/REPO_AUDIT_AND_SHIP.md) |

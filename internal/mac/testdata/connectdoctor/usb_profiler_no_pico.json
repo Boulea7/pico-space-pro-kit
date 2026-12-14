@@ -1,0 +1,40 @@
+{
+  "SPUSBDataType" : [
+    {
+      "_name" : "AppleT8142USBXHCI@01000000",
+      "host_controller" : "AppleT8142USBXHCI",
+      "devices" : [
+        {
+          "_name" : "USB3.1 Hub@01100000",
+          "USB Vendor Name" : "Unknown",
+          "USB Product Name" : "USB3.1 Hub",
+          "vendor_id" : "0x05e3",
+          "product_id" : "0x0626",
+          "speed" : 10000000000,
+          "location_id" : "0x01100000",
+          "devices" : [
+            {
+              "_name" : "USB2.0 Hub@01110000",
+              "vendor_id" : "0x05e3",
+              "product_id" : "0x0610",
+              "speed" : 480000000,
+              "location_id" : "0x01110000",
+              "devices" : [
+                {
+                  "_name" : "BOYA CastMic S60@01113000",
+                  "USB Vendor Name" : "SmartlinkTechnology",
+                  "USB Product Name" : "BOYA CastMic S60",
+                  "vendor_id" : "0x2f35",
+                  "product_id" : "0x1397",
+                  "speed" : 12000000,
+                  "location_id" : "0x01113000",
+                  "USB Serial Number" : "20230913000001"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

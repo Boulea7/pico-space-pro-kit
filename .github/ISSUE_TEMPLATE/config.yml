@@ -1,0 +1,20 @@
+# GitHub Issue template chooser configuration.
+# The five community intake forms (finding / pitfall / tool-request /
+# hardware-bug / app-idea) and the existing bug_report.md / feature_request.md
+# templates are discovered automatically from this directory.
+# Keep the blank-issue path available for reports that do not fit any form;
+# every form carries the redaction and evidence checklist.
+blank_issues_enabled: true
+
+contact_links:
+  - name: 安全漏洞私密报告 / Report a security vulnerability
+    url: https://github.com/Boulea7/pico-space-pro-kit/security/advisories/new
+    about: 安全问题不要开公开 Issue，请通过 GitHub Security Advisories 私密提交（见 SECURITY.md）。
+
+  - name: 踩坑与硬件缺陷库 / Pitfalls & hardware bugs registry
+    url: https://github.com/Boulea7/pico-space-pro-kit/blob/main/docs/PITFALLS_AND_HARDWARE_BUGS.md
+    about: 提交踩坑或硬件问题前先查总览表，很多条目已有根因和一键修复。
+
+  - name: 贡献指南 / Contributing guide
+    url: https://github.com/Boulea7/pico-space-pro-kit/blob/main/CONTRIBUTING.md
+    about: 提交入口、开发与测试命令、提交信息约定和隐私脱敏规则。

@@ -1,0 +1,16 @@
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+
+!app/src/main/res/drawable/icon_3d_layer_0.png
+!app/src/main/res/drawable/icon_3d_layer_1.png
+!app/src/main/res/drawable/icon_3d_layer_2.png
+!app/src/main/res/drawable/icon_3d_sdf_0.png
+!app/src/main/res/drawable/icon_3d_sdf_1.png
+!app/src/main/res/drawable/icon_3d_sdf_2.png
+!app/src/main/res/mipmap-xxxhdpi/ic_spatial_launcher.png
+!gradle/wrapper/gradle-wrapper.jar

@@ -1,0 +1,2 @@
+List of devices attached
+PB3110****	device product:swan model:B3110 device:swan transport_id:1

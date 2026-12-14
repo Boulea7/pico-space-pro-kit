@@ -125,7 +125,7 @@ func RegisterGazeDropCommandsWithHooks(root *cobra.Command, app *cli.App, hooks 
 
 	gdCmd := cli.NewGroupCommand(
 		"gazedrop",
-		"Manage GazeDrop XR (`gazedropd` :9499): LAN Kiroshi peer radar, file & Agent Context Capsule beaming, and wireless reverse tunnel",
+		"Manage GazeDrop XR (`gazedropd` :9499): LAN Cyber-Optics peer radar, file & Agent Context Capsule relay, and wireless reverse tunnel",
 		"",
 	)
 	gdCmd.PersistentFlags().StringVar(&baseURL, "url", "", "GazeDrop daemon base URL (default: GAZEDROP_URL or http://127.0.0.1:9499)")
@@ -584,7 +584,7 @@ func newSendCmd(app *cli.App, hooks Hooks, resolveURL func() string) *cobra.Comm
 	)
 	cmd := &cobra.Command{
 		Use:   "send",
-		Short: "Beam a local file or Trisolaran Agent Context Capsule (`.agctx.json`) to a peer via `gazedropd`",
+		Short: "Beam a local file or Agent Context Capsule (`.agctx.json`) to a peer via `gazedropd`",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
 			if strings.TrimSpace(peerID) == "" && strings.TrimSpace(targetURL) == "" {

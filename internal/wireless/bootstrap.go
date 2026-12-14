@@ -30,7 +30,8 @@ type BootstrapResult struct {
 	WirelessTarget  string          `json:"wireless_target,omitempty"`
 	SSHPort         int             `json:"ssh_port"`
 	TailcatAddr     string          `json:"tailcat_addr,omitempty"`
-	FlClashSyncedTo string          `json:"flclash_synced_to,omitempty"`
+	FlClashSyncedTo string          `json:"flclash_synced_to,omitempty"` // Legacy location field, reports a staged file only.
+	FlClashState    string          `json:"flclash_state,omitempty"`
 	Steps           []BootstrapStep `json:"steps"`
 	NextCommands    []string        `json:"next_commands,omitempty"`
 }
@@ -121,7 +122,8 @@ func newBootstrapCmd(app *cli.App) *cobra.Command {
 				}
 				res.Steps = append(res.Steps, BootstrapStep{Name: "pico_cli_connect", Status: "planned", Detail: fmt.Sprintf("pico-cli device connect %s", res.WirelessTarget)})
 				if flclashProfile != "" {
-					res.Steps = append(res.Steps, BootstrapStep{Name: "flclash_profile_sync", Status: "planned", Detail: fmt.Sprintf("Push %s -> /sdcard/Download/FlClash-Sync/%s", flclashProfile, filepath.Base(flclashProfile))})
+					res.FlClashState = "planned_shared_staging"
+					res.Steps = append(res.Steps, BootstrapStep{Name: "flclash_profile_sync", Status: "planned", Detail: "Stage the supplied sanitized file in shared Downloads for manual import"})
 				} else {
 					res.Steps = append(res.Steps, BootstrapStep{Name: "flclash_profile_sync", Status: "skipped", Detail: "No --flclash-profile supplied"})
 				}
@@ -238,7 +240,7 @@ func newBootstrapCmd(app *cli.App) *cobra.Command {
 				res.Steps = append(res.Steps, BootstrapStep{Name: "pico_cli_connect", Status: "skipped", Detail: "pico-cli not installed"})
 			}
 
-			// Step 5: Optional sanitized FlClash YAML sync
+			// Step 5 keeps the legacy shared-picker staging location for existing callers.
 			if flclashProfile != "" {
 				remoteSync := "/sdcard/Download/FlClash-Sync/" + filepath.Base(flclashProfile)
 				if _, err := activeClient.Shell(ctx, "mkdir -p '/sdcard/Download/FlClash-Sync'"); err != nil {
@@ -248,7 +250,8 @@ func newBootstrapCmd(app *cli.App) *cobra.Command {
 					return err
 				}
 				res.FlClashSyncedTo = remoteSync
-				res.Steps = append(res.Steps, BootstrapStep{Name: "flclash_profile_sync", Status: "ok", Detail: "Pushed sanitized FlClash profile to " + remoteSync})
+				res.FlClashState = "staged_in_shared_downloads"
+				res.Steps = append(res.Steps, BootstrapStep{Name: "flclash_profile_sync", Status: "ok", Detail: "Staged a sanitized file in shared Downloads; import and activation require separate verification"})
 			} else {
 				res.Steps = append(res.Steps, BootstrapStep{Name: "flclash_profile_sync", Status: "skipped", Detail: "No --flclash-profile supplied"})
 			}
@@ -266,7 +269,7 @@ func newBootstrapCmd(app *cli.App) *cobra.Command {
 	cmd.Flags().IntVar(&sshPort, "ssh-port", 2222, "Rootless spacepro-sshd listen port")
 	cmd.Flags().BoolVar(&skipTCPIP, "skip-tcpip", false, "Skip `adb tcpip` and keep current transport")
 	cmd.Flags().BoolVar(&skipTailcat, "skip-tailcat", false, "Skip deploying rootless tailcat")
-	cmd.Flags().StringVar(&flclashProfile, "flclash-profile", "", "Push an already-sanitized FlClash YAML profile to /sdcard/Download/FlClash-Sync/")
+	cmd.Flags().StringVar(&flclashProfile, "flclash-profile", "", "Legacy: stage a sanitized YAML in shared Downloads for manual import. For private delivery use wireless flclash stage")
 	cmd.Flags().StringVar(&saveTailcat, "save-tailcat-peer", "", "Save discovered tailcat peer address to a local file")
 	cmd.Flags().StringVar(&sshdBin, "sshd-bin", "", "Path to prebuilt linux/arm64 spacepro-sshd binary")
 	cmd.Flags().StringVar(&tailcatBin, "tailcat-bin", "", "Path to prebuilt linux/arm64 tailcat binary")

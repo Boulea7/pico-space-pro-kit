@@ -1,0 +1,4 @@
+List of devices attached
+PB3110****	device product:swan model:B3110 device:swan transport_id:1
+127.0.0.1:15555	device product:swan model:B3110 device:swan transport_id:67
+192.0.2.10:5555	device product:swan model:B3110 device:swan transport_id:2

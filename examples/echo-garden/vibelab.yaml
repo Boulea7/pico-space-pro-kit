@@ -1,0 +1,21 @@
+app:
+  name: "回声花园"
+  slogan: "在水面花园中记住音序，注视花朵并捏合回奏。"
+  description: "从三株植物开始，逐句听辨六种音色。自由演奏支持录入、替换、保存和交换花谱。"
+  tags:
+    - vibelab_server_vibe_app_tag_media_entertainment
+  category: game
+  landscape: store/cover.jpg
+  detail_images:
+    - store/detail.jpg
+version:
+  name: "1.1.3"
+  notes: "加入花朵悬停、捏合演奏和独立的近触开关，更新林景与音效。"
+build:
+  repo_url: https://github.com/Boulea7/pico-space-pro-kit
+  repo_visibility: public
+  tech_stack: android_spatial
+  ai_tool: "Codex CLI"
+  ai_model: "GPT-6"
+  features:
+    - controller_support

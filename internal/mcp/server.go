@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -21,12 +22,36 @@ import (
 type RootBuilder func(app *cli.App) *cobra.Command
 
 // Server exposes spacepro commands as a thin stdio JSON-RPC 2.0 MCP server.
+//
+// The stdio loop (ServeStdio) decouples frame reading from tool execution:
+// tools/call runs in its own goroutine behind a concurrency semaphore, while
+// initialize/ping/tools/list and notifications are handled on the read loop.
+// Every outbound frame is serialized by frameWriter so JSON-RPC frames never
+// interleave. Direct HandleMessage calls keep the synchronous in-process API
+// used by unit tests and embedders.
 type Server struct {
 	AllowWrite bool
 	BuildRoot  RootBuilder
 	Runner     cli.CommandRunner
 	Getenv     func(string) string
 	Version    string
+
+	// CallTimeout is the per-tool execution deadline (handler/subprocess
+	// time only; queue and per-device lock wait are excluded). Zero resolves
+	// to SPACEPRO_MCP_TIMEOUT or the 120s default; a tool annotation
+	// (spacepro.mcp_timeout) overrides it per tool.
+	CallTimeout time.Duration
+	// MaxConcurrency bounds simultaneous tool calls. Zero resolves to
+	// SPACEPRO_MCP_MAX_CONCURRENCY or 4; excess calls queue.
+	MaxConcurrency int
+	// MaxOutputBytes caps a single text result before truncation. Zero resolves
+	// to SPACEPRO_MCP_MAX_OUTPUT_BYTES or 256 KiB.
+	MaxOutputBytes int
+	// MaxImageBytes caps an inline base64 screenshot image (default 16 MiB).
+	MaxImageBytes int
+	// ProgressInterval is the notifications/progress heartbeat cadence
+	// (default 5s; tests shorten it).
+	ProgressInterval time.Duration
 }
 
 type rpcRequest struct {
@@ -58,6 +83,8 @@ type mcpTool struct {
 type callToolParams struct {
 	Name      string         `json:"name"`
 	Arguments map[string]any `json:"arguments,omitempty"`
+	// Meta carries MCP request metadata such as progressToken.
+	Meta map[string]any `json:"_meta,omitempty"`
 }
 
 type callToolResult struct {
@@ -65,8 +92,15 @@ type callToolResult struct {
 	IsError bool             `json:"isError"`
 }
 
-// RegisterMCPCommands attaches `spacepro mcp serve [--readonly|--allow-write]` to root.
+// RegisterMCPCommands attaches `spacepro mcp serve [--readonly|--allow-write]`,
+// `spacepro mcp tools`, and `spacepro mcp install` to root.
 func RegisterMCPCommands(root *cobra.Command, app *cli.App, builder RootBuilder) {
+	RegisterMCPCommandsWithHooks(root, app, builder, InstallHooks{})
+}
+
+// RegisterMCPCommandsWithHooks attaches the mcp command tree with injectable
+// install hooks (offline tests point HomeDir/FS at t.TempDir()).
+func RegisterMCPCommandsWithHooks(root *cobra.Command, app *cli.App, builder RootBuilder, installHooks InstallHooks) {
 	mcpCmd := cli.NewGroupCommand(
 		"mcp",
 		"Thin stdio JSON-RPC 2.0 MCP server wrapping spacepro handlers",
@@ -74,23 +108,33 @@ func RegisterMCPCommands(root *cobra.Command, app *cli.App, builder RootBuilder)
 	)
 
 	var (
-		readonly   bool
-		allowWrite bool
+		readonly       bool
+		allowWrite     bool
+		timeout        time.Duration
+		maxConcurrency int
+		maxOutputBytes int
 	)
 	serveCmd := &cobra.Command{
 		Use:   "serve",
 		Short: "Run stdio JSON-RPC 2.0 MCP server (defaults to --readonly)",
-		Long:  "Exposes spacepro subcommands over stdio MCP wrapping the exact same Cobra handlers with --json envelopes. Mutating commands are blocked unless --allow-write is explicitly passed.",
+		Long: "Exposes spacepro subcommands over stdio MCP wrapping the exact same Cobra handlers with --json envelopes. " +
+			"Mutating commands are blocked unless --allow-write is explicitly passed. " +
+			"Calls run concurrently with a 120s per-call execution timeout (SPACEPRO_MCP_TIMEOUT; queue and device-lock wait excluded), a 4-call concurrency cap " +
+			"(SPACEPRO_MCP_MAX_CONCURRENCY), per-device write serialization, 256KiB output truncation " +
+			"(SPACEPRO_MCP_MAX_OUTPUT_BYTES), cancellation via notifications/cancelled, and progress notifications.",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if cmd.Flags().Changed("readonly") && readonly && allowWrite {
 				return cli.ValidationError("CONFLICTING_MCP_FLAGS", "Cannot pass both --readonly=true and --allow-write=true.")
 			}
 			srv := &Server{
-				AllowWrite: allowWrite,
-				BuildRoot:  builder,
-				Runner:     app.Runner,
-				Getenv:     app.Getenv,
-				Version:    app.Version,
+				AllowWrite:     allowWrite,
+				BuildRoot:      builder,
+				Runner:         app.Runner,
+				Getenv:         app.Getenv,
+				Version:        app.Version,
+				CallTimeout:    timeout,
+				MaxConcurrency: maxConcurrency,
+				MaxOutputBytes: maxOutputBytes,
 			}
 			return srv.ServeStdio(cmd.Context(), app.In, app.Out)
 		},
@@ -98,6 +142,10 @@ func RegisterMCPCommands(root *cobra.Command, app *cli.App, builder RootBuilder)
 
 	serveCmd.Flags().BoolVar(&readonly, "readonly", true, "Expose read-only commands only (default)")
 	serveCmd.Flags().BoolVar(&allowWrite, "allow-write", false, "Allow invoking mutating spacepro commands via MCP")
+	serveCmd.Flags().Var(&durationOrSecondsFlag{dst: &timeout}, "timeout",
+		"Per-tool execution timeout as a Go duration (30s, 2m) or plain seconds (180); default 120s or SPACEPRO_MCP_TIMEOUT")
+	serveCmd.Flags().IntVar(&maxConcurrency, "max-concurrency", 0, "Maximum concurrent tool calls, excess queue (default 4 or SPACEPRO_MCP_MAX_CONCURRENCY)")
+	serveCmd.Flags().IntVar(&maxOutputBytes, "max-output-bytes", 0, "Maximum text result bytes before truncation (default 262144 or SPACEPRO_MCP_MAX_OUTPUT_BYTES)")
 	cli.AnnotateReadOnly(serveCmd)
 	cli.AnnotateNoMCP(serveCmd)
 
@@ -144,41 +192,77 @@ func RegisterMCPCommands(root *cobra.Command, app *cli.App, builder RootBuilder)
 	cli.AnnotateReadOnly(toolsCmd)
 	cli.AnnotateNoMCP(toolsCmd)
 
-	mcpCmd.AddCommand(serveCmd, toolsCmd)
+	// countsCmd prints the single-source count truth table derived from the
+	// same registry projection as `mcp tools`. It is itself CLI-only (NoMCP) so
+	// it never changes the catalog it reports. `make mcp-counts` wraps it.
+	countsCmd := &cobra.Command{
+		Use:   "counts",
+		Short: "Print the MCP tool count truth table (read-only/write/total per group)",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			srv := &Server{
+				AllowWrite: true,
+				BuildRoot:  builder,
+				Runner:     app.Runner,
+				Getenv:     app.Getenv,
+				Version:    app.Version,
+			}
+			specs, err := srv.introspectCommands()
+			if err != nil {
+				return cli.RuntimeError("MCP_COUNTS_FAILED", err.Error(), err)
+			}
+			report := CountReportFromSpecs(specs)
+			payload := map[string]any{"counts": report}
+			return app.WriteResult(cmd, nil, payload, func(w io.Writer, _ bool) {
+				fmt.Fprint(w, report.Table())
+			})
+		},
+	}
+	cli.AnnotateReadOnly(countsCmd)
+	cli.AnnotateNoMCP(countsCmd)
+
+	mcpCmd.AddCommand(serveCmd, toolsCmd, countsCmd, newInstallCmd(app, installHooks), newStatusCmd(app, installHooks))
 	root.AddCommand(mcpCmd)
 }
 
-// ServeStdio reads JSON-RPC 2.0 requests (newline-delimited or Content-Length framed) and writes JSON-RPC responses.
+// ServeStdio reads JSON-RPC 2.0 requests (newline-delimited or Content-Length
+// framed) and writes JSON-RPC responses. The read loop stays responsive while
+// tools/call executions run concurrently in goroutines.
 func (s *Server) ServeStdio(ctx context.Context, in io.Reader, out io.Writer) error {
+	cfg := s.config()
+	loopCtx, cancelLoop := context.WithCancel(ctx)
+	defer cancelLoop()
+
+	rt := &stdioRuntime{
+		srv:     s,
+		cfg:     cfg,
+		out:     &frameWriter{w: out},
+		sem:     make(chan struct{}, cfg.maxConcurrency),
+		devices: newDeviceLockSet(),
+		cancels: newCallCancelRegistry(),
+		ctx:     loopCtx,
+	}
+
 	reader := bufio.NewReader(in)
+	var readErr error
 	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		default:
-		}
 		raw, err := readRPCFrame(reader)
 		if err != nil {
-			if err == io.EOF {
-				return nil
+			if err != io.EOF {
+				readErr = err
 			}
-			return err
+			break
 		}
 		if len(bytes.TrimSpace(raw)) == 0 {
 			continue
 		}
-		resp := s.HandleMessage(ctx, raw)
-		if resp == nil {
-			continue
-		}
-		encoded, err := json.Marshal(resp)
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(out, string(encoded)); err != nil {
-			return err
-		}
+		rt.handleFrame(raw)
 	}
+
+	// stdin closed or the read failed: cancel in-flight calls (which propagates
+	// to their subprocesses) and wait for their framed terminal responses.
+	cancelLoop()
+	rt.wg.Wait()
+	return readErr
 }
 
 func readRPCFrame(r *bufio.Reader) ([]byte, error) {
@@ -213,7 +297,137 @@ func readRPCFrame(r *bufio.Reader) ([]byte, error) {
 	return []byte(trimmed), nil
 }
 
-// HandleMessage processes a single JSON-RPC 2.0 message and returns nil for notifications.
+// handleFrame dispatches one decoded wire message on the read loop.
+func (rt *stdioRuntime) handleFrame(raw []byte) {
+	var req rpcRequest
+	if err := json.Unmarshal(raw, &req); err != nil {
+		_ = rt.out.writeJSON(&rpcResponse{
+			JSONRPC: "2.0",
+			Error:   &rpcError{Code: -32700, Message: "Parse error: " + err.Error()},
+		})
+		return
+	}
+
+	if req.ID == nil {
+		if strings.HasPrefix(req.Method, "notifications/") {
+			rt.handleNotification(&req)
+			return
+		}
+		_ = rt.out.writeJSON(&rpcResponse{
+			JSONRPC: "2.0",
+			Error:   &rpcError{Code: -32601, Message: "Method not found: " + req.Method},
+		})
+		return
+	}
+
+	// Tool calls are decoupled from the read loop; all other requests are
+	// cheap and answered inline so ping/list stay responsive under load.
+	if req.Method == "tools/call" {
+		rt.startCall(&req)
+		return
+	}
+
+	resp := rt.srv.handleRequest(rt.ctx, &req)
+	if resp != nil {
+		_ = rt.out.writeJSON(resp)
+	}
+}
+
+// handleNotification processes client notifications. Only cancellation needs
+// action; all other notifications (initialized, progress, ...) are ignored.
+func (rt *stdioRuntime) handleNotification(req *rpcRequest) {
+	if req.Method != "notifications/cancelled" {
+		return
+	}
+	var params struct {
+		RequestID any    `json:"requestId"`
+		Reason    string `json:"reason,omitempty"`
+	}
+	if err := json.Unmarshal(req.Params, &params); err != nil || params.RequestID == nil {
+		return
+	}
+	rt.cancels.cancel(rpcIDKey(params.RequestID))
+}
+
+// startCall runs one tools/call in a goroutine: registry for cancellation,
+// global concurrency semaphore, per-device write lock, and per-call timeout
+// that starts only once the handler is ready to execute.
+func (rt *stdioRuntime) startCall(req *rpcRequest) {
+	params, rpcErr := parseCallParams(req.Params)
+	if rpcErr != nil {
+		rt.writeResponse(req.ID, nil, rpcErr)
+		return
+	}
+
+	// Create the cancellation handle and register it on the read-loop
+	// goroutine BEFORE launching the worker. handleFrame/handleNotification
+	// run on this same loop, and the next frame (a back-to-back
+	// notifications/cancelled) is read only after startCall returns, so the
+	// registry entry is guaranteed to exist when the cancel is dispatched.
+	// Registering inside the worker raced an already-buffered cancel frame.
+	idKey := rpcIDKey(req.ID)
+	callCtx, cancelCall := context.WithCancel(rt.ctx)
+	rt.cancels.add(idKey, cancelCall)
+
+	rt.wg.Add(1)
+	go func() {
+		defer rt.wg.Done()
+		defer rt.cancels.remove(idKey)
+		defer cancelCall()
+
+		spec, rpcErr := rt.srv.resolveTool(params.Name)
+		if rpcErr != nil {
+			rt.writeResponse(req.ID, nil, rpcErr)
+			return
+		}
+
+		// Queue and per-device lock waits respond only to client cancellation
+		// (or loop shutdown); the execution timeout is created after both are
+		// acquired so queueing never consumes the per-call budget.
+		select {
+		case rt.sem <- struct{}{}:
+			defer func() { <-rt.sem }()
+		case <-callCtx.Done():
+			rt.writeResponse(req.ID, abortedCallResult(callCtx.Err()), nil)
+			return
+		}
+
+		// Serialize mutating calls targeting the same device.
+		if spec.Mutating {
+			key := rt.deviceLockBucket(callCtx, *params)
+			unlock, err := rt.devices.acquire(callCtx, key)
+			if err != nil {
+				rt.writeResponse(req.ID, abortedCallResult(callCtx.Err()), nil)
+				return
+			}
+			defer unlock()
+		}
+
+		execCtx, cancelTimeout := context.WithTimeout(callCtx, rt.srv.timeoutFor(spec, rt.cfg))
+		defer cancelTimeout()
+
+		prog := rt.newProgress(params)
+		if prog != nil {
+			defer prog.stop()
+		}
+
+		result, rpcErr := rt.srv.executeResolved(execCtx, spec, *params, prog, rt.cfg)
+		rt.writeResponse(req.ID, result, rpcErr)
+	}()
+}
+
+func (rt *stdioRuntime) writeResponse(id any, result *callToolResult, rpcErr *rpcError) {
+	_ = rt.out.writeJSON(&rpcResponse{
+		JSONRPC: "2.0",
+		ID:      id,
+		Result:  result,
+		Error:   rpcErr,
+	})
+}
+
+// HandleMessage processes a single JSON-RPC 2.0 message synchronously and
+// returns nil for notifications. It is the in-process/test entry point; the
+// production stdio loop uses ServeStdio's concurrent runtime instead.
 func (s *Server) HandleMessage(ctx context.Context, raw []byte) *rpcResponse {
 	var req rpcRequest
 	if err := json.Unmarshal(raw, &req); err != nil {
@@ -228,6 +442,11 @@ func (s *Server) HandleMessage(ctx context.Context, raw []byte) *rpcResponse {
 		return nil
 	}
 
+	return s.handleRequest(ctx, &req)
+}
+
+// handleRequest dispatches a request with a non-nil id.
+func (s *Server) handleRequest(ctx context.Context, req *rpcRequest) *rpcResponse {
 	switch req.Method {
 	case "initialize":
 		ver := s.Version
@@ -274,26 +493,16 @@ func (s *Server) HandleMessage(ctx context.Context, raw []byte) *rpcResponse {
 		}
 
 	case "tools/call":
-		var params callToolParams
-		if err := json.Unmarshal(req.Params, &params); err != nil {
-			return &rpcResponse{
-				JSONRPC: "2.0",
-				ID:      req.ID,
-				Error:   &rpcError{Code: -32602, Message: "Invalid params: " + err.Error()},
-			}
-		}
-		result, rpcErr := s.callTool(ctx, params)
+		params, rpcErr := parseCallParams(req.Params)
 		if rpcErr != nil {
-			return &rpcResponse{
-				JSONRPC: "2.0",
-				ID:      req.ID,
-				Error:   rpcErr,
-			}
+			return &rpcResponse{JSONRPC: "2.0", ID: req.ID, Error: rpcErr}
 		}
+		result, rpcErr := s.invokeTool(ctx, *params)
 		return &rpcResponse{
 			JSONRPC: "2.0",
 			ID:      req.ID,
 			Result:  result,
+			Error:   rpcErr,
 		}
 
 	default:
@@ -303,6 +512,27 @@ func (s *Server) HandleMessage(ctx context.Context, raw []byte) *rpcResponse {
 			Error:   &rpcError{Code: -32601, Message: "Method not found: " + req.Method},
 		}
 	}
+}
+
+// invokeTool is the synchronous tools/call path used by HandleMessage:
+// resolve the tool, apply its timeout, and execute the shared handler pipeline.
+func (s *Server) invokeTool(parent context.Context, params callToolParams) (*callToolResult, *rpcError) {
+	spec, rpcErr := s.resolveTool(params.Name)
+	if rpcErr != nil {
+		return nil, rpcErr
+	}
+	cfg := s.config()
+	ctx, cancel := context.WithTimeout(parent, s.timeoutFor(spec, cfg))
+	defer cancel()
+	return s.executeResolved(ctx, spec, params, nil, cfg)
+}
+
+func parseCallParams(raw json.RawMessage) (*callToolParams, *rpcError) {
+	var params callToolParams
+	if err := json.Unmarshal(raw, &params); err != nil {
+		return nil, &rpcError{Code: -32602, Message: "Invalid params: " + err.Error()}
+	}
+	return &params, nil
 }
 
 func (s *Server) introspectCommands() ([]schema.CommandSpec, error) {
@@ -345,45 +575,35 @@ func (s *Server) listTools() ([]mcpTool, error) {
 	return tools, nil
 }
 
-func (s *Server) callTool(ctx context.Context, params callToolParams) (*callToolResult, *rpcError) {
+// resolveTool finds an exposed MCP tool spec by its wire name.
+func (s *Server) resolveTool(name string) (*schema.CommandSpec, *rpcError) {
 	specs, err := s.introspectCommands()
 	if err != nil {
 		return nil, &rpcError{Code: -32603, Message: err.Error()}
 	}
-
-	var matched *schema.CommandSpec
 	for i := range specs {
-		if specs[i].MCPToolName == params.Name && specs[i].MCPExposed {
-			matched = &specs[i]
-			break
+		if specs[i].MCPToolName == name && specs[i].MCPExposed {
+			return &specs[i], nil
 		}
 	}
-	if matched == nil {
-		return nil, &rpcError{Code: -32602, Message: fmt.Sprintf("Unknown or non-MCP tool: %q", params.Name)}
-	}
+	return nil, &rpcError{Code: -32602, Message: fmt.Sprintf("Unknown or non-MCP tool: %q", name)}
+}
+
+// executeResolved rebuilds the argv for the matched tool, runs the exact same
+// Cobra handler tree with a fresh isolated App, and post-processes the output
+// (timeout/cancel synthesis, image content, size truncation).
+func (s *Server) executeResolved(ctx context.Context, matched *schema.CommandSpec, params callToolParams, prog *progressReporter, cfg mcpConfig) (*callToolResult, *rpcError) {
 	if matched.Mutating && !s.AllowWrite {
-		errEnv := cli.Envelope{
-			OK:            false,
-			SchemaVersion: cli.SchemaVersion,
-			Command:       matched.Path,
-			Error: &cli.ErrorDetail{
-				Code:               "MCP_READONLY_BLOCKED",
-				Category:           cli.CategoryAuthConfirm,
-				Message:            fmt.Sprintf("Tool %q is mutating and blocked while MCP server runs in --readonly mode.", matched.MCPToolName),
-				RequiresUserAction: true,
-				Remediation:        "Restart the MCP server with `spacepro mcp serve --allow-write` to permit mutating commands.",
-			},
-		}
-		b, _ := json.Marshal(errEnv)
-		return &callToolResult{
-			Content: []map[string]any{{"type": "text", "text": string(b)}},
-			IsError: true,
-		}, nil
+		return readonlyBlockedResult(matched), nil
 	}
 
 	argv, buildErr := buildArgvFromToolCall(*matched, params.Arguments)
 	if buildErr != nil {
 		return nil, &rpcError{Code: -32602, Message: buildErr.Error()}
+	}
+
+	if prog != nil {
+		prog.start(matched.MCPToolName)
 	}
 
 	var stdout, stderr bytes.Buffer
@@ -393,14 +613,30 @@ func (s *Server) callTool(ctx context.Context, params callToolParams) (*callTool
 	root.SetContext(ctx)
 
 	exitCode := cli.Execute(root, callApp)
+
+	// A deadline or cancellation wins over any partial envelope the handler
+	// managed to render; the propagated context already killed child processes.
+	if err := ctx.Err(); err != nil {
+		return abortedCallResult(err), nil
+	}
+
 	text := strings.TrimSpace(stdout.String())
 	if text == "" {
 		text = strings.TrimSpace(stderr.String())
 	}
-	return &callToolResult{
-		Content: []map[string]any{{"type": "text", "text": text}},
+
+	result := &callToolResult{
+		Content: []map[string]any{textContent(text)},
 		IsError: exitCode != cli.ExitOK,
-	}, nil
+	}
+
+	// Image enrichment parses the intact Envelope before text truncation.
+	s.appendImageContent(result, text, cfg.maxImageBytes)
+
+	if capped, truncated := truncateText(text, cfg.maxOutputBytes); truncated {
+		result.Content[0]["text"] = capped
+	}
+	return result, nil
 }
 
 func (s *Server) newCallApp(out, errOut io.Writer) *cli.App {
@@ -462,6 +698,17 @@ func buildArgvFromToolCall(spec schema.CommandSpec, arguments map[string]any) ([
 			for _, item := range slice {
 				posArgs = append(posArgs, fmt.Sprint(item))
 			}
+			continue
+		}
+		// The device selector also drives the per-device lock bucket; a
+		// non-string value must be rejected as invalid params instead of
+		// falling back to ADB_SERIAL while argv passes fmt.Sprint(val).
+		if k == "device" {
+			device, ok := val.(string)
+			if !ok {
+				return nil, fmt.Errorf("argument %q must be a string (ADB serial or host:port)", k)
+			}
+			argv = append(argv, "--device", device)
 			continue
 		}
 		flagType, ok := allowedFlags[k]

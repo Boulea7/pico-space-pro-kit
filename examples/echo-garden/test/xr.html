@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Echo Garden gaze input</title>
+<pre id="result" role="status">Running…</pre><canvas id="garden" style="width:640px;height:400px"></canvas>
+<script type="module">
+import * as T from '../web/vendor/three.module.min.js';
+import {createScene} from '../web/scene.mjs';
+import {PLANTS} from '../web/score.mjs';
+
+const output=document.querySelector('#result');
+try {
+  const session=new EventTarget(), space=new EventTarget(), source={targetRaySpace:{},handedness:'none',targetRayMode:'transient-pointer',profiles:[]};
+  let next, target, valid=true, draws=0, ended=false;
+  const head=new T.Vector3(0,1.48,0), unit=new T.Vector3(1,1,1), quat=new T.Quaternion();
+  function pose(p,q=quat) {return {position:p,orientation:q,matrix:new T.Matrix4().compose(p,q,unit).elements};}
+  const projection=new T.PerspectiveCamera(65,1,.07,80).projectionMatrix.elements;
+  const views=[-.032,.032].map((x,i)=>({eye:i?'right':'left',transform:pose(head.clone().add(new T.Vector3(x,0,0))),projectionMatrix:projection}));
+  const frame={session,getViewerPose:()=>valid?{views,transform:pose(head)}:null,getPose:()=>valid?{transform:target}:null};
+  Object.assign(session,{inputSources:[],renderState:{},environmentBlendMode:'opaque',visibilityState:'visible',enabledFeatures:[],
+    requestAnimationFrame:cb=>{next=cb;return 1;},cancelAnimationFrame(){},updateRenderState(settings){Object.assign(this.renderState,settings);},
+    requestReferenceSpace:async()=>space,end:async()=>{ended=true;session.dispatchEvent(new Event('end'));}});
+  Object.defineProperty(navigator,'xr',{configurable:true,value:{requestSession:async()=>session}});
+  Object.defineProperty(window,'XRWebGLBinding',{configurable:true,value:undefined});
+  WebGL2RenderingContext.prototype.makeXRCompatible=async()=>{};
+  window.XRWebGLLayer=class {
+    constructor(){this.framebuffer=null;this.framebufferWidth=640;this.framebufferHeight=320;}
+    getViewport(v){draws++;return {x:v.eye==='left'?0:320,y:0,width:320,height:320};}
+  };
+  const notes=[],actions=[];
+  const garden=createScene({canvas:document.querySelector('canvas'),labels:PLANTS.map(()=>document.createElement('span')),
+    onNote:id=>notes.push(id),onAction:id=>actions.push(id),onXR(){},onSession(){},hasFocus:()=>session.visibilityState==='visible',onPose(){},onContextLost(){}});
+  garden.prompt('Listen','',{main:'开始',mute:'静音',exit:'回到窗口'});await garden.enter();
+  const draw=()=>next(performance.now(),frame);
+  const send=type=>session.dispatchEvent(Object.assign(new Event(type),{inputSource:source,frame}));
+  const point=([x,y,z])=>{
+    const ray=new T.Vector3(x,y,z).sub(head).normalize();
+    target=pose(head,new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,-1),ray));
+  };
+  function pinch(p){point(p);send('selectstart');point([4,4,1]);send('select');send('selectend');}
+  point(PLANTS[0].pos);draw();
+  // A transient source can exist only for the gesture. No tracked controller or hand joints are registered.
+  send('selectstart');send('selectend');send('select');
+  send('selectstart');valid=false;draw();valid=true;send('select');
+  if(notes.length)throw Error('Interrupted gesture played a note');
+  for(const id of [1,0,2])pinch(PLANTS[id].pos);
+  pinch([-.60,1.88,-2.43]);pinch([-.40,1.68,-2.43]);pinch([.40,1.68,-2.43]);
+  await garden.exit();
+  if(!ended || draws<2 || notes.join()!=='1,0,2' || actions.join()!=='main,mute,exit')throw Error(JSON.stringify({ended,draws,notes,actions}));
+  output.textContent='PASS · two eyes, three notes, start, mute, exit, cancellation and lost pose without controllers';output.dataset.status='pass';
+} catch(error){output.textContent='FAIL '+error.stack;output.dataset.status='fail';}
+</script></html>

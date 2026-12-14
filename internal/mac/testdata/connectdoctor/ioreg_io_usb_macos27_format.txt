@@ -1,0 +1,118 @@
++-o Root  <class IORegistryEntry, id 0x100000100, retain 52>
+  +-o AppleT8142USBXHCI@02000000  <class AppleT8142USBXHCI, id 0x1000004e0, registered, matched, active, busy 0 (2218 ms), retain 105>
+  | | {
+  | |   "IOClass" = "AppleT8142USBXHCI"
+  | |   "CFBundleIdentifier" = "com.apple.driver.usb.AppleSynopsysUSB40XHCI"
+  | |   "IOProviderClass" = "AppleARMIODevice"
+  | |   "locationID" = 33554432
+  | |   "UsbHostControllerProtocolRevision" = "3.1"
+  | | }
+  | |
+  | +-o Mac@02100000  <class IOUSBHostDevice, id 0x100021848, registered, matched, active, busy 0 (1959 ms), retain 1774>
+  |     {
+  |       "kUSBSerialNumberString" = "C02EXAMPLE01"
+  |       "bDeviceClass" = 0
+  |       "UsbLinkSpeed" = 480000000
+  |       "bDeviceSubClass" = 0
+  |       "UsbAppleDeviceECID" = 1153310556094492
+  |       "USB Serial Number" = "C02EXAMPLE01"
+  |       "USB Vendor Name" = "Apple Inc."
+  |       "USBSpeed" = 3
+  |       "kUSBProductString" = "Mac"
+  |       "kUSBVendorString" = "Apple Inc."
+  |       "USB Product Name" = "Mac"
+  |       "idVendor" = 1452
+  |       "Device Speed" = 2
+  |       "idProduct" = 6405
+  |       "bcdUSB" = 528
+  |       "locationID" = 34603008
+  |       "USBPortType" = 5
+  |       "UsbDeviceFunction" = 7
+  |     }
+  |
+  +-o AppleT8142USBXHCI@01000000  <class AppleT8142USBXHCI, id 0x1000004e3, registered, matched, active, busy 0 (2791 ms), retain 25>
+    | {
+    |   "IOClass" = "AppleT8142USBXHCI"
+    |   "CFBundleIdentifier" = "com.apple.driver.usb.AppleSynopsysUSB40XHCI"
+    |   "locationID" = 16777216
+    |   "UsbHostControllerProtocolRevision" = "3.2"
+    | }
+    |
+    +-o PICO Space Pro@01100000  <class IOUSBHostDevice, id 0x100021848, registered, matched, active, busy 0 (1883 ms), retain 1584>
+      | {
+      |   "USB Serial Number" = "PB3110****"
+      |   "bDeviceClass" = 0
+      |   "UsbLinkSpeed" = 10000000000
+      |   "bDeviceSubClass" = 0
+      |   "USB Vendor Name" = "Pico"
+      |   "USBSpeed" = 4
+      |   "USB Product Name" = "PICO Space Pro"
+      |   "idVendor" = 11584
+      |   "Device Speed" = 4
+      |   "idProduct" = 197
+      |   "bcdDevice" = 256
+      |   "locationID" = 17825792
+      |   "bcdUSB" = 768
+      | }
+      +-o PICO CSP Channel@01100000  <class IOUSBHostInterface, id 0x100021849, registered, matched, active>
+      |   {
+      |     "bInterfaceClass" = 255
+      |     "bInterfaceSubClass" = 255
+      |     "bInterfaceProtocol" = 0
+      |     "USB Interface Name" = "PICO CSP Channel"
+      |   }
+      +-o MTP@01100001  <class IOUSBHostInterface, id 0x100021850, registered, matched, active>
+      |   {
+      |     "bInterfaceClass" = 6
+      |     "bInterfaceSubClass" = 1
+      |     "bInterfaceProtocol" = 1
+      |   }
+      +-o ADB Interface@01100002  <class IOUSBHostInterface, id 0x100021851, registered, matched, active>
+          {
+            "bInterfaceClass" = 255
+            "bInterfaceSubClass" = 66
+            "bInterfaceProtocol" = 1
+            "USB Interface Name" = "ADB Interface"
+          }
+  +-o AppleEmbeddedUSBXHCIASMedia3142@10000000  <class AppleEmbeddedUSBXHCIASMedia3142, id 0x100000ebb, registered, matched, active, busy 0 (6083 ms), retain 121>
+    | {
+    |   "IOClass" = "AppleEmbeddedUSBXHCIASMedia3142"
+    |   "locationID" = 268435456
+    |   "UsbHostControllerProtocolRevision" = "3.0"
+    | }
+    |
+    +-o USB3.1 Hub@10100000  <class IOUSBHostDevice, id 0x100000f82, registered, matched, active, busy 0 (1966 ms), retain 61>
+    |   {
+    |     "USB Serial Number" = "0000000000000000"
+    |     "bDeviceClass" = 9
+    |     "UsbLinkSpeed" = 10000000000
+    |     "USB Vendor Name" = "Apple"
+    |     "USB Product Name" = "USB3.1 Hub"
+    |     "idVendor" = 1452
+    |     "Device Speed" = 4
+    |     "idProduct" = 32782
+    |     "locationID" = 269484032
+    |   }
+    +-o USB2.0 Hub@10300000  <class IOUSBHostDevice, id 0x100000f90, registered, matched, active, busy 0 (5902 ms), retain 62>
+      | {
+      |   "USB Product Name" = "USB2.0 Hub"
+      |   "USB Vendor Name" = "Apple"
+      |   "idVendor" = 1452
+      |   "idProduct" = 32781
+      |   "UsbLinkSpeed" = 480000000
+      |   "Device Speed" = 2
+      |   "locationID" = 271581184
+      | }
+      +-o BOYA CastMic S60@10330000  <class IOUSBHostDevice, id 0x10004a5d7, registered, matched, active, busy 0 (4266 ms), retain 1774>
+          {
+            "USB Serial Number" = "20230913000001"
+            "UsbLinkSpeed" = 12000000
+            "USB Vendor Name" = "SmartlinkTechnology"
+            "USBSpeed" = 1
+            "USB Product Name" = "BOYA CastMic S60"
+            "idVendor" = 12037
+            "Device Speed" = 1
+            "idProduct" = 5015
+            "locationID" = 272629760
+            "bcdUSB" = 272
+          }

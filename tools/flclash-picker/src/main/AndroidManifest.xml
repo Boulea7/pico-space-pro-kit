@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries><package android:name="com.follow.clash"/></queries>
+    <application android:label="PICO 私有配置" android:allowBackup="false" android:usesCleartextTraffic="false">
+        <provider android:name=".PrivateProfileProvider" android:authorities="dev.spacepro.privateprofile.qa.documents" android:exported="true" android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER"/></intent-filter>
+        </provider>
+    </application>
+</manifest>

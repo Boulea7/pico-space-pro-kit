@@ -1,0 +1,41 @@
+{
+  "SPThunderboltDataType" : [
+    {
+      "_name" : "thunderboltusb4_bus_3",
+      "device_name_key" : "Mac Studio",
+      "domain_uuid_key" : "00000000-0000-4000-8000-000000000003",
+      "receptacle_1_tag" : {
+        "current_speed_key" : "Up to 120 Gb/s",
+        "link_status_key" : "0x100",
+        "receptacle_id_key" : "4",
+        "receptacle_status_key" : "receptacle_no_devices_connected"
+      },
+      "route_string_key" : "0",
+      "switch_uid_key" : "0x05ACF6A5B62E8213",
+      "vendor_name_key" : "Apple Inc."
+    },
+    {
+      "_name" : "thunderboltusb4_bus_0",
+      "device_name_key" : "Mac Studio",
+      "domain_uuid_key" : "00000000-0000-4000-8000-000000000000",
+      "receptacle_0_tag" : {
+        "current_speed_key" : "Up to 120 Gb/s",
+        "link_status_key" : "0x2",
+        "receptacle_id_key" : "0",
+        "receptacle_status_key" : "receptacle_connected"
+      },
+      "route_string_key" : "0",
+      "switch_uid_key" : "0x05ACF6A5B62E8210",
+      "vendor_name_key" : "Apple Inc.",
+      "_items" : [
+        {
+          "_name" : "PICO Connect Dock",
+          "device_id_key" : "0x00C5",
+          "device_name_key" : "PICO Space Pro Dock",
+          "vendor_id_key" : "0x2D40",
+          "vendor_name_key" : "Pico"
+        }
+      ]
+    }
+  ]
+}

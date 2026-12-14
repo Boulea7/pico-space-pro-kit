@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "schema_version": "1.0.0",
+  "command": "mac audio-guard audit",
+  "data": {
+    "platform": "darwin",
+    "status": "ok",
+    "prefer_mic": "BOYA CastMic S60",
+    "deny_patterns": ["BOYA"],
+    "pico_connect_running": true,
+    "pico_connect_settings": {"path": "~/Library/Application Support/PICO Connect TMP/settings.json", "found": true, "change_default_mic": false, "mic_enabled": true, "output": "hmd", "volume": 30},
+    "core_audio": {"source": "system_profiler", "default_input_name": "BOYA CastMic S60", "preferred_found": true, "preferred_name": "BOYA CastMic S60", "preferred_muted": false, "inputs": [{"name": "PICO 虚拟麦克风", "is_default_input": false}, {"name": "PICO 虚拟扬声器", "is_default_input": false}, {"name": "BOYA CastMic S60", "is_default_input": true, "muted": false}]},
+    "guard_installed": true,
+    "guard_running": true,
+    "guard_label": "local.spacepro.mic-guard",
+    "checks": [{"name": "settings", "status": "ok", "summary": "changeDefaultMic disabled."}, {"name": "coreaudio", "status": "ok", "summary": "Preferred mic unmuted and default."}]
+  }
+}

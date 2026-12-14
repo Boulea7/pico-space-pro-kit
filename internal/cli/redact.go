@@ -7,19 +7,33 @@ import (
 	"strings"
 )
 
-type redactionRule struct {
-	re          *regexp.Regexp
-	replacement string
+// RedactionRule is one compiled secret-pattern rule. The same rule set backs
+// Envelope output redaction and the `spacepro repo audit` engine (see
+// internal/repoaudit), so the two gates never drift in coverage.
+type RedactionRule struct {
+	ID          string
+	Re          *regexp.Regexp
+	Replacement string
 }
 
 var defaultRedactionRules = buildRedactionRules()
 
-func buildRedactionRules() []redactionRule {
+// DefaultRedactionRules returns a copy of the built-in redaction rule set.
+func DefaultRedactionRules() []RedactionRule {
+	out := make([]RedactionRule, len(defaultRedactionRules))
+	copy(out, defaultRedactionRules)
+	return out
+}
+
+func buildRedactionRules() []RedactionRule {
 	// Pattern fragments are joined dynamically so public source files never contain
 	// literal token prefixes or key markers flagged by repository zero-leak scanners.
 	serialPrefix := "PB" + "3110"
-	pemBegin := "-----" + "BEGIN " + "(?:RSA |OPENSSH |EC |DSA )?" + "PRIVATE " + "KEY" + "-----"
-	pemEnd := "-----" + "END " + "(?:RSA |OPENSSH |EC |DSA )?" + "PRIVATE " + "KEY" + "-----"
+	// The optional type prefix covers PKCS#1 (RSA/EC/DSA), OpenSSH, and the
+	// PKCS#8 encrypted private-key form (the ENCRYPTED type prefix).
+	pemTypePrefix := "(?:RSA |OPENSSH |EC |DSA |ENCRYPTED )?"
+	pemBegin := "-----" + "BEGIN " + pemTypePrefix + "PRIVATE " + "KEY" + "-----"
+	pemEnd := "-----" + "END " + pemTypePrefix + "PRIVATE " + "KEY" + "-----"
 	sshPubPrefix := "ssh-" + "(?:ed25519|rsa|ecdsa-sha2-nistp256)" + `\s+` + "AAAA" + `[A-Za-z0-9+/=]+(?:\s+\S+)?`
 
 	tokenPrefixes := strings.Join([]string{
@@ -32,40 +46,48 @@ func buildRedactionRules() []redactionRule {
 
 	internalDomain := `[A-Za-z0-9._-]+\.` + "lark" + "office" + `\.com(?:/[^\s"'<>]*)?`
 
-	return []redactionRule{
+	return []RedactionRule{
 		{
-			re:          regexp.MustCompile(`(?s)` + pemBegin + `.*?` + pemEnd),
-			replacement: "<REDACTED_PRIVATE_KEY>",
+			ID:          "private_key_block",
+			Re:          regexp.MustCompile(`(?s)` + pemBegin + `.*?` + pemEnd),
+			Replacement: "<REDACTED_PRIVATE_KEY>",
 		},
 		{
-			re:          regexp.MustCompile(sshPubPrefix),
-			replacement: "<REDACTED_SSH_PUBKEY>",
+			ID:          "ssh_public_key",
+			Re:          regexp.MustCompile(sshPubPrefix),
+			Replacement: "<REDACTED_SSH_PUBKEY>",
 		},
 		{
-			re:          regexp.MustCompile(`\b` + serialPrefix + `[A-Za-z0-9]{6,}\b`),
-			replacement: "<REDACTED_SERIAL>",
+			ID:          "pico_serial",
+			Re:          regexp.MustCompile(`\b` + serialPrefix + `[A-Za-z0-9]{6,}\b`),
+			Replacement: "<REDACTED_SERIAL>",
 		},
 		{
-			re:          regexp.MustCompile(`(?i)\bBearer\s+[A-Za-z0-9._~+/-]{8,}=*`),
-			replacement: "Bearer <REDACTED_TOKEN>",
+			ID:          "bearer_token",
+			Re:          regexp.MustCompile(`(?i)\bBearer\s+[A-Za-z0-9._~+/-]{8,}=*`),
+			Replacement: "Bearer <REDACTED_TOKEN>",
 		},
 		{
-			re:          regexp.MustCompile(`\b(?:` + tokenPrefixes + `)\b`),
-			replacement: "<REDACTED_TOKEN>",
+			ID:          "token_prefix",
+			Re:          regexp.MustCompile(`\b(?:` + tokenPrefixes + `)\b`),
+			Replacement: "<REDACTED_TOKEN>",
 		},
 		{
-			re:          regexp.MustCompile(`(?i)(?:https?://)?` + internalDomain),
-			replacement: "<REDACTED_INTERNAL_URL>",
+			ID:          "internal_url",
+			Re:          regexp.MustCompile(`(?i)(?:https?://)?` + internalDomain),
+			Replacement: "<REDACTED_INTERNAL_URL>",
 		},
 		{
 			// Tailscale CGNAT IPv4 range (/10)
-			re:          regexp.MustCompile(`\b100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b`),
-			replacement: "<REDACTED_TAILSCALE_IP>",
+			ID:          "tailscale_cgnat_ip",
+			Re:          regexp.MustCompile(`\b100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b`),
+			Replacement: "<REDACTED_TAILSCALE_IP>",
 		},
 		{
 			// RFC1918 private IPv4 ranges (/16, /8, /12)
-			re:          regexp.MustCompile(`\b(?:192\.168\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)|10\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)|172\.(?:1[6-9]|2[0-9]|3[01])\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?))\b`),
-			replacement: "<REDACTED_LAN_IP>",
+			ID:          "rfc1918_ip",
+			Re:          regexp.MustCompile(`\b(?:192\.168\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)|10\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)|172\.(?:1[6-9]|2[0-9]|3[01])\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?))\b`),
+			Replacement: "<REDACTED_LAN_IP>",
 		},
 	}
 }
@@ -74,7 +96,7 @@ func buildRedactionRules() []redactionRule {
 func RedactString(s string) string {
 	out := s
 	for _, rule := range defaultRedactionRules {
-		out = rule.re.ReplaceAllString(out, rule.replacement)
+		out = rule.Re.ReplaceAllString(out, rule.Replacement)
 	}
 	return out
 }

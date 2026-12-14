@@ -1,37 +1,16 @@
-# Spatial Compose Kotlin Flagship Starter (`com.pico.spatial:bom:6.3.4`)
+# Spatial Compose 空间练习
 
-2026 flagship Kotlin + Jetpack Compose starter aligned with `@picoxr/pico-cli@1.0.0`, PICO Spatial SDK BOM **`6.3.4`** (`compileSdk = 35`, `agp = 8.13.2`, `kotlin = 2.1.20`), and PICO OS 6 Cloud Crystal ergonomics.
+这个 Kotlin 示例使用 PICO Spatial SDK 6.3.4。捏合或按手柄扳机会增加计数，可单独试听提示音。打开侧窗后可以在主窗口继续计数，也可以用系统返回键先关闭侧窗。界面默认使用简体中文，底部工具栏可切换英语。
 
-## 2026 Flagship Spatial Highlights
+主窗口使用浅色阅读面，侧窗显示明细。浮动工具栏使用 PICO 的系统材质背景，左上高光与右下补光沿表面渐隐。在“规格”页打开“减少透明度”，主窗、侧窗、立体窗和工具栏会换成实底，选择会保留到下次启动。示例保留 60 dp 点击区域、16 dp 控件间距和 24 dp 重置间距。交互参数、色彩和字号集中在同一份文件。[SpatialTokens.kt](app/src/main/kotlin/com/example/spacepro/tokens/SpatialTokens.kt)
 
-1. **Cloud Crystal Spatial Primitives (`Main.kt`)**:
-   - **Leading `TabBar`**: Native collapsed vertical spatial rail using `PicoIcons.Filled` (`Grid`, `Gear`, `Cube`) with `followViewpoints` and spring `AnimatedContent` transitions (single navigation authority per `CE-012`).
-   - **Bottom `Augment`**: Native bottom-anchored (`NormalizedPoint3D.Bottom`, zero top anchors) pill ornament with `>= 60.dp` hit targets and `>= 16.dp` spacing.
-   - **Right `Subwindow`**: Native on-demand spatial inspector (`SubwindowPlacement.Right`) with `24.dp` destructive separation (`SpatialTokens.DestructiveGap`) and complete `CE-011` close/dismiss lifecycle.
-   - **Volumetric Companion**: Secondary `Form.Volumetric` `WindowContainer` with calibrated translucent backdrop (`CE-001`).
-2. **6DoF Controller Back Handling (`LaunchActivity.kt`)**:
-   - Declares `android:enableOnBackInvokedCallback="true"` and registers Android 13+/16 `OnBackInvokedCallback` so 6DoF controller Y/B dismisses the `Subwindow` or returns to the primary workspace before closing.
-3. **Broadband Haptics + Spatial Audio Cue (`spatial/`)**:
-   - [`SpatialHapticFeedback.kt`](./app/src/main/kotlin/com/example/spacepro/spatial/SpatialHapticFeedback.kt): Installs `ZeroHoverBuzzHapticConfiguration` via `LocalControllerHapticConfiguration` and exposes `rememberSpatialHapticFeedback()` driving 50–500 Hz broadband LRA feedback strictly on deliberate commits.
-   - [`SpatialAudioCuePlayer.kt`](./app/src/main/kotlin/com/example/spacepro/spatial/SpatialAudioCuePlayer.kt): Preloads bundled [`assets/audio/spatial_commit_cue.wav`](./app/src/main/assets/audio/spatial_commit_cue.wav) through PICO Core `AudioResource.load(..., LoadType.FROM_ASSETS, AudioResourceConfig(...))` alongside `LocalAudioEffectPlayer` system spatial cues.
-4. **`PXRC-Package-R1001` 3-Layer 1024×1024 Spatial Icon**:
-   - Ships `res/drawable/icon_3d_layer_{0,1,2}.png` (`layer_0` 100% opaque `alpha === 255`), matching `icon_3d_sdf_{0,1,2}.png`, `res/mipmap-xxxhdpi/ic_spatial_launcher.png`, and `res/values/drawables_3d.xml` wired in `AndroidManifest.xml` (`icon.3d.list` / `icon.sdf.list`).
-5. **Default Simplified Chinese (`zh-CN`) + English i18n**:
-   - Provides `res/values-zh-rCN/strings.xml`, default Simplified Chinese `res/values/strings.xml`, `res/values-en/strings.xml`, and live in-app `EN / 中文` toggling via `StarterStrings`.
-6. **Android 16 / Vibe Lab Packaging**:
-   - `arm64-v8a` only, `packaging { jniLibs { useLegacyPackaging = false } }` (16 KB ELF page alignment), `noCompress` for `.bundle`/`.glb`/`.ktx`/`.usdz`, `pico.spatial.use_experimental_api = 1`, and upstream Compose UI exclusions.
+## 构建和检查
 
-## Verify Locally (`spatial-lint` + Gradle Build)
+在本目录使用 JDK 21 和 Android SDK 35 构建。
 
-```bash
-cd examples/spatial-compose-kotlin
-
-# 1. Verify zero CE-001..CE-016 / SP-ERG / SP-ANDROID / PXRC-R1001 violations
-node ../../tools/spatial-lint/cli.mjs --strict .
-
-# 2. Build debug APK (requires JDK 17/21 + Android SDK 35)
+```sh
 ./gradlew assembleDebug
-
-# 3. Install to PICO Space Pro
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+node ../../tools/spatial-lint/cli.mjs --strict .
 ```
+
+APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。连接已授权的头显后可用 `adb install -r` 安装该文件。在头显上分别检查确认手势、手柄返回和提示音。编译可以检查 API 和资源，空间体验需要佩戴设备验证。

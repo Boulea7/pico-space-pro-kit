@@ -166,7 +166,7 @@ type SensorsResult struct {
 }
 
 var (
-	reSensorLine = regexp.MustCompile(`info:\s*(\d+),\s*([^,]+),\s*(\d+),\s*(\d+),\s*(\d+),\s*([^,\s]+)`)
+	reSensorLine = regexp.MustCompile(`info:\s*(\d+),\s*([^,]+),\s*(\d+),\s*(\d+),\s*(\d+),\s*([^,]*)`)
 	reFrameRate  = regexp.MustCompile(`renderFrameRate\s+([0-9.]+)`)
 	reHDRRatio   = regexp.MustCompile(`hdrSdrRatio\s+([0-9.]+)`)
 	reHDRTypes   = regexp.MustCompile(`mSupportedHdrTypes=\[([0-9,\s]+)\]`)

@@ -1,0 +1,39 @@
+# Canonical label definitions for pico-space-pro-kit community intake.
+#
+# The five Issue Forms under .github/ISSUE_TEMPLATE/ apply the labels below.
+# Labels can be synced to GitHub with a label-sync action (e.g.
+# crazy-max/ghaction-github-labeler) or created manually with:
+#   gh label create finding --color 0e8a16 --description "..."
+# Color values are six-digit hex without a leading '#'.
+
+- name: finding
+  color: "0e8a16"
+  description: "经验证的发现 / Verified finding about the device, OS or toolchain"
+
+- name: pitfall
+  color: "d93f0b"
+  description: "踩坑记录、症状与 workaround / Field pitfall report"
+
+- name: tool-request
+  color: "1d76db"
+  description: "CLI / MCP / 脚本 / 工具需求 / Tool or command request"
+
+- name: hardware-bug
+  color: "b60205"
+  description: "头显、外设或固件硬件缺陷 / Hardware or peripheral bug"
+
+- name: app-idea
+  color: "a2eeef"
+  description: "新应用、新玩法或开源平替想法 / App or workflow idea"
+
+- name: needs-triage
+  color: "ededed"
+  description: "待维护者分类与确认 / Awaiting maintainer triage"
+
+- name: privacy-redacted
+  color: "5319e7"
+  description: "提交证据已完成脱敏核对 / Evidence confirmed redacted"
+
+- name: community
+  color: "c5def5"
+  description: "社区贡献入口与社区运营 / Community intake and governance"

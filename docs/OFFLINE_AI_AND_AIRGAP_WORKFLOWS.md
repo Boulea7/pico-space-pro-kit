@@ -2,6 +2,8 @@
 
 > **实机核验基线**：零售量产锁机版 **PICO Space Pro**（`B3110` / `SM8850P` / 16 GB LPDDR5X / Android 16 SDK 36 / Linux `6.12.58` / PICO OS `6.3.0` / 国行无 GMS）。  
 > **目标场景**：长途航班、高铁、涉密/无网实验室、现场断网演示——在**零公网、零路由器、零 Google Play Services** 条件下，完整运行端侧大模型、实时双语离线字幕/声纹分离、本地 IDE、离线媒体库与 6 款空间应用。
+>
+> **系统能力逐项矩阵**：商店、助手/语音、云数据/账号、投屏、锚点/外设在 S1（断外网留 LAN）/ S2（飞行模式断 LAN）/ S3（飞行模式+重启冷测）三场景下的可用/降级/云端依赖/待冷测状态与冒烟 runbook，见 [`OFFLINE_OS6_MATRIX.md`](OFFLINE_OS6_MATRIX.md)（任务 T54）。本文聚焦端侧 AI 与传输/媒体工作流，两文互补。
 
 ---
 
@@ -209,8 +211,28 @@ spacepro offline tunnel --ports 8443 --mode adb
 
 ---
 
+## 核对已安装的 APK 和启动入口
+
+安装后，从构建输出目录执行这条只读命令。替换包名和 APK，也可用全局 `--device` 指定已授权的头显。
+
+```bash
+spacepro system verify-apk org.example.viewer ./viewer.apk --json
+```
+
+回执记录本次固定的 Android 用户编号、安装版本、两端的 SHA-256，以及该用户的 `MAIN/LAUNCHER` 实际解析到的组件。整个过程可以在其他应用保持前台时完成。指定另一个本地用户可加 `--user 10`。
+
+| 观察结果 | 怎样解释 |
+| --- | --- |
+| `base_match`、零个附加 split、`launcher.status=resolved` | 头显的独立 APK 与所给文件逐字节相同，Android 为该用户返回了启动组件。实际打开后的画面和登录状态另测。 |
+| `base_match` 且 `unchecked_splits` 大于零 | 匹配的范围是 base APK。附加语言、架构或动态功能 split 仍需与各自的构建制品比对。 |
+| 退出码 5 | 不同的字节、核验时应用被更新、缺少所要求的启动入口，或需要 Android 系统选择器。JSON 中的错误码区分具体原因。 |
+| 退出码 2 或 4 | 先查看原因。选定用户没有安装该包会得到 `PACKAGE_NOT_INSTALLED`，Android 拒绝访问则返回权限错误。 |
+
+后台服务类 APK 可继续使用 `spacepro system verify-apk --package org.example.service --apk ./service.apk` 只比对文件。两组参数可按顺序重复核对多包，追加 `--launcher` 后每包都要求可解析的入口。文件 SHA-256 相同也覆盖其中的签名字节，回执的 `signature_verification` 为 `not_checked`。如需确认数字签名或发行者，应另行验证 APK 签名并比对受信证书指纹。[Android APK 签名工具](https://developer.android.com/tools/apksigner)
+
 ## 延伸阅读
 
+- **PICO OS 6 断网系统能力矩阵（商店/助手/云数据/投屏/账号/锚点 × S1/S2/S3）与冷测 runbook**：[`OFFLINE_OS6_MATRIX.md`](OFFLINE_OS6_MATRIX.md)
 - 真机 `SM8850P` 离线基准参数与 `scripts/offline-llm-pack.sh` 一键拉取推送指南：[`docs/SM8850P_OFFLINE_BENCHMARKS.md`](SM8850P_OFFLINE_BENCHMARKS.md)
 - 零基础 3 行提示词与 AI Agent 一键配置手册：[`docs/AGENT_ONBOARDING_PLAYBOOK.md`](AGENT_ONBOARDING_PLAYBOOK.md)
 - 硬件/音频/无线/SDK 全量排坑库：[`docs/PITFALLS_AND_HARDWARE_BUGS.md`](PITFALLS_AND_HARDWARE_BUGS.md)
