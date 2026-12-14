@@ -34,9 +34,12 @@ type Hooks struct {
 	OBSConfigDir  func() string
 	DialCheck     func(ctx context.Context, addr string) error
 	ReadFile      func(path string) ([]byte, error)
-	ReadDir       func(path string) ([]os.DirEntry, error)
-	Now           func() time.Time
-	GOOS          string
+	ReadDir      func(path string) ([]os.DirEntry, error)
+	Now          func() time.Time
+	GOOS         string
+	RunMeasure   func(ctx context.Context, opts MeasureOptions) (*MeasureReport, error)
+	RunDiagnose  func(ctx context.Context, opts DiagnoseOptions) (*DiagnoseReport, error)
+	RunAccept    func(ctx context.Context, cfg AcceptConfig) (*AcceptReport, error)
 }
 
 var defaultHooks = Hooks{}
@@ -106,6 +109,9 @@ func RegisterCastCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Hook
 		newCameraCmd(app),
 		newSpatialShotCmd(app),
 		newOBSDoctorCmd(app, hooks),
+		newMeasureCmd(app, hooks),
+		newDiagnoseCmd(app, hooks),
+		newAcceptCmd(app, hooks),
 	)
 
 	root.AddCommand(castCmd)

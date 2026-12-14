@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "schema_version": "1.0.0",
+  "command": "wireless status",
+  "data": {
+    "devices": [
+      {"serial": "192.0.2.10:5555", "state": "device", "transport": "wifi"}
+    ],
+    "wifi": {"connected": true, "ssid": "EXAMPLE-WIFI-24G", "ipv4": "192.0.2.10", "frequency_mhz": 2437, "band": "2.4GHz", "link_speed_mbps": 144, "rssi": -68},
+    "adb_wifi_enabled": "1",
+    "adb_tcp_port": "5555",
+    "tailcat_running": false,
+    "mdns_services": [],
+    "listening_ports": [":5555"],
+    "band_warning": "Headset is on 2.4 GHz; band steering or DFS may throttle streaming."
+  }
+}

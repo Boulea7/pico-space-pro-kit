@@ -1,0 +1,11 @@
+Package [com.picovr.picostreamassistant] (1234):
+  userId=0
+  pkg=Package{
+    packageName=com.picovr.picostreamassistant
+    versionCode=2006007000 minSdk=34 targetSdk=36
+    versionName=20.6.7
+  }
+  codePath=/data/app/~~example==/com.picovr.picostreamassistant-abc==
+  primaryCpuAbi=arm64-v8a
+  firstInstallTime=2026-12-02 20:11:03
+  lastUpdateTime=2026-12-02 20:11:03

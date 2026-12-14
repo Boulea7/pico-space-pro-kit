@@ -1,0 +1,14 @@
+Executable=/Applications/PICO Connect.app/Contents/MacOS/PICO Connect
+Identifier=com.bytedance.picoconnectpcswan.desktop
+Format=app bundle with Mach-O universal (x86_64 arm64)
+CodeDirectory v=20500 size=123456 flags=0x10000(runtime) hashes=3800+7 location=embedded
+Signature size=9086
+Authority=Developer ID Application: Beijing Pico Technology Co., Ltd. (Y3N9MZ2AHY)
+Authority=Developer ID Certification Authority
+Authority=Apple Root CA
+Timestamp=Dec 2 03:12:44 2026
+Info.plist entries=42
+TeamIdentifier=Y3N9MZ2AHY
+Runtime Version=15.0.0
+Sealed Resources version=2 rules=13 files=2048
+Internal requirements count=1 size=220

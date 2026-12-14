@@ -28,6 +28,7 @@ func RegisterQACommands(root *cobra.Command, app *cli.App) {
 	galleryCmd.AddCommand(newGalleryBuildCmd(app))
 
 	qaCmd.AddCommand(galleryCmd)
+	registerQALedgerSubcommands(qaCmd, app)
 	root.AddCommand(qaCmd)
 }
 

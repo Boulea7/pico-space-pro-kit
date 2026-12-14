@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "schema_version": "1.0.0",
+  "command": "wireless status",
+  "data": {
+    "devices": [
+      {"serial": "PB3110****", "state": "device", "transport": "usb", "model": "B3110"}
+    ],
+    "wifi": {"connected": true, "ssid": "EXAMPLE-WIFI-5G", "ipv4": "192.0.2.10", "frequency_mhz": 5180, "band": "5GHz", "link_speed_mbps": 866, "rssi": -42},
+    "adb_wifi_enabled": "1",
+    "adb_tcp_port": "5555",
+    "adb_tls_port": "",
+    "tailcat_running": true,
+    "tailcat_pid": "43210",
+    "tailcat_addr": "127.0.0.1:13342",
+    "mdns_services": ["_adb-tls-connect._tcp"],
+    "listening_ports": [":15555", ":13342"],
+    "band_warning": ""
+  }
+}

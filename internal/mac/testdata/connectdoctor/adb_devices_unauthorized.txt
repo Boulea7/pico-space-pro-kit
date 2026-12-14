@@ -1,0 +1,2 @@
+List of devices attached
+PB3110****	unauthorized transport_id:1

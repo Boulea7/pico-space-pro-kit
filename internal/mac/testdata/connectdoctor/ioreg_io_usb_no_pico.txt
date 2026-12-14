@@ -1,0 +1,35 @@
++-o Root  <class IORegistryEntry, id 0x100000100, retain 52>
+  +-o AppleT8142USBXHCI@01000000  <class AppleT8142USBXHCI, id 0x1000004e3, registered, matched, active, busy 0 (2565 ms), retain 57>
+    +-o USB3.1 Hub@01100000  <class IOUSBHostDevice, id 0x100000f82, registered, matched, active, busy 0 (1892 ms), retain 49>
+      | {
+      |   "USB Product Name" = "USB3.1 Hub"
+      |   "USB Vendor Name" = "GenesysLogic"
+      |   "idVendor" = 1635
+      |   "idProduct" = 1574
+      |   "UsbLinkSpeed" = 10000000000
+      |   "Device Speed" = 4
+      |   "locationID" = 17825792
+      | }
+      +-o USB2.0 Hub@01110000  <class IOUSBHostDevice, id 0x100000f90, registered, matched, active, busy 0 (5788 ms), retain 50>
+        | {
+        |   "USB Product Name" = "USB2.0 Hub"
+        |   "USB Vendor Name" = "GenesysLogic"
+        |   "idVendor" = 1635
+        |   "idProduct" = 1552
+        |   "UsbLinkSpeed" = 480000000
+        |   "Device Speed" = 2
+        |   "locationID" = 17891328
+        | }
+        +-o BOYA CastMic S60@01113000  <class IOUSBHostDevice, id 0x10004a5d7, registered, matched, active, busy 0 (4175 ms), retain 1584>
+          {
+            "USB Serial Number" = "20230913000001"
+            "UsbLinkSpeed" = 12000000
+            "USB Vendor Name" = "SmartlinkTechnology"
+            "USBSpeed" = 1
+            "USB Product Name" = "BOYA CastMic S60"
+            "idVendor" = 12037
+            "Device Speed" = 1
+            "idProduct" = 5015
+            "locationID" = 17911808
+            "bcdUSB" = 272
+          }

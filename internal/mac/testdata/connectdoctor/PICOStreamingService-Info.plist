@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>ps_server</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.picoxr.streaming.swan.service</string>
+	<key>CFBundleName</key>
+	<string>PICO Streaming Service</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>2.5.6.7</string>
+	<key>CFBundleVersion</key>
+	<string>2.5.6.7</string>
+</dict>
+</plist>

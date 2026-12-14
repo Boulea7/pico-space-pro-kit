@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "schema_version": "1.0.0",
+  "command": "mac display-check",
+  "data": {
+    "platform": "darwin",
+    "status": "no_displays",
+    "read_only": true,
+    "displays": [],
+    "note": "macOS reported no online displays."
+  }
+}

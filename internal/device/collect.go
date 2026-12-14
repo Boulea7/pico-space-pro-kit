@@ -43,6 +43,13 @@ type Hooks struct {
 	// UID supplies the current user id for `launchctl print gui/<uid>/...`;
 	// defaults to os.Getuid.
 	UID func() int
+	// Sleep supplies an interruptible timer for `device wait`; defaults to defaultWaitSleep.
+	Sleep func(ctx context.Context, d time.Duration) error
+}
+
+// DefaultHooks returns production clock and interruptible sleep hooks.
+func DefaultHooks() Hooks {
+	return Hooks{Now: time.Now, Sleep: defaultWaitSleep}
 }
 
 // Collector runs the read-only snapshot recipe against one resolved device.

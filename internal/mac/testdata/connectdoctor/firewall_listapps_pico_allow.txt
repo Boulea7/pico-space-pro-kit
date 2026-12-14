@@ -1,0 +1,11 @@
+Total number of apps = 46
+1 : /private/tmp/pico-vibelab-jdk17-example/jdk-17.0.21.1+2/Contents/Home/bin/java
+             (Allow incoming connections)
+2 : /usr/bin/python3
+             (Allow incoming connections)
+3 : /Library/Application Support/PICO Streaming Service.app/Contents/MacOS/ps_server
+             (Allow incoming connections)
+4 : /Applications/PICO Connect.app/Contents/MacOS/PICO Connect
+             (Allow incoming connections)
+5 : /Applications/BOYA/CastMic.app/Contents/MacOS/CastMic
+             (Allow incoming connections)

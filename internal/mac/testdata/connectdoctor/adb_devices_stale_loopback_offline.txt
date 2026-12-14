@@ -1,0 +1,2 @@
+List of devices attached
+127.0.0.1:15555	offline transport_id:67

@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "schema_version": "1.0.0",
+  "command": "mac audio-guard audit",
+  "data": {
+    "platform": "darwin",
+    "status": "fail",
+    "prefer_mic": "BOYA CastMic S60",
+    "deny_patterns": ["BOYA"],
+    "pico_connect_running": true,
+    "pico_connect_settings": {"path": "~/Library/Application Support/PICO Connect TMP/settings.json", "found": true, "change_default_mic": false},
+    "core_audio": {"source": "system_profiler", "default_input_name": "MacBook Pro Microphone", "inputs": [{"name": "MacBook Pro Microphone", "is_default_input": true}, {"name": "BOYA CastMic S60", "is_default_input": false}]},
+    "guard_installed": false,
+    "guard_running": false,
+    "checks": [
+      {"name": "hal_drivers", "status": "fail", "summary": "PICO 虚拟扬声器 / PICO 虚拟麦克风 absent from CoreAudio device list; Streaming Service HAL drivers not loaded."}
+    ]
+  }
+}

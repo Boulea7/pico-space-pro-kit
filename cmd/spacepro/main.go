@@ -24,6 +24,7 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/gazedrop"
 	"github.com/Boulea7/pico-space-pro-kit/internal/mac"
 	"github.com/Boulea7/pico-space-pro-kit/internal/mcp"
+	"github.com/Boulea7/pico-space-pro-kit/internal/media"
 	"github.com/Boulea7/pico-space-pro-kit/internal/netdeck"
 	"github.com/Boulea7/pico-space-pro-kit/internal/offline"
 	"github.com/Boulea7/pico-space-pro-kit/internal/picocli"
@@ -66,6 +67,7 @@ func buildRoot(app *cli.App) *cobra.Command {
 	netdeck.RegisterNetDeckCommands(root, app)
 	gazedrop.RegisterGazeDropCommands(root, app)
 	offline.RegisterOfflineCommands(root, app)
+	media.RegisterMediaCommands(root, app)
 
 	// Public-repository zero-leak gate: repo audit/ship planner and the redact filter
 	repo.RegisterRepoCommands(root, app)

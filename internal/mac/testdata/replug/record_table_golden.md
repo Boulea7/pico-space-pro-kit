@@ -1,0 +1,3 @@
+| # | 日期时间 | 拓扑/坞输入档 | 线缆与 Mac 端口 | 触发场景 | USB 树结果（VID/PID/速率） | adb devices 结果 | Connect 识别（是/否；约耗时） | 虚拟屏（数量；分辨率@刷新率） | 音频设备 | 关键恢复动作 | 恢复总耗时 | 备注/证据文件 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2026-12-05 03:00 UTC | B-USB-C | Mac 后置雷雳 5 → 全功能 USB-C 数据线 → 官方坞 USB-C 输入；坞接 PD 供电 | 例行演练 | 见 PICO VID=0x2d40 PID=0x00c5 速率=10 Gb/s 接口[adb(255/66/1),csp(255/255/0),mtp(6/1/1)] | state=device usb=device [PB3110****:device/usb] | 是；步骤 8 计时约 42s | 3 块 PICO Streaming Display（3840x2160@90, 3840x2160@90, 3840x2160@90）；status=ok | audio-guard status=ok；PICO 音频设备线索=2 | 按 §3 九步标准序列完成拔插与授权，未换线 | 2m10s | replug-drill.jsonl 本轮 step/snapshot 事件；connect-doctor-20261205-030000.json |

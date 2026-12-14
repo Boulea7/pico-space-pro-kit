@@ -19,7 +19,7 @@ import (
 	"github.com/Boulea7/pico-space-pro-kit/internal/cli"
 )
 
-func newTestApp(runner *cli.FakeRunner) (*cli.App, *bytes.Buffer, *bytes.Buffer) {
+func newTestApp(runner cli.CommandRunner) (*cli.App, *bytes.Buffer, *bytes.Buffer) {
 	var out, errOut bytes.Buffer
 	app := &cli.App{
 		Runner:      runner,

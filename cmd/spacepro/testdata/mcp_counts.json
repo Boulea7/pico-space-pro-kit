@@ -1,7 +1,7 @@
 {
-  "read_only": 72,
-  "write": 64,
-  "total": 136,
+  "read_only": 85,
+  "write": 73,
+  "total": 158,
   "groups": {
     "apk": {
       "read_only": 1,
@@ -19,14 +19,14 @@
       "total": 4
     },
     "cast": {
-      "read_only": 3,
-      "write": 2,
-      "total": 5
+      "read_only": 5,
+      "write": 3,
+      "total": 8
     },
     "device": {
-      "read_only": 2,
-      "write": 0,
-      "total": 2
+      "read_only": 4,
+      "write": 1,
+      "total": 5
     },
     "docs": {
       "read_only": 2,
@@ -54,9 +54,14 @@
       "total": 5
     },
     "mac": {
-      "read_only": 5,
+      "read_only": 7,
       "write": 4,
-      "total": 9
+      "total": 11
+    },
+    "media": {
+      "read_only": 6,
+      "write": 1,
+      "total": 7
     },
     "netdeck": {
       "read_only": 2,
@@ -74,9 +79,9 @@
       "total": 4
     },
     "qa": {
-      "read_only": 0,
-      "write": 1,
-      "total": 1
+      "read_only": 1,
+      "write": 7,
+      "total": 8
     },
     "recipe": {
       "read_only": 2,

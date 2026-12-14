@@ -16,7 +16,7 @@ import (
 
 // RegisterDeviceCommands attaches the `spacepro device` command tree to root.
 func RegisterDeviceCommands(root *cobra.Command, app *cli.App) {
-	RegisterDeviceCommandsWithHooks(root, app, Hooks{})
+	RegisterDeviceCommandsWithHooks(root, app, DefaultHooks())
 }
 
 // RegisterDeviceCommandsWithHooks attaches the `spacepro device` tree with
@@ -37,6 +37,9 @@ func RegisterDeviceCommandsWithHooks(root *cobra.Command, app *cli.App, hooks Ho
 	deviceCmd.AddCommand(
 		newSnapshotCmd(app, hooks),
 		newDiffCmd(app),
+		newReadyCmd(app),
+		newWaitCmd(app, hooks),
+		newReconnectCmd(app),
 	)
 
 	root.AddCommand(deviceCmd)
