@@ -1,6 +1,6 @@
 # PICO Space Pro（PICO OS 6）打包、侧载与商店上架指南
 
-> 依据截止 **2026-12-03** 的 PICO 官方文档、`@picoxr/pico-cli@1.0.0`、`PICO Developer Center 1.5.1`、`PICO-Intelligent-Plugins`（设计规范与校验脚本）以及真机验证结果整理。
+> 依据截至 **2026-12-03** 的 PICO 官方文档、`@picoxr/pico-cli@1.0.0`、`PICO Developer Center 1.5.1`、`PICO-Intelligent-Plugins`（设计规范与校验脚本）以及真机验证结果整理。中国大陆消费者商店的创建应用、提审与收款流程核对至 **2026-12-06**。
 
 ---
 
@@ -11,7 +11,7 @@
 | **1. 本地开发直拉 / 侧载** | WebSpatial / Kotlin / Unity / C++ NDK | WebSpatial 不需要；其余需要 `.apk` | `pico-cli url launch` / `adb install -r` / `PDC 1.5.1` |
 | **2. PICO Web App（零原生壳）** | WebSpatial + React 2.0 + `app.webmanifest` | **不需要**（Chromium M138 原生空间运行时承载） | 托管到 HTTPS + 官方 Web App / 合作提审通道 |
 | **3. PICO Vibe Lab（创作者极速通道）** | `android_spatial` / `unity` / `ue` / `godot` | 需要 release `.apk`（须过 16KB 对齐校验） | `pico-release-cli-cn` (`init` -> `add` -> `commit` -> `push`) |
-| **4. PICO Store（正式商店 / Early Access）** | 全部合规应用与游戏 | 需要统一签名的 `arm64-v8a` `.apk` | PICO Developer Platform (`developer.picoxr.com`) |
+| **4. PICO Store（正式商店 / Early Access）** | 通过 APK 提交的应用与游戏 | 需要统一签名的 `arm64-v8a` `.apk` | [中国大陆开发者控制台](https://developer-cn.picoxr.com/newconsole/) / [其他地区开发者平台](https://developer.picoxr.com/) |
 
 > **关键变更提醒**：**PICO Lab（旧版测试分发通道）已下线关闭**，统一由 **PICO Store** 内的 **Early Access（抢先体验）** 标签承接早期测试版本；与旧 PICO Lab 仅限免费不同，Early Access 支持**付费买断、内购（IAP）、商店搜索、上新榜与编辑推荐**。
 
@@ -137,8 +137,11 @@ pico-release-cli-cn push --wait --interval 10s --timeout 30m --json
 pico-release-cli-cn state <APP_ID> --json
 ```
 
-### 2. PICO Store 正式商店提审清单（PXRC 三大支柱）
-上架前提：在 `developer.picoxr.com` 完成开发者认证、收款资料绑定并签署《PICO 开发者产品分发协议》。
+### 2. PICO Store 中国大陆消费者商店提审清单
+
+1. **创建应用。** 用 PICO 账号登录中国大陆开发者控制台，创建或选择发布组织。在「我的应用」点击「创建应用」，填写应用名称并选择发布平台。组织创建后即可建应用，主体资质可随后认证。[创建应用](https://developer-cn.picoxr.com/document/distribute/create-an-app/)
+2. **付费内容。** 发布付费下载或含内购的应用时，需填写收款资料，并按个人或企业身份签署相应分发协议。中国大陆个人开发者在大陆消费者商店结算时填写抖音 UID。完全免费的应用可以跳过这两步。[应用分发概览](https://developer-cn.picoxr.com/document/distribute/app-distribution-overview/) · [填写收款信息](https://developer-cn.picoxr.com/document/distribute/complete-payment-information/)
+3. **提交正式应用。** 组织通过主体资质认证后，打开应用卡片，依次选择「应用发布 → 应用提交 → 正式应用 → 创建新版本」。选择「消费者商店（中国大陆）」，关联应用信息版本和正式构建版本，再点击「提交审核」。审核通过后，平台按所选发布方式上架。[发布正式应用](https://developer-cn.picoxr.com/document/distribute/formal-app/)
 
 - **三大包体硬不变量**（每次发版不可破坏）：
   1. `applicationId`（包名）跨版本与跨渠道必须完全一致；
@@ -147,8 +150,8 @@ pico-release-cli-cn state <APP_ID> --json
 - **PXRC（PICO XR Check）三项审核**：
   1. **App Information Review**：本地化中/英名称、简介、更新说明、截图/视频、年龄分级、隐私政策、`PXRC-Package-R1001` 分层图标与单启动入口校验。
   2. **App Content Review**：严格区分 **中国大陆版** 与 **海外全球版** 合规内容标准。
-  3. **App Functionality Review**：`arm64-v8a` 全 64 位架构、冷/热启动无崩溃卡死、帧率与热耗稳定性；**凡付费或版权保护应用必须启用 PICO Entitlement Check（用户权限校验）**。
-- **入库素材库**：GazeDrop XR 与描图台 Tracing Table 的图标（含 PICO R1001 三层源图）、2560×1440 宽幅海报与详情图、1024×1024 方形图标/海报及可选短视频，已按统一命名约定入库 [`store/`](../store/README.md)，附 `LEDGER.json` 台账与 `SHA256SUMS`；提交前运行 `node store/validate-store-assets.mjs` 与 `node --test store/`。首批 25 件已经逐张/逐帧脱敏审查；最终签名包实拍画面、双语隐私政策主体信息与第三方照片许可仍按发布清单补齐（见 `store/README.md` 第 6 节）。
+  3. **App Functionality Review**：检查 `arm64-v8a` 全 64 位架构、冷/热启动稳定性、帧率与热耗。付费应用必须启用 PICO 用户权限校验（Entitlement Check），PICO 也建议免费应用启用。[用户权限校验](https://developer-cn.picoxr.com/document/unity/user-entitlement-check/)
+- **入库素材库**：如仓库附带 `store/` 素材目录，请按统一命名约定维护 `LEDGER.json` 台账与 `SHA256SUMS`，并在提交前完成脱敏审查与签名包实拍复核。
 
 ---
 

@@ -24,6 +24,10 @@
 
 `spacepro wireless doctor --json` 的 `data.wireless_adb_state` 记录本机 ADB 枚举状态，`data.headset_shell_status` 记录头显实际应答。自动化可在 `data.wireless_adb_online` 为 `true` 后开始设备操作。`data.usbffs_reverse_checked` 表示本次是否成功读取了端口转发列表。
 
+### Mac 能看到 USB 设备，默认 ADB 却列不出头显
+
+先用 `spacepro wireless doctor --list-adb-servers` 列出本机已有的 ADB 服务。12 月 5 日在 Mac 上同时查到 5037 和 5038，物理头显由 5038 持有。在这台机器运行 `spacepro wireless doctor --adb-server-port 5038 --json` 后，已通过目标头显的 USB shell 核实硬件身份。每个服务独立分配 transport ID，后续命令须使用本次输出的主机、服务端口和 transport ID 三项。连接重建后重新查询。也可通过环境变量 `ADB_SERVER_SOCKET=tcp:127.0.0.1:5038` 指定相同的本机服务。
+
 ```mermaid
 flowchart LR
     Host["macOS / Linux 开发机\n(adb · pico-cli · ssh · tailcat · OBS)"]
@@ -46,8 +50,8 @@ flowchart LR
 
 | 层级 | 核心协议与端口 | 需 USB 首次引导？ | 跨 Wi-Fi/NAT 穿透 | 与 FlClash TUN 共存 | 完整重启后行为与恢复方式 |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **Layer 1** | `adb tcpip 5555`（明文 TCP） | 是（仅 3 秒） | 否（仅同 LAN） | 是 | 重启后复位；用 Layer 2 免线恢复或插 USB 3 秒重跑 `make wireless-bootstrap` |
-| **Layer 2** | Android 16 无线调试（TLS + mDNS 动态端口） | **否**（可纯头显 UI 配对） | 否（仅同 LAN） | 是 | 已配对密钥持久化；重启或切网后重新开启 `adb_wifi_enabled=1` 并查询 `service.adb.tls.port` |
+| **Layer 1** | `adb tcpip 5555`（明文 TCP） | 需要一条已授权的调试连接 | 否（仅同 LAN） | 是 | 完整重启后重新检查监听。可用时走已配对的 TLS 入口，或通过直连 USB 恢复。 |
+| **Layer 2** | Android 16 无线调试（TLS + mDNS 动态端口） | 固件提供无线调试页时可直接配对 | 否（仅同 LAN） | 是 | 通过头显显示的连接端口或标准 mDNS 广播恢复，实际 shell 应答后可用 |
 | **Layer 3** | `spacepro-sshd`（Ed25519 SSH `:2222`） | 首次经 ADB 推送 | 否（需配合 Layer 4） | 是 | 二进制与主机密钥常驻 `/data/local/tmp`；重启后经 Layer 1/2 一行命令拉起 |
 | **Layer 4** | `tailcat`（用户态 WireGuard）+ `ssh -R` 反向隧道 | 首次经 ADB 推送 | **是**（支持 P2P 与严格防火墙反连） | **是**（不占 `VpnService`） | 密钥常驻 `/data/local/tmp/.spacepro-ssh/`；重启后随 `bootstrap-wireless-kit.sh` 或 SSH 一键拉起 |
 
@@ -80,13 +84,15 @@ adb connect "${HEADSET_IP}:5555"
 pico-cli device connect "${HEADSET_IP}:5555"
 ```
 
-- **锁机限制说明**：在 `ro.debuggable=0` 的零售固件上，`adb shell setprop persist.adb.tcp.port 5555` 会被 SELinux 拒绝，因此 `5555` 端口在**拔线与休眠唤醒期间保持有效**，但**整机重启后归零**——此时直接切入 Layer 2 免线恢复即可。重启后 `/data/local/tmp` 中 `spacepro-sshd`/`tailcat` 进程不自启的完整现象、只读检测命令与恢复顺序，见缺陷库主表 [`PITFALLS_AND_HARDWARE_BUGS.md` §2.6](PITFALLS_AND_HARDWARE_BUGS.md#pit-reboot-tmp-services)。
+- **锁机与重启限制说明**：在 `ro.debuggable=0` 的零售固件上，`adb shell setprop persist.adb.tcp.port 5555` 会被 SELinux 拒绝。实测中临时端口可在拔线与休眠唤醒期间维持，但整机完整重启后会归零（`service.adb.tcp.port` 为空，`/data/local/tmp` 中 `spacepro-sshd`/`tailcat` 进程也不会自启）；重启或休眠后切回局域网时应先经 USB 重新拉起并确认同一台头显 shell 应答。完整现象、只读检测命令与恢复顺序见缺陷库主表 [`PITFALLS_AND_HARDWARE_BUGS.md` §2.6](PITFALLS_AND_HARDWARE_BUGS.md#pit-reboot-tmp-services)。
 
 ---
 
 ### Layer 2：隐藏 AOSP 无线调试设置 Intent 探测 + `adb_wifi_enabled=1` + `service.adb.tls.port`
 
-许多 OEM 空间系统设置（含 PICO OS 6 设置页）会折叠或隐藏原生 Android 11–16 的「无线调试（TLS + 配对码）」入口。可通过只读解析与多级 Intent 探测直达 AOSP 无线调试页面：
+PICO 的空间应用真机指南给出的菜单是「设置 → 通用 → 开发者模式 → USB 调试」。这个页面是否另外提供 Android 的「无线调试」及连接端口，取决于本机固件。菜单中找不到端口时，可用数据线直连计算主机和电脑，等已授权的 USB shell 可用后切换局域网调试。[PICO 真机部署指南](https://developer.picoxr.com/document/pico-cli/quickstart-spatial/)
+
+下列 Activity 检查需要已有可用的 ADB 通道。12 月 5 日在 B3110 实测，通过 USB 写入无线调试开关后，系统在 3 秒及约 1 分钟后均读回 0，TLS 端口为空。随后家庭网收到该头显的 PICO 服务广播，却没有收到 Android 调试端口。核对是否启用时，应读取实际端口并验证同一台头显的 shell 应答。
 
 #### 1. 先做只读 Activity 解析探测（不打断前台界面）
 
@@ -97,7 +103,7 @@ adb shell cmd package resolve-activity -n com.android.settings/.Settings\$Develo
 adb shell cmd package resolve-activity -n com.android.settings/.SubSettings
 ```
 
-#### 2. 多级 Intent 直达无线调试界面（按优先级依次回退）
+#### 2. 在已连接设备上尝试打开无线调试页
 
 ```bash
 # 路径 1：直接拉起 AOSP WirelessDebuggingFragment（最精准）
@@ -121,7 +127,7 @@ adb shell am start -n com.android.settings/.Settings\$DevelopmentSettingsDashboa
 adb pair <headset-ip>:<pair-port>
 ```
 
-完成一次信任配对后，主机密钥会持久化保存在头显端。之后可通过全局设置与系统属性控制开关并发现动态端口：
+已配对后，可通过现有 ADB 通道读取开关和实际 TLS 端口。若经使用者同意要临时启用无线调试，先保存原值，写入后再读取一次，并核对监听是否出现。
 
 ```bash
 # 检查与开启无线调试（ADB shell UID 2000 具备 WRITE_SECURE_SETTINGS）
@@ -314,6 +320,33 @@ spacepro wireless status --wifi-only --json
 如果同一网络上的电脑和头显互相找不到，先核实接入点是否启用了客户端隔离（AP Isolation / Client Isolation），再测试两端能否互相访问。通过 mDNS 发现设备还需要网段允许 UDP `5353`。
 
 ---
+
+### NetSight 从头显实际能读到什么
+
+2026-12-05 02:31，NetSight 0.3.2（`versionCode 5`）在息屏的 B3110 上用自身普通应用 UID 读取 `WifiManager`。系统返回以下两条已关联的链路。接收和发送均从头显的角度计。
+
+| 频段与信道 | 接收协商速率 | 发送协商速率 |
+| --- | ---: | ---: |
+| 5 GHz · 44 | 1,921 Mb/s | 2,401 Mb/s |
+| 5 GHz · 149 | 0 Mb/s | 0 Mb/s |
+
+两条链路均标为 `Active`。这里的零是系统给出的数值。该应用当时处于后台，系统没有给它默认网络，DNS、商店应答和下载三个结果均为“未测”。02:33 用 CLI 再读，信道 44 的协商速率已变为接收 1,441、发送 2,593 Mb/s。本次可以确认两个 5 GHz 分链；验证 600 Mb/s 视频仍需记录实际编码码率和头显收帧。
+
+05:08 佩戴时，B3110 的 Android Wi-Fi 摘要显示 802.11be、2412 MHz，接收 258 Mb/s、发送 137 Mb/s。这份记录未取得各条关联链路的速率。Android 的 Wi-Fi API 在 MLO 连接上以信号最强的关联链路报告收发速率。06:02 再从已认证的无线调试通道逐链读取，5 GHz 信道 44 接收 2,161 Mb/s、发送 1,296 Mb/s。另两条活动链路为 2.4 GHz 信道 1 和 5 GHz 信道 149，收发均报 0。确认 6 GHz 需要查看各条活动链路。验证视频码率需要对照编码端和头显的实际收流记录。[Android WifiInfo 收发速率定义](https://developer.android.com/reference/android/net/wifi/WifiInfo#getRxLinkSpeedMbps())
+
+同一轮还遇到无线调试桥显示 `device`，头显 Shell 却已无响应的情况。`spacepro wireless doctor --json` 会同时给出 `wireless_adb_state` 和 `headset_shell_status`。若后者为 `timeout`，应等到同一台已配对头显重新回答后再执行安装。排查桌面画质时可另用 `spacepro mac display-check --stream-status` 取各屏编码记录。
+
+同一台 Mac 可能同时登记 USB、局域网直连和回环桥。以下命令从这些已登记的通道里查找当前能回答的头显。`--serial-file` 指向机主事先通过数据线核对、仅自己可读的硬件序列号文件。
+
+```sh
+spacepro wireless doctor --adb-paths --serial-file "$PICO_SERIAL_FILE" --json
+```
+
+`data.paths` 逐条报告 ADB 登记状态、Shell 响应和身份比对。某条记录的 `identity_status` 为 `matched` 后，`data.selected_transport_id` 给出可用于 `adb -t` 的当前通道编号。连接断开后重新执行命令取得新编号。返回空列表或没有选中编号时，先查看 `listing_status` 和逐条结果，继续保留现有配对。
+
+回查家庭路由器时，要在同一次终端表响应中核对头显型号和地址。一次宽泛的品牌匹配曾选到另一条记录。连续两次按 B3110 的 `name` 和 `oname` 复核后，得到的地址与此前正常工作的 ADB 地址一致。2026-12-05 的现场，三台 Mac 均能 ping 通该地址，但 5555 和已登记的 SSH 端口均返回连接被拒绝，Bonjour 也没有发现 TLS 调试服务。遇到这种情况，沿用已确认的地址，在头显上检查调试服务及其当前端口。
+
+约 24 分钟后，向同一地址发出的两次 ping 均无回复，先前立即拒绝连接的两个端口也转为超时。随后两次刷新终端表都未找到原头显记录。最后一次还核对了所有终端的地址，原地址已不在表中，其他终端仍在。这时只能记录上次确认的地址。待头显重新接入后，先从路由器核对当前地址，再从无线调试页或 Bonjour 取得连接端口。
 
 ## 五、OBS 原生 4K HTTP-FLV 无线投屏（`:3342`）与 macOS / OBS `33.0.3` 避坑
 

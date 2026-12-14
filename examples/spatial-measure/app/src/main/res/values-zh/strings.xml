@@ -35,6 +35,7 @@
   <string name="reference_distance">首测　%1$s</string>
   <string name="repeat_difference">首测 %1$s　·　相差 %2$s</string>
   <string name="sub_centimeter">少于 1 厘米</string>
+  <string name="end_too_close">起点已保留。请把准星移到至少 1 厘米外的终点，再取点。</string>
   <string name="repeat_hint">重新瞄准同一物体的两端，按 A、X 或使用三秒定时取点。</string>
   <string name="repeat_done">两次独立落点的差值可用于核对读数。</string>
   <string name="repeat_measure">复测两点</string>

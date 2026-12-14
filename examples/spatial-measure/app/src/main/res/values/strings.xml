@@ -35,6 +35,7 @@
   <string name="reference_distance">First reading · %1$s</string>
   <string name="repeat_difference">First %1$s · Difference %2$s</string>
   <string name="sub_centimeter">under 1 cm</string>
+  <string name="end_too_close">Start kept. Aim at an end point at least 1 cm away, then mark it.</string>
   <string name="repeat_hint">Aim at both ends of the same object again. Press A or X, or use the timer.</string>
   <string name="repeat_done">The difference compares two independent sets of marks.</string>
   <string name="repeat_measure">Remeasure both points</string>

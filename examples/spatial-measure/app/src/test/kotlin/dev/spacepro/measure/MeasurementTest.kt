@@ -19,6 +19,20 @@ class MeasurementTest {
     }
 
     @Test
+    fun nearEndMarksKeepTheStartUntilTheDisplayedResolutionIsReached() {
+        val partial = Reading(referenceMeters = .5f).place(start)
+        for (span in listOf(0f, .002f, .00999f)) {
+            val close = start.copy(id = "different-plane", point = V3(span, 0f, -1f))
+            assertEquals(span, partial.previewMeters(close)!!, .000001f)
+            assertEquals(partial, partial.place(close))
+            assertNull(partial.place(close).differenceMeters)
+        }
+        val boundary = partial.place(start.copy(point = V3(.01f, 0f, -1f)))
+        assertEquals(.01f, boundary.meters!!, .000001f)
+        assertEquals(.49f, boundary.differenceMeters!!, .000001f)
+    }
+
+    @Test
     fun distanceUsesWorldEndpointsAndFreezesAfterTheSecondMark() {
         val complete = Reading().place(start).place(end)
         assertEquals(0.5f, complete.meters!!, 0.00001f)

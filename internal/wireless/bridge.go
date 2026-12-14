@@ -41,12 +41,13 @@ var DefaultCompanionReversePorts = []int{3333, 8081, 18660, 18662, 19514, 9477, 
 
 // Hooks allows deterministic offline testing of wireless bridge installation, startup, and doctor checks.
 type Hooks struct {
-	GOOS       string
-	HomeDir    func() string
-	UID        func() int
-	DialTCP    func(ctx context.Context, addr string) error
-	HTTPClient *http.Client
-	Sleep      func(ctx context.Context, d time.Duration) error
+	GOOS          string
+	HomeDir       func() string
+	UID           func() int
+	DialTCP       func(ctx context.Context, addr string) error
+	DialADBServer func(ctx context.Context, network, addr string) (net.Conn, error)
+	HTTPClient    *http.Client
+	Sleep         func(ctx context.Context, d time.Duration) error
 }
 
 var defaultHooks = Hooks{}
@@ -779,20 +780,34 @@ func doctorADBChecks(ctx context.Context, runner cli.CommandRunner, serial strin
 
 func newDoctorCmd(app *cli.App, hooks Hooks) *cobra.Command {
 	var (
-		label         string
-		sshConfigPath string
-		addrFile      string
-		adbLocalPort  int
-		sshLocalPort  int
-		castLocalPort int
-		sshHost       string
-		keyName       string
+		adbPaths       bool
+		listADBServers bool
+		adbServerPort  string
+		serialFile     string
+		label          string
+		sshConfigPath  string
+		addrFile       string
+		adbLocalPort   int
+		sshLocalPort   int
+		castLocalPort  int
+		sshHost        string
+		keyName        string
 	)
 
 	cmd := &cobra.Command{
 		Use:   "doctor",
 		Short: "Diagnose the complete wireless parity stack (tailcat LaunchAgent, 1Password IdentityAgent bypass, UsbFfs reverse hazard, phantom limit, SSH)",
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if listADBServers {
+				return listDoctorADBServers(cmd, app, hooks)
+			}
+			if adbPaths || serialFile != "" || cmd.Flags().Changed("adb-server-port") {
+				endpoint, err := resolveDoctorADBServer(app.Getenv, adbServerPort, cmd.Flags().Changed("adb-server-port"))
+				if err != nil {
+					return err
+				}
+				return runDoctorADBPaths(cmd, app, hooks, serialFile, endpoint)
+			}
 			ctx, cancel := context.WithTimeout(cmd.Context(), doctorTimeLimit)
 			defer cancel()
 			home := hooks.homeDir()
@@ -897,6 +912,9 @@ func newDoctorCmd(app *cli.App, hooks Hooks) *cobra.Command {
 			// 6. Check the headset independently of the Mac relay's listening ports.
 			wirelessSerial := fmt.Sprintf("127.0.0.1:%d", adbLocalPort)
 			for _, check := range doctorADBChecks(ctx, app.Runner, wirelessSerial, &res) {
+				if check.Name == "wireless_adb" && check.Status != "ok" {
+					check.Remediation = "Check registered USB, LAN and loopback paths with `spacepro wireless doctor --adb-paths`."
+				}
 				mark(check.Status)
 				res.Checks = append(res.Checks, check)
 			}
@@ -938,6 +956,13 @@ func newDoctorCmd(app *cli.App, hooks Hooks) *cobra.Command {
 		},
 	}
 
+	cmd.Flags().BoolVar(&adbPaths, "adb-paths", false, "Check registered USB, private-network and loopback ADB transports for a responsive Space Pro")
+	cmd.Flags().StringVar(&adbServerPort, "adb-server-port", "", "Select an existing ADB server on IPv4 loopback (implies --adb-paths; default 5037 or a local ADB_SERVER_SOCKET / ANDROID_ADB_SERVER_PORT)")
+	cmd.Flags().BoolVar(&listADBServers, "list-adb-servers", false, "List this user's loopback ADB listeners from the OS without contacting any server or headset (requires lsof)")
+	cmd.Flags().StringVar(&serialFile, "serial-file", "", "Match the headset hardware serial in a local reference file (implies --adb-paths)")
+	cmd.MarkFlagsMutuallyExclusive("list-adb-servers", "adb-paths")
+	cmd.MarkFlagsMutuallyExclusive("list-adb-servers", "adb-server-port")
+	cmd.MarkFlagsMutuallyExclusive("list-adb-servers", "serial-file")
 	cmd.Flags().StringVar(&label, "label", defaultWirelessLabel, "macOS LaunchAgent label")
 	cmd.Flags().StringVar(&sshConfigPath, "ssh-config", "", "SSH config file path (default: ~/.ssh/config.d/spacepro.conf)")
 	cmd.Flags().StringVar(&addrFile, "addr-file", "", "Headset tailcat.addr file path (default: ~/.config/spacepro/tailcat.addr)")

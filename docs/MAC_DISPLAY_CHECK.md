@@ -32,3 +32,13 @@ spacepro mac display-check --stream-status --json
 例如，Mac 枚举三屏，其中两屏最近 30 秒有编码帧，剩下一屏上次记录为停止请求。此时应查看打开第三个窗口时，互联是否重新请求了该屏。如果当次操作请求创建新虚拟屏，报告另列创建结果。创建失败时，若同一个待处理请求期间明确记录了三屏分配上限，报告也会标出。
 
 “最近”取采样前 30 秒。三块屏的编码器在这一时段各有产出且统计区间相互重叠，才会显示 `three_overlapping_encoder_intervals_observed`。过期的最后一次观测保留时间。缺少能匹配的记录标为 `not_observed_in_readable_tail`，文件不可读或格式无法识别时显示 `unknown`。查询读取两个用户级日志来源的当前文件和上一份轮转文件，每份最多读取尾部 16 MiB。输出仅保留事件类别、时间和计数。
+
+## 画面停顿时记录 Mac 的后台写入
+
+```sh
+spacepro mac display-check --stream-status --sample-log-writes 5s --json
+```
+
+`--sample-log-writes` 接受 1 至 30 秒。命令按秒检查 `ps_server` 日志文件大小，根据文件身份跟踪轮转。`data.ps_server_log_growth` 给出逻辑增长字节数、实际采样时长、平均每秒字节数和结束时间。`observed` 表示有可用读数，`partial` 表示截断或读数缺口，`no_files` 表示没有发现匹配的文件。采样仅需文件元数据。省略这个选项即可立即取得常规显示报告。
+
+与 `--stream-status` 同用时，可以把日志增长与采样结束时的桌面编码器数一起保存。要判断哪一层发生掉帧，还需同一时段的头显接收数据。[实际采样与三屏反馈](MAC_THREE_DISPLAY_FIELD_REPORT.md)
