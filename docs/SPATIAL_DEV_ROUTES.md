@@ -77,7 +77,7 @@
 
 ## 3. WebSpatial + React + DOM 开发路线
 
-PICO OS 6 的 Web App Runtime、PICO Browser 和原生应用内的 WebView 共享 Chromium，并支持系统统一渲染、自然输入和手柄输入。三者可随系统或独立更新。WebSpatial API 目前由独立的 Web App Runtime 提供。[PICO Web 运行环境说明](https://developer.picoxr.com/document/web/)
+PICO OS 6 的 Web App Runtime、PICO Browser 和原生应用内的 WebView 共享 Chromium（均支持自然眼手与手柄输入），可随系统或独立更新；其中 **WebSpatial API 与系统级 3D 统一空间渲染仅由独立的 Web App Runtime 提供**，PICO Browser 与普通 WebView 默认渲染 2D 平面面板。[PICO Web 运行环境说明](https://developer.picoxr.com/document/web/)
 
 ### 已有 Web 应用如何接入
 

@@ -211,6 +211,7 @@ func testHooks(now time.Time) Hooks {
 		Now:     func() time.Time { return now },
 		UID:     func() int { return 501 },
 		DialTCP: func(context.Context, string) error { return nil },
+		GOOS:    "darwin",
 	}
 }
 
@@ -305,6 +306,25 @@ func TestDeviceSnapshotFullCollectionAndHealth(t *testing.T) {
 				t.Fatalf("snapshot issued mutating call %q", line)
 			}
 		}
+	}
+}
+
+func TestDeviceSnapshotSkipsHostChecksOffMacOS(t *testing.T) {
+	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.Local)
+	app, stdout := newDeviceTestApp(t, deviceFixtureRunner(now))
+	hooks := testHooks(now)
+	hooks.GOOS = "linux"
+
+	code := executeDevice(t, app, hooks, "device", "snapshot", "--json", "--watch", "com.demo.persona")
+	if code != cli.ExitOK {
+		t.Fatalf("snapshot exit=%d: %s", code, stdout.String())
+	}
+	snap := decodeSnapshot(t, decodeDeviceEnvelope(t, stdout))
+	if snap.HostHealth.Checked || snap.HostHealth.Platform != "linux" || snap.HostHealth.SkippedReason == "" {
+		t.Fatalf("host checks must be skipped on linux: %+v", snap.HostHealth)
+	}
+	if len(snap.HostHealth.Ports) != 0 {
+		t.Fatalf("no port probes expected off macOS, got %d", len(snap.HostHealth.Ports))
 	}
 }
 
