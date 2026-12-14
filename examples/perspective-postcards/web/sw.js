@@ -1,8 +1,10 @@
-const CACHE = 'perspective-postcards-v6';
+const CACHE = 'perspective-postcards-v7';
 const files = [
   './',
   './index.html',
   './style.css',
+  './assets/paper-grain.webp',
+  './assets/select.ogg',
   './model.mjs',
   './scenery.mjs',
   './game.mjs',

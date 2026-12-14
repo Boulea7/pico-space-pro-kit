@@ -1,0 +1,123 @@
+name: "发现记录 / Finding"
+description: "提交一条在 PICO Space Pro 或工具链上验证过的事实、命令、行为边界或性能数据"
+title: "[发现] "
+labels: ["finding", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢提交发现。好的发现必须**可复现、有证据**，并区分「你实测到的」与「你的推测」。
+
+        > **隐私红线**：不要填写设备序列号、IP 地址、手机号、邮箱、令牌/密码、公司内部信息或含系统用户名的本机绝对路径。设备回执可先运行 `spacepro redact`，或用 `<serial>`、`<headset-ip>` 等占位符。完整规则见 [CONTRIBUTING.md](https://github.com/Boulea7/pico-space-pro-kit/blob/main/CONTRIBUTING.md)。
+
+  - type: input
+    id: device-model
+    attributes:
+      label: 设备型号
+      description: 例如 PICO Space Pro（机型 B3110）；如不涉及真机请填「无真机 / 宿主环境」
+      placeholder: "PICO Space Pro（B3110）"
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: OS / 固件版本
+      description: PICO OS 版本、Android 版本、内核版本（如 `PICO OS 6.3 / Android 16`）；工具链发现请填 `spacepro --version` 与相关组件版本
+      placeholder: "PICO OS 6.3.x / Android 16 / spacepro v0.3.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: finding-type
+    attributes:
+      label: 发现类型
+      description: 这条发现属于哪一类
+      options:
+        - 命令 / CLI / MCP 行为
+        - 系统 / 固件行为
+        - 网络 / 无线桥接
+        - 硬件 / 外设兼容性
+        - 性能 / 基准数据
+        - 开发工具链（adb / Node / Gradle 等）
+        - 文档 / 资料勘误
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 验证步骤
+      description: 编号列出你是如何验证这条发现的，命令要完整、可复制；说明前置条件（连接方式、是否开发者模式等）
+      placeholder: |
+        1. 执行 `spacepro wireless status --json`
+        2. ...
+        3. 观察到 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 已有说法 / 预期结果
+      description: 文档、官方说明或你原先以为的行为是什么？给出文档链接或章节锚点（如适用）
+      placeholder: "文档 docs/PITFALLS_AND_HARDWARE_BUGS.md 第 X 条说 ...，官方文档称 ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际发现
+      description: 你实测到的结果，包括退出码、关键输出、现象；明确标注哪些是已验证事实、哪些是推测
+      placeholder: "实测 ...（已验证）；我猜测原因是 ...（未验证）"
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 证据（脱敏）
+      description: 粘贴脱敏后的命令输出 / 日志片段，或附上截图、录屏链接。请保留 error.code 等排障字段，但移除序列号、IP、令牌
+      placeholder: |
+        ```text
+        <paste redacted output here>
+        ```
+        截图 / 录屏：<附件或链接>
+    validations:
+      required: true
+
+  - type: dropdown
+    id: reproducibility
+    attributes:
+      label: 可复现性
+      options:
+        - 稳定复现（多次结果一致）
+        - 偶发（与特定条件相关）
+        - 仅在特定设备 / 版本上出现
+        - 只验证过一次
+    validations:
+      required: true
+
+  - type: textarea
+    id: followup
+    attributes:
+      label: 建议的后续动作（可选）
+      description: 是否建议收录进缺陷库 / 文档、是否需要补测试或改 CLI、对应哪个 docs 章节
+      placeholder: "建议在 docs/PITFALLS_AND_HARDWARE_BUGS.md 新增一条，或在 spacepro 某命令中补充 ..."
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: redaction
+    attributes:
+      label: 脱敏确认
+      description: 提交前请逐项确认
+      options:
+        - label: 我已移除设备序列号、IP 地址、手机号、邮箱、令牌 / 密码、私钥和公司内部信息
+          required: true
+        - label: 我已移除含系统用户名的本机绝对路径，改用相对路径或占位符
+          required: true
+        - label: 证据中的截图 / 录屏已检查，没有通知、聊天、书签或序列号等隐私内容
+          required: true

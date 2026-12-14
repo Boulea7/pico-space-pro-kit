@@ -177,3 +177,6 @@ export function localDate(date = new Date()) {
   const pad = (value) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
+
+// One pinch and one unmodified arrow press move the same distance.
+export const nudges = {left: [-.085, 0], right: [.085, 0], up: [0, .085], down: [0, -.085]};

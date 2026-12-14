@@ -1,5 +1,12 @@
 package dev.spacepro.stereoviewer
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,9 +56,9 @@ import kotlin.math.roundToInt
 
 private val Ink = Color(0xFF223541)
 private val Secondary = Color(0xFF495D68)
-private val Control = Color(0xDBE9F0F3)
+private val Control = Color(0xCFFFFFFF)
 private val Selected = Color(0xFF31586A)
-private val WindowLight = Brush.verticalGradient(listOf(Color(0xF7FEFEFE), Color(0xEAF2F6F8)))
+private val WindowLight = Brush.verticalGradient(listOf(Color(0xF7FEFEFE), Color(0xDDF7FAFC)))
 private val Matte = Brush.verticalGradient(listOf(Color(0xDDE7EFF1), Color(0xDDF0EFEC)))
 
 private fun Boolean.label(zh: String, en: String) = if (this) zh else en
@@ -213,6 +220,8 @@ private fun Projection(state: ViewerController, zh: Boolean, modifier: Modifier)
     if (frame == null && state.error != null && !state.loading && !state.preparingModel) return
     Box(Modifier.fillMaxWidth().then(modifier).clip(RoundedCornerShape(23.dp)).background(Matte),
         contentAlignment = Alignment.Center) {
+        Image(painterResource(R.drawable.projection_matte), contentDescription = null,
+            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         if (frame != null) {
             val label = if (state.previewPair) zh.label("左右眼对照", "Left and right views") else zh.label("立体画面", "Stereo image")
             StereoSurface(frame, Modifier.fillMaxSize().semantics { contentDescription = label }, previewPair = state.previewPair)
@@ -311,6 +320,14 @@ private fun Playback(state: ViewerController, zh: Boolean, captionAfterTransport
                 colors = railColors(),
                 modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 62.dp).semantics { contentDescription = label })
         }
+        if (length > 0) WrapActions {
+            val step = minOf(5000L, maxOf(1L, length / 10))
+            val stepLabel = String.format(Locale.ROOT, "%.1f s", step / 1000.0)
+            Action(zh.label("后退 ", "Back ") + stepLabel,
+                { state.seek((state.positionMs - step).coerceAtLeast(0L)) }, enabled = state.positionMs > 0L)
+            Action(zh.label("前进 ", "Forward ") + stepLabel,
+                { state.seek((state.positionMs + step).coerceAtMost(length)) }, enabled = state.positionMs < length)
+        }
         state.audioNotice?.let { Failure(it) }
     }
 }
@@ -359,6 +376,12 @@ private fun Adjustments(state: ViewerController, zh: Boolean, compareOriginal: (
             },
             colors = railColors(),
             modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 62.dp).semantics { contentDescription = setting })
+        WrapActions {
+            Action(zh.label("减弱 5%", "Decrease 5%"),
+                { state.setDepthStrength((state.strength - .05f).coerceAtLeast(0f)) }, enabled = state.strength > 0f)
+            Action(zh.label("增强 5%", "Increase 5%"),
+                { state.setDepthStrength((state.strength + .05f).coerceAtMost(1f)) }, enabled = state.strength < 1f)
+        }
         Action(if (state.strength == 0f) zh.label("恢复立体", "Restore stereo") else zh.label("对比原图", "Compare original"),
             compareOriginal)
     }
@@ -399,15 +422,21 @@ private fun WrapActions(content: @Composable () -> Unit) {
 private fun Action(label: String, onClick: () -> Unit, primary: Boolean = false, chosen: Boolean? = null,
     enabled: Boolean = true, quiet: Boolean = false) {
     val accented = primary || chosen == true
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val cue = LocalSelectCue.current
+    val rim = if (hovered || focused) Selected else if (accented) Color(0xFFA6BAC5) else Color.White
     val background = when {
-        accented -> Selected
+        accented || hovered || focused -> Color.White
         quiet -> Color.Transparent
         else -> Control
     }
     val stateSemantics = if (chosen == null) Modifier else Modifier.semantics { selected = chosen }
-    Button(onClick = onClick, enabled = enabled, modifier = Modifier.sizeIn(minWidth = 62.dp, minHeight = 62.dp).then(stateSemantics),
+    Button(onClick = { cue(); onClick() }, enabled = enabled, interactionSource = interaction, modifier = Modifier.sizeIn(minWidth = 62.dp, minHeight = 62.dp)
+        .border(if (hovered || focused) 2.dp else 1.dp, rim, RoundedCornerShape(31.dp)).then(stateSemantics),
         colors = ButtonDefaults.buttonColors(containerColor = background,
-            contentColor = if (accented) Color.White else Ink)) {
+            contentColor = if (accented) Selected else Ink)) {
         Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

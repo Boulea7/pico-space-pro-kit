@@ -37,6 +37,15 @@
       const initial=g.state(),baseline=initial.attempts;
       w.document.querySelector('#spatial').click();
       await until(()=>fixture.readings().eyeDrawCount>4);
+      fixture.mode('transient-pointer');
+      fixture.press(600,48);fixture.release(-300,48);
+      check(g.state().angle===-6 && g.state().attempts===baseline,'Transient pinch did not keep onset target');
+      fixture.press(453,48);fixture.cancel();check(g.state().angle===-6,'Cancelled gaze pinch applied twice');
+      fixture.press(453,48);fixture.release(453,48);check(g.state().angle===-7,'Pinch decrement unavailable');
+      fixture.press(910,48);fixture.release(910,48);fixture.press(762,48);fixture.release(762,48);
+      check(g.state().speed===110,'Pinch thrust controls no longer agree');
+      states.gazeFineAim=true;
+      fixture.mode('tracked-pointer');
       fixture.press(261,553);fixture.release(261,553);
       states.friendReplay=g.state();
       check(states.friendReplay.phase==='replay'&&states.friendReplay.attempts===baseline,'Fresh player cannot replay the friend from the spatial control');

@@ -17,3 +17,5 @@ cwebp -quiet -q 96 -m 6 -alpha_q 100 /tmp/orbit-courier-atlas.png -o web/assets/
 ```
 
 The color map has SHA-256 `b246064f217f8d479df78c49c7c8595a8f5fbda008a72fd539978d2e121e0109`. The elevation map has SHA-256 `6d93f887e7d8bedfe35ab89ba785e5e3ca12381bd092a5e6abe2c707dda8bb98`.
+
+The radio dish uses a trimmed isometric sprite from Kenney Space Kit. The button cue is select_003.ogg from Kenney Interface Sounds. Both are CC0 1.0. [Space Kit](https://kenney.nl/assets/space-kit) · [Interface Sounds](https://kenney.nl/assets/interface-sounds) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)

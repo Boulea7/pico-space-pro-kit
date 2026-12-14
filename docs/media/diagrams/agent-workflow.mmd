@@ -1,0 +1,18 @@
+sequenceDiagram
+    autonumber
+    participant A as AI Agent
+    participant S as spacepro（CLI / MCP）
+    participant H as PICO Space Pro
+    A->>S: spacepro doctor --json
+    S->>H: getprop / dumpsys（只读）
+    H-->>S: 设备状态
+    S-->>A: 信封 JSON（ok、data、error.next_commands）
+    A->>S: spacepro wireless up --dry-run --json
+    S-->>A: 变更计划，不执行
+    A->>A: 向用户说明计划，等待确认
+    A->>S: spacepro wireless up --confirm
+    S->>H: 部署 spacepro-sshd，建立回环转发
+    S-->>A: 退出码 0，或 1 到 6 加 remediation
+    A->>S: spacepro wireless doctor --json
+    S->>H: 执行轻量命令，确认头显确实应答
+    S-->>A: 验收结果

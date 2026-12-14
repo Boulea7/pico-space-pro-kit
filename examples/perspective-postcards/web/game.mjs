@@ -1,5 +1,5 @@
-import { levels, clamp, errorFor, solved, advice, localDate } from './model.mjs';
-import { renderScene, drawMotif, postcard } from './scenery.mjs';
+import { nudges, levels, clamp, errorFor, solved, advice, localDate } from './model.mjs';
+import { renderScene, drawMotif, postcard, paperReady } from './scenery.mjs';
 import { browserStorage, createCollection, isAlbumStorageKey } from './collection.mjs';
 const $ = (id) => document.getElementById(id),
   landscape = $('landscape'),
@@ -39,6 +39,7 @@ function updateReplay() {
   $('replay').textContent = captured ? '重新取景' : '重置视点';
 }
 function updateButtons() {
+  $('nudge').hidden = captured;
   $('hint').hidden = captured;
   $('undo').hidden = captured || undoStack.length === 0;
   $('shutter').hidden = captured;
@@ -51,7 +52,7 @@ function updateButtons() {
   $('album').textContent = '已收集 ' + Object.keys(album).length + ' / ' + levels.length;
   $('instructions').textContent = captured
     ? '正面留作明信片，侧面揭晓散件的位置。'
-    : '拖动或按方向键移动视点，空格拍摄。';
+    : '注视方向键并捏合，轮廓合拢后拍摄。';
 }
 function paint() {
   dirty = 0;
@@ -224,10 +225,10 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.ctrlKey || e.metaKey) return;
-  const v = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+  const v = nudges[{ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key]];
   if (v) {
     e.preventDefault();
-    const step = e.shiftKey ? 0.21 : 0.085;
+    const step = e.shiftKey ? 0.21 / 0.085 : 1;
     move(eye[0] + v[0] * step, eye[1] + v[1] * step, true);
   } else if (e.code === 'Space' && !e.target.closest('button')) {
     e.preventDefault();
@@ -290,6 +291,13 @@ function openAlbum() {
   renderAlbum();
   albumDialog.showModal();
 }
+for (const button of $('nudge').querySelectorAll('button')) {
+  button.onclick = () => {
+    const [dx,dy] = nudges[button.dataset.move];
+    move(eye[0] + dx, eye[1] + dy, true);
+  };
+}
+paperReady.then(draw);
 $('undo').onclick = undo;
 $('open-album').onclick = openAlbum;
 $('close-album').onclick = () => albumDialog.close();
@@ -323,6 +331,15 @@ document.addEventListener('visibilitychange', () => {
   else refreshAlbum();
 });
 const xrButton = $('enter-xr');
+const selection = new Audio(new URL('./assets/select.ogg', import.meta.url));
+selection.volume = .30;
+function cue() {
+  if (document.hidden) return;
+  selection.currentTime = 0;
+  void selection.play().catch(() => {});
+}
+document.addEventListener('click', e => { if(e.target.closest('button')) cue(); });
+
 async function setupXR() {
   let supported = false;
   try {
@@ -339,13 +356,14 @@ async function setupXR() {
     xrButton.disabled = true;
     try {
       const session = await navigator.xr.requestSession('immersive-vr', {
-        optionalFeatures: ['local-floor'],
+        optionalFeatures: ['local-floor','hand-tracking'],
       });
       try {
         const { runXR } = await import('./xr.mjs');
         inXR = true;
         await runXR(session, {
           level: stage,
+          cue,
           eye: () => [...eye],
           captured: () => captured,
           turn: () => (showSide ? 0.95 : 0),
@@ -361,13 +379,14 @@ async function setupXR() {
             load((current + 1) % levels.length);
             return 'next';
           },
-          end: (lastHeadPosition) => {
+          end: (lastHeadPosition, albumRequested) => {
             if (!captured && lastHeadPosition) {
               eye = lastHeadPosition.slice(0, 2);
               rememberDraft();
               updateReplay();
             }
             inXR = false;
+            if (albumRequested) openAlbum();
             xrButton.disabled = false;
             draw();
           },

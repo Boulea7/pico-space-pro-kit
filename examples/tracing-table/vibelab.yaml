@@ -1,0 +1,21 @@
+app:
+  name: "描图台"
+  slogan: "将参考图定位到一张真实纸面上进行描摹。"
+  description: "在透视空间依次注视纸面三个角并取点，然后调节参考图的大小、旋转和透明度。"
+  tags:
+    - vibelab_server_vibe_app_tag_utility
+  category: application
+  landscape: store/cover.jpg
+  detail_images:
+    - store/detail.jpg
+version:
+  name: "0.1.2"
+  notes: "加入眼动取点、陈旧帧保护、绘图板纹理与操作音。"
+build:
+  repo_url: https://github.com/Boulea7/pico-space-pro-kit
+  repo_visibility: public
+  tech_stack: android_spatial
+  ai_tool: "Codex CLI"
+  ai_model: "GPT-6"
+  features:
+    - controller_support

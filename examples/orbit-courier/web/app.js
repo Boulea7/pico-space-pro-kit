@@ -27,6 +27,16 @@
   let pausedPhase = '', accumulator = 0, lastFrame = null, lastPaint = -1, drag = null, xr = false, xrCursor = null;
   let sound = false, audio = null, viewTime = 0;
   const clamp = (x,l,h) => Math.max(l,Math.min(h,x));
+  const selectCue = new Audio(new URL('assets/select.ogg', document.currentScript.src));
+  selectCue.volume = .3;
+  function playSelection() {
+    if (!sound || document.hidden) return;
+    selectCue.currentTime = 0;
+    void selectCue.play().catch(() => {});
+  }
+  document.addEventListener('click', event => {
+    if (event.target.closest('button:not(#sound), summary')) playSelection();
+  });
   function chime(frequencies) {
     if (!sound || !audio || audio.state !== 'running') return;
     const at = audio.currentTime;
@@ -153,13 +163,26 @@
     if(phase==='flight')return null;
     return (phase==='ready'&&target())||previous[current];
   }
-  function spatialControl(point){
-    if(!point||point.y<522)return null;
-    if(point.x>=35&&point.x<=172)return 'reset';
-    if(point.x>=190&&point.x<=340&&spatialReplay())return 'replay';
-    if(point.x>=425&&point.x<=625)return 'primary';
-    if(point.x>=844&&point.x<=1000)return 'exit';
-    return null;
+  function spatialControls() {
+    const controls = [
+      { id: 'reset', label: '重置', x: 35, y: 522, w: 137 },
+      { id: 'primary', label: $('primary').textContent, x: 425, y: 522, w: 200 },
+      { id: 'route', label: '换邮路', x: 650, y: 522, w: 145 },
+      { id: 'exit', label: '窗口与记录', x: 844, y: 522, w: 156 },
+    ];
+    if (spatialReplay()) controls.push({ id: 'replay', label: '回放', x: 190, y: 522, w: 150 });
+    if (phase === 'ready') {
+      for (const [i, [id, label]] of [
+        ['angleDown', '航向 −1°'], ['angleUp', '航向 +1°'],
+        ['speedDown', '推力 −1'], ['speedUp', '推力 +1'],
+      ].entries()) controls.push({ id, label, x: 394 + i * 154, y: 16, w: 142 });
+    }
+    return controls;
+  }
+  function spatialControl(point) {
+    if (!point) return null;
+    return spatialControls().find(({x, y, w}) =>
+      point.x >= x && point.x <= x + w && point.y >= y && point.y <= y + 64)?.id ?? null;
   }
   function nextRoute() {
     for(let n=1;n<F.routes.length;n++) {
@@ -198,7 +221,7 @@
     const count=replaying?replayRecord.attempt:phase==='ready'?Math.min(chart.attempts+1,9999999):activeAttempt;
     put('tally',friendReplay?'好友航迹':'第 '+count+' 次');
     let tip=route.tip[0];
-    if(phase==='ready'&&current===0&&!continuing)tip='这封邮件已瞄准。试投一封，或在星图上反向拖动、松手发射。';
+    if(phase==='ready'&&current===0&&!continuing)tip='这封邮件已瞄准。注视「投递」并捏合，或用加减键微调。';
     if(phase==='ready'&&record)tip='个人最快 '+seconds(record.tick)+' 秒。改动航向或推力，试着更早签收。';
     else if(phase==='ready'&&latest)tip='上趟'+resultName[latest.outcome]+'。灰色虚线保留了当时的实际航迹。';
     else if(phase==='ready'&&chart.done)tip='你已签收过这条邮路。下一趟将保存可回放的航迹。';
@@ -261,9 +284,9 @@
     ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lineWidth; ctx.setLineDash(dash);
     ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.stroke(); ctx.restore();
   }
-  function diagramLabel(x,y,string,align='center',color='#b9d2c5') {
+  function diagramLabel(x,y,string,align='center',color='#375868') {
     ctx.save(); ctx.font = '600 13px -apple-system, sans-serif';ctx.textAlign=align;
-    ctx.strokeStyle='#102428';ctx.fillStyle=color;ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeText(string,x,y);ctx.fillText(string,x,y);ctx.restore();
+    ctx.strokeStyle='rgba(255,255,255,.85)';ctx.fillStyle=color;ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeText(string,x,y);ctx.fillText(string,x,y);ctx.restore();
   }
   function recordAt(record,tick) {
     const points=record.points, i=Math.min(points.length-2,Math.floor(tick/5));
@@ -279,53 +302,54 @@
       const bright = body.mu >= 300000;
       circle(body.x,body.y,body.radius*1.65,bright?'rgba(158,222,204,.33)':'rgba(173,195,182,.32)',1.2,bright?[]:[2,7]);
       A.planet(ctx,body.x,body.y,body.radius,body,viewTime);
-      diagramLabel(body.x,body.y+body.radius+22,placeNames[body.id], 'center', '#b0c6b8');
+      diagramLabel(body.x,body.y+body.radius+22,placeNames[body.id], 'center', '#46636a');
     }
     const opponent=target(),reference=opponent||compare;
-    if (reference && (phase === 'ready' || phase === 'flight' || phase==='paused'&&!replaying)) strokePath(reference.points,'rgba(236,218,201,.64)',[12,8],2.1);
+    if (reference && (phase === 'ready' || phase === 'flight' || phase==='paused'&&!replaying)) strokePath(reference.points,'rgba(92,105,128,.66)',[12,8],2.1);
     if(opponent&&shot&&(phase==='flight'||phase==='paused'&&!replaying)){
       const mark=recordAt(opponent,Math.min(shot.tick,opponent.tick));
       circle(mark.x,mark.y,10,'#e9e1cd',2,[4,3]);
     }
     if (phase === 'ready' || phase === 'flight' || phase === 'paused' && !replaying) {
-      strokePath(forecast.points,'#a7ebc5',[2,8],2.4);
+      strokePath(forecast.points,'#26755f',[2,8],2.4);
       if (route.to.omega) circle(forecast.target.x,forecast.target.y,route.to.radius+7,'#d2c4a5',1.7,[2,5]);
     }
     const base = route.from, station = F.station(route,activeTime);
     A.dock(ctx,base.x,base.y,1,viewTime);
     A.station(ctx,station.x,station.y,0,1.25,viewTime);
-    circle(station.x,station.y,route.to.radius,'#c9f4b3',2.2,[8,5]);
+    circle(station.x,station.y,route.to.radius,'#397458',2.2,[8,5]);
     diagramLabel(base.x,base.y+52,'发射台');
     diagramLabel(station.x,station.y+57,'收件站');
     let pos = base, heading = aim.angle*Math.PI/180;
     if (replaying) {
       const p = recordAt(replayRecord,replayTick); pos = p; heading = p.angle;
-      strokePath([...replayRecord.points.slice(0,p.index),p],'#fbdfad',[],3);
+      strokePath([...replayRecord.points.slice(0,p.index),p],'#ac612c',[],3);
     } else if (shot) {
-      pos=shot; heading=Math.atan2(shot.vy,shot.vx); strokePath(activeTrace,'#ffdfa7',[],3.2);
+      pos=shot; heading=Math.atan2(shot.vy,shot.vx); strokePath(activeTrace,'#ac612c',[],3.2);
     }
     A.ship(ctx,pos.x,pos.y,heading,1.14,phase==='flight'||replaying);
-    if (phase==='docked') { circle(pos.x,pos.y,30,'#e7f0bc',2); diagramLabel(pos.x,pos.y-43,'已签收','center','#eff6c6'); }
+    if (phase==='docked') { circle(pos.x,pos.y,30,'#e7f0bc',2); diagramLabel(pos.x,pos.y-43,'已签收','center','#326244'); }
     if (phase==='lost'||phase==='impact') {
       const px=clamp(pos.x,28,W-28),py=clamp(pos.y,28,H-28);circle(px,py,15,'#ffb49a',2.2,[3,3]);
     }
     if (drag) { circle(drag.start.x,drag.start.y,8,'#edf2db',1.7); }
     if (!xr) {
       strokePath([{x:850,y:550},{x:850,y:555},{x:950,y:555},{x:950,y:550}],'#869e93',[],1);
-      diagramLabel(900,577,'100 星图单位','center','#a3b7a9');
+      diagramLabel(900,577,'100 星图单位','center','#536d74');
     }
     if (xr) {
-      diagramLabel(40,43,'L0'+(current+1)+'   '+route.name[0],'left','#f1f1df');
+      diagramLabel(40,43,'L0'+(current+1)+'   '+route.name[0],'left','#365466');
       diagramLabel(40,69,captions[phase],'left');
-      const controls=[['重置',40,124],[$('primary').textContent,444,164],['退出空间',860,124]];
-      if(spatialReplay())controls.push([opponent&&phase==='ready'?'好友航迹':'回放',204,124]);
-      if(opponent)diagramLabel(40,91,'好友 '+seconds(opponent.tick)+' 秒','left');
-      else if(book.best(current))diagramLabel(40,91,'最快 '+seconds(book.best(current).tick)+' 秒','left');
-      ctx.font='600 16px sans-serif';
-      for(const [label,x,w] of controls) {
-        ctx.fillStyle='#19372f';ctx.fillRect(x,524,w,64);diagramLabel(x+w/2,563,label);
+      diagramLabel(40,91,aim.angle+'°  ·  推力 '+aim.speed,'left');
+      const hover = spatialControl(xrCursor);
+      for (const {id, label, x, y, w} of spatialControls()) {
+        ctx.fillStyle = id === hover ? '#ffffff' : 'rgba(255,255,255,.80)';
+        ctx.beginPath(); ctx.roundRect(x,y,w,64,24); ctx.fill();
+        ctx.lineWidth = id === hover ? 3 : 1;
+        ctx.strokeStyle = id === hover ? '#56849c' : '#b6c8ce'; ctx.stroke();
+        diagramLabel(x+w/2,y+38,label);
       }
-      if (xrCursor) { circle(xrCursor.x,xrCursor.y,8,'#fff4e2',2.2); circle(xrCursor.x,xrCursor.y,3,'#16382d',1.4); }
+      if (xrCursor) { circle(xrCursor.x,xrCursor.y,8,'#fff4e2',2.2); circle(xrCursor.x,xrCursor.y,3,'#49778c',1.4); }
     }
   }
   function frame(time) {
@@ -422,7 +446,13 @@
     spatialControl,
     xrAction(point) {
       const control=spatialControl(point);
-      if(control==='reset')choose(current,false);
+      if (control) playSelection();
+      if (control === 'route') choose((current + 1) % F.routes.length);
+      else if (control === 'angleDown' || control === 'angleUp')
+        setAim({...aim, angle: aim.angle + (control === 'angleUp' ? 1 : -1)});
+      else if (control === 'speedDown' || control === 'speedUp')
+        setAim({...aim, speed: aim.speed + (control === 'speedUp' ? 1 : -1)});
+      else if(control==='reset')choose(current,false);
       else if(control==='replay')replay(spatialReplay());
       else if(control==='primary')primary();
       else if(control==='exit')window.OrbitXR?.exit();

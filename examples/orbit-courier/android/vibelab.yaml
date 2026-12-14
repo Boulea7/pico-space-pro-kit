@@ -1,0 +1,21 @@
+app:
+  name: "引力邮差"
+  slogan: "用引力将邮船送至三座空间站。"
+  description: "在立体星图上注视并捏合航向和推力按钮，再发射邮船。可调出预报、回放航迹和交换挑战码。"
+  tags:
+    - vibelab_server_vibe_app_tag_casual_puzzle
+  category: game
+  landscape: store/cover.jpg
+  detail_images:
+    - store/detail.jpg
+version:
+  name: "1.2"
+  notes: "加入注视微调和射线反馈，更新中继站及确认音。"
+build:
+  repo_url: https://github.com/Boulea7/pico-space-pro-kit
+  repo_visibility: public
+  tech_stack: android_spatial
+  ai_tool: "Codex CLI"
+  ai_model: "GPT-6"
+  features:
+    - controller_support

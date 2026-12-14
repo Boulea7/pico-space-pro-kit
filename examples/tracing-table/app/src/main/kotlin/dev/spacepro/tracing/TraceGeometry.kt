@@ -21,6 +21,9 @@ private const val MinEdgeM = 0.02f
 private const val MaxEdgeM = 3f
 private const val MaxPoseAgeMs = 300L
 
+// SDK 6.3.4 starts with an identity pose and a zero native timestamp.
+internal fun newEyeFrame(timestamp: Long, previous: Long?): Boolean = timestamp > (previous ?: 0L)
+
 internal fun isFreshPose(observedAt: Long?, now: Long): Boolean =
     observedAt != null && observedAt >= 0L && now >= observedAt && now - observedAt <= MaxPoseAgeMs
 

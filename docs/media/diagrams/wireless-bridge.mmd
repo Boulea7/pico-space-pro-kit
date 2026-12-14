@@ -1,0 +1,16 @@
+flowchart TB
+    Host["Mac / Linux 主机<br/>LaunchAgent 回环转发<br/>127.0.0.1:15555 · 12222 · 13342"]
+    subgraph Headset["PICO Space Pro（锁机固件，无 Root）"]
+        L1["第 1 层：TCP ADB :5555<br/>USB 插线 3 秒执行 adb tcpip，重启后复位"]
+        L2["第 2 层：Android 16 无线调试<br/>TLS + mDNS，配对密钥持久化"]
+        L3["第 3 层：spacepro-sshd :2222<br/>静态 Go、Ed25519，常驻 /data/local/tmp"]
+        L4["第 4 层：tailcat + ssh -R<br/>用户态 WireGuard，不占 VpnService，可跨网"]
+    end
+    Guard["禁止对 USB 串口执行 adb reverse<br/>否则隧道被 UsbFfs 覆盖，拔线即全部失效"]
+
+    Host -->|"同一局域网"| L1
+    Host -->|"mDNS 发现"| L2
+    Host -->|"SSH / adb forward"| L3
+    Host <-->|"P2P 或跳板反连"| L4
+    L4 -.->|"转发到 127.0.0.1:2222"| L3
+    Guard -.-> Host

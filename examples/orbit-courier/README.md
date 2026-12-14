@@ -2,7 +2,7 @@
 
 在一张固定的星图上，把邮船送进接收站的绿环。反向拉得越远，初速度越大。第一封邮件已经瞄准好，点击「投递」约五秒后就能看到第一次签收。后两条邮路需要借引力转弯，最后一站会沿轨道巡航。
 
-![第三条邮路的实际浏览器游戏画面。邮船沿暖色轨迹掠过有环行星，浅绿色虚线预报接下来的航线。](preview.webp)
+![第三条邮路的投递预报、航向与推力控制](preview.webp)
 
 ## 开始投递
 
@@ -16,8 +16,9 @@ python3 -m http.server 4267 --bind 127.0.0.1 --directory web
 
 | 操作 | 玩法 |
 | --- | --- |
+| 眼动与捏合 | 注视航向或推力的加减键，捏合一次调整一档，再注视「投递」并捏合。空间桌面可切换邮路、回放、暂停和重赛。「窗口与记录」返回完整航迹和挑战码，可用系统键盘输入。 |
 | 鼠标或触屏 | 在星图内任意位置按住，向航向的反方向拖，松手投递。轻点星图只会聚焦。 |
-| 手柄或手势 | 在空间模式里，朝星图按下扳机或捏合，拖动射线，松开发射。丢失跟踪、断连或取消捏合会恢复原航向。 |
+| 手柄 | 可用扳机选择同一组按钮，也可按住星图、拖动射线并松开发射。丢失跟踪、断连或取消捏合会恢复原航向。 |
 | 精调 | 两个滑杆调整航向和推力，触控时可用旁边的加减按钮逐档微调。星图支持左右键改一度、上下键调推力、空格或回车投递。文本预报会读出碰撞、错过或签收用时。 |
 | 看清轨迹 | 薄荷色虚线是预报，暖色实线是本次飞行。灰色长虚线标出参照航迹。好友挑战中还会有空心标记，显示对方在同一时刻的位置。 |
 | 重试或回放 | 错过、碰撞或签收后都可以回放。窗口模式的 R 键回到瞄准，P 键暂停或继续。空间桌面下沿可重置、投递/暂停或退出。 |
@@ -46,7 +47,7 @@ Android SDK 35 与 JDK 17 可用于构建。APK 包名为 `dev.spacepro.orbitcou
 
 ```sh
 cd android
-./gradlew :app:assembleDebug :app:testDebugUnitTest
+./gradlew --offline --max-workers=2 :app:assembleDebug :app:testDebugUnitTest
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -66,8 +67,12 @@ node ../../tools/spatial-lint/cli.mjs --strict .
 python3 -m http.server 4268 --bind 127.0.0.1
 ```
 
-在本机 4268 端口打开 `/test/xr-fixture.html`，点击运行，即可复现受控的 WebXR 测试。它提供两眼位姿和输入事件，让生产渲染器在浏览器的 WebGL 上运行。测试覆盖首次用手柄观看好友航迹、暂停、松手投递、丢跟踪、取消、断连、第三站收件、原地重赛和退出。真实头显的跟踪质量、稳定帧率和眼内舒适度需要另外佩戴验收。
+在本机 4268 端口打开 `/test/xr-fixture.html`，点击运行，即可复现受控的 WebXR 测试。它提供两眼位姿和输入事件，让生产渲染器在浏览器的 WebGL 上运行。测试验证无手柄捏合起点锁定、航向与推力微调，并覆盖手柄观看好友航迹、暂停、松手投递、丢跟踪、取消、断连、第三站收件、原地重赛和退出。真实头显的跟踪质量、稳定帧率和眼内舒适度需要另外佩戴验收。
 
 预报和飞行共用每秒 120 步的软化引力积分，扫过两个采样点之间的整段轨迹检测到站与碰撞。最后一站同时计算接收站的运动。单元测试比较每个预报样点和飞行样点，三条通关航线分别于第 573、742、743 步抵达。
 
-月面使用 NASA 的 LROC 颜色图和 LOLA 高程图，五种星体以本机 Blender 离线烘焙为 116 KiB WebP。其他材质、邮船、空间站、星图和声音均为原创。许可、数据链接和烘焙步骤见[美术来源](ASSET_CREDITS.md)。[WebXR Device API](https://immersive-web.github.io/webxr/)
+月面使用 NASA 的 LROC 颜色图和 LOLA 高程图，五种星体以本机 Blender 离线烘焙为 116 KiB WebP。中继站天线和按钮确认音使用 Kenney CC0 素材，飞行音效由程序合成。许可、数据链接和烘焙步骤见[美术来源](ASSET_CREDITS.md)。[WebXR Device API](https://immersive-web.github.io/webxr/)
+
+## CC0 素材
+
+中继站天线取自 Kenney Space Kit 的 `satelliteDish_detailed_NE.png`。确认音取自 Kenney Interface Sounds 的 `select_003.ogg`。两项均为 CC0 1.0，随应用离线提供。[图像来源](https://kenney.nl/assets/space-kit) · [音效来源](https://kenney.nl/assets/interface-sounds) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)

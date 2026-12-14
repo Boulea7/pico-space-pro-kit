@@ -14,6 +14,8 @@ android {
         targetSdk = 35
         versionCode = 5
         versionName = "1.1.3"
+        testApplicationId = "dev.picospace.echogarden.smoke"
+        testInstrumentationRunner = "dev.picospace.echogarden.smoke.EchoGardenSmoke"
     }
 
     sourceSets["main"].assets.srcDir(rootProject.file("web"))

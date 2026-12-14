@@ -226,6 +226,7 @@ class LocalGameHttpServer(
                 lower.endsWith(".css") -> "text/css; charset=utf-8"
                 lower.endsWith(".json") -> "application/json; charset=utf-8"
                 lower.endsWith(".svg") -> "image/svg+xml"
+                lower.endsWith(".ogg") -> "audio/ogg"
                 lower.endsWith(".png") -> "image/png"
                 lower.endsWith(".jpg") || lower.endsWith(".jpeg") -> "image/jpeg"
                 lower.endsWith(".webp") -> "image/webp"

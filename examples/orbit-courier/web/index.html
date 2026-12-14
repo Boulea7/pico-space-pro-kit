@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f5f4ed">
+  <meta name="theme-color" content="#ffffff">
   <title>引力邮差 · Orbit Courier</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -21,11 +21,11 @@
     </header>
     <section class="workspace" aria-label="邮路">
       <div class="stage">
-        <canvas id="board" width="1024" height="600" tabindex="0" aria-label="轨道图。按住反向拖动，松开发射。方向键调整，空格投递。" aria-describedby="forecast-result">请打开支持 Canvas 的浏览器。</canvas>
+        <canvas id="board" width="1024" height="600" tabindex="0" aria-label="轨道图。注视加减键并捏合可微调航向与推力。方向键调整，空格投递。" aria-describedby="forecast-result">请打开支持 Canvas 的浏览器。</canvas>
         <div class="board-title" aria-hidden="true"><span id="chart-code">L01 / 03</span><h2 id="chart-name">潮汐港</h2><span id="chart-sub" lang="en">Tide Harbour</span></div>
       </div>
       <section class="controls" aria-label="投递控制">
-        <div class="status" role="status" aria-live="polite" aria-atomic="true"><div class="status-line"><span class="signal" aria-hidden="true"></span><h2 id="status">等待投递</h2><span id="tally">第 1 次</span></div><p id="hint">在星图上反向拖动、松开发射，也可用下方控制微调。</p></div>
+        <div class="status" role="status" aria-live="polite" aria-atomic="true"><div class="status-line"><span class="signal" aria-hidden="true"></span><h2 id="status">等待投递</h2><span id="tally">第 1 次</span></div><p id="hint">注视「投递」并捏合，或用加减键微调。</p></div>
         <div class="actions"><button id="primary" class="primary">投递 <span aria-hidden="true">↗</span></button><button id="secondary" hidden>重试</button></div>
         <div class="adjust" id="adjust">
           <div class="dial"><label for="angle">航向 <output id="angle-out" for="angle"></output></label><div class="dial-input"><button type="button" data-adjust="angle" data-step="-1" aria-label="航向减少一度">−</button><input id="angle" type="range" min="-180" max="180" step="1" value="-28"><button type="button" data-adjust="angle" data-step="1" aria-label="航向增加一度">＋</button></div></div>
@@ -46,7 +46,7 @@
       </section>
     </section>
     <p id="notice" role="status" hidden></p>
-    <details class="credits"><summary>美术与数据来源</summary><p>月面颜色与高程采用 NASA 科学可视化工作室的 CGI Moon Kit（Ernie Wright）、LROC / 亚利桑那州立大学和 LOLA 数据。其他星体、邮船、收发站及音效为本项目原创。</p></details>
+    <details class="credits"><summary>美术与数据来源</summary><p>月面颜色与高程采用 NASA 科学可视化工作室的 CGI Moon Kit（Ernie Wright）、LROC / 亚利桑那州立大学和 LOLA 数据。收件站天线及选择提示音来自 Kenney（CC0）。其他星体与邮船为本项目原创。</p></details>
   </main>
 </body>
 </html>

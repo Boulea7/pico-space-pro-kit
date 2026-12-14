@@ -1,0 +1,21 @@
+app:
+  name: "借景邮票"
+  slogan: "移动视点，让三件纸雕合成一枚旅行邮票。"
+  description: "通过方向键调整视点，可在双眼视图中坐姿完成拍摄、侧看与换景，再回到相册导出明信片。"
+  tags:
+    - vibelab_server_vibe_app_tag_casual_puzzle
+  category: game
+  landscape: store/cover.jpg
+  detail_images:
+    - store/detail.jpg
+version:
+  name: "1.1"
+  notes: "加入捏合取景、纸面纹理和快门确认音。"
+build:
+  repo_url: https://github.com/Boulea7/pico-space-pro-kit
+  repo_visibility: public
+  tech_stack: android_spatial
+  ai_tool: "Codex CLI"
+  ai_model: "GPT-6"
+  features:
+    - controller_support

@@ -122,7 +122,9 @@ test('a shared flight reconstructs the sender’s path through the moving statio
   for(const value of [link+'&challenge='+code,link.replace('743','744'),'javascript:x#challenge='+code,'x'.repeat(2049)]){
     assert.equal(L.sharedChallenge(value),null);
   }
-  for(const address of ['file:///demo/index.html','http://localhost:9000/','https://test.localhost/','https://192.168.1.7/','https://user@example.org/private']){
+  const withUser = new URL('https://example.org/private');
+  withUser.username = 'reader';
+  for(const address of ['file:///demo/index.html','http://localhost:9000/','https://test.localhost/','https://192.0.2.1/',withUser.href]){
     assert.equal(L.shareLink(address,code),'');
   }
 });

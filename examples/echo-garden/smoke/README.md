@@ -5,8 +5,9 @@
 先在示例根目录构建验收器，再对选定的测试设备运行。已冻结的游戏包可以继续使用。
 
 ```sh
-./gradlew -p smoke --max-workers=1 assembleDebug
-adb -s "$ANDROID_SERIAL" install -r -t smoke/build/outputs/apk/debug/EchoGardenSmoke-debug.apk
+./gradlew --offline --max-workers=2 :app:assembleDebug :app:assembleDebugAndroidTest
+adb -s "$ANDROID_SERIAL" install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s "$ANDROID_SERIAL" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb -s "$ANDROID_SERIAL" shell am instrument -w dev.picospace.echogarden.smoke/.EchoGardenSmoke
 ```
 

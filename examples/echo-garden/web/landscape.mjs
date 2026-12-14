@@ -28,6 +28,11 @@ const smoothStep=(a,b,x)=>Math.min(1,Math.max(0,(x-a)/(b-a)));
 export function landscape(scene) {
   const sky=new T.Mesh(new T.SphereGeometry(34,48,24),new T.MeshBasicMaterial({map:painterSky(),side:T.BackSide,fog:false}));
   sky.rotation.y=.05;sky.position.y=1.23;scene.add(sky);
+  // Keep the painted horizon available until the offline forest panorama has decoded.
+  new T.TextureLoader().load(new URL('./assets/cedar-light.webp', import.meta.url).href, texture => {
+    texture.colorSpace=T.SRGBColorSpace; texture.wrapS=T.RepeatWrapping;
+    sky.material.map.dispose(); sky.material.map=texture; sky.material.needsUpdate=true;
+  });
   const water=new T.Mesh(new T.PlaneGeometry(65,65),new T.ShaderMaterial({
     transparent:true,depthWrite:false,uniforms:{clock:{value:0}},vertexShader:`
       varying vec3 where; void main(){where=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
@@ -37,7 +42,7 @@ export function landscape(scene) {
         vec2 p=where.xz; float distanceAway=length(p-vec2(0.,1.));
         float wave=sin(p.y*15.+sin(p.x*2.1+p.y*1.25)+clock*.32)*.48 + sin(p.y*25.+p.x*4.+clock*.19)*.28;
         float marks=smoothstep(.40,.72,wave);
-        vec3 nearWater=vec3(.027,.110,.122);vec3 farWater=vec3(.21,.34,.31);
+        vec3 nearWater=vec3(.24,.47,.49);vec3 farWater=vec3(.55,.70,.65);
         vec3 col=mix(nearWater,farWater,smoothstep(.0,17.,distanceAway));
         float glint=exp(-abs(p.x-(2.-p.y*.16))*.29)*smoothstep(0.,12.,distanceAway);
         col+=vec3(.10,.085,.044)*glint + vec3(.068,.079,.062)*marks*(.42+glint)*exp(-distanceAway*.014);
@@ -46,7 +51,7 @@ export function landscape(scene) {
       }`}));
   water.rotation.x=-Math.PI/2;water.position.y=.40;scene.add(water);
   const seeds=[];let state=2973;
-  for(let i=0;i<1300;i++){state=(Math.imul(state,1664525)+1013904223)>>>0;seeds.push(state/4294967296);}
+  for(let i=0;i<1300;i++){state=(Math.imul(state,1_664_525) + 1_013_904_223)>>>0;seeds.push(state/4294967296);}
   let n=0;const rand=()=>seeds[n++%seeds.length];
   const horizonMaterials=['#819f9b','#658982','#4e7672'];
   for(let layer=0;layer<3;layer++){

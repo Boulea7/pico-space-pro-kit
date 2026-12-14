@@ -1,0 +1,112 @@
+name: "应用想法 / App Idea"
+description: "提出一个想在 PICO Space Pro 上做的新应用、新工作流或开源平替想法"
+title: "[想法] "
+labels: ["app-idea", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        应用想法欢迎具体的真实场景，而不是「做一个很酷的 XR 应用」。请说明**谁在什么情况下用、今天怎么解决、期望的眼手交互**。本仓库重视注视 + 捏合 / 射线的一等眼手操作，手柄只是可选增强。
+
+        > **隐私红线**：不要填写设备序列号、IP 地址、手机号、邮箱、令牌/密码、公司内部产品 / 仓库 / 文档信息或含系统用户名的本机绝对路径；引用商业产品时只写公开名称和公开资料链接。
+
+  - type: input
+    id: idea-name
+    attributes:
+      label: 想法名称
+      description: 一句话命名，中英文均可
+      placeholder: "例如：空间食谱 / 眼动节拍器 / 多屏终端看板"
+    validations:
+      required: true
+
+  - type: input
+    id: target-user
+    attributes:
+      label: 目标用户与场景
+      description: 谁会用、在什么真实场景下用、使用频率
+      placeholder: "每天戴头显写代码的开发者，需要在虚拟多屏上看日志和文档"
+    validations:
+      required: true
+
+  - type: input
+    id: device-model
+    attributes:
+      label: 设备型号
+      description: 目标设备型号；如面向其他平台（纯 Web / 桌面）请说明
+      placeholder: "PICO Space Pro（B3110）"
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: OS / 系统版本与能力基线
+      description: PICO OS / Android 版本，以及依赖的能力（眼动、VST 透视、深度、NPU、空间音频、USB-C 外设等）
+      placeholder: "PICO OS 6.3 / Android 16；眼动 + VST + 空间音频"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 今天的工作流（复现现状）
+      description: 没有这个应用时，用户现在怎么完成这件事？步骤、工具、痛点
+      placeholder: |
+        1. ...
+        2. ...
+        痛点：...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望体验
+      description: 应用打开后看到什么、怎么交互；请至少描述只靠注视 + 捏合 / 射线如何完成核心流程
+      placeholder: "纯白液态玻璃窗口；注视按钮高亮，捏合确认；核心流程无需手柄和键盘"
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 现有替代与参考
+      description: 已有哪些商业 / 开源方案？为什么想做开源平替或新方向？没有了解过替代方案时填「未调研」；附公开链接
+      placeholder: "现有方案 A（链接）需要手柄；开源项目 B（链接）不支持 ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 证据 / 参考资料
+      description: 调研数据、社区帖子、原型截图、技术验证输出；没有时填「无」。注意脱敏
+      placeholder: "Reddit 帖子链接 / 原型截图 / 某 API 实测输出"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 建议形态
+      options:
+        - WebXR / WebSpatial（浏览器可跑）
+        - Kotlin Spatial Compose / 原生 Android XR
+        - Unity / OpenXR
+        - CLI / MCP 工具 + 轻量界面
+        - 脚本 / 自动化工作流
+        - 还不确定，需要可行性评估
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: next-step
+    attributes:
+      label: 参与意向与脱敏
+      options:
+        - label: 我愿意参与设计 / 开发 / 测试 / 素材提供
+          required: false
+        - label: 我同意维护者把脱敏后的想法整理进 docs/IDEAS.md 做可行性评估
+          required: false
+        - label: 我已确认内容不含设备序列号、IP、手机号 / 邮箱等联系方式、凭据、公司内部信息或本机绝对路径
+          required: true

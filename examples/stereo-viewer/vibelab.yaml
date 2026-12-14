@@ -1,0 +1,21 @@
+app:
+  name: "视差放映室"
+  slogan: "在双眼画面中调整照片与影片的立体强度。"
+  description: "打开本地照片或视频，比较原图与单目估深效果。注视按钮并捏合可调节深度、播放、跳转及恢复观看。"
+  tags:
+    - vibelab_server_vibe_app_tag_media_entertainment
+  category: application
+  landscape: store/cover.jpg
+  detail_images:
+    - store/detail.jpg
+version:
+  name: "0.4.0"
+  notes: "加入分步跳转和立体强度按钮，更新投影衬面与操作音。"
+build:
+  repo_url: https://github.com/Boulea7/pico-space-pro-kit
+  repo_visibility: public
+  tech_stack: android_spatial
+  ai_tool: "Codex CLI"
+  ai_model: "GPT-6"
+  features:
+    - controller_support

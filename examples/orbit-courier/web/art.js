@@ -9,6 +9,8 @@
   const atlas = new Image();
   const scriptLocation = document.currentScript?.src || document.baseURI;
   atlas.src = new URL('assets/planet-atlas.webp', scriptLocation).href;
+  const relayDish = new Image();
+  relayDish.src = new URL('assets/relay-dish.webp', scriptLocation).href;
   const boardCache = new Map();
 
   function randomGenerator(seed) {
@@ -79,7 +81,7 @@
     const seed = (Number(levelIndex) || 0) + 11;
     const random = randomGenerator(57291 + seed * 7027);
     const diagonal = Math.hypot(width, height);
-    ctx.fillStyle = linear(ctx, 0, 0, width, height, [[0, '#101e2c'], [0.44, '#101e2d'], [0.79, '#0b1723'], [1, '#101a26']]);
+    ctx.fillStyle = linear(ctx, 0, 0, width, height, [[0, '#ffffff'], [0.44, '#ecf3f6'], [0.79, '#dce8eb'], [1, '#f9fcfd']]);
     ctx.fillRect(0, 0, width, height);
 
     // A distant dust band, compressed in the same direction as its star clusters.
@@ -106,7 +108,7 @@
         y = height*0.46 - (x-width*0.50)*0.48 + (random()+random()+random()-1.5)*height*0.25;
       }
       const magnitude = random();
-      const tint = i%9 === 0 ? '220,192,152' : (i%3 === 0 ? '180,206,222' : '194,202,204');
+      const tint = i%9 === 0 ? '174,124,59' : (i%3 === 0 ? '61,111,143' : '86,121,134');
       const radius = 0.22 + magnitude**3*0.86;
       dot(ctx, x, y, radius, `rgba(${tint},${0.15 + magnitude**2*0.52})`);
       if (magnitude > 0.986) {
@@ -138,8 +140,8 @@
     }
     ctx.restore();
     const vignette = ctx.createRadialGradient(width*0.49, height*0.4, height*0.19, width*0.48, height*0.52, diagonal*0.64);
-    vignette.addColorStop(0, 'rgba(4,11,20,0)');
-    vignette.addColorStop(1, 'rgba(3,10,17,0.44)');
+    vignette.addColorStop(0, 'rgba(250,254,255,0)');
+    vignette.addColorStop(1, 'rgba(190,210,219,0.24)');
     ctx.fillStyle = vignette;
     ctx.fillRect(0,0,width,height);
     return canvas;
@@ -204,6 +206,11 @@
   }
 
   function station(ctx,x,y,angle=0,scale=1,time=0) {
+    if (relayDish.complete && relayDish.naturalWidth) {
+      const size = 44 * scale;
+      ctx.drawImage(relayDish, x - size / 2, y - size / 2, size, size);
+      return;
+    }
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(scale,scale);

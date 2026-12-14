@@ -54,8 +54,8 @@ class TraceReticleTest {
             for (sign in listOf(-1, 1)) {
                 assertEquals(whitePaper, at(sign * 55, 0))
                 assertEquals(whitePaper, at(0, sign * 55))
-                assertEquals(0xff202320.toInt(), at(sign * 55, 6))
-                assertEquals(0xff202320.toInt(), at(6, sign * 55))
+                assertEquals(0xff566b73.toInt(), at(sign * 55, 6))
+                assertEquals(0xff566b73.toInt(), at(6, sign * 55))
             }
         }
     }

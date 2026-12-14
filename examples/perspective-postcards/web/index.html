@@ -27,7 +27,7 @@
         </div>
       </header>
       <section id="workspace" aria-labelledby="location">
-        <div id="frame" tabindex="0" role="group" aria-label="取景台。拖动或用方向键移动视点，空格拍摄。">
+        <div id="frame" tabindex="0" role="group" aria-label="取景台。注视方向键并捏合以移动视点，拍摄合拢的轮廓。">
           <canvas id="landscape" aria-label="可改变视点的三维纸艺景台"></canvas>
           <div class="place">
             <p id="number"></p>
@@ -45,7 +45,13 @@
         <div class="controls">
           <div class="readout">
             <p id="state" role="status" aria-live="polite">拖动画面，寻找鲸尾的轮廓。</p>
-            <p id="instructions">拖动或按方向键移动视点，空格拍摄。</p>
+            <p id="instructions">注视方向键并捏合，轮廓合拢后拍摄。</p>
+          </div>
+          <div id="nudge" role="group" aria-label="移动视点">
+            <button data-move="left" aria-label="视点向左">←</button>
+            <button data-move="right" aria-label="视点向右">→</button>
+            <button data-move="up" aria-label="视点向上">↑</button>
+            <button data-move="down" aria-label="视点向下">↓</button>
           </div>
           <div class="buttons">
             <button id="hint">提示</button>

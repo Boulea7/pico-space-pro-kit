@@ -10,7 +10,7 @@
   }});
   const identity=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
   const width=1280,height=640,tableWidth=.96,tableHeight=.96*600/1024;
-  const reference=new EventTarget(), source={targetRaySpace:{}};
+  const reference=new EventTarget(), source={targetRaySpace:{},targetRayMode:'tracked-pointer'};
   let active=null,tracking=true,ray=identity(),surface=null;
   let eyeDrawCount=0,uploadCount=0,graphicsError=0;
   const originalDraw=WebGLRenderingContext.prototype.drawElements;
@@ -65,6 +65,7 @@
     getViewport(view){return {x:view.eye==='left'?0:width/2,y:0,width:width/2,height};}
   };
   window.orbitXRFixture={
+    mode(value){source.targetRayMode=value;},
     press(x,y){tracking=true;point(x,y);event('selectstart');},
     move(x,y){point(x,y);},
     release(x,y){point(x,y);event('select');if(active)event('selectend');},

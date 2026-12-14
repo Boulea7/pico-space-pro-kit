@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import {PLANTS} from './score.mjs';
 import {plantModel} from './botany.mjs';
+import {gardenPinch} from './pinch.mjs';
 import {landscape} from './landscape.mjs';
 
 function textPanel(width,height,w,h) {
@@ -9,11 +10,11 @@ function textPanel(width,height,w,h) {
   map.colorSpace=T.SRGBColorSpace;
   const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,side:T.DoubleSide,depthWrite:false}));
   return {mesh,write(text,small='') {
-    c.clearRect(0,0,width,height);c.fillStyle='rgba(31,54,56,.90)';c.beginPath();c.roundRect(0,0,width,height,height*.28);c.fill();
-    c.textAlign='center';c.textBaseline='middle';c.fillStyle='#faf8e9';
+    c.clearRect(0,0,width,height);c.fillStyle='rgba(255,255,255,.94)';c.beginPath();c.roundRect(0,0,width,height,height*.28);c.fill();
+    c.textAlign='center';c.textBaseline='middle';c.fillStyle='#36525e';
     c.font='600 '+(small?height*.37:height*.48)+'px sans-serif';
     c.fillText(text,width/2,height*(small?.33:.52),width*.94);
-    if(small){c.fillStyle='#dbe6d3';c.font=height*.225+'px sans-serif';c.fillText(small,width/2,height*.73,width*.95);}
+    if(small){c.fillStyle='#506974';c.font=height*.225+'px sans-serif';c.fillText(small,width/2,height*.73,width*.95);}
     map.needsUpdate=true;
   }};
 }
@@ -33,13 +34,13 @@ export function createScene({canvas,labels,onNote,onAction,onXR,onSession,hasFoc
   });
   const controls=new T.Group(),status=textPanel(768,128,1.35,.225);controls.add(status.mesh);
   status.mesh.position.set(0,2.08,-2.45);
-  const ids=['main','secondary','mute','exit'];
+  const ids=['main','secondary','pause','quiet','mute','tap','exit'];
   const buttons=ids.map((id,i)=>{
-    const b=textPanel(280,80,.32,.094);b.mesh.userData.action=id;
-    b.mesh.position.set((i-1.5)*.35,1.9,-2.43);controls.add(b.mesh);return b;
+    const b=textPanel(288,112,.36,.15);b.mesh.userData.action=id;
+    b.mesh.position.set((i % 4 - (i < 4 ? 1.5 : 1)) * .40, i < 4 ? 1.88 : 1.68, -2.43);controls.add(b.mesh);return b;
   });
   const numbers=models.map((m,i)=>{
-    const p=textPanel(220,76,.23,.080);p.write((i+1)+'  '+PLANTS[i].name);
+    const p=textPanel(220,90,.30,.13);p.mesh.userData.note=i;p.write((i+1)+'  '+PLANTS[i].name);
     p.mesh.position.copy(m.group.position);p.mesh.position.y-=.35;controls.add(p.mesh);return p.mesh;
   });
   // A second, hand-sized set of keys lets seated players tap without reaching for distant flowers.
@@ -67,15 +68,37 @@ export function createScene({canvas,labels,onNote,onAction,onXR,onSession,hasFoc
   const beamMat=new T.LineBasicMaterial({color:'#f3e4c4',transparent:true,opacity:.6});
   const ray=new T.Raycaster(),pointer=new T.Vector2(),dir=new T.Vector3(),eye=new T.Vector3(),up=new T.Vector3(),q=new T.Quaternion(),base=new T.Vector3(),projected=new T.Vector3();
   let count=6,quiet=false,landTime=0,previous=0,centerNext=false;
-  const allTargets=models.map(m=>m.target).concat(buttons.map(b=>b.mesh));
+  const allTargets=models.map(m=>m.target).concat(numbers,buttons.map(b=>b.mesh));
+  let nearEnabled=false, hovered=null;
+  function setHover(next) {
+    const target = next?.object?.userData;
+    if (hovered?.note === target?.note && hovered?.action === target?.action) return;
+    hovered = target;
+    buttons.forEach(({mesh}) => mesh.material.color.set(mesh.userData.action === target?.action ? '#c3e4ef' : '#ffffff'));
+    labels.forEach((label,i) => label.classList.toggle('aimed', i === target?.note));
+  }
+  function eventHit(frame,source) {
+    const pose = frame.getPose(source.targetRaySpace,renderer.xr.getReferenceSpace());
+    if (!pose) return undefined;
+    const p=pose.transform.position, o=pose.transform.orientation;
+    ray.ray.origin.set(p.x,p.y,p.z); rig.localToWorld(ray.ray.origin);
+    ray.ray.direction.set(0,0,-1).applyQuaternion(q.set(o.x,o.y,o.z,o.w)).applyQuaternion(rig.quaternion);
+    return hit() ?? null;
+  }
+  const pinch = gardenPinch({available:hasFocus, pick:eventHit, activate, hover:setHover});
   function hit() {
     return ray.intersectObjects(allTargets,false).find(h=>{
-      const d=h.object.userData;return typeof d.note==='number'?d.note<count:controls.visible&&h.object.visible;
+      const d=h.object.userData;return typeof d.note==='number'?d.note<count && (!numbers.includes(h.object) || controls.visible):controls.visible&&h.object.visible;
     });
   }
   function activate(intersection) {
     if(!intersection)return;
     const data=intersection.object.userData;
+    if (data.action === 'tap') {
+      nearEnabled=!nearEnabled; held.clear();
+      buttons[ids.indexOf('tap')].write(nearEnabled?'关闭轻敲':'开启轻敲');
+      return;
+    }
     if(typeof data.note==='number'){const now=performance.now();if(now-lastTouches[data.note]>125){lastTouches[data.note]=now;onNote(data.note);}}else onAction(data.action);
   }
   const controllers=[0,1].map(index=>{
@@ -86,7 +109,6 @@ export function createScene({canvas,labels,onNote,onAction,onXR,onSession,hasFoc
     }
     controller.addEventListener('connected',e=>{controller.userData.source=e.data;});
     controller.addEventListener('disconnected',()=>{held.delete(controller);controller.userData.source=null;dot.visible=false;});
-    controller.addEventListener('select',()=>activate(aim()));
     return {controller,line,dot,aim};
   });
   function desktopCamera() {
@@ -99,10 +121,19 @@ export function createScene({canvas,labels,onNote,onAction,onXR,onSession,hasFoc
   }
   const size=new ResizeObserver(()=>{if(!renderer.xr.isPresenting)desktopCamera();});
   size.observe(canvas);desktopCamera();
+  function canvasHit(e) {
+    const r=canvas.getBoundingClientRect();
+    pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+    ray.setFromCamera(pointer,camera);return hit();
+  }
+  canvas.addEventListener('pointermove',e=>{ if(!renderer.xr.isPresenting) setHover(canvasHit(e)); });
+  canvas.addEventListener('pointerleave',()=>setHover(null));
+  let pointerId=null;
+  canvas.addEventListener('pointerdown',e=>{ if(!renderer.xr.isPresenting && e.button===0) pointerId=e.pointerId; });
+  canvas.addEventListener('pointercancel',()=>{pointerId=null;setHover(null);});
   canvas.addEventListener('pointerup',e=>{
-    if(renderer.xr.isPresenting||e.button!==0)return;
-    const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
-    ray.setFromCamera(pointer,camera);activate(hit());
+    if(renderer.xr.isPresenting || e.button!==0 || e.pointerId!==pointerId)return;
+    pointerId=null; activate(canvasHit(e));
   });
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onContextLost();});
   renderer.xr.addEventListener('sessionstart',()=>{
@@ -110,7 +141,7 @@ export function createScene({canvas,labels,onNote,onAction,onXR,onSession,hasFoc
     controls.visible=true;onXR(true);
   });
   renderer.xr.addEventListener('sessionend',()=>{
-    held.clear();controls.visible=false;rig.rotation.set(0,0,0);rig.position.set(0,0,0);
+    held.clear(); nearEnabled=false; pinch.clear(); controls.visible=false;rig.rotation.set(0,0,0);rig.position.set(0,0,0);
     controllers.forEach(c=>c.dot.visible=false);desktopCamera();onXR(false);
   });
   function syncLabels() {
@@ -130,7 +161,8 @@ export function createScene({canvas,labels,onNote,onAction,onXR,onSession,hasFoc
       if(!quiet)m.crown.position.y=.008*Math.sin(landTime*.72+i*.9)+m.hit*.019;
       else m.crown.position.y=0;
       m.material.emissiveIntensity=(active?.055:.01)+m.hit*.33;
-      m.halo.material.opacity=(active?.34:.13)+m.hit*.60;
+      const haloOpacity = hovered?.note === i ? .94 : (active ? .34 : .13);
+      m.halo.material.opacity=Math.min(1, haloOpacity+m.hit*.60);
       m.halo.scale.setScalar(quiet?1:1+m.hit*.29);
       numbers[i].visible=active;nearPads[i].g.visible=active;nearPads[i].disc.material.emissive.set(m.hit>.2?'#5a6657':'#000000');
     });
@@ -145,16 +177,18 @@ export function createScene({canvas,labels,onNote,onAction,onXR,onSession,hasFoc
       }
       for(const source of renderer.xr.getSession().inputSources){
         const joint=source.hand?.get('index-finger-tip');
-        if(joint&&frame.getJointPose){
+        if(nearEnabled&&joint&&frame.getJointPose){
           const pose=frame.getJointPose(joint,renderer.xr.getReferenceSpace());
           if(pose){const p=pose.transform.position;tip.set(p.x,p.y,p.z);rig.localToWorld(tip);nearTouch(source,tip,ms);}
           else held.delete(source);
         }
       }
+      const sources=Array.from(renderer.xr.getSession().inputSources);
+      pinch.update(frame,sources,Boolean(pose));
       controllers.forEach(({controller,line,dot,aim})=>{
         if(!controller.visible){dot.visible=false;return;}
         const h=aim();dot.visible=Boolean(h);
-        if(!controller.userData.source?.hand){
+        if(nearEnabled && controller.userData.source?.gamepad){
           controller.getWorldPosition(tip);controller.getWorldQuaternion(q);tipDirection.set(0,0,-.075).applyQuaternion(q);
           nearTouch(controller,tip.add(tipDirection),ms);
         }
@@ -170,14 +204,16 @@ export function createScene({canvas,labels,onNote,onAction,onXR,onSession,hasFoc
   });
   return {
     pulse(id){models[id].hit=1;},
-    stopPulses(){models.forEach(m=>{m.hit=0;});held.clear();},
+    stopPulses(){models.forEach(m=>{m.hit=0;});held.clear();pinch.clear();},
     count(n){count=n;},quiet(value){quiet=value;},
     prompt(a,b,actions){
-      status.write(a,b);buttons.forEach((btn,i)=>{const title=actions[ids[i]];btn.mesh.visible=Boolean(title);if(title)btn.write(title);});
+      status.write(a,b);buttons.forEach((btn,i)=>{const title=ids[i]==='tap'?(nearEnabled?'关闭轻敲':'开启轻敲'):actions[ids[i]];btn.mesh.visible=Boolean(title);if(title)btn.write(title);});
     },
     async enter() {
       const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['hand-tracking']});
-      onSession(session);
+      pinch.bind(session); onSession(session);
+      session.addEventListener('inputsourceschange', e => { for (const source of e.removed) held.delete(source); });
+      session.addEventListener('visibilitychange', () => held.clear());
       try{await renderer.xr.setSession(session);}catch(error){await session.end();throw error;}
     },
     async exit(){await renderer.xr.getSession()?.end();},

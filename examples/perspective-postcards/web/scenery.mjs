@@ -1,5 +1,21 @@
 import { contourPath, worldPoint, project, levels } from './model.mjs';
 const backgrounds = new Map();
+const paper = typeof Image === 'undefined' ? null : new Image();
+export const paperReady = paper ? new Promise(resolve => {
+  paper.onload = () => { backgrounds.clear(); resolve(); };
+  paper.onerror = resolve;
+  paper.src = new URL('./assets/paper-grain.webp', import.meta.url);
+}) : Promise.resolve();
+function printGrain(ctx, width, height, opacity) {
+  if (!paper?.naturalWidth) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = opacity;
+  ctx.fillStyle = ctx.createPattern(paper, 'repeat');
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+}
+
 const palette = (c, k) => {
   const n = parseInt(c.slice(1), 16);
   return (
@@ -224,11 +240,7 @@ function landscape(lv) {
       );
     }
   }
-  // Fine ink grain stays in the distant illustration, generated once per stop.
-  for (let i = 0; i < 13000; i++) {
-    c.fillStyle = i % 2 ? 'rgba(255,252,218,.045)' : 'rgba(46,56,51,.031)';
-    c.fillRect(rand() * w, rand() * h, 1.2, 1.2);
-  }
+  printGrain(c, w, h, .40);
   backgrounds.set(lv, canvas);
   return canvas;
 }
@@ -338,8 +350,9 @@ export function postcard(lv, record) {
   card.width = 1600;
   card.height = 1000;
   const ctx = card.getContext('2d');
-  ctx.fillStyle = '#faf8eb';
+  ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, 1600, 1000);
+  printGrain(ctx, 1600, 1000, .55);
   const art = document.createElement('canvas');
   art.width = 1504;
   art.height = 774;

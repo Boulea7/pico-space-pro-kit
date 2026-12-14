@@ -12,6 +12,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TraceGeometryTest {
+    @Test fun eyeFrameDoesNotRenewABlinkOrResurrectAnOlderSample() {
+        assertFalse(newEyeFrame(0L, null))
+        assertTrue(newEyeFrame(17L, null))
+        assertFalse(newEyeFrame(17L, 17L))
+        assertFalse(newEyeFrame(16L, 17L))
+        assertTrue(newEyeFrame(18L, 17L))
+    }
+
     private val origin = V3(0f, 0f, 0f)
     private val x = V3(1f, 0f, 0f)
     private val y = V3(0f, 1f, 0f)

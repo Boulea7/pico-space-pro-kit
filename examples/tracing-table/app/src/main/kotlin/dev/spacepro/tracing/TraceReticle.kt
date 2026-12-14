@@ -7,7 +7,7 @@ import kotlin.math.min
 internal const val ReticleSideMeters = 0.008f
 internal const val ReticlePanelMeters = 0.12f
 private const val ReticleSideMm = ReticleSideMeters * 1000f
-private const val DarkInk = 0xff202320.toInt()
+private const val DarkInk = 0xff566b73.toInt()
 private const val LightInk = 0xffffffff.toInt()
 
 internal class TraceReticlePainter {

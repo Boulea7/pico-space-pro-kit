@@ -24,6 +24,15 @@ sound.mute(params.has('muted')?params.get('muted')==='1':pref('garden.muted','fa
 const keys=[],labels=[],pulses=[];
 const book=songbook({bridge,play,changed:render});
 if(params.get('play')==='free')game.free();
+const cue=new Audio(new URL('./assets/select.ogg',import.meta.url));
+cue.volume=.24;
+function selectCue() {
+  if(sound.muted || sound.interrupted || !visibility.available())return;
+  cue.currentTime=0; void cue.play().catch(()=>{});
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#songbook button,#songbook summary'))selectCue();
+});
 const visibility=watchGardenVisibility(document,window,background);
 function stopTimers(){scheduled.forEach(clearTimeout);scheduled=[];}
 function later(fn,wait){scheduled.push(setTimeout(fn,wait));}
@@ -65,7 +74,7 @@ function demo(){
   const p=game.phrase;
   p.notes.forEach((id,i)=>later(()=>{
     play(id,.75);const line='第 '+(i+1)+' 音 · '+(id+1)+' '+PLANTS[id].name;
-    by('progress').textContent=line;by('announce').textContent=line;garden?.prompt('请听花开的顺序',line,{mute:sound.muted?'开声音':'静音',exit:'回到窗口'});
+    by('progress').textContent=line;by('announce').textContent=line;garden?.prompt('请听花开的顺序',line,{mute:sound.muted?'开声音':'静音',quiet:quiet?'恢复动态':'减弱动态',pause:['listen','answer','bloom','free'].includes(game.phase)?'暂停':'',exit:'回到窗口'});
   },690+i*p.beat));
   later(()=>{game.heard();render();},690+(p.notes.length-1)*p.beat+630);
 }
@@ -73,6 +82,7 @@ function begin(round=0){if(!visibility.available())return;void sound.resumeByUse
 function explore(){if(!visibility.available())return;void sound.resumeByUser();stopTimers();mistake=false;book.reopen();playingFree=false;game.free();render();}
 function act(action) {
   if(!visibility.available()&&action!=='exit')return;
+  if (action !== 'mute') selectCue();
   if(action==='mute') {sound.mute(!sound.muted);save('garden.muted',String(sound.muted));void sound.unlock();render();return;}
   if(action==='exit'){void garden?.exit?.();return;}
   if(action==='quiet'){quiet=!quiet;save('garden.quiet',String(quiet));render();return;}
@@ -126,7 +136,7 @@ function render(){
   by('pause').hidden=!['listen','answer','bloom','free'].includes(phase);
   by('mute').textContent=sound.muted?'已静音':'声音开启';by('mute').setAttribute('aria-pressed',String(sound.muted));
   by('quiet').setAttribute('aria-pressed',String(quiet));document.body.classList.toggle('quiet',quiet);document.body.dataset.phase=phase;
-  by('instruction').textContent=phase==='welcome'?'坐着即可演奏。也可以用数字键 1–6。':phase==='free'?'试试同时弹起两个音。数字键 1–6 可组合演奏。':'数字键演奏　R 重听　M 静音　Esc 暂停';
+  by('instruction').textContent=phase==='welcome'?'注视一株花或下方琴键，捏合演奏。':phase==='free'?'注视琴键并捏合来写谱，点「我的花谱」可改音。':'注视花朵并捏合回奏，或用数字键 1–6。';
   const count=['welcome','free','finish'].includes(phase)?6:p.pool;
   keys.forEach((k,i)=>{k.disabled=i>=count;k.classList.toggle('unavailable',i>=count);labels[i].classList.toggle('inactive',i>=count);});
   if(previousPhase!==phase&&keyboardInput){
@@ -136,12 +146,12 @@ function render(){
   }
   previousPhase=phase;
   book.render(phase==='free');
-  garden?.count(count);garden?.quiet(quiet);garden?.prompt(c[1],c[4]||c[2],{main:main.getAttribute('aria-disabled')==='true'?'':c[5],secondary:c[6],mute:sound.muted?'开声音':'静音',exit:'回到窗口'});
+  garden?.count(count);garden?.quiet(quiet);garden?.prompt(c[1],c[4]||c[2],{main:main.getAttribute('aria-disabled')==='true'?'':c[5],secondary:c[6],mute:sound.muted?'开声音':'静音',quiet:quiet?'恢复动态':'减弱动态',pause:['listen','answer','bloom','free'].includes(game.phase)?'暂停':'',exit:'回到窗口'});
 }
 for(const [id,action] of [['main-action','main'],['secondary','secondary'],['mute','mute'],['quiet','quiet'],['pause','pause']])by(id).addEventListener('click',()=>act(action));
 function background(){
   // Even the final harmony or a welcome-screen preview can have voices scheduled past an interruption.
-  sound.interrupt();stopTimers();playingFree=false;game.pause();
+  cue.pause(); sound.interrupt();stopTimers();playingFree=false;game.pause();
   pulses.forEach((timer,id)=>{clearTimeout(timer);keys[id].classList.remove('playing');labels[id].classList.remove('playing');});
   garden?.stopPulses?.();render();
 }
@@ -170,6 +180,6 @@ by('xr').addEventListener('click',async()=>{
   if(bridge&&!xrPossible){bridge.openXR(sound.muted,game.phase==='free',game.phase==='welcome'?Math.min(checkpoint,SCORE.length-1):game.round,quiet,book.code());return;}
   try{await garden.enter();}catch{by('instruction').textContent='头显尚未进入沉浸模式。可重试或在窗口继续演奏。';}
 });
-if(params.get('spatial')==='1')by('instruction').textContent='点击「进入头显」，再以手柄或手势射线选择花朵。';
+if(params.get('spatial')==='1')by('instruction').textContent='点击「进入头显」，注视花朵并捏合演奏。';
 render();
-if(params.get('spatial')==='1'&&xrPossible)by('instruction').textContent='点击「进入头显」，再以手柄或手势射线选择花朵。';
+if(params.get('spatial')==='1'&&xrPossible)by('instruction').textContent='点击「进入头显」，注视花朵并捏合演奏。';

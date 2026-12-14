@@ -1,0 +1,29 @@
+flowchart LR
+    subgraph Caller["调用方"]
+        Human["工程师<br/>终端"]
+        Agent["AI Agent<br/>Claude Code / Codex / Antigravity / Cursor"]
+    end
+    subgraph Kit["pico-space-pro-kit"]
+        MCP["spacepro mcp serve<br/>stdio MCP，默认只读"]
+        CLI["spacepro<br/>Go 单文件 CLI<br/>--json / --dry-run / --confirm"]
+        Docs["skills/ + docs/<br/>Agent 技能、离线文档检索、recipe"]
+        Lint["tools/spatial-lint<br/>30 条空间 UI 规则"]
+        MacGuard["macOS 守护<br/>audio-guard / keepawake"]
+    end
+    Official["官方工具<br/>pico-cli · adb · PICO Connect"]
+    subgraph Conn["连接层"]
+        USB["USB adb"]
+        Bridge["四层无线桥<br/>见下一张图"]
+    end
+    Headset["PICO Space Pro<br/>B3110 · PICO OS 6 · Android 16"]
+    Apps["应用与伴侣仓<br/>Boulea7/*-xr · netsight-mr"]
+
+    Human --> CLI
+    Agent --> MCP --> CLI
+    Agent -. 读取 .-> Docs
+    CLI --> Official
+    CLI --> USB --> Headset
+    CLI --> Bridge --> Headset
+    CLI -. 校验 .-> Lint
+    CLI -. 安装与管理 .-> MacGuard
+    Headset --- Apps

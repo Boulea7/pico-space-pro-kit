@@ -13,6 +13,8 @@ import com.pico.spatial.sense.base.TrackingState
 import com.pico.spatial.sense.plane.PlaneAnchor
 import com.pico.spatial.sense.plane.PlaneTrackingManager
 import com.pico.spatial.tracking.DataProvider
+import com.pico.spatial.tracking.eye.EyeTrackingData
+import com.pico.spatial.tracking.eye.EyeTrackingProvider
 import com.pico.spatial.tracking.hmd.HMDTrackingData
 import com.pico.spatial.tracking.hmd.HMDTrackingProvider
 import dev.spacepro.measure.PlanePatch
@@ -34,6 +36,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 private data class HeadSample(val data: HMDTrackingData, val observedAt: Long)
+private data class EyeSample(val data: EyeTrackingData, val observedAt: Long)
 private data class RoomSurface(val basis: List<V3>, val faces: List<PlanePatch>)
 internal data class TraceAim(val point: V3, val right: V3, val up: V3, val normal: V3)
 private data class TrackedHit(val hit: SurfaceHit, val reticle: TraceAim)
@@ -100,11 +103,11 @@ internal class TraceTracking {
         message = reason
     }
 
-    suspend fun run() = withContext(Dispatchers.Main.immediate) {
+    suspend fun run(useEyes: Boolean) = withContext(Dispatchers.Main.immediate) {
         planeProviderLock.withLock {
             loseTracking("正在启动平面跟踪")
             try {
-                collectRoom()
+                collectRoom(useEyes)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: SecurityException) {
@@ -121,15 +124,24 @@ internal class TraceTracking {
         }
     }
 
-    private suspend fun collectRoom() = coroutineScope {
+    private suspend fun collectRoom(useEyes: Boolean) = coroutineScope {
         val head = HMDTrackingProvider()
         val latest = AtomicReference<HeadSample?>(null)
         val headListener = DataProvider.DataListener<HMDTrackingData> { data ->
             latest.set(HeadSample(data, SystemClock.elapsedRealtime()))
         }
+        val eye = if (useEyes) runCatching { EyeTrackingProvider() }.getOrNull() else null
+        val eyeSample = AtomicReference<EyeSample?>(null)
+        val eyeListener = DataProvider.DataListener<EyeTrackingData> { data ->
+            // A repeated native frame must keep its original reception time.
+            eyeSample.updateAndGet { previous ->
+                if (newEyeFrame(data.timestamp, previous?.data?.timestamp)) EyeSample(data, SystemClock.elapsedRealtime()) else previous
+            }
+        }
         var updates: Cancellable? = null
         var startedPlanes = false
         var startedHead = false
+        var eyeWasRunning = false
         var listeningHead = false
         var active = true
         var wasRunning = false
@@ -177,6 +189,10 @@ internal class TraceTracking {
             head.addListener(headListener)
             startedHead = true
             head.start()
+            if (eye != null) runCatching {
+                eye.addListener(eyeListener)
+                eye.start()
+            }
             while (isActive) {
                 val planeState = PlaneTrackingManager.state
                 val running = planeState == TrackingState.RUNNING
@@ -197,7 +213,9 @@ internal class TraceTracking {
                     DataProvider.SupportState.DEVICE_NOT_SUPPORTED -> throw UnsupportedOperationException()
                     else -> Unit
                 }
-                updateTarget(running, headReady, latest.get())
+                val eyeReady = eye?.state == DataProvider.State.STARTED
+                if (eyeReady) eyeWasRunning = true
+                updateTarget(running, headReady, latest.get(), eyeWasRunning, if (eyeReady) eyeSample.get() else null)
                 delay(50L)
             }
         } finally {
@@ -206,24 +224,37 @@ internal class TraceTracking {
             snapshot?.cancel()
             updates?.let { runCatching { it.cancel() } }
             if (listeningHead) runCatching { head.removeListener(headListener) }
+            if (eye != null) {
+                runCatching { eye.removeListener(eyeListener) }
+                runCatching { eye.stop() }
+            }
             if (startedHead) runCatching { head.stop() }
             if (startedPlanes) runCatching { PlaneTrackingManager.stop() }
         }
     }
 
-    private fun updateTarget(planesReady: Boolean, headReady: Boolean, sample: HeadSample?) {
+    private fun updateTarget(planesReady: Boolean, headReady: Boolean, sample: HeadSample?, eyeReady: Boolean, eye: EyeSample?) {
         if (!planesReady) return loseTracking("等待环境平面跟踪")
         val now = SystemClock.elapsedRealtime()
         if (!headReady || sample == null || !isFreshPose(sample.observedAt, now)) {
             return loseTracking("等待头部跟踪，请重新定位")
         }
         val pose = sample.data.hmdPose
-        val origin = pose.position.toV3()
-        val forward = pose.rotation.rotateVector(Vector3(0f, 0f, -1f)).toV3()
+        // Discard stale or untracked gaze during a countdown. A blink cannot mark a head-ray hit.
+        if (eyeReady && (eye == null || !isFreshPose(eye.observedAt, now) ||
+                !eye.data.eyePose.rotation.isFinite() || eye.data.eyePose.rotation.length() !in .9f..1.1f)) {
+            sampledAt = null
+            trackedHit = null
+            message = "等待眼动定位，请注视纸角"
+            return
+        }
+        val gaze = eye?.data?.eyePose.takeIf { eyeReady }
+        val origin = (gaze?.position ?: pose.position).toV3()
+        val forward = (gaze?.rotation ?: pose.rotation).rotateVector(Vector3(0f, 0f, -1f)).toV3()
         if (!origin.finite() || !forward.finite() || forward.dot(forward) < 0.0001f) {
             return loseTracking("头部位置不可用，请重新定位")
         }
-        sampledAt = sample.observedAt
+        sampledAt = if (eyeReady && eye != null) minOf(sample.observedAt, eye.observedAt) else sample.observedAt
         val hit = nearestSurfaceHit(origin, forward, faces, 8f)
         trackedHit = hit?.let {
             val right = pose.rotation.rotateVector(Vector3(1f, 0f, 0f)).toV3()
@@ -237,7 +268,7 @@ internal class TraceTracking {
             faces.isEmpty() -> "缓慢环顾，让头显识别纸面或墙面"
             target == null -> "看向已识别的纸面或墙面"
             marks.isNotEmpty() && target?.id != paper.anchorId -> "请看回第一点所在的平面"
-            else -> guidance()
+            else -> if (eyeReady) "眼动 · ${guidance()}" else "头向 · ${guidance()}"
         }
     }
 

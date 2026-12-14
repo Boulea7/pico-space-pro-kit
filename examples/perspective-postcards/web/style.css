@@ -399,7 +399,8 @@ button[hidden],
   box-shadow: 0 16px 70px #1e352735;
 }
 #album-dialog::backdrop {
-  background: rgb(25 40 37 / 32%);
+  background: rgb(173 192 200 / 48%);
+  backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
 }
 #album-dialog header {
@@ -455,3 +456,21 @@ button[hidden],
     flex-wrap: wrap;
   }
 }
+
+/* The print and its glass controls are separate surfaces on a bright light table. */
+:root { --paper: #f7fafb; --ink: #314852; --muted: #536773; }
+body { background: linear-gradient(155deg, white, #edf4f6 72%, white); }
+#frame { box-shadow: 0 0 0 2px white, 0 12px 30px rgb(116 146 157 / 17%); }
+.controls { flex-wrap: wrap; gap: 12px 20px; }
+#nudge { display: flex; gap: 8px; flex-wrap: wrap; }
+#nudge button { padding: 0; font-size: 25px; }
+button, .primary, .level-select select, #album-dialog, .clue {
+  color: var(--ink); border: 1px solid white;
+  background: linear-gradient(155deg, white, rgb(255 255 255 / 72%));
+  box-shadow: inset 0 -1px 1px #c8d7db, 0 2px 7px rgb(135 161 171 / 19%);
+}
+.primary { color: #365d68; border-color: #b9cdd1; }
+button:not(:disabled):is(:hover,:focus-visible), select:is(:hover,:focus-visible) {
+  color: #2d5668; background: white; outline: 2px solid #6993a4; outline-offset: 1px;
+}
+@media (max-width: 720px) { #nudge { gap: 6px; } }

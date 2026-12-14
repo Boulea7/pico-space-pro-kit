@@ -116,21 +116,25 @@
     game.setXR(true); game.showNotice('');
     function cancel(){held=null;game.dragCancel();game.cursor(null);}
     function pointAt(frame,source) {
-      const pose=frame.getPose(source.targetRaySpace,space);return pose?hit(table,pose.transform.matrix):null;
+      const pose=frame.getPose(source.targetRaySpace,space);return pose ? hit(table,pose.transform.matrix) : undefined;
     }
     active.addEventListener('selectstart',e=>{
       if(held || active.visibilityState!=='visible')return;
       const p=pointAt(e.frame,e.inputSource); if(!p)return;
       const target=game.spatialControl(p);
-      if(target || game.dragStart(p))held={source:e.inputSource,target};
+      // Transient gaze is fixed at pinch onset. Hand motion after that is not an aiming drag.
+      const indirect = ['gaze', 'transient-pointer'].includes(e.inputSource.targetRayMode);
+      if (target || (!indirect && game.dragStart(p))) held = {source:e.inputSource,target,indirect,start:p};
+      game.cursor(p);
     });
     // A cancelled press emits selectend alone. Commit only the successful select event.
     active.addEventListener('select',e=>{
       if(!held||held.source!==e.inputSource)return;
-      const p=active.visibilityState==='visible'?pointAt(e.frame,e.inputSource):null, target=held.target;
+      const p=active.visibilityState==='visible'?pointAt(e.frame,e.inputSource):undefined, target=held.target;
+      const gesture = held;
       held=null;
-      if(!p){cancel();return;}
-      if(target){if(target===game.spatialControl(p))game.xrAction(p);}
+      if(p === undefined || (!p && !gesture.indirect)){cancel();return;}
+      if(target){if(gesture.indirect || target===game.spatialControl(p))game.xrAction(gesture.indirect ? gesture.start : p);}
       else game.dragEnd(p);
     });
     active.addEventListener('selectend',e=>{if(held?.source===e.inputSource)cancel();});
@@ -141,14 +145,19 @@
     const ar=active.environmentBlendMode!=='opaque';
     function render(t,frame) {
       if(session!==active)return;active.requestAnimationFrame(render);
-      const pose=frame.getViewerPose(space);if(!pose){if(held)cancel();return;}
+      const pose=frame.getViewerPose(space);if(!pose || active.visibilityState !== 'visible'){cancel();return;}
       if(!table){table=tableFrom(pose.transform.matrix);graphics.place(table);}
       let point=null;
       if(held) {
         point=pointAt(frame,held.source);
-        if(!point)cancel();else if(!held.target)game.dragMove(point);
+        if (point === undefined || (!point && !held.indirect)) cancel();
+        else if (held.indirect) point=held.start;
+        else if (!held.target) game.dragMove(point);
       } else {
-        for(const source of active.inputSources){point=pointAt(frame,source);if(point)break;}
+        const sources = Array.from(active.inputSources);
+        const gaze = sources.find(source => ['gaze','transient-pointer'].includes(source.targetRayMode));
+        if (gaze) point = pointAt(frame,gaze);
+        else for (const source of sources) { point=pointAt(frame,source); if(point) break; }
       }
       game.cursor(point);game.frame(t);
       const index=game.state().route;
@@ -157,7 +166,7 @@
         try{graphics.upload();lastUpload=t;}catch{active.end().catch(()=>{});game.showNotice('星图纹理无法载入空间视图。请从本机地址或 HTTPS 打开。');return;}
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
-      gl.clearColor(ar?0:.023,ar?0:.046,ar?0:.055,ar?0:1);
+      gl.clearColor(ar?0:.91,ar?0:.94,ar?0:.95,ar?0:1);
       gl.clear(gl.COLOR_BUFFER_BIT);
       for(const view of pose.views)graphics.eye(view,layer.getViewport(view));
     }

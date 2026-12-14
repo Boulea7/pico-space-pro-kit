@@ -36,6 +36,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private const val EyeData = "com.picovr.permission.EYE_TRACKING"
 private const val StageId = "TracePaperStage"
 private const val SpatialData = "com.picovr.permission.SPATIAL_DATA"
 
@@ -47,9 +48,9 @@ class TracingApplication : Application() {
         super.onCreate()
         library = ReferenceLibrary(this)
         launch {
-            DefaultWindowContainer { PicoTheme { ReferenceDesk(library) } }
+            DefaultWindowContainer { PicoTheme { SelectionSound { ReferenceDesk(library) } } }
             Stage(id = StageId, immersion = Immersion(0, 0, 100)) {
-                PicoTheme { PaperStage(library.reference, library::showStageError) }
+                PicoTheme { SelectionSound { PaperStage(library.reference, library::showStageError) } }
             }
         }
     }
@@ -108,7 +109,8 @@ private fun ReferenceDesk(library: ReferenceLibrary) {
         }
         Unit
     }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        val granted = result[SpatialData] == true || context.checkSelfPermission(SpatialData) == PackageManager.PERMISSION_GRANTED
         denied = !granted
         if (granted) openStage() else {
             entering = false
@@ -125,7 +127,8 @@ private fun ReferenceDesk(library: ReferenceLibrary) {
         onPick = pickImage,
         onEnter = {
             feedback = null
-            if (context.checkSelfPermission(SpatialData) == PackageManager.PERMISSION_GRANTED) {
+            if (context.checkSelfPermission(SpatialData) == PackageManager.PERMISSION_GRANTED &&
+                context.checkSelfPermission(EyeData) == PackageManager.PERMISSION_GRANTED) {
                 entering = true
                 denied = false
                 openStage()
@@ -137,7 +140,7 @@ private fun ReferenceDesk(library: ReferenceLibrary) {
                 }
             } else {
                 entering = true
-                try { permission.launch(SpatialData) } catch (_: RuntimeException) {
+                try { permission.launch(arrayOf(SpatialData, EyeData)) } catch (_: RuntimeException) {
                     entering = false
                     feedback = "请在系统设置中打开描图台的空间数据权限。"
                 }
@@ -171,7 +174,7 @@ private fun PaperStage(reference: TraceReference, reportFailure: () -> Unit) {
         onDispose { lifecycle.removeObserver(observer); tracker.reset() }
     }
     LaunchedEffect(active, permitted, failed, tracker) {
-        if (active && permitted && !failed) tracker.run()
+        if (active && permitted && !failed) tracker.run(context.checkSelfPermission(EyeData) == PackageManager.PERMISSION_GRANTED)
     }
     val marks = tracker.marks.size
     LaunchedEffect(marks) {

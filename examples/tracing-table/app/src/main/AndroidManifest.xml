@@ -6,6 +6,7 @@
         android:required="false"
         android:version="1" />
 
+    <uses-permission android:name="com.picovr.permission.EYE_TRACKING" />
     <uses-permission android:name="com.picovr.permission.SPATIAL_DATA" />
 
     <application

@@ -4,9 +4,11 @@
 
 ## 在头显中使用
 
-![视差放映室的双眼照片、深度估计与立体强度设置](../../docs/media/parallax-studio-adjustments.webp)
+![视差放映室的双眼照片、深度估计与立体强度设置](store/cover.jpg)
 
-图中是 Android API 35 离屏渲染的正式 Compose 界面，使用内置公共领域照片。PICO Space Pro 上的后台测试另外验证了本地图像解码、视频跳转、两眼图像差异和 MiDaS 推理。佩戴时的双眼融合仍待体验。
+图中是 Android API 35 离屏渲染的正式 Compose 界面，使用内置公共领域照片。本次 Android 15 arm64 模拟器测试覆盖本地图像解码、视频跳转、两眼图像差异和 MiDaS 推理。佩戴时的双眼融合仍待体验。
+
+注视「调整」并捏合后，可用两个 60 dp 以上的按钮将立体强度每次调节 5%。时间轴旁的后退、前进键支持单次捏合跳转。手柄可选择同一控件，键盘可用 Tab 与回车。
 
 通过「打开文件」选择一张照片或一段视频，也可以从相册、文件管理器等应用选择「分享」或「打开方式」→「视差放映室」。在「调整」中可以改变立体强度、交换双眼，或并排查看两眼画面。将强度降到零，两眼会得到完全相同的原图。视频支持暂停和跳转。有音轨时可切换静音，播放进度按 Android 媒体时钟更新。其他应用取得音频焦点后，可以恢复声音或选择静音继续。音轨解码失败时仍可看画面。无音轨的视频会直接播放画面。
 
@@ -39,7 +41,7 @@
 从本目录运行：
 
 ```sh
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
+./gradlew --offline --max-workers=2 :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
 ```
 
 产品安装包位于 `app/build/outputs/apk/debug/app-debug.apk`。Android 测试包位于 `app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk`。仅需模型或 Maven 离线预置时，可用 `python3 scripts/prepare_model.py --source /path/to/midas_small_256_fp16.tflite`，然后使用已缓存依赖运行 Gradle。
@@ -62,8 +64,12 @@ adb shell am instrument -w dev.spacepro.stereoviewer.test/dev.spacepro.stereovie
 
 同一 APK 还经过独立应用和 Android 系统选择器验证。PNG 和 MP4 经「分享」和「打开方式」四种组合均能正常解码。完全结束应用并创建新进程后，同一影片准确停在 4,200 毫秒，强度 0.68、眼序与对照模式均已恢复。左右各 640 × 360 像素，恢复前后对应眼完全相同，两眼之间有 53,604 个像素不同。取消选择、移动文件、撤销授权后重新选择，以及清除照片及灰度图的两项系统授权均已复测。Android 模拟器用两路 Surface 核对应用输出，佩戴时的融合、镜内画质与动效仍须在 PICO 设备体验。
 
-![视差放映室的有声样片、暂停及静音控件](../../docs/media/parallax-studio-sound.webp)
+![视差放映室的有声样片、暂停及静音控件](art/sound.webp)
 
 图为正式 Android Compose 离屏渲染。样片中的三盏灯与三个原声音符均可在本地重新生成。[声音与画面标记](art/README.md)
 
 实体 PICO 上仍需检验 OS 6 文件选择器、佩戴时的双眼融合、控制器操作和不同视频的持续帧率。该应用为共享空间独立作品，使用其自己的资源、转换代码及图标。
+
+## CC0 素材
+
+投影衬面取自 Poly Haven Crepe Satin 的 `crepe_satin_diff_2k.jpg`。确认音取自 Kenney Interface Sounds 的 `select_002.ogg`。两项均为 CC0 1.0，随应用离线提供。[图像来源](https://polyhaven.com/a/crepe_satin) · [音效来源](https://kenney.nl/assets/interface-sounds) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)

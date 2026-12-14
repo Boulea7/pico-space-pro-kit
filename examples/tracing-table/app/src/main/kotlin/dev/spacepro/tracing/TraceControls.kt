@@ -2,6 +2,11 @@ package dev.spacepro.tracing
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,8 +60,8 @@ import kotlin.math.roundToInt
 private val Ink = Color(0xFF203632)
 private val MutedInk = Color(0xFF455E58)
 private val Jade = Color(0xFF1B6458)
-private val Frost = Color(0xCCDFEAE5)
-private val Glass = Brush.verticalGradient(listOf(Color(0xF9FFFFFF), Color(0xE8EFF5F2)))
+private val Frost = Color(0xCFFFFFFF)
+private val Glass = Brush.verticalGradient(listOf(Color(0xF9FFFFFF), Color(0xDDFAFCFD)))
 private val Sheet = RoundedCornerShape(30.dp)
 
 @Composable
@@ -126,6 +131,8 @@ private fun ReferencePreview(reference: TraceReference, modifier: Modifier) {
         modifier.clip(RoundedCornerShape(17.dp)).background(Color(0xCDE0E8E2)),
         contentAlignment = Alignment.Center,
     ) {
+        Image(painterResource(R.drawable.drawing_board), contentDescription = null,
+            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         val bitmap = remember(reference.bitmap) { reference.bitmap.asImageBitmap() }
         Image(bitmap, contentDescription = "参考图预览",
             modifier = Modifier.fillMaxSize().padding(9.dp), contentScale = ContentScale.Fit)
@@ -137,7 +144,7 @@ private fun ReferenceInfo(reference: TraceReference, modifier: Modifier = Modifi
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(reference.name, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Medium,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text("把纸铺平，依次对准左上角、右上角和左下角。", color = MutedInk, fontSize = 18.sp)
+        Text("注视「标定纸面」并捏合，然后依次瞄准三个纸角。", color = MutedInk, fontSize = 18.sp)
     }
 }
 
@@ -291,13 +298,19 @@ private fun TraceButton(
     description: String? = null,
 ) {
     val accented = primary || chosen == true
-    Button(onClick = action, enabled = enabled,
-        modifier = Modifier.sizeIn(minWidth = 60.dp, minHeight = 60.dp).semantics {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val cue = LocalSelectCue.current
+    val rim = if (hovered || focused) Jade else if (accented) Color(0xFFA1B9B3) else Color.White
+    Button(onClick = { cue(); action() }, enabled = enabled, interactionSource = interaction,
+        modifier = Modifier.sizeIn(minWidth = 60.dp, minHeight = 60.dp)
+            .border(if (hovered || focused) 2.dp else 1.dp, rim, RoundedCornerShape(30.dp)).semantics {
             if (chosen != null) selected = chosen
             if (description != null) contentDescription = description
         },
-        colors = ButtonDefaults.buttonColors(containerColor = if (accented) Jade else Frost,
-            contentColor = if (accented) Color.White else Ink)) {
+        colors = ButtonDefaults.buttonColors(containerColor = if (accented || hovered || focused) Color.White else Frost,
+            contentColor = if (accented) Jade else Ink)) {
         Text(label, fontSize = 17.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

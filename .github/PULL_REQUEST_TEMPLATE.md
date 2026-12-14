@@ -1,5 +1,7 @@
 <!--
 Thanks for contributing to pico-space-pro-kit. / 感谢贡献。
+See CONTRIBUTING.md for the intake channels, dev/test commands, English
+commit message style and the privacy/redaction rules.
 Please fill every section that applies. The checklist is the maintainer's
 acceptance evidence for the six-zone partition workflow (A 内核/集成,
 B Go 设备域, C Android 示例, D Web 示例, E 文档, F 脚本/守护进程).

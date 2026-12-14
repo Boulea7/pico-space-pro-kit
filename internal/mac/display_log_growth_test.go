@@ -125,7 +125,7 @@ func TestPSLogGrowthCLIAndCancellation(t *testing.T) {
 		{"metadata_only", []string{"--sample-log-writes", "1500ms"}, 2, 0},
 		{"combined", []string{"--stream-status", "--sample-log-writes", "2s"}, 2, 0},
 		{"dry_run", []string{"--dry-run", "--sample-log-writes", "5s"}, 0, 0},
-		{"not_mac", []string{"--sample-log-writes", "5s"}, 0, 0},
+		{"not_mac", []string{"--sample-log-writes", "5s"}, 0, cli.ExitRuntime},
 		{"zero", []string{"--sample-log-writes=0s"}, 0, cli.ExitValidation},
 		{"too_short", []string{"--sample-log-writes=750ms"}, 0, cli.ExitValidation},
 		{"negative", []string{"--sample-log-writes=-1s"}, 0, cli.ExitValidation},

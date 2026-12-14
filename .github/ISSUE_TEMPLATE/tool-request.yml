@@ -1,0 +1,126 @@
+name: "工具需求 / Tool Request"
+description: "请求一个新的 spacepro 命令、MCP 工具、脚本、守护程序或自动化工作流"
+title: "[工具] "
+labels: ["tool-request", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        工具需求请讲清**真实工作流**：谁在什么场景下用（人类 TTY、AI Agent 通过 MCP、CI、还是设备端脚本），现在卡在哪里，期望的命令 / 输入输出是什么。
+
+        > **隐私红线**：不要填写设备序列号、IP 地址、手机号、邮箱、令牌/密码、公司内部仓库 / 主机名 / 文档或含系统用户名的本机绝对路径。参考项目请给公开开源链接。
+
+  - type: input
+    id: tool-name
+    attributes:
+      label: 期望的工具名称
+      description: 例如 `spacepro <group> <command>`、一个 MCP 工具名或 `scripts/xxx.sh`
+      placeholder: "spacepro battery status --json"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: interface
+    attributes:
+      label: 期望的使用面
+      options:
+        - 仅人类 CLI（TTY / --json）
+        - CLI + 只读 MCP 工具（readOnlyHint）
+        - CLI + 写操作 MCP 工具（需要确认门 / SafetyTier）
+        - Shell 脚本 / LaunchAgent
+        - 其他（请在场景中说明）
+    validations:
+      required: true
+
+  - type: input
+    id: device-model
+    attributes:
+      label: 设备型号
+      description: 涉及的设备 / 外设型号；纯宿主侧工具（如 macOS 脚本）不涉及真机时填「无真机 / 宿主环境」
+      placeholder: "PICO Space Pro（B3110）；或「无真机，macOS arm64」"
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: OS / 固件版本与环境
+      description: PICO OS / Android 版本、宿主操作系统、`spacepro --version` 与相关组件版本、连接方式
+      placeholder: "PICO OS 6.3 / Android 16；macOS 15 arm64；spacepro v0.3.0；tailcat 回环"
+    validations:
+      required: true
+
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景与痛点
+      description: 描述完整工作流：你想完成什么、现在用什么拼凑、每一步的痛点和频率
+      placeholder: |
+        我每天 ...；现在需要手动执行 a、b、c 三条命令并人工比对输出；
+        痛点是 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 期望的操作步骤
+      description: 给出你理想中的调用顺序和参数；如果是替代现有流程，写出现在的步骤
+      placeholder: |
+        期望：
+        1. `spacepro xxx --device <placeholder> --json`
+        2. ...
+        现状：
+        1. `adb ...`
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果与输出契约
+      description: 期望的成功输出字段、退出码、错误码；是否需要 JSON Envelope；写操作是否需要 `--confirm`
+      placeholder: "成功返回 {data: {...}}；失败返回 error.code=... 与确定性退出码"
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 现状与已有替代
+      description: 现有命令 / 脚本 / 第三方工具能否部分满足？为什么不够？没有任何替代时填「无」；附上公开参考项目链接
+      placeholder: "现有 `spacepro wireless status` 只覆盖 ...；参考 https://github.com/..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 证据 / 示例输出（脱敏）
+      description: 现有命令的脱敏输出、日志、截图，或你手工验证过的可行性证据；纯需求描述没有输出时可填「无」
+      placeholder: "```text\n<redacted output>\n```"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: 需求紧迫度
+      options:
+        - 没有它工作流跑不通
+        - 高频使用，明显提效
+        - 偶尔需要，有 workaround
+        - 探索性想法
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: 参与方式与脱敏
+      options:
+        - label: 我愿意在维护者确认方向后提交 PR 实现（或提供测试夹具 / 真机验证）
+          required: false
+        - label: 我已确认提交内容不含序列号、IP、联系方式、凭据、公司内部信息和本机绝对路径
+          required: true

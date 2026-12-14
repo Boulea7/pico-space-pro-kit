@@ -21,7 +21,7 @@ class ViewerApplication : Application() {
     }
 
     private fun content(scope: SpatialAppScope) = with(scope) {
-        DefaultWindowContainer { PicoTheme { ViewerScreen(viewer) } }
+        DefaultWindowContainer { PicoTheme { SelectionSound { ViewerScreen(viewer) } } }
     }
 }
 

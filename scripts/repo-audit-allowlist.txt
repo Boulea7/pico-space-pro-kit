@@ -21,5 +21,8 @@ internal/wireless/wireless_test.go
 internal/repo/*_test.go
 internal/repoaudit/*_test.go
 
+# Test fixture that asserts private-LAN and userinfo URLs are rejected by shareLink.
+examples/orbit-courier/test/logbook.test.cjs
+
 # The legacy grep gate and its canonical regex vocabulary.
 scripts/zero-leak-audit.sh
